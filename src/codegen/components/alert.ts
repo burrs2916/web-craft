@@ -3,6 +3,7 @@ import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 /**
  * alert 警告提示组件 -> HTML
@@ -49,8 +50,9 @@ export const alertCodegen: ComponentCodegenFn = (component, ctx) => {
 
   const uid = `alert-${Math.random().toString(36).slice(2, 9)}`;
 
-  const isApi = String(c.dataMode ?? "static") === "api"
-    && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区 AlertRenderer 同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const titleField = String(c.titleField ?? "title");
   const descriptionField = String(c.descriptionField ?? "description");
   const titleId = `${uid}-title`;
@@ -129,14 +131,15 @@ export const alertCodegen: ComponentCodegenFn = (component, ctx) => {
 })();
 </script>`;
 
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiHeaders = String(c.apiHeaders ?? "");
-    const apiBody = String(c.apiBody ?? "");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiHeaders = String(eff.apiHeaders ?? "");
+    const apiBody = String(eff.apiBody ?? "");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     script += dataLoaderScript({
       container: `var el = document.querySelector('.${uid}');`,

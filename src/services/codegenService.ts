@@ -5,6 +5,7 @@ import { collectCustomIconIds } from "../codegen/iconPipeline";
 import type { GeneratedPage, CodegenFramework } from "../codegen/types";
 import type { ProjectFile } from "../codegen/scaffold/types";
 import type { SceneDSL } from "../types/scene";
+import { withEchartsAsset } from "../codegen/echartsAsset";
 import { iconsApi } from "./tauri";
 import logger from "../utils/logger";
 
@@ -209,9 +210,11 @@ export async function previewScene(
   if (options?.includeDebug) {
     scaffoldFiles.push({ path: "_wc_debug_form.json", content: buildFormDebugJson(scene) });
   }
+  // echarts 组件场景：补写本地库文件（CDN 预览 HTML 与 scaffold 同目录，相对路径共用）
+  const scaffoldFilesFull = withEchartsAsset(scaffoldFiles);
 
   // 4. 写入工程文件到框架根目录（与 publish 路径一致，确保 buildProject 可直接使用）
-  for (const file of scaffoldFiles) {
+  for (const file of scaffoldFilesFull) {
     await invoke("write_preview_file", {
       dir: outputDir,
       filename: file.path,
@@ -219,7 +222,7 @@ export async function previewScene(
     });
   }
   logger.info("CodegenService", "previewScene scaffold files written", {
-    fileCount: scaffoldFiles.length,
+    fileCount: scaffoldFilesFull.length,
     outputDir,
   });
 
@@ -293,7 +296,9 @@ export async function publishScene(
       content: buildFormDebugJson(scene),
     });
   }
-  await writeProjectFiles(files, dir);
+  // echarts 组件场景：补写本地库文件（不再依赖 CDN）
+  const filesFull = withEchartsAsset(files);
+  await writeProjectFiles(filesFull, dir);
 
   // 生成完成后自动在文件管理器中打开目录，让用户立即可见
   try {
@@ -302,8 +307,8 @@ export async function publishScene(
     logger.warn("CodegenService", "open_in_finder failed (non-fatal)", { error: err, dir });
   }
 
-  logger.info("CodegenService", "publishScene done", { fileCount: files.length, outputDir: dir, framework });
-  return { files, outputDir: dir };
+  logger.info("CodegenService", "publishScene done", { fileCount: filesFull.length, outputDir: dir, framework });
+  return { files: filesFull, outputDir: dir };
 }
 
 /**

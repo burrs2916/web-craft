@@ -44,9 +44,11 @@ interface TableDataEditorProps {
   value?: unknown;
   onChange: (next: string) => void;
   help?: string;
+  /** 接口模式：数据行来自接口运行时数据，隐藏行编辑避免「改了被覆盖」的误导；列定义仍可编辑（表头/宽度/对齐/形态） */
+  hideRows?: boolean;
 }
 
-export function TableDataEditor({ value, onChange, help }: TableDataEditorProps) {
+export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEditorProps) {
   const model = useMemo<TableDataModel>(() => {
     const fallback: TableDataModel = { columns: [], rows: [] };
     if (value == null) return fallback;
@@ -316,15 +318,30 @@ export function TableDataEditor({ value, onChange, help }: TableDataEditorProps)
                   error={!!fieldError}
                   helperText={fieldError}
                   onChange={(e) => {
+                    // 草稿态：仅校验并提示，不写回 model（每键提交会触发全行键重命名
+                    // + 全量 JSON.stringify；中途字符也可能与其它列冲突被吞）
                     const v = e.target.value;
                     setFieldDraft(v);
                     if (isFieldTaken(model.columns, idx, v)) {
                       setFieldError(v.trim() === "" ? "字段名不能为空" : "字段名重复，请换一个");
-                      return;
+                    } else {
+                      setFieldError(null);
                     }
-                    setFieldError(null);
+                  }}
+                  onBlur={() => {
+                    // 提交口径：blur 时一次性校验 + 写回；非法则放弃本次修改（恢复原字段名）
+                    if (fieldDraft == null) return;
+                    const v = fieldDraft;
                     setFieldDraft(null);
-                    updateColumn(idx, { field: v });
+                    setFieldError(null);
+                    if (v === col.field) return;
+                    if (!isFieldTaken(model.columns, idx, v)) {
+                      updateColumn(idx, { field: v });
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") (e.target as HTMLElement).blur();
+                    else if (e.key === "Escape") { setFieldDraft(null); setFieldError(null); }
                   }}
                   sx={{ width: "45%", "& .MuiInputBase-input": { fontSize: 11 } }}
                 />
@@ -439,7 +456,15 @@ export function TableDataEditor({ value, onChange, help }: TableDataEditorProps)
         ))}
       </Box>
 
-      {/* 数据区域 */}
+      {/* 数据区域（接口模式 hideRows：行数据由接口驱动，仅保留列定义编辑） */}
+      {hideRows ? (
+        <Box sx={{ p: 1, mb: 0.5, border: "1px dashed rgba(13,148,136,0.35)", borderRadius: 1, bgcolor: "rgba(13,148,136,0.04)" }}>
+          <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
+            接口模式：数据行由接口返回值驱动，此处无需编辑。上方列定义决定表头、列宽、对齐与单元格形态；
+            可用「API 列识别」自动获取字段（接口模式下在「API」页签中）。
+          </Typography>
+        </Box>
+      ) : (
       <Box>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.5 }}>
           <Typography variant="caption" sx={{ fontWeight: 600, color: "text.primary" }}>
@@ -583,6 +608,7 @@ export function TableDataEditor({ value, onChange, help }: TableDataEditorProps)
           添加行
         </Button>
       </Box>
+      )}
 
       {help && (
         <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mt: 0.5 }}>
@@ -594,13 +620,27 @@ export function TableDataEditor({ value, onChange, help }: TableDataEditorProps)
 }
 
 function CellInput({ value, onCommit }: { value: unknown; onCommit: (v: string) => void }) {
+  // 本地草稿态：输入过程不写回（value 每键写回会触发全量 JSON.stringify + re-parse，
+  // 且 coerceCell 的类型转换会在击键中途改写显示值，打断数字/IME 输入）。
+  // blur / Enter 提交，Escape 放弃本次修改。
+  const [draft, setDraft] = useState<string | null>(null);
   const display = value == null ? "" : typeof value === "string" ? value : JSON.stringify(value);
+  const commit = () => {
+    if (draft == null) return;
+    setDraft(null);
+    if (draft !== display) onCommit(draft);
+  };
   return (
     <TextField
       size="small"
       fullWidth
-      value={display}
-      onChange={(e) => onCommit(e.target.value)}
+      value={draft ?? display}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLElement).blur();
+        else if (e.key === "Escape") setDraft(null);
+      }}
       sx={{
         "& .MuiInputBase-input": { p: "4px 6px", fontSize: 11, lineHeight: 1.4 },
         "& .MuiOutlinedInput-root fieldset": { display: "none" },

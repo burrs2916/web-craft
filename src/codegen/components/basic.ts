@@ -5,6 +5,7 @@ import { renderDecorSpec, decorUid } from "./decoration";
 import { dataLoaderScript } from "../dataLoader";
 import { buildMetricIconSvg } from "../../editor/utils/metricIcons";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 /**
  * image 组件 → HTML
@@ -39,7 +40,7 @@ export const shapeCodegen: ComponentCodegenFn = (component, ctx) => {
  *         apiHeaders, apiInterval, apiDataPath, authEnabled —— api 模式统一走
  *         dataLoaderScript 骨架取数，回调注入 update/setStatus
  */
-export const metricCodegen: ComponentCodegenFn = (component) => {
+export const metricCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
   const title = escapeHTML(String(c.title ?? ""));
@@ -68,16 +69,20 @@ export const metricCodegen: ComponentCodegenFn = (component) => {
   const icon = escapeHTML(String(c.icon ?? ""));
   const layout = String(c.layout ?? "vertical");
 
-  // ── 数据源配置 ──
-  const dataMode = String(c.dataMode ?? "static");
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPath = String(c.apiPath ?? "");
-  const apiMethod = String(c.apiMethod ?? "GET");
-  const apiInterval = Number(c.apiInterval ?? 0) || 0;
-  const apiDataPath = String(c.apiDataPath ?? "");
-  const apiHeaders = String(c.apiHeaders ?? "");
-  const apiBody = String(c.apiBody ?? "");
-  const authEnabled = readAuthEnabled(c.authEnabled);
+  // ── 数据源配置（读**覆盖后**的配置）──
+  // metric 是绑定型组件：面板在 datasource 档把本地地址字段全藏了，取数只能来自那个源。
+  // 若这里仍读裸 c，绑定一个 api 型源会得到「没有地址可请求」的加载器 —— 静默空壳。
+  const bound = resolveBoundData(c as Record<string, unknown>, ctx.globalDataSources);
+  const eff = bound.effective;
+  const dataMode = String(eff.dataMode ?? "static");
+  const apiUrl = String(eff.apiUrl ?? "");
+  const apiPath = String(eff.apiPath ?? "");
+  const apiMethod = String(eff.apiMethod ?? "GET");
+  const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+  const apiDataPath = String(eff.apiDataPath ?? "");
+  const apiHeaders = String(eff.apiHeaders ?? "");
+  const apiBody = String(eff.apiBody ?? "");
+  const authEnabled = readAuthEnabled(eff.authEnabled);
 
   // 状态规则
   const statusRules = Array.isArray(c.statusRules) ? c.statusRules as Array<{ min?: number; max?: number; color?: string; label?: string }> : [];
@@ -106,7 +111,7 @@ export const metricCodegen: ComponentCodegenFn = (component) => {
 
   const uid = `metric-${Math.random().toString(36).slice(2, 9)}`;
   const isHorizontal = layout === "horizontal";
-  const isApi = dataMode === "api" && (apiUrl !== "" || apiPath !== "");
+  const isApi = bound.isApi;
 
   // 容器样式
   const containerStyles = [

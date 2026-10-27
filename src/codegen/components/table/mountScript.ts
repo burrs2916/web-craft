@@ -6,12 +6,13 @@ import {
   renderRowDetail,
   mergeColumnDefs,
   type ColumnDef,
+  type RowFilterRule,
 } from "../../../editor/data/tableData";
-import { cssText, type CssDecls, type TableStyle } from "../../../editor/data/tableStyle";
+import { cssText, type CssDecls, type TablePagerStyle, type TableStyle } from "../../../editor/data/tableStyle";
 import {
   EDIT_RUNTIME_JS,
   FROZEN_RUNTIME_JS,
-  PAGINATION_RUNTIME_JS,
+  buildPaginationRuntimeJs,
   escapeJs,
 } from "./runtime";
 
@@ -35,11 +36,23 @@ export interface MountScriptContext {
   emptyTdStyle: string;
   showSearch: boolean;
   showPagination: boolean;
+  /** 翻页取数：server = 翻页时带 page/pageSize 重新请求；client = 前端切页（默认） */
+  serverPaging: boolean;
+  /** 页码共享键（window 上），让 loader 那段脚本能读到运行时的页码 */
+  pagerStateGlobal: string;
+  /** loader 暴露的重取入口键名（window 上），本脚本翻页时调它 */
+  refetchGlobal: string;
   staticPageSize: number;
   showPageSizeOptions: boolean;
   showQuickJumper: boolean;
+  /** 分页栏外观（resolveTablePagerStyle 的解析值）；与静态档、编辑区同一份 */
+  pagerStyle: TablePagerStyle;
+  /** 服务端分页响应总条数取值路径（面板 pagerTotalField，留空 = 顶层兜底键） */
+  pagerTotalField: string;
   selCheckStyle: string;
   thDecls: CssDecls;
+  /** 行过滤规则（接口/虚拟静态运行时过滤；静态 bake 已在编译期过滤） */
+  rowFilters: RowFilterRule[];
 }
 
 /**
@@ -66,11 +79,17 @@ export function buildMountScript(ctx: MountScriptContext): string {
     emptyTdStyle,
     showSearch,
     showPagination,
+    serverPaging,
+    pagerStateGlobal,
+    refetchGlobal,
     staticPageSize,
     showPageSizeOptions,
     showQuickJumper,
+    pagerStyle,
+    pagerTotalField,
     selCheckStyle,
     thDecls,
+    rowFilters,
   } = ctx;
 
   return `<script>
@@ -304,15 +323,31 @@ export function buildMountScript(ctx: MountScriptContext): string {
   var VISIBLE_COLS = []; // 当前渲染的可见列（data-col-index 的定位口径，编辑脚本取列用）
   var SHOW_SEARCH = ${showSearch};
   var SEARCH_INPUT_EL = SHOW_SEARCH ? document.getElementById("${uid}-search") : null;
-${PAGINATION_RUNTIME_JS}
+${buildPaginationRuntimeJs(pagerStyle, pagerTotalField)}
   // ── 分页状态（与编辑端 buildPaginationModel / normalizePaginationTotal / paginateTableRows 同构） ──
   var SHOW_PAGINATION = ${showPagination};
   var PAGER_EL = SHOW_PAGINATION ? document.getElementById("${uid}-pager") : null;
   var PAGER_STATE = { page: 1, pageSize: ${staticPageSize}, totalPages: 1 };
+  var SERVER_PAGING = ${serverPaging};
+  var PAGER_STATE_KEY = ${JSON.stringify(pagerStateGlobal)};
+  var REFETCH_KEY = ${JSON.stringify(refetchGlobal)};
+  // 页码对外共享：loader 那段脚本在另一个 <script> 作用域里，读不到 PAGER_STATE，
+  // 只能从 window 上取；翻页时必须**先写后取**，否则请求带的是上一页的页码。
+  function wcSyncPager(){
+    try { if (PAGER_STATE_KEY) window[PAGER_STATE_KEY] = { page: PAGER_STATE.page, pageSize: PAGER_STATE.pageSize }; } catch(e){}
+  }
+  function wcRefreshPage(){
+    wcSyncPager();
+    if (SERVER_PAGING) {
+      var f = window[REFETCH_KEY];
+      if (typeof f === "function") { f(); return; }
+    }
+    renderTable(CURRENT_COLS, window["__wcTblData_${uid}"] || []);
+  }
   var TOTAL = null; // 接口动态总数（原始响应归一化），不可用时空态回退本地过滤后条数
   if (PAGER_EL) {
     bindPager(PAGER_EL, PAGER_STATE, function(){
-      renderTable(CURRENT_COLS, window["__wcTblData_${uid}"] || []);
+      wcRefreshPage();
     });
   }
 
@@ -470,10 +505,11 @@ ${PAGINATION_RUNTIME_JS}
     if (head && SHOW_HEADER && COLS > 0) {
       var ths = "";
       if (SHOW_ROW_SELECTION) {
-        ths += '<th style="' + TH_STYLE + 'width:36px;text-align:center"><input type="checkbox" data-sel-all style="' + ${escapeJs(selCheckStyle)} + '" /></th>';
+        // 注意：TH_STYLE 末尾不带分号，交界必须补 ";"（粘成 nowrapwidth 会让整条声明作废）
+        ths += '<th style="' + TH_STYLE + ';width:36px;text-align:center"><input type="checkbox" data-sel-all style="' + ${escapeJs(selCheckStyle)} + '" /></th>';
       }
       if (SHOW_ROW_EXPAND) {
-        ths += '<th style="' + TH_STYLE + 'width:36px;text-align:center"></th>';
+        ths += '<th style="' + TH_STYLE + ';width:36px;text-align:center"></th>';
       }
       for (var ci = 0; ci < columns.length; ci++) {
         var col = columns[ci];
@@ -488,7 +524,7 @@ ${PAGINATION_RUNTIME_JS}
         var icon = isSorted && SORT_ORDER === "asc" ? "▲" : isSorted && SORT_ORDER === "desc" ? "▼" : "⇅";
         var cursorStyle = sortable ? "cursor:pointer;" : "";
         var resizer = RESIZABLE ? '<span data-col-resizer="' + ci + '" style="position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:2" title="拖拽调整列宽"></span>' : "";
-        ths += '<th data-field="' + escapeHtml(col.field) + '" data-sortable="' + (sortable ? "true" : "false") + '" data-col-index="' + ci + '" style="' + TH_STYLE + extra + cursorStyle + '">' + escapeHtml(col.header || col.field) + (sortable ? '<span style="font-size:0.75em;margin-left:4px;opacity:' + (isSorted ? 1 : 0.3) + '">' + icon + '</span>' : '') + resizer + '</th>';
+        ths += '<th data-field="' + escapeHtml(col.field) + '" data-sortable="' + (sortable ? "true" : "false") + '" data-col-index="' + ci + '" style="' + TH_STYLE + ";" + extra + cursorStyle + '">' + escapeHtml(col.header || col.field) + (sortable ? '<span style="font-size:0.75em;margin-left:4px;opacity:' + (isSorted ? 1 : 0.3) + '">' + icon + '</span>' : '') + resizer + '</th>';
       }
       head.innerHTML = virtual ? '<tr style="display:table;table-layout:fixed;width:100%">' + ths + '</tr>' : '<tr>' + ths + '</tr>';
       var selHeadAll = head.querySelector("input[data-sel-all]");
@@ -518,9 +554,8 @@ ${PAGINATION_RUNTIME_JS}
                 SORT_FIELD = field;
                 SORT_ORDER = "asc";
               }
-              if (SHOW_PAGINATION) PAGER_STATE.page = 1;
-              var currentData = window["__wcTblData_${uid}"] || [];
-              renderTable(columns, currentData);
+              if (SHOW_PAGINATION) { PAGER_STATE.page = 1; wcRefreshPage(); }
+              else renderTable(columns, currentData);
             });
           }
         })(thElems[ti]);
@@ -528,9 +563,8 @@ ${PAGINATION_RUNTIME_JS}
     }
 
     // 空态/加载态：不渲染分页内容并隐藏分页容器（与编辑端"空态/加载态不分页"一致）
-    if (!COLS) { if (PAGER_EL) PAGER_EL.classList.add("${uid}-pager-hidden"); renderEmpty(); return; }
-    if (!fullRows.length) { if (PAGER_EL) PAGER_EL.classList.add("${uid}-pager-hidden"); renderEmpty(); return; }
-    if (PAGER_EL) PAGER_EL.classList.remove("${uid}-pager-hidden");
+    if (!COLS) { renderEmpty(); return; }
+    if (!fullRows.length) { renderEmpty(); return; }
     var html = "";
     RENDERED_ROWS = dataRows;
     // 虚拟滚动垫片：顶部/底部块级 spacer 承载未渲染行高（与编辑端 data-virtual-spacer 同构）
@@ -569,7 +603,8 @@ ${PAGINATION_RUNTIME_JS}
         totalPages: PAGER_STATE.totalPages,
         pageSize: PAGER_STATE.pageSize,
         showPageSize: ${showPageSizeOptions},
-        showQuickJumper: ${showQuickJumper}
+        showQuickJumper: ${showQuickJumper},
+        showGo: ${pagerStyle.goButton}
       });
     }
     ${frozenCount > 0 ? `\n    // 冻结列（P2）：每次重建后重算 sticky 偏移与背景\n    applyFrozenColumns(ROOT_EL, ${frozenCount}, ${s.stickyHeader});` : ""}
@@ -628,11 +663,42 @@ ${PAGINATION_RUNTIME_JS}
   window["__wcTbl_${uid}"] = function(data, json) {
     // 接口动态总数：优先取原始响应归一化（与编辑端 normalizePaginationTotal(fetchedData) 同构）
     if (SHOW_PAGINATION && json != null) {
-      var apiTotal = normalizeTotal(json);
+      var apiTotal = normalizeTotal(json, WC_TOTAL_FIELD);
       if (apiTotal != null) TOTAL = apiTotal;
     }
     var model = data && data.__picked !== undefined ? data.__picked : data;
     var parsed = parseModel(model);
+    // 行过滤规则（与编辑端 rowMatchesRules 同口径；静态 bake 模式已在编译期过滤）
+    var ROW_FILTERS = ${JSON.stringify(rowFilters).replace(/</g, "\\u003c")};
+    function matchRule(v, rule){
+      var s = v == null ? "" : String(v);
+      var rv = rule.value == null ? "" : String(rule.value);
+      switch (rule.op) {
+        case "eq": return s === rv;
+        case "ne": return s !== rv;
+        case "contains": return s.toLowerCase().indexOf(rv.toLowerCase()) >= 0;
+        case "gt": { var a = Number(s), b = Number(rv); return !(isNaN(a) || isNaN(b)) && a > b; }
+        case "lt": { var a2 = Number(s), b2 = Number(rv); return !(isNaN(a2) || isNaN(b2)) && a2 < b2; }
+        case "empty": return s.replace(/^\\s+|\\s+$/g, "") === "";
+        case "notEmpty": return s.replace(/^\\s+|\\s+$/g, "") !== "";
+      }
+      return true;
+    }
+    function filterRowsByRules(rows){
+      if (!ROW_FILTERS.length) return rows;
+      var out = [];
+      for (var fi = 0; fi < rows.length; fi++) {
+        var row = rows[fi], ok = true;
+        for (var fj = 0; fj < ROW_FILTERS.length; fj++) {
+          var rule = ROW_FILTERS[fj];
+          var v = (row && typeof row === "object") ? row[rule.field] : undefined;
+          if (!matchRule(v, rule)) { ok = false; break; }
+        }
+        if (ok) out.push(row);
+      }
+      return out;
+    }
+    parsed.dataRows = filterRowsByRules(parsed.dataRows);
     // 合并面板列（与编辑端 mergeColumnDefs 同源）：API 派生列 + 面板覆盖（header/type/width/format/sortable/visible）
     var mergedCols = (PANEL_COLUMNS && PANEL_COLUMNS.length && parsed.columns.length)
       ? mergeColumnDefs(parsed.columns, PANEL_COLUMNS)
@@ -653,7 +719,7 @@ ${PAGINATION_RUNTIME_JS}
       if (SHOW_PAGINATION) PAGER_STATE.page = 1;
       if (SEARCH_TIMER) clearTimeout(SEARCH_TIMER);
       SEARCH_TIMER = setTimeout(function(){
-        renderTable(CURRENT_COLS, window["__wcTblData_${uid}"] || []);
+        wcRefreshPage();
       }, 200);
     });
   }

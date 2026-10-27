@@ -6,6 +6,8 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import type { ComponentRendererProps } from "../../types/editor";
 import { resolveIcon } from "../plugins/IconResolver";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
+import { readAuthEnabled } from "../data/authMode";
 
 interface CarouselSlide {
   title: string;
@@ -89,20 +91,22 @@ export function CarouselRenderer({ config, mode }: ComponentRendererProps) {
   const slides = parseSlides(hasExplicitStaticData ? config.staticData : config.slides);
 
   // ── 统一数据源协议：API 动态取数（仅预览模式拉取） ──
-  const apiUrl = String(config.apiUrl ?? "");
-  const apiPath = String(config.apiPath ?? "");
-  const isApi = String(config.dataMode ?? "static") === "api" && (apiUrl !== "" || apiPath !== "");
+  // 判「是否真的走接口」和读取数字段都走共享层：绑定全局数据源时地址/方法/头体由那个源决定，
+  // 与发布端 `codegen/components/carousel.ts` 同源。此前这里只看 dataMode+apiUrl，
+  // 属性栏选了全局数据源时预览纹丝不动。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
   const { data: apiData } = useApiDataFetch<unknown>({
     dataMode: isPreview && isApi ? "api" : "static",
     staticData: null,
-    apiUrl,
-    apiPath,
-    apiMethod: (String(config.apiMethod ?? "GET") || "GET") as "GET" | "POST",
-    apiHeaders: config.apiHeaders,
-    apiBody: config.apiBody,
-    apiDataPath: String(config.apiDataPath ?? ""),
-    apiInterval: (config.apiInterval as number) ?? 0,
-    authEnabled: config.authEnabled === undefined ? null : config.authEnabled === true,
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiPath: String(eff.apiPath ?? ""),
+    apiMethod: (String(eff.apiMethod ?? "GET") || "GET") as "GET" | "POST",
+    apiHeaders: eff.apiHeaders,
+    apiBody: eff.apiBody,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    apiInterval: (eff.apiInterval as number) ?? 0,
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
 
   // 渲染用数据：API 数据优先，空则回退静态 slides

@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
 import { resolveIcon } from "../plugins/IconResolver";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 /** 支持点路径（a.b.c）与数组下标（list[0].name）取值 */
@@ -38,9 +39,9 @@ function toText(v: unknown): string {
 
 export function PageHeaderRenderer({ config }: ComponentRendererProps) {
   // ── 数据获取（与 steps/timeline/breadcrumb 数据源接入保持一致） ──
-  const dataMode = (config.dataMode as string) || "static";
+  // 与发布端同一判据（useBoundDataConfig，含全局数据源覆盖解析）。
+  const { isApi } = useBoundDataConfig(config);
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
-  const isApi = dataMode === "api" && (String(config.apiUrl ?? "") || String(config.apiPath ?? ""));
 
   const { data: fetchedData } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",

@@ -6,6 +6,7 @@ import { fieldScaleFactor } from "../data/scaleFit";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
 import { useEditorStore } from "../../store/editorStore";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { isApiActiveWithDsId } from "../data/apiMode";
 import { parseOptionItems, parseApiOptionItems } from "../data/optionItems";
 import { resolveIcon } from "../plugins";
 import { readAuthEnabled } from "../data/authMode";
@@ -92,8 +93,7 @@ export function FormSelectRenderer({ config, mode, width, height }: ComponentRen
   const dsId = String(config.dataSourceId ?? "");
   const boundSource = dsId ? dataSources.find((d) => d.id === dsId) : undefined;
   const effApi = resolveEffectiveDataConfig(config, boundSource);
-  const dataMode = String(effApi.dataMode ?? "static");
-  const isApi = dataMode === "api" && (dsId || String(effApi.apiUrl ?? "") || String(effApi.apiPath ?? ""));
+  const isApi = isApiActiveWithDsId(config, boundSource);
   const apiValueField = String(effApi.apiValueField ?? "");
   const apiLabelField = String(effApi.apiLabelField ?? "");
   const authEnabledCfg = readAuthEnabled(config.authEnabled);

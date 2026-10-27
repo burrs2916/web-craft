@@ -476,7 +476,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
       `    <div id="app"></div>`,
       `    <script type="module" src="/src/main.ts"></script>`,
       `    <script>`,
-      buildViewportFitScript(),
+      buildViewportFitScript(canvas.background),
       `    </script>`,
       `  </body>`,
       `</html>`,

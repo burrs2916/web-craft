@@ -8,7 +8,7 @@ export function registerFormLabel(): void {
     type: "form-label",
     name: "标签",
     icon: "label",
-    description: "表单标签文字，支持必填标记；可居中摆放并随拖动框等比缩放",
+    description: "表单标签文字",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

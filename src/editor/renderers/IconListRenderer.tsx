@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { useBoxSize } from "../hooks/useBoxSize";
 import { resolveIcon } from "../plugins/IconResolver";
 import { fitFactor, scaleInnerBaseCss } from "../data/scaleFit";
@@ -33,8 +34,8 @@ export function IconListRenderer({ config, mode, width, height }: ComponentRende
   const s = resolveIconListStyle(config);
   const scaleFit = config.scaleFit !== false;
 
-  const dataMode = (config.dataMode as string) || "static";
-  const isApi = dataMode === "api";
+  // 与发布端同一判据（useBoundDataConfig，含全局数据源覆盖解析）。
+  const { isApi } = useBoundDataConfig(config);
   const { data: fetched } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: config.staticData != null && config.staticData !== "" ? config.staticData : undefined,

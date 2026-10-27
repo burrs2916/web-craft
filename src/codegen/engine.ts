@@ -16,6 +16,7 @@ import { generateEventsScript } from "./scaffold/events";
 import { generateDataScript } from "./scaffold/data";
 import { generateGlobalConfigScript } from "./scaffold/globalConfig";
 import { buildViewportFitScript } from "./viewport";
+import { ECHARTS_ASSET_PATH } from "./echartsAsset";
 
 let initialized = false;
 
@@ -131,8 +132,11 @@ function generateViewPage(
     ctx.pageScripts.push(eventResult.inlineScript);
   }
 
-  // 页面等比铺满视口：固定宽度画布按视口宽/设计宽双向缩放（窄屏缩小、宽屏放大）
-  ctx.pageScripts.push(buildViewportFitScript());
+  // 页面适配（全端唯一逻辑，viewport.ts contain 模式）：画布完整可见居中、无滚动条，
+  // body 背景同画布（外露区域视觉延伸）。预览与发布行为一致（2026-10-26 用户定案）。
+  ctx.pageScripts.push(
+    buildViewportFitScript(canvasConfig.background.type !== "video" ? bgStyle.css : ""),
+  );
 
   // 生成数据层脚本（预览模式下内联到页面）
   const dataResult = generateDataScript(view, scene);
@@ -155,6 +159,18 @@ function generateViewPage(
     current: view.id,
   })};</script>`;
 
+  // 含 echarts 组件时，<head> 预加载本地库（与 HTML 解析并行抓取+编译），配合 libScript 的
+  // defer 缩短首屏出图延迟；全量本地包不裁剪，仅优化加载时机。预览合并单页恒用 ./assets，
+  // 发布子页（非 index）升一级到 ../assets（与 libScript 路径规则一致）。
+  const isEchartsType = (c: { type?: string }) => (c.type ?? "").startsWith("echart-");
+  const sceneHasEcharts = options.preview
+    ? (scene.views ?? []).some((v) => (v.components ?? []).some(isEchartsType))
+    : components.some(isEchartsType);
+  if (sceneHasEcharts) {
+    const assetBase = options.preview ? "./" : (filename === "index.html" ? "./" : "../");
+    headScripts += `\n  <link rel="preload" as="script" href="${assetBase}${ECHARTS_ASSET_PATH}">`;
+  }
+
   const pageTitle = canvasConfig.metadata?.title || view.name || scene.name || "Untitled";
 
   // 根据框架选择对应的模板组装函数
@@ -175,6 +191,9 @@ function generateViewPage(
     padding: canvasConfig.padding,
     maxWidth: canvasConfig.maxWidth,
     bgStyle,
+    // body 背景与画布一致：窗口比例 ≠ 画布比例时露出的区域不再露硬编码暗色（背景一致）。
+    // video 背景的 css 是定位声明不是背景，跳过（body 保持回退色）。
+    bodyBackground: canvasConfig.background.type !== "video" ? bgStyle.css : "",
     bodyContent,
     pageStyles: ctx.pageStyles,
     pageScripts: ctx.pageScripts,
@@ -423,7 +442,8 @@ function assembleHTML(p: AssembleParams): string {
     "margin: 0",
     "padding: 0",
     `font-family: ${p.fontFamily}`,
-    "background: #1a1a2e",
+    // 与画布同背景：预览窗口（contain 居中）与发布页露出的 body 区域不再出现色差
+    p.bodyBackground ? p.bodyBackground : "background: #1a1a2e",
   ];
 
   const css = `

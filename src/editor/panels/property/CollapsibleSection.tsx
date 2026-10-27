@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { sectionHeaderSx, sectionTitleSx } from './sharedStyles';
+import { sectionHeaderSx, sectionTitleSx, sectionRuleSx } from './sharedStyles';
 
 /** 可折叠分组容器（属性面板分组标题栏）。 */
 export function CollapsibleSection({
@@ -17,9 +17,10 @@ export function CollapsibleSection({
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   return (
-    <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+    <Box>
       <Box onClick={() => setExpanded(!expanded)} sx={sectionHeaderSx}>
-        <Typography sx={sectionTitleSx}>{title}</Typography>
+        <Typography className="pp-section-title" sx={sectionTitleSx}>{title}</Typography>
+        <Box sx={sectionRuleSx} />
         {expanded ? (
           <ExpandLessIcon sx={{ fontSize: 13, color: 'text.disabled' }} />
         ) : (

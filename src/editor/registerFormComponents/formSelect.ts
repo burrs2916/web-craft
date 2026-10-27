@@ -9,7 +9,7 @@ export function registerFormSelect(): void {
     type: "form-select",
     name: "下拉选择",
     icon: "arrow_drop_down_circle",
-    description: "下拉选择框，支持多个选项",
+    description: "下拉选择框",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

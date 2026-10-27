@@ -2,6 +2,7 @@ import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 interface TimelineItem {
   title: string;
@@ -63,11 +64,14 @@ function parseItems(input: unknown): TimelineItem[] {
  *         dataLoaderScript 骨架取数；响应形态：数组/JSON 字符串 → 时间线条目 /
  *         对象 {items|list|data|timeline} → 解包
  */
-export const timelineCodegen: ComponentCodegenFn = (component) => {
+export const timelineCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
-  const dataMode = String(c.dataMode ?? "static");
-  const isApi = dataMode === "api" && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区 TimelineRenderer 同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  // 此前写死判 `dataMode === "api" && (c.apiUrl || c.apiPath)`，且没做覆盖解析 →
+  // 属性栏绑了「接口型数据源」，产物还是用面板写死的条目。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const hasExplicitStaticData = c.staticData != null && c.staticData !== "";
 
   let items: TimelineItem[];
@@ -194,14 +198,15 @@ export const timelineCodegen: ComponentCodegenFn = (component) => {
   // ── API 模式：mount 脚本（运行时重绘条目）+ dataLoaderScript 统一取数骨架 ──
   let apiScript = "";
   if (isApi) {
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
-    const apiHeaders = String(c.apiHeaders ?? "");
-    const apiBody = String(c.apiBody ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
+    const apiHeaders = String(eff.apiHeaders ?? "");
+    const apiBody = String(eff.apiBody ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     const mountScript = `<script>
 (function(){

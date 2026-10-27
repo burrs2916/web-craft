@@ -498,7 +498,7 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `    <div id="root"></div>`,
       `    <script type="module" src="/src/main.tsx"></script>`,
       `    <script>`,
-      buildViewportFitScript(),
+      buildViewportFitScript(canvas.background),
       `    </script>`,
       `  </body>`,
       `</html>`,

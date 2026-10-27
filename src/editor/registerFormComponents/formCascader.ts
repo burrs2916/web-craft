@@ -9,7 +9,7 @@ export function registerFormCascader(): void {
     type: "form-cascader",
     name: "级联选择",
     icon: "account_tree",
-    description: "多级联动下拉选择器，支持省市区等树形数据，可静态可接口（含认证接入）",
+    description: "级联选择器",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

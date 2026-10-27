@@ -108,6 +108,18 @@ const TABLE_CATEGORY: ComponentCategory = {
   updatedAt: 0,
 };
 
+/** 内置"树形组件"分类 — 纯前端注入（树是一大类，独立于表格） */
+const TREE_CATEGORY: ComponentCategory = {
+  id: "ccat_tree",
+  name: "树形组件",
+  icon: "account_tree",
+  color: "#4DB6AC",
+  sortOrder: 36,
+  description: "树形结构数据展示：层级、展开折叠、连线等",
+  createdAt: 0,
+  updatedAt: 0,
+};
+
 /** 内置"装饰组件"分类 — 纯前端注入 */
 const DECORATION_CATEGORY: ComponentCategory = {
   id: "ccat_decoration",
@@ -146,6 +158,7 @@ export function ensureBuiltinCategories(categories: ComponentCategory[]) {
   ensureCategory(categories, MEDIA_CATEGORY);
   ensureCategory(categories, EMBED_CATEGORY);
   ensureCategory(categories, TABLE_CATEGORY);
+  ensureCategory(categories, TREE_CATEGORY);
   ensureCategory(categories, CHART_CATEGORY);
   ensureCategory(categories, ICON_CATEGORY);
   ensureCategory(categories, DECORATION_CATEGORY);

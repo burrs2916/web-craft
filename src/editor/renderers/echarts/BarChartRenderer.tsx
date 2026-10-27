@@ -22,6 +22,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const categories = (config.categories as string[]) || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const values = (config.values as number[] | number[][]) || [120, 200, 150, 80, 70, 110, 130];
   const seriesName = (config.seriesName as string | string[]) || "数据";
+  const seriesColors = (config.seriesColors as string[]) || [];
   const borderRadius = (config.borderRadius as number) ?? 4;
   const showLabel = (config.showLabel as boolean) ?? false;
   const gradient = (config.gradient as boolean) ?? true;
@@ -29,6 +30,30 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const borderWidth = (config.borderWidth as number) ?? 14;
   const borderColor = (config.borderColor as string) ?? PALETTE.primary;
   const style = (config.barStyle as string) ?? "default"; // default | industrial
+
+  // 2026-10-27 柱状图属性栏全量化：bar 专属可配项（与发布端 echarts.ts echart-bar 分支逐 key 同构）。
+  // 全部「缺省 = 原行为」门控，老实例渲染结果零变化。
+  const barWidthCfg = (config.barWidth as string) || "";
+  const barGapCfg = (config.barGap as string) || "";
+  const barCategoryGapCfg = (config.barCategoryGap as string) || "";
+  const stackCfg = (config.stack as string) || "";
+  const barColorCfg = (config.barColor as string) || "";
+  const showBackground = (config.showBackground as boolean) ?? false;
+  const barBgColor = (config.barBgColor as string) || "";
+  const labelPositionCfg = (config.labelPosition as string) || "";
+  const labelColorCfg = (config.labelColor as string) || "";
+  const labelFontSizeCfg = config.labelFontSize as number | string | undefined;
+  const showXAxis = config.showXAxis as boolean | undefined;
+  const showYAxis = config.showYAxis as boolean | undefined;
+  const xAxisNameCfg = (config.xAxisName as string) || "";
+  const yAxisNameCfg = (config.yAxisName as string) || "";
+  const axisLabelRotateCfg = config.axisLabelRotate as number | string | undefined;
+  const axisLabelColorCfg = (config.axisLabelColor as string) || "";
+  const showSplitLine = config.showSplitLine as boolean | undefined;
+  const yAxisMinRaw = config.yAxisMin as number | string | undefined;
+  const yAxisMaxRaw = config.yAxisMax as number | string | undefined;
+  const yAxisMinNum = yAxisMinRaw == null || yAxisMinRaw === "" ? undefined : Number(yAxisMinRaw);
+  const yAxisMaxNum = yAxisMaxRaw == null || yAxisMaxRaw === "" ? undefined : Number(yAxisMaxRaw);
 
   // 响应式字体缩放
   const scale = calcFontScale(width, height);
@@ -97,7 +122,10 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   } else {
     // 通用模式
     seriesData.forEach((data, i) => {
-      const color = industrialColors[i % industrialColors.length];
+      // 柱体颜色可配：系列独立色 > 全局柱体色(barColor) > 工业五色循环
+      const color = (seriesColors[i] != null && seriesColors[i] !== "")
+        ? seriesColors[i]
+        : (barColorCfg || industrialColors[i % industrialColors.length]);
       const barGrad = gradient
         ? createBarGradient(color, `${color}33`, orientation as "vertical" | "horizontal")
         : color;
@@ -106,12 +134,15 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
         name: seriesNames[i] || `系列${i + 1}`,
         type: "bar",
         data,
-        barWidth: isIndustrial ? "30%" : "45%",
+        barWidth: isIndustrial ? "30%" : (barWidthCfg || "45%"),
+        ...(barGapCfg ? { barGap: barGapCfg } : {}),
+        ...(barCategoryGapCfg ? { barCategoryGap: barCategoryGapCfg } : {}),
+        ...(stackCfg ? { stack: stackCfg } : {}),
         label: {
           show: showLabel,
-          position: isHorizontal ? "right" : "top",
-          color: isDark ? "rgba(255,255,255,0.7)" : "#666",
-          fontSize: fs.label,
+          position: labelPositionCfg || (isHorizontal ? "right" : "top"),
+          color: labelColorCfg || (isDark ? "rgba(255,255,255,0.7)" : "#666"),
+          fontSize: labelFontSizeCfg != null && labelFontSizeCfg !== "" ? Number(labelFontSizeCfg) : fs.label,
         },
         itemStyle: {
           borderRadius: isHorizontal
@@ -123,6 +154,10 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
             shadowBlur: 6,
           } : {}),
         },
+        ...(showBackground ? {
+          showBackground: true,
+          backgroundStyle: { color: barBgColor || (isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)") },
+        } : {}),
         emphasis: {
           itemStyle: {
             shadowBlur: 12,
@@ -157,31 +192,41 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   }
 
   // ── 坐标轴 ──
-  const axisCategory = {
-    type: "category" as const,
+  const axisCategory: Record<string, unknown> = {
+    type: "category",
     data: categories,
     axisLine: { lineStyle: { color: isDark ? "rgba(255,255,255,0.12)" : "#ccc" } },
     axisTick: { show: false },
     axisLabel: {
-      color: isDark ? "rgba(255,255,255,0.6)" : "#666",
+      color: axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.6)" : "#666"),
       fontSize: fs.axisLabel,
+      ...(axisLabelRotateCfg != null && axisLabelRotateCfg !== "" && Number(axisLabelRotateCfg) !== 0
+        ? { rotate: Number(axisLabelRotateCfg) }
+        : {}),
     },
   };
-  const axisValue = {
-    type: "value" as const,
+  const axisValue: Record<string, unknown> = {
+    type: "value",
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: {
-      color: isDark ? "rgba(255,255,255,0.4)" : "#999",
+      color: axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.4)" : "#999"),
       fontSize: fs.axisLabelSmall,
     },
     splitLine: {
+      ...(showSplitLine === false ? { show: false } : {}),
       lineStyle: {
         color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)",
         type: "dashed" as const,
       },
     },
+    ...(yAxisMinNum != null ? { min: yAxisMinNum } : {}),
+    ...(yAxisMaxNum != null ? { max: yAxisMaxNum } : {}),
   };
+
+  // 轴门控按槽位（xAxis/yAxis）施加，与 orientation 解耦；industrial 横向保持原专属构造。
+  const commonXAxis = isHorizontal ? axisValue : axisCategory;
+  const commonYAxis = isHorizontal ? axisCategory : axisValue;
 
   // sprayv2 工业横向模式: 双 Y 轴
   const yAxisConfig = isIndustrial && isHorizontal ? [
@@ -227,16 +272,25 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     },
   ] : undefined;
 
+  // 2026-10-27：轴显隐/轴名按槽位门控（与 orientation 解耦），industrial 横向保持原专属构造。
   const baseOption: Record<string, unknown> = {
     grid: isIndustrial && isHorizontal
       ? { top: "0%", left: "25%", right: "25%", bottom: "5%" }
       : { left: "8%", right: "5%", top: showBorder ? "12%" : "15%", bottom: "12%", containLabel: true },
     ...(isIndustrial && isHorizontal
-      ? { xAxis: { show: false } }
-      : { xAxis: isHorizontal ? axisValue : axisCategory }),
-    ...(isIndustrial && isHorizontal
-      ? { yAxis: yAxisConfig }
-      : { yAxis: isHorizontal ? axisCategory : axisValue }),
+      ? { xAxis: { show: false }, yAxis: yAxisConfig }
+      : {
+          xAxis: {
+            ...commonXAxis,
+            ...(showXAxis === false ? { show: false } : {}),
+            ...(xAxisNameCfg ? { name: xAxisNameCfg } : {}),
+          },
+          yAxis: {
+            ...commonYAxis,
+            ...(showYAxis === false ? { show: false } : {}),
+            ...(yAxisNameCfg ? { name: yAxisNameCfg } : {}),
+          },
+        }),
     series,
   };
 

@@ -8,7 +8,7 @@ export function registerFormRate(): void {
     type: "form-rate",
     name: "评分",
     icon: "star_rate",
-    description: "评分组件，支持星/心/赞图标、半星、只读、文字提示",
+    description: "评分",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

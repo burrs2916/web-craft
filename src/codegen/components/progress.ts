@@ -5,6 +5,7 @@ import { scaleSkeleton, scaleSkeletonScript } from "../shared/scaleSkeleton";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { coerceProgressNumber } from "../../editor/data/progressData";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 /**
  * progress 进度条组件 -> HTML
@@ -12,7 +13,7 @@ import { coerceProgressNumber } from "../../editor/data/progressData";
  *       showLabel, labelPosition, striped, animated, status, strokeLinecap, strokeWidth,
  *       height, circleSize
  */
-export const progressCodegen: ComponentCodegenFn = (component) => {
+export const progressCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   const uid = "prg-" + Math.random().toString(36).slice(2, 9);
 
@@ -39,14 +40,13 @@ export const progressCodegen: ComponentCodegenFn = (component) => {
   const hasExplicitStaticData = c.staticData != null && c.staticData !== "";
   const staticNum = hasExplicitStaticData ? coerceProgressNumber(c.staticData) : null;
 
-  // ── 动态数据（与 metric 指标卡同一套键；全局源绑定由引擎层 withEffectiveConfig 覆盖 config，无需自理）──
-  // loader 的其余取数参数（apiMethod/apiInterval/apiHeaders/apiBody/authEnabled）由 progressDataJs
-  // 从 effective config 读取，这里只留分支判定需要的键。
-  const dataMode = String(c.dataMode ?? "static");
-  const field = String(c.field ?? "");
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPath = String(c.apiPath ?? "");
-  const isApi = dataMode === "api" && (apiUrl !== "" || apiPath !== "");
+  // ── 动态数据（与 metric 指标卡同一套键）──
+  // 判据与取数字段读**覆盖后**的配置：progress 是绑定型组件，面板在 datasource 档把本地
+  // 地址字段全藏了，绑定 api 型源时地址只存在于那个源里 —— 读裸 c 等于没地址可请求。
+  const bound = resolveBoundData(c as Record<string, unknown>, ctx.globalDataSources);
+  const eff = bound.effective;
+  const field = String(eff.field ?? "");
+  const isApi = bound.isApi;
   // uid 类钩子（-fill/-ring/-label）只在动态模式挂载：static 产物与历史逐字节一致
   const needsDataHooks = isApi || Boolean(field);
   const cls = (name: string) => (needsDataHooks ? `class="${uid}-${name}" ` : "");
@@ -93,7 +93,7 @@ export const progressCodegen: ComponentCodegenFn = (component) => {
     return scaleSkeleton({ uid, control, spec, align: "center", vAlign: "center", innerStyle, scaleFit: true })
       + scaleSkeletonScript(uid, spec, true)
       + growCss
-      + progressDataJs({ component, uid, isApi, field, max, circumference });
+      + progressDataJs({ component, uid, isApi, field, max, circumference, eff });
   }
 
   // 线性进度条
@@ -126,7 +126,7 @@ export const progressCodegen: ComponentCodegenFn = (component) => {
     ${labelHTML}
   </div>
   <style>@keyframes progress-stripes{from{background-position:0 0}to{background-position:${barHeight*2}px 0}}${animated ? "@keyframes progress-grow{from{width:0}}" : ""}</style>`
-  + progressDataJs({ component, uid, isApi, field, max, circumference: 0 });
+  + progressDataJs({ component, uid, isApi, field, max, circumference: 0, eff });
 };
 
 /**
@@ -145,6 +145,8 @@ function progressDataJs(o: {
   field: string;
   max: number;
   circumference: number;
+  /** 覆盖解析后的取数配置（绑定全局数据源时来自那个源，读裸 config 会拿到空地址） */
+  eff: Record<string, unknown>;
 }): string {
   if (!o.isApi && !o.field) return "";
 
@@ -187,14 +189,14 @@ function progressDataJs(o: {
 
   const loader = dataLoaderScript({
     container: `var el = document.querySelector('[data-component-id=${JSON.stringify(o.component.id)}]') || document.getElementById("${o.uid}") || document.querySelector('.${o.uid}-st');`,
-    apiUrl: String(o.component.config.apiUrl ?? ""),
-    apiPath: String(o.component.config.apiPath ?? ""),
-    apiMethod: String(o.component.config.apiMethod ?? "GET"),
-    apiHeaders: String(o.component.config.apiHeaders ?? ""),
-    apiBody: String(o.component.config.apiBody ?? ""),
-    apiInterval: Number(o.component.config.apiInterval ?? 0) || 0,
-    apiDataPath: String(o.component.config.apiDataPath ?? ""),
-    authEnabled: readAuthEnabled(o.component.config.authEnabled),
+    apiUrl: String(o.eff.apiUrl ?? ""),
+    apiPath: String(o.eff.apiPath ?? ""),
+    apiMethod: String(o.eff.apiMethod ?? "GET"),
+    apiHeaders: String(o.eff.apiHeaders ?? ""),
+    apiBody: String(o.eff.apiBody ?? ""),
+    apiInterval: Number(o.eff.apiInterval ?? 0) || 0,
+    apiDataPath: String(o.eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(o.eff.authEnabled),
     renderBody: `if (window["__wcPrg_${o.uid}"]) window["__wcPrg_${o.uid}"](data);`,
   });
 

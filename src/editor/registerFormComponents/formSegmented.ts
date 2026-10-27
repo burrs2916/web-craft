@@ -9,7 +9,7 @@ export function registerFormSegmented(): void {
     type: "form-segmented",
     name: "分段控制器",
     icon: "view_stream",
-    description: "分段选择器，支持图标、多选项、互斥切换；静态/接口两种选项来源（含认证三态）",
+    description: "分段控制器",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

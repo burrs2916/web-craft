@@ -18,13 +18,14 @@ import CloseIcon from "@mui/icons-material/Close";
 import Divider from "@mui/material/Divider";
 
 import { useEditorStore } from "../../store/editorStore";
-import { parsePanes } from "../utils/panes";
 import { useIconStore } from "../../store/iconStore";
-import { IconPicker, ICON_CATEGORIES } from "../../components/component";
+import { IconTriggerRow } from "./IconTriggerRow";
 import { resolveIcon } from "../plugins";
+import { FormLabel, SectionTitle } from "./MenuItemFormParts";
 import {
   parseMenuItems,
   serializeMenuItems,
+  collectLinkTargets,
   LINK_TYPE_LABELS,
   type MenuItem,
   type MenuLinkType,
@@ -38,8 +39,7 @@ interface MenuItemsEditorProps {
   nested?: boolean;
 }
 
-function mapTree(items: MenuItem[], fn: (item: MenuItem) => MenuItem, key: string): MenuItem[] {
-  const path = key.split("-").map(Number);
+function mapTree(items: MenuItem[], fn: (item: MenuItem) => MenuItem, key: string): MenuItem[] {  const path = key.split("-").map(Number);
   const walk = (list: MenuItem[], depth: number): MenuItem[] =>
     list.map((item, i) => {
       if (i !== path[depth]) return item;
@@ -61,36 +61,6 @@ function findItem(items: MenuItem[], key: string): MenuItem | undefined {
   return item;
 }
 
-function describeIcon(icon: string | undefined, customNames: Record<string, string>): string {
-  if (!icon) return "未设置，点击选择图标";
-  if (icon.startsWith("custom-")) return customNames[icon.slice(7)] ?? "自定义图标";
-  if (icon.startsWith("material:")) {
-    const key = icon.slice(9);
-    return ICON_CATEGORIES.flatMap((c) => c.items).find((i) => i.key === key)?.label ?? key;
-  }
-  if (/^\p{Emoji}/u.test(icon) && icon.length <= 2) return icon;
-  if (icon.startsWith("http")) return "网络图标";
-  return icon;
-}
-
-function FormLabel({ children, sx }: { children: React.ReactNode; sx?: object }) {
-  return (
-    <Typography sx={{ width: 50, flexShrink: 0, fontSize: 11, color: "text.secondary", ...(sx ?? {}) }}>
-      {children}
-    </Typography>
-  );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mt: 0.5 }}>
-      <Typography sx={{ fontSize: 10, fontWeight: 600, color: "text.disabled", textTransform: "uppercase", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>
-        {children}
-      </Typography>
-      <Box sx={{ flex: 1, height: "1px", bgcolor: "divider" }} />
-    </Box>
-  );
-}
 
 function ColorField({
   value, onChange, placeholder, onClear,
@@ -146,58 +116,15 @@ export function MenuItemsEditor({
     [customIcons],
   );
 
-  const availablePanes = useMemo(() => {
-    const panels = components.filter((c) => c.type === "content-panel");
-    const panes: { id: string; name: string; compName: string }[] = [];
-    for (const panel of panels) {
-      for (const p of parsePanes(panel.config?.panes)) {
-        panes.push({ id: p.id, name: p.name || p.id, compName: panel.name });
-      }
-    }
-    return panes;
-  }, [components]);
-
-  const availableModals = useMemo(() => {
-    const modals = components.filter((c) => c.type === "content-modal");
-    const result: { id: string; name: string; compName: string }[] = [];
-    for (const comp of modals) {
-      const modalsRaw = String(comp.config?.modals ?? "").trim();
-      if (!modalsRaw.startsWith("[")) continue;
-      try {
-        const parsed = JSON.parse(modalsRaw);
-        if (Array.isArray(parsed)) {
-          for (const m of parsed) {
-            const mid = String(m.id ?? "");
-            if (mid) result.push({ id: mid, name: String(m.name ?? mid), compName: comp.name });
-          }
-        }
-      } catch { /* skip */ }
-    }
-    return result;
-  }, [components]);
-
-  const availableDrawers = useMemo(() => {
-    const drawers = components.filter((c) => c.type === "content-drawer");
-    const result: { id: string; name: string; compName: string }[] = [];
-    for (const comp of drawers) {
-      const drawersRaw = String(comp.config?.modals ?? "").trim();
-      if (!drawersRaw.startsWith("[")) continue;
-      try {
-        const parsed = JSON.parse(drawersRaw);
-        if (Array.isArray(parsed)) {
-          for (const m of parsed) {
-            const mid = String(m.id ?? "");
-            if (mid) result.push({ id: mid, name: String(m.name ?? mid), compName: comp.name });
-          }
-        }
-      } catch { /* skip */ }
-    }
-    return result;
-  }, [components]);
+  // pane/modal/drawer 可选目标（解析逻辑单源在 menuItems.collectLinkTargets，
+  // 与 TreeListEditor 的树节点链接区共用）
+  const linkTargets = useMemo(() => collectLinkTargets(components), [components]);
+  const availablePanes = linkTargets.panes;
+  const availableModals = linkTargets.modals;
+  const availableDrawers = linkTargets.drawers;
 
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [iconOpenKey, setIconOpenKey] = useState<string | null>(null);
-
+  
   const commit = useCallback((next: MenuItem[]) => {
     onChange(serializeMenuItems(next));
   }, [onChange]);
@@ -352,7 +279,7 @@ export function MenuItemsEditor({
 
           {/* 行内容 */}
           <Box
-            onClick={() => { setEditingKey(isEditing ? null : key); setIconOpenKey(null); }}
+            onClick={() => { setEditingKey(isEditing ? null : key); }}
             sx={{
               flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 0.5,
               py: 0.25, pl: 0.5, pr: 0.5, borderRadius: 1, cursor: "pointer",
@@ -425,29 +352,12 @@ export function MenuItemsEditor({
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <FormLabel>图标</FormLabel>
-              <Box onClick={() => setIconOpenKey(iconOpenKey === key ? null : key)} sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 1, pt: 0.5, pb: 0.5, pl: 0.75, pr: 0.5, border: "1px solid", borderColor: iconOpenKey === key ? "primary.main" : "divider", borderRadius: 1, cursor: "pointer", "&:hover": { borderColor: "primary.main", backgroundColor: "action.hover" } }}>
-                <Box sx={{ width: 24, height: 24, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "action.hover", borderRadius: 0.5, flexShrink: 0, color: "text.secondary" }}>
-                  {item.icon ? resolveIcon(item.icon, undefined, 16) : <AddIcon sx={{ fontSize: 14 }} />}
-                </Box>
-                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 11.5, color: item.icon ? "text.primary" : "text.disabled" }}>
-                  {describeIcon(item.icon, customNames)}
-                </Typography>
-                {item.icon && (
-                  <Tooltip title="清除图标">
-                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); updateItem(key, { icon: undefined }); }} sx={{ p: 0.25, color: "text.disabled", "&:hover": { color: "error.main" } }}>
-                      <CloseIcon sx={{ fontSize: 13 }} />
-                    </IconButton>
-                  </Tooltip>
-                )}
-                <ChevronRightIcon sx={{ fontSize: 14, color: "text.disabled", transform: iconOpenKey === key ? "rotate(90deg)" : "none", transition: "transform 0.15s" }} />
+              {/* 形态复用 IconTriggerRow（折叠式图标行）——与日历格子的图标入口同一个控件。
+                  原来这里是就地复制的同一套 JSX（L428-450），两处各写一份必然漂移。 */}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <IconTriggerRow value={item.icon ?? ""} customNames={customNames} onChange={(v) => updateItem(key, { icon: v || undefined })} />
               </Box>
             </Box>
-
-            <Collapse in={iconOpenKey === key} unmountOnExit>
-              <Box sx={{ pl: "50px" }}>
-                <IconPicker hideCaption value={item.icon ?? ""} defaultValue={item.icon ?? ""} onChange={(v) => updateItem(key, { icon: v || undefined })} />
-              </Box>
-            </Collapse>
 
             {/* 链接 */}
             <SectionTitle>链接</SectionTitle>

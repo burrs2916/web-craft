@@ -3,6 +3,7 @@
 // f.group === "数据源"/API_MAPPING_RENDERED_KEYS/api* 键），契约测试聚合扫描
 // EditorApiConfigPanel/ 目录下的 .tsx（含 ComponentApiSection.tsx），本文件在目录之外，故
 // 仅把这些无锁的共用件外移，被锁逻辑集中在 ComponentApiSection.tsx。
+import { forwardRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
@@ -59,27 +60,34 @@ export function Hint({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function SettingRow({
-  label,
-  children,
-  labelWidth = 72,
-}: {
+export interface SettingRowProps {
   label: string;
   children: React.ReactNode;
   labelWidth?: number;
-}) {
-  return (
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
-      <Typography
-        variant="caption"
-        sx={{ color: "text.secondary", width: labelWidth, flexShrink: 0, fontSize: 12, lineHeight: "34px" }}
-      >
-        {label}
-      </Typography>
-      <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>{children}</Box>
-    </Box>
-  );
 }
+
+/**
+ * **必须 forwardRef**：MUI 的 `Tooltip`（以及 Popper/Trigger 家族）要把 ref 挂到 children 的根
+ * DOM 上来测量位置与绑定事件。普通函数组件吃不住 ref → dev 模式报
+ * 「Failed prop type: Invalid prop `children` supplied to ForwardRef(Tooltip)」并「Function components
+ * cannot be given refs」，tooltip 定位/显隐也跟着残废。这里把 ref 转发到根 `Box` 即可，
+ * 其它不传 ref 的调用点零影响。
+ */
+export const SettingRow = forwardRef<HTMLDivElement, SettingRowProps>(
+  function SettingRow({ label, children, labelWidth = 72 }, ref) {
+    return (
+      <Box ref={ref} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
+        <Typography
+          variant="caption"
+          sx={{ color: "text.secondary", width: labelWidth, flexShrink: 0, fontSize: 12, lineHeight: "34px" }}
+        >
+          {label}
+        </Typography>
+        <Box sx={{ flex: 1, display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>{children}</Box>
+      </Box>
+    );
+  },
+);
 
 export const inputSx = {
   "& .MuiInputBase-input": { fontSize: 12.5, py: 0.5, px: 1 },

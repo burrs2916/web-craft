@@ -2,6 +2,7 @@ import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 interface StepItem {
   title: string;
@@ -57,12 +58,13 @@ function parseSteps(input: unknown): StepItem[] {
  *         dataLoaderScript 骨架取数；响应形态：数组 → 步骤列表 / 数字 → 当前索引 /
  *         对象 {steps, current} → 二者皆可
  */
-export const stepsCodegen: ComponentCodegenFn = (component) => {
+export const stepsCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
   // ── 数据源配置 ──
-  const dataMode = String(c.dataMode ?? "static");
-  const isApi = dataMode === "api" && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区 StepsRenderer 同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const hasExplicitStaticData = c.staticData != null && c.staticData !== "";
 
   // ── 解析静态步骤（staticData 优先） ──
@@ -200,14 +202,15 @@ export const stepsCodegen: ComponentCodegenFn = (component) => {
   // ── API 模式：mount 脚本（运行时重绘步骤/当前索引）+ dataLoaderScript 统一取数骨架 ──
   let apiScript = "";
   if (isApi) {
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
-    const apiHeaders = String(c.apiHeaders ?? "");
-    const apiBody = String(c.apiBody ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
+    const apiHeaders = String(eff.apiHeaders ?? "");
+    const apiBody = String(eff.apiBody ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     const mountScript = `<script>
 (function(){

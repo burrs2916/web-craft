@@ -2,6 +2,7 @@ import type { ComponentCodegenFn, CodegenContext } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { isApiActiveWithDsId } from "../../editor/data/apiMode";
 import { MUI_FONT, POPUP_RADIUS_CSS, resolveFieldStyle } from "../../editor/data/fieldStyle";
 import { withAlpha, contrastTextOn } from "../../editor/data/colorValue";
 import { fieldShellHTML, validationHTML } from "../fieldChrome";
@@ -81,11 +82,11 @@ export const cascaderCodegen: ComponentCodegenFn = (component, ctx: CodegenConte
   const eff: Record<string, unknown> = boundSource
     ? (resolveEffectiveDataConfig(c, boundSource) as Record<string, unknown>)
     : c;
-  // 与编辑区 `CascaderRenderer` 逐字同判定（含绑定全局源这一通道）。旧实现少一个 `dsId ||`，
-  // 在「源为 api 型但 url/path 皆空」时与编辑区分叉（编辑区判 api → 空、发布端判 static → 出示例树）。
-  const isApi =
-    String(eff.dataMode ?? "static") === "api" &&
-    Boolean(dsId || eff.apiUrl || eff.apiPath);
+  // 与编辑区 `CascaderRenderer` 同判定（含绑定全局源这一通道）—— 判据**只有一份实现**，
+  // 见 `editor/data/apiMode.ts` 的 `isApiActiveWithDsId`。旧实现是手抄的字面量、
+  // 还少一个 `dsId ||`，在「源为 api 型但 url/path 皆空」时与编辑区分叉
+  // （编辑区判 api → 空、发布端判 static → 出示例树）；抄过一次就分叉过一次，别再抄。
+  const isApi = isApiActiveWithDsId(c, boundSource);
   // 三态透传：true=注入认证 Token，false=不注入，null/未设=跟随站点全局认证态。
   // 必须原样传给取数骨架，**不可压成布尔** —— 编辑区 useApiDataFetch 传的就是三态，
   // 压成 false 会让「未配置」在发布端变成「明确禁用」，非认证站点与认证站点的行为就此分叉。

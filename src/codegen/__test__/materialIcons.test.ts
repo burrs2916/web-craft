@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { MATERIAL_ICON_PATHS, MATERIAL_FALLBACK_PATH, renderMaterialPathSvg } from "../materialIcons";
+import { MATERIAL_ICON_PATHS, MATERIAL_FALLBACK_PATH, materialIconKey, renderMaterialPathSvg } from "../materialIcons";
 
 // 之前发布端字典缺失、会变圆点的代表性图标（来自 ICON_CATEGORIES）
 const PREV_MISSING = [
@@ -38,5 +38,37 @@ describe("发布端图标字典 MATERIAL_ICON_PATHS：与编辑器同源且完�
     const svg = renderMaterialPathSvg("folder", 24);
     expect(svg).toContain('viewBox="0 0 24 24"');
     expect(svg).toContain("fill:currentColor");
+  });
+});
+
+/**
+ * 2026-10-13 小黑点修复回归：IconPicker 存值形如 material:star，
+ * 树族链路曾拿原值直查几何表 → 未命中回落 circle 圆点，用户配的图标「不生效」。
+ * 这里锁「剥前缀后命中真几何 + 裸名兼容 + 未知名仍兜底」三性质。
+ */
+describe("material: 前缀归一（小黑点修复）", () => {
+  test("materialIconKey：剥前缀 / 裸名兼容 / trim / 不误伤其它形态", () => {
+    expect(materialIconKey("material:star")).toBe("star");
+    expect(materialIconKey("star")).toBe("star");
+    expect(materialIconKey("  material:star  ")).toBe("star");
+    expect(materialIconKey("")).toBe("");
+    // 其它源前缀（custom-/URL/emoji）不是 material:，原样返回不误伤
+    expect(materialIconKey("custom-abc")).toBe("custom-abc");
+  });
+
+  test("renderMaterialPathSvg：带前缀命中 star 真几何而非圆点", () => {
+    const svg = renderMaterialPathSvg("material:star", 20);
+    expect(svg, "star 几何特征").toContain("M12 17.27");
+    expect(svg, "不该是圆点兜底").not.toContain(MATERIAL_FALLBACK_PATH);
+  });
+
+  test("裸名兼容：带前缀与不带前缀产物逐字一致（老数据不受影响）", () => {
+    expect(renderMaterialPathSvg("material:star", 20)).toBe(renderMaterialPathSvg("star", 20));
+  });
+
+  test("带前缀的未知名仍回落圆点兜底（不空白不报错）", () => {
+    const svg = renderMaterialPathSvg("material:definitely_not_an_icon_xyz", 20);
+    expect(svg).toContain(MATERIAL_FALLBACK_PATH);
+    expect(svg).toContain("<svg");
   });
 });

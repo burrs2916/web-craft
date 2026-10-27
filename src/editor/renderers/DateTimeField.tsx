@@ -8,6 +8,7 @@ import { MUI_FONT, colorSchemeOf, resolveFieldStyle } from "../data/fieldStyle";
 import { validateFieldValue } from "../data/fieldValidate";
 import { FieldShell } from "./fieldShell";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { useDataSourceBinding } from "../../hooks/useDataSourceBinding";
 import { readAuthEnabled } from "../data/authMode";
 
@@ -46,10 +47,13 @@ export function DateTimeField({
   //    回不到明确值时回退静态默认值；动态模式接管后「默认今天」不再预填（与发布端 dtToday 同源）。──
   const dataMode = String(config.dataMode ?? "static");
   const dataSourceId = String(config.dataSourceId ?? "");
-  const field = String(config.field ?? "");
-  const apiUrl = String(config.apiUrl ?? "");
-  const apiPath = String(config.apiPath ?? "");
-  const isApi = dataMode === "api" && (apiUrl !== "" || apiPath !== "");
+  // 判「是否真的走接口」走共享层（绑定全局 api 源时由源驱动），取数字段读**覆盖后**的配置，
+  // 与发布端 `codegen/components/form/datetime.ts` 同源。此前只看组件自带 dataMode/apiUrl，
+  // 属性栏选了全局数据源时预览纹丝不动。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
+  const field = String(eff.field ?? "");
+  const apiUrl = String(eff.apiUrl ?? "");
   const dynamic = isApi || field;
   // staticData 显式存在时优先（全局静态数据源驱动，与发布端 codegen 同口径）：不可解析则回退自带 value
   const rawStatic = config.staticData;
@@ -60,16 +64,18 @@ export function DateTimeField({
     dataMode === "datasource" && dataSourceId ? [dataSourceId] : undefined,
   );
   const { data: fetchedData } = useApiDataFetch<string | number>({
-    dataMode: dataMode === "api" ? "api" : "static",
+    // 绑定了全局 api 源时 isApi 为真，但组件自带 dataMode 未必是 "api" —— 取数器要按 isApi 走，
+    // 否则会出现「判出来是接口、取数器却按静态」，组件照旧不动。
+    dataMode: isApi ? "api" : "static",
     staticData: staticV,
     apiPath: "",
     apiUrl,
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiBody: config.apiBody,
-    apiHeaders: config.apiHeaders,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: String(config.apiDataPath ?? ""),
-    authEnabled: readAuthEnabled(config.authEnabled),
+    apiMethod: ((eff.apiMethod as string) || "GET") as "GET" | "POST",
+    apiBody: eff.apiBody,
+    apiHeaders: eff.apiHeaders,
+    apiInterval: (eff.apiInterval as number) ?? 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
   // 有效值：取数结果 > 静态默认值 > 默认今天(仅静态模式) > ""
   const effectiveValue = (() => {

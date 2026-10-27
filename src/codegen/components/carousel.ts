@@ -5,6 +5,7 @@ import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 interface CarouselSlide {
   title: string;
@@ -144,16 +145,21 @@ export const carouselCodegen: ComponentCodegenFn = (
   const objectFitRaw = String(c.objectFit ?? "cover");
   const objectFit = objectFitRaw === "cover" ? "cover" : "contain";
 
-  // 数据源：API 动态拉取（走统一 dataMode 协议）
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPath = String(c.apiPath ?? "");
-  const isApi = String(c.dataMode ?? "static") === "api" && (apiUrl !== "" || apiPath !== "");
-  const apiMethod = String(c.apiMethod ?? "GET");
-  const apiHeaders = String(c.apiHeaders ?? "");
-  const apiBody = String(c.apiBody ?? "");
-  const apiInterval = Number(c.apiInterval ?? 0) || 0;
-  const apiDataPath = String(c.apiDataPath ?? "");
-  const authEnabled = readAuthEnabled(c.authEnabled);
+  // 数据源：API 动态拉取（走统一 dataMode 协议）。
+  // 判据与取数字段都读**覆盖后**的配置：绑定全局数据源时，地址/方法/头体/轮询都由那个源决定
+  // （与编辑区 CarouselRenderer 同一个 resolveBoundData）。此前两端完全没接绑定，
+  // 属性栏选了数据源，轮播纹丝不动 —— 正是「面板骗人」的典型现场。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const eff = bound.effective;
+  const isApi = bound.isApi;
+  const apiUrl = String(eff.apiUrl ?? "");
+  const apiPath = String(eff.apiPath ?? "");
+  const apiMethod = String(eff.apiMethod ?? "GET");
+  const apiHeaders = String(eff.apiHeaders ?? "");
+  const apiBody = String(eff.apiBody ?? "");
+  const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+  const apiDataPath = String(eff.apiDataPath ?? "");
+  const authEnabled = readAuthEnabled(eff.authEnabled);
 
   const uid = `crsl-${Math.random().toString(36).slice(2, 9)}`;
 

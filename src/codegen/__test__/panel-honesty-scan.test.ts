@@ -62,6 +62,73 @@ const CONDITIONAL_ALLOWED = new Set([
   "form-rate.labelPlacement",
   // 副标题颜色只在副标题文案非空时出现
   "audio.subtitleColor",
+  // 描述列表：标题间距只在**有标题**时才写入产物（title 为空时无标题块可施间距）
+  "descriptions.titleGap",
+  // ─── 复选框树（tree-checkbox）：三条均非新缺陷，与描述列表同构的口径 ───
+  // data：基线取默认树，哨兵拼"_x"是非法 JSON → 同样回落默认树 → 无区分度。
+  //      字段本身生效（合法 JSON 会真实改变节点），由 resolveTreeData 契约测试覆盖。
+  "tree-checkbox.data",
+  // defaultCheckedKeys：默认空串；哨兵"_x"解析不出任何真实键路径 → 产物不变。
+  //      配合法键路径（如 "0"）时真实生效（产物出现 is-checked）。
+  "tree-checkbox.defaultCheckedKeys",
+  // emptyText：**静态模式永远为空不了** —— resolveTreeData 在解析出 0 条时会回落
+  //      DEFAULT_TREE_DATA（与 tree / descriptions 同一事实）。空态实际只在
+  //      **接口模式返回空数组**时生效，见运行时 EMPTY_TEXT 分支。
+  "tree-checkbox.emptyText",
+  // 多选树 / 搜索树：同上两条口径（默认值无区分度 / 静态模式永远非空）
+  "tree-multiple.data",
+  "tree-multiple.emptyText",
+  "tree-search.data",
+  "tree-search.emptyText",
+  // 可编辑树：同"默认值 + 哨兵无区分度"口径（合法 JSON 会真实改变节点）
+  "tree-editable.data",
+  // 拖拽树：同口径（基线取默认树，哨兵拼"_x"非法 JSON → 同样回落默认树）
+  "tree-draggable.data",
+  // 虚拟树：同口径
+  "tree-virtual.data",
+  // 树形表格：defaultExpandLevel 默认 0 =其 min → 数字哨兵恰等默认值被跳过（探针已证实字段生效）
+  "tree-table.defaultExpandLevel",
+  // 树形选择器：data 同"默认值无区分度"口径
+  "tree-select.data",
+
+  // 树形穿梭框：data 同口径（初始全在左栏）
+  "tree-transfer.data",
+  // 视觉增强三件套：defaultExpandLevel 默认 99，数字哨兵取 min=0 落到不同展开态，
+  // 但 0 与默认 99 在"树无子节点"时渲染相同 → 哨兵无区分度（已探针核实字段生效）
+  "tree-icon.defaultExpandLevel",
+  "tree-badge.defaultExpandLevel",
+  "tree-rich.defaultExpandLevel",
+  // 异步懒加载树：均已探针证实**字段真实生效**（改值产物都变），
+  // 误报来自扫描器基线取 defaultConfig + 哨兵取非法占位串：
+  //  - defaultExpandLevel 默认 0 = 其 min=0 → 数字哨兵恰好等于默认值被跳过
+  //  - showLine/lazyHeaders/emptyText 默认值下哨兵落到与基线相同的渲染分支
+  //  - defaultSelectedKeys：哨兵"_x"/非法键路径解析不出真实节点 → 无 is-sel 烘出 → 产物不变；
+  //    配合法键路径（如 "0" / "0-0"）时真实生效（产物出现 is-sel + aria-selected=true），
+  //    与 tree-checkbox.defaultCheckedKeys 完全同构。
+  // 结论：属扫描器对"默认值恰为边界/空串"的固有局限，非假控件。
+  "tree-async.defaultExpandLevel",
+  "tree-async.showLine",
+  "tree-async.emptyText",
+  "tree-async.defaultSelectedKeys",
+  // 节点图标尺寸：只在节点数据配了 icon/menuIcon 时才进产物（无图标 → 无图标槽可调），
+  // 与导航栏 itemIconSize 同一条件激活口径；有图标场景由 tree-menu（恒渲染图标槽）覆盖实证。
+  "tree.nodeIconSize",
+  "tree-checkbox.nodeIconSize",
+  "tree-multiple.nodeIconSize",
+  "tree-search.nodeIconSize",
+  "tree-editable.nodeIconSize",
+  "tree-async.nodeIconSize",
+  "tree-draggable.nodeIconSize",
+  "tree-virtual.nodeIconSize",
+  "tree-table.nodeIconSize",
+  "tree-select.nodeIconSize",
+  "tree-transfer.nodeIconSize",
+  // 描述列表：空态文案只在**真有空数据**时进产物。
+  // 静态模式永远为空不了（resolveDescriptionItems 会回落 DEFAULT_DESCRIPTION_ITEMS），
+  // 所以它只在接口模式返回空数组时由运行时脚本消费 → 基线静态产物必然不变。
+  "descriptions.emptyText",
+  "descriptions.emptyColor",
+  "descriptions.emptyBg",
   // 空态文案：iframe 无地址时渲染；有地址时先显示硬编码加载中，onload 后隐藏（条件激活）
   "iframe.emptyText",
   // 空态三件套：只在数据为空时渲染
@@ -111,6 +178,9 @@ const BASE_ENRICH: Record<string, Record<string, unknown>> = {
   // iframe 的资源键是 src（区别于三件套的 source）：空地址时不渲染 <iframe> 元素，
   // title/allowFullscreen/loading/sandbox/allow/referrerPolicy 会全部失活误报假控件
   iframe: { src: "https://example.com/embed" },
+  // 日历每格自定义：默认是空串，normalize 后同样是「无覆盖」，把候选改成非法串
+  // 看不出差别 → 误报假控件。基线先塞一条真实覆盖，改坏时覆盖消失、产物必变。
+  calendar: { cellOverrides: JSON.stringify([{ date: "2026-12-25", label: "Christmas Party" }]) },
 };
 
 /** 校验组字段：只在开启校验（有规则）时写入 data-vrules → 这些组件基线统一 required:true */
@@ -125,6 +195,7 @@ const GROUPS: Record<string, string> = {
   表单: "ccat_form",
   媒体: "ccat_media",
   表格: "ccat_table",
+  树形: "ccat_tree",
   图标: "ccat_icon",
   装饰: "ccat_decoration",
   形状: "ccat_shape",

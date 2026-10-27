@@ -5,7 +5,12 @@
 
 export const fieldSx = {
   '& .MuiInputBase-input': { fontSize: 11.5 },
-  '& .MuiOutlinedInput-root': { borderRadius: 0.75 },
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 0.75,
+    transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+    '&:hover:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: 'text.disabled' },
+    '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main' },
+  },
   '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': { height: 32 },
   '& .MuiInputLabel-root': { fontSize: 10.5 },
   '& .MuiFormHelperText-root': { fontSize: 9, ml: 0 },
@@ -40,20 +45,28 @@ export function autocompleteSlotProps(params: { slotProps?: Record<string, unkno
 export const sectionHeaderSx = {
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'space-between',
   cursor: 'pointer',
-  py: 0.6,
-  px: 0.75,
-  borderRadius: 0.75,
-  '&:hover': { backgroundColor: 'action.hover' },
+  py: 0.5,
+  px: 0,
   userSelect: 'none',
-  minHeight: 28,
+  minHeight: 30,
+  '&:hover': { '& .pp-section-title': { color: 'text.primary' } },
 };
 
 export const sectionTitleSx = {
   fontWeight: 600,
   color: 'text.secondary',
   fontSize: 10,
-  letterSpacing: 0.8,
+  letterSpacing: 1,
   textTransform: 'uppercase',
+};
+
+// 分组标题右侧的细分隔线（"标题 ———— ⌄" 的高级感分隔），取代厚重的整段 borderBottom
+export const sectionRuleSx = {
+  flex: 1,
+  height: 1,
+  ml: 1,
+  mr: 0.5,
+  bgcolor: 'divider',
+  opacity: 0.7,
 };

@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -5,11 +6,13 @@ import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
-
-interface Row {
-  key: string;
-  value: string;
-}
+import {
+  initMapEditorState,
+  mapEditorReduce,
+  rowsToObject,
+  syncExternalValue,
+  type MapEditorAction,
+} from "./mapEditorRows";
 
 interface MapEditorProps {
   value?: unknown;
@@ -19,56 +22,35 @@ interface MapEditorProps {
   valuePlaceholder?: string;
 }
 
-/** 把对象/JSON字符串解析成可编辑的键值对行 */
-function toRows(value: unknown): Row[] {
-  if (value == null) return [{ key: "", value: "" }];
-  let obj: Record<string, unknown> = {};
-  if (typeof value === "object") {
-    obj = value as Record<string, unknown>;
-  } else if (typeof value === "string" && value.trim()) {
-    try {
-      const parsed = JSON.parse(value);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) obj = parsed;
-    } catch {
-      // 非 JSON 文本，忽略
-    }
-  }
-  const keys = Object.keys(obj);
-  return keys.length > 0
-    ? keys.map((k) => ({ key: k, value: obj[k] == null ? "" : String(obj[k]) }))
-    : [{ key: "", value: "" }];
-}
-
 /**
  * MapEditor - 可视化键值对编辑器（替代手写 JSON）
  * 用于请求头 / 请求体等扁平对象字段：逐行填键名 + 值，自动组装为对象。
+ *
+ * ⚠️ 行状态**本地化**（2026-10-16 修「点击添加项无效」）：
+ * 旧实现是完全受控（rows 每 render 从 value 经 toRows 派生）+ emit 丢空键行
+ * → 点添加项 emit `{}` → config 写回 → toRows({}) 回落一行空行 → 新行被 round-trip 吃掉。
+ * 现：本地行状态保留空行；外部 value 变化才重同步，且回声抑制（自己 emit 回来的不重同步）。
+ * 附带收益：全局数据源面板 `silent` 更新不重渲染时，打字也不再丢字符。
  */
 export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名", valuePlaceholder = "值" }: MapEditorProps) {
-  const rows = toRows(value);
+  const [state, setState] = useState(() => initMapEditorState(value));
 
-  const emit = (next: Row[]) => {
-    const obj: Record<string, string> = {};
-    for (const r of next) {
-      if (r.key) obj[r.key] = r.value;
-    }
-    onChange(obj);
-  };
+  // 外部 value 变化才重同步（回声抑制在 syncExternalValue 内部；setState 同引用时 React 自动 bail out）
+  useEffect(() => {
+    setState((prev) => syncExternalValue(prev, value));
+  }, [value]);
 
-  const setRow = (i: number, patch: Partial<Row>) => {
-    emit(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  };
+  // 事件处理器内 state 必为最新 → 先算下一状态再 emit（副作用不放 updater，防 StrictMode 双调）
+  const commit = useCallback(
+    (action: MapEditorAction) => {
+      const next = mapEditorReduce(state, action);
+      setState(next);
+      onChange(rowsToObject(next.rows));
+    },
+    [state, onChange],
+  );
 
-  const removeRow = (i: number) => {
-    if (rows.length === 1) {
-      emit([{ key: "", value: "" }]);
-      return;
-    }
-    emit(rows.filter((_, idx) => idx !== i));
-  };
-
-  const addRow = () => {
-    emit([...rows, { key: "", value: "" }]);
-  };
+  const rows = state.rows;
 
   return (
     <Box>
@@ -84,7 +66,7 @@ export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名"
               size="small"
               placeholder={keyPlaceholder}
               value={row.key}
-              onChange={(e) => setRow(i, { key: e.target.value })}
+              onChange={(e) => commit({ type: "setRow", index: i, patch: { key: e.target.value } })}
               sx={{
                 flex: 1,
                 '& .MuiInputBase-input': { fontSize: 11.5 },
@@ -96,7 +78,7 @@ export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名"
               size="small"
               placeholder={valuePlaceholder}
               value={row.value}
-              onChange={(e) => setRow(i, { value: e.target.value })}
+              onChange={(e) => commit({ type: "setRow", index: i, patch: { value: e.target.value } })}
               sx={{
                 flex: 1,
                 '& .MuiInputBase-input': { fontSize: 11.5 },
@@ -106,7 +88,7 @@ export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名"
             />
             <IconButton
               size="small"
-              onClick={() => removeRow(i)}
+              onClick={() => commit({ type: "remove", index: i })}
               sx={{ color: "text.disabled", p: 0.5, "&:hover": { color: "error.main" } }}
             >
               <RemoveIcon sx={{ fontSize: 15 }} />
@@ -117,7 +99,7 @@ export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名"
       <Button
         size="small"
         startIcon={<AddIcon sx={{ fontSize: 14 }} />}
-        onClick={addRow}
+        onClick={() => commit({ type: "add" })}
         sx={{ mt: 0.75, fontSize: 11, textTransform: "none", minWidth: "auto", p: 0.25 }}
       >
         添加项

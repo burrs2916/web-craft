@@ -118,6 +118,12 @@ export interface AssembleParams {
   preview: boolean;
   /** 注入到 <head> 的额外脚本（全局配置等），在页面脚本之前执行 */
   headScripts?: string;
+  /**
+   * body 背景样式（2026-10-26 预览背景不一致修复）：画布比例 ≠ 窗口比例时
+   * body 露出的区域应与画布同背景，而不是硬编码暗色。
+   * 仅 solid/gradient/image 背景传入（video 场景画布自身接管，body 保持回退色）。
+   */
+  bodyBackground?: string;
 }
 
 /**

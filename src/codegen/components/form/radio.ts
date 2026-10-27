@@ -1,7 +1,7 @@
 import { readAuthEnabled } from "../../../editor/data/authMode";
 import { parseOptionItems } from "../../../editor/data/optionItems";
 import { RADIO_FIT, stageAlignOf, stageVAlignOf } from "../../../editor/data/scaleFit";
-import { resolveEffectiveDataConfig } from "../../../shared/resolveDataConfig";
+import { resolveBoundData } from "../../../editor/data/boundData";
 import { dataLoaderScript } from "../../dataLoader";
 import { liveValidateScript, validationHTML } from "../../fieldChrome";
 import { renderMenuIcon } from "../../iconPipeline";
@@ -25,15 +25,10 @@ import { RB_OFF, RB_ON, fieldNameAttr, toggleIcon } from "./shared";
 export const formRadioCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   // ── 数据源解析：支持 dataMode(api) 与全局数据源绑定（dataSourceId），与 form-select 同一套 ──
-  const dsId = String((c as Record<string, unknown>).dataSourceId ?? "");
-  const gds = ctx.globalDataSources as Record<string, unknown> | undefined;
-  const boundSource = dsId && gds ? (gds[dsId] as Record<string, unknown>) : undefined;
-  const eff: Record<string, unknown> = boundSource
-    ? (resolveEffectiveDataConfig(c as Record<string, unknown>, boundSource) as Record<string, unknown>)
-    : (c as Record<string, unknown>);
-  const isApi =
-    String(eff.dataMode ?? "static") === "api" &&
-    (!!dsId || !!String(eff.apiUrl ?? "") || !!String(eff.apiPath ?? ""));
+  // 判定与覆盖解析都走共享层（与编辑区 useFormChoiceOptions 同源），禁止在本文件再抄一份。
+  const bound = resolveBoundData(c as Record<string, unknown>, ctx.globalDataSources);
+  const eff = bound.effective;
+  const isApi = bound.isApi;
   const apiValueField = String(eff.apiValueField ?? "");
   const apiLabelField = String(eff.apiLabelField ?? "");
   const authEnabled =

@@ -1,4 +1,5 @@
 import { readAuthEnabled } from "../../../editor/data/authMode";
+import { resolveBoundData } from "../../../editor/data/boundData";
 import { datePickerPopupScript } from "../../../editor/data/datePickerPopup";
 import { MUI_FONT, resolveFieldStyle } from "../../../editor/data/fieldStyle";
 import { fieldScaleFactor } from "../../../editor/data/scaleFit";
@@ -35,13 +36,15 @@ function datetimeInputCodegen(component: SceneComponent, ctx: CodegenContext, ty
   const clearable = c.clearable === true && !s.disabled;
 
   // ── 动态数据键（与 slider/switch 同套：dataMode/apiUrl/.../field/authEnabled）──
-  //    全局源由引擎层 withEffectiveConfig 覆盖 config，无需自理。date/time 仅在动态
-  //    模式追加运行时脚本，static 产物与历史逐字节一致。
-  const dataMode = String(c.dataMode ?? "static");
-  const field = String(c.field ?? "");
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPath = String(c.apiPath ?? "");
-  const isApi = dataMode === "api" && (apiUrl !== "" || apiPath !== "");
+  //    判据与取数字段都读**覆盖后**的配置：绑定全局数据源时地址/字段/认证由那个源接管
+  //    （与编辑区 DateTimeField 同一个 resolveBoundData）。此前只看组件自带 dataMode，
+  //    属性栏选了全局数据源时 date/time 纹丝不动。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const eff = bound.effective;
+  const field = String(eff.field ?? "");
+  const apiUrl = String(eff.apiUrl ?? "");
+  const apiPath = String(eff.apiPath ?? "");
+  const isApi = bound.isApi;
   const dynamic = isApi || field;
 
   // staticData 显式存在时优先（全局静态数据源驱动，与 slider/metric/progress 同款口径）：
@@ -136,7 +139,7 @@ function datetimeInputCodegen(component: SceneComponent, ctx: CodegenContext, ty
       apiBody: String(c.apiBody ?? ""),
       apiInterval: Number(c.apiInterval ?? 0) || 0,
       apiDataPath: String(c.apiDataPath ?? ""),
-      authEnabled: readAuthEnabled(c.authEnabled),
+      authEnabled: readAuthEnabled(eff.authEnabled),
       renderBody: `if (window["__wcDt_${uid}"]) window["__wcDt_${uid}"](data);`,
     });
   }

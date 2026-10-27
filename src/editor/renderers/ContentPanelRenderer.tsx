@@ -4,6 +4,7 @@ import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
 import { parsePanes, normalizeActivePaneId, interpolateContent } from "../utils/panes";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 export function ContentPanelRenderer({ config, mode }: ComponentRendererProps) {
@@ -68,20 +69,23 @@ export function ContentPanelRenderer({ config, mode }: ComponentRendererProps) {
   };
 
   // —— 数据绑定：API 模式下预览时拉取数据，{字段} 插值进面板内容（统一 useApiDataFetch 钩子）——
-  const dataMode = (config.dataMode as string) ?? "static";
-  const isApiMode = isPreview && dataMode === "api";
+  // 绑定全局数据源后取数口径由那个源接管：api* 与「是否真的走接口」都读**覆盖后**的 eff，
+  // 与发布端 layout/contentPanel.ts 同一套解析（读裸 config 的话绑定后面板照旧不动）。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
+  const isApiMode = isPreview && isApi;
 
   const { data: fetchedData, error: apiError } = useApiDataFetch<unknown>({
     dataMode: isApiMode ? "api" : "static",
     staticData: null,
-    apiUrl: (config.apiUrl as string) || "",
-    apiPath: (config.apiPath as string) || "",
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiHeaders: config.apiHeaders,
-    apiBody: config.apiBody,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: (config.apiDataPath as string) || "",
-    authEnabled: readAuthEnabled(config.authEnabled),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiPath: String(eff.apiPath ?? ""),
+    apiMethod: String(eff.apiMethod ?? "GET") as "GET" | "POST",
+    apiHeaders: eff.apiHeaders,
+    apiBody: eff.apiBody,
+    apiInterval: Number(eff.apiInterval ?? 0) || 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
 
   const dataObj = isApiMode ? fetchedData : null;

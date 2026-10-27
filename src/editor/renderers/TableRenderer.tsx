@@ -1,15 +1,19 @@
 import Box from "@mui/material/Box";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from "react";
 import type { ComponentRendererProps } from "../../types/editor";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
 import {
   resolveTableData,
   getColumnDefs,
+  visibleColumnDefs,
   sortTableRows,
   filterTableRows,
+  filterRowsByRules,
+  parseRowFilters,
+  tableEmptyText,
   rowsToData,
   buildPaginationModel,
-  normalizePaginationTotal,
+  resolveServerTotal,
   paginateTableRows,
   toggleRowSelection,
   toggleAllRowsSelection,
@@ -27,8 +31,14 @@ import {
   type ColumnDef,
   type TableRow,
 } from "../data/tableData";
-import { resolveTableStyle, tableColumnCount } from "../data/tableStyle";
+import { resolveTableStyle, resolveTablePagerStyle, tableColumnCount } from "../data/tableStyle";
 import { readAuthEnabled } from "../data/authMode";
+import {
+  readPageParamKeys,
+  readPaginationSource,
+  readPagingFetchMode,
+} from "../data/paginationLink";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 
 /**
  * 表格（table）编辑区渲染器 —— 与发布端 `codegen/components/table.ts` **结构同构**。
@@ -42,22 +52,6 @@ import { readAuthEnabled } from "../data/authMode";
  * 排序：列头点击，asc → desc → none 循环。
  * 搜索：顶部搜索框，按文本/数字/日期多态匹配，实时过滤数据行。
  */
-
-const pagerBtnSx = {
-  minWidth: 26,
-  height: 26,
-  px: 0.5,
-  fontSize: 12,
-  lineHeight: "26px",
-  color: "rgba(255,255,255,0.75)",
-  backgroundColor: "transparent",
-  border: "1px solid rgba(255,255,255,0.12)",
-  borderRadius: "4px",
-  cursor: "pointer",
-  userSelect: "none",
-  "&:hover:not(:disabled)": { backgroundColor: "rgba(255,255,255,0.12)" },
-  "&:disabled": { opacity: 0.35, cursor: "not-allowed" },
-} as const;
 
 const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "data:"]);
 function isSafeUrl(url: string): boolean {
@@ -160,21 +154,45 @@ function renderCellContent(row: TableRow, col: ColumnDef): React.ReactNode {
 }
 
 export function TableRenderer({ config }: ComponentRendererProps) {
-  const dataMode = (config.dataMode as string) || "static";
-  const isApi = dataMode === "api";
+  // 绑定全局数据源时取数配置**整体由那个源接管**（与发布端同一函数 resolveEffectiveDataConfig）。
+  // 查源 + 判据都走共享层 boundData：此前这里自己查 store 又算 isApi，取数字段却还读裸
+  // config —— 判出来走接口、取数器拿着组件自己的空地址，绑定的源等于没接上。
+  const { dsId, isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
 
+  // ── 分页状态（必须比取数 hook 早：服务端分页要拿它当请求参数）──
+  const virtualScrollEarly = readVirtualScroll(config);
+  const pagerSourceEarly = readPaginationSource(config);
+  const paginateRowsEarly = config.showPagination === true && !virtualScrollEarly.enabled && pagerSourceEarly !== "off";
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(Math.max(1, Math.floor(Number(config.pageSize) || 10)));
+
+  // 服务端分页（面板「翻页取数 = 接口分页」）：翻页时把页码交给取数 hook → hook 把它拼进
+  // 请求参数并重取。判据必须用 isApi（接口态）：静态数据源下翻页重取毫无意义，
+  // 而且会把老页面变成"每次翻页都发请求"。
+  const serverPaging = isApi && paginateRowsEarly && readPagingFetchMode(config) === "server";
+  // 服务端分页查询参数名（与发布端 codegen 的 readPageParamKeys 同一份口径）
+  const pageParamKeys = readPageParamKeys(config);
+  // 响应总条数取值路径（接口分页；留空走顶层兜底键）
+  const pagerTotalField = config.pagerTotalField ? String(config.pagerTotalField) : "";
   const { data: fetchedData, error: apiError, loading } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: config.staticData != null && config.staticData !== "" ? config.staticData : undefined,
-    apiPath: (config.apiPath as string) || "",
-    apiUrl: (config.apiUrl as string) || "",
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiBody: config.apiBody,
-    apiHeaders: config.apiHeaders,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: (config.apiDataPath as string) || "",
-    authEnabled: readAuthEnabled(config.authEnabled),
-    dataSourceId: (config.dataSourceId as string) || "",
+    apiPath: String(eff.apiPath ?? ""),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiMethod: ((eff.apiMethod as string) || "GET") as "GET" | "POST",
+    apiBody: eff.apiBody,
+    apiHeaders: eff.apiHeaders,
+    apiInterval: (eff.apiInterval as number) ?? 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
+    dataSourceId: dsId,
+    // 只有真·服务端分页才把页码传下去（undefined = 不进依赖，老行为零变化）
+    page: serverPaging ? page : undefined,
+    pageSize: serverPaging ? pageSize : undefined,
+    // 请求参数名（面板 pagerPageParam/pagerPageSizeParam，缺省 page/pageSize）
+    pageParam: serverPaging ? pageParamKeys.page : undefined,
+    pageSizeParam: serverPaging ? pageParamKeys.size : undefined,
   });
 
   // 行选择以「行对象引用」为标识，必须保证同一数据源下 model 解析结果复用：
@@ -185,10 +203,49 @@ export function TableRenderer({ config }: ComponentRendererProps) {
     [config, fetchedData, isApi],
   );
   const s = resolveTableStyle(config);
-  const columns = getColumnDefs(model);
-  const colCount = columns.length || tableColumnCount(model);
-  const showEmpty = colCount > 0 && (!model.data || model.data.length === 0) && (!model.rows || model.rows.length === 0);
-  const showNothing = colCount === 0;
+  // 分页栏外观唯一口径：发布端 runtime / 静态档 / 编辑区必须同源，勿在此另写一份字符串。
+  const pg = resolveTablePagerStyle(config);
+  const pagerSx = {
+    minWidth: pg.btnSize,
+    height: pg.btnSize,
+    px: 0.5,
+    fontSize: pg.fontSize,
+    lineHeight: `${pg.btnSize}px`,
+    color: pg.textColor,
+    backgroundColor: pg.bgColor,
+    border: pg.borderEnabled ? `1px solid ${pg.borderColor}` : "none",
+    borderRadius: pg.radius,
+    cursor: "pointer",
+    userSelect: "none",
+    "&:hover:not(:disabled)": { backgroundColor: pg.hoverBg },
+    "&:disabled": { opacity: 0.35, cursor: "not-allowed" },
+  };
+  const pagerEllipsisSx = { fontSize: pg.fontSize, color: pg.totalColor, px: 0.5 };
+  const jumpInputRef = useRef<HTMLInputElement | null>(null);
+  const pagerFieldSx = {
+    height: pg.btnSize,
+    fontSize: pg.fontSize,
+    color: pg.textColor,
+    backgroundColor: pg.fieldBg,
+    border: pg.borderEnabled ? `1px solid ${pg.borderColor}` : "none",
+    borderRadius: pg.radius,
+    outline: "none",
+  };
+  // 渲染列 = 列定义去掉 visible:false（面板勾选口径；口径函数 visibleColumnDefs 三端同源）。
+  // 此前渲染层不消费 visible → 取消勾选后画布/发布产物纹丝不动（列勾选形同虚设）。
+  const columns = visibleColumnDefs(getColumnDefs(model));
+  const totalCols = tableColumnCount(model);
+  const colCount = columns.length || totalCols;
+  // 空态：无数据，或「有列定义但全部被隐藏」（此时无表头可渲染，显示空态而非空 tr）
+  const showEmpty =
+    (colCount > 0 && (!model.data || model.data.length === 0) && (!model.rows || model.rows.length === 0)) ||
+    (columns.length === 0 && totalCols > 0);
+  const showNothing = colCount === 0 && totalCols === 0;
+  // 空态文案口径（整表占位 + tbody 空态行共用同一份：错误 → 加载中 → 面板空态文案）。
+  // 旧版整表占位把「加载中」当接口模式的兜底写死，接口没配地址 / 被静态模式禁用 /
+  // 请求超时(loading 永远 true) 都是"永远加载中"。这里与 tbody 那处对齐后三态都能落地。
+  const emptyTdText = tableEmptyText({ isApi, loading, apiError, emptyText: s.emptyText });
+  // 数据源可达性提示（describeDataMode）已上收至画布包裹层统一渲染，见 EditorCanvasComponent。
 
   // ── 排序状态 ──
   const [sortField, setSortField] = useState("");
@@ -199,13 +256,14 @@ export function TableRenderer({ config }: ComponentRendererProps) {
   const searchPlaceholder = (config.searchPlaceholder as string) || "搜索…";
   const [searchText, setSearchText] = useState("");
 
-  // ── 分页状态 ──
+  // ── 分页状态（page/pageSize 已在上面取数之前声明，这里只补派生的判据）──
   const virtualScroll = readVirtualScroll(config);
   const resizableColumns = readColumnResize(config);
-  // 虚拟滚动与分页互斥（与发布端同口径）：启用虚拟滚动时忽略分页配置
-  const showPagination = config.showPagination === true && !virtualScroll.enabled;
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(Math.max(1, Math.floor(Number(config.pageSize) || 10)));
+  // 虚拟滚动与分页互斥（与发布端同口径）：启用虚拟滚动时忽略分页配置。
+  const paginateRows = paginateRowsEarly;
+  // 分页恒为表格自己画（external 那一档随独立分页器组件一起没了，
+  // `readPaginationSource` 已把 external 降级为 builtin），所以这里没有第二套页码可言。
+  const showPagination = paginateRows;
 
   // ── 导出 CSV（与发布端 csvExportScript 同源：导出当前加载的全量数据，带 BOM） ──
   const showExportCsv = config.exportCsv === true;
@@ -424,18 +482,28 @@ export function TableRenderer({ config }: ComponentRendererProps) {
     return [];
   }, [model]);
 
-  // P2 性能：整个流水线（排序→过滤→分页）一次性 useMemo，避免每次渲染重复计算。
-  // 依赖项严格限定：仅当 allData / columns / sortField / sortOrder / searchText / page / pageSize / showPagination 变化时重算。
+  // P2 性能：整个流水线（规则过滤→排序→过滤→分页）一次性 useMemo，避免每次渲染重复计算。
+  // 依赖项严格限定：仅当 allData / columns / 排序 / 搜索 / 分页 / 行过滤规则变化时重算。
+  const rowRules = useMemo(() => parseRowFilters(config.rowFilters), [config.rowFilters]);
   const { filteredData, displayData, totalCount, pageModel } = useMemo(() => {
-    const sortedData = sortTableRows(allData, columns, sortField, sortOrder as "asc" | "desc" | "none");
+    const ruleFiltered = filterRowsByRules(allData, rowRules);
+    const sortedData = sortTableRows(ruleFiltered, columns, sortField, sortOrder as "asc" | "desc" | "none");
     const filteredData = filterTableRows(sortedData, columns, searchText);
-    const dynamicTotal = isApi ? normalizePaginationTotal(fetchedData) : null;
+    // 服务端分页总数：面板 pagerTotalField（点路径）优先，取不到回落顶层兜底键
+    const dynamicTotal = isApi ? resolveServerTotal(fetchedData, pagerTotalField) : null;
     const totalCount = dynamicTotal != null ? dynamicTotal : filteredData.length;
     const pageModel = buildPaginationModel({ current: page, pageSize, total: totalCount });
     // 虚拟滚动优先于分页：窗口化渲染替代分页切片（与发布端同构）
-    const displayData = showPagination ? paginateTableRows(filteredData, pageModel.current, pageModel.pageSize) : filteredData;
+    const displayData = paginateRows ? paginateTableRows(filteredData, pageModel.current, pageModel.pageSize) : filteredData;
     return { filteredData, displayData, totalCount, pageModel };
-  }, [allData, columns, sortField, sortOrder, searchText, page, pageSize, showPagination, isApi, fetchedData]);
+  }, [allData, columns, sortField, sortOrder, searchText, page, pageSize, showPagination, isApi, fetchedData, rowRules]);
+
+  // 跳页：与发布端 bindPager.jumpFromInput 同一口径（越界夹取到 1~totalPages，空值/非数字不动）
+  const jumpToPage = (raw: string) => {
+    const v = Math.floor(Number(raw.trim()));
+    if (raw.trim() === "" || !Number.isFinite(v)) return;
+    setPage(Math.min(pageModel.totalPages, Math.max(1, v)));
+  };
 
   // P4 虚拟滚动：按滚动位置计算可视行窗口（仅影响渲染，不影响排序/过滤/选择语义）
   // 仅列定义模型（columns.length>0）启用；旧版 rows 降级为普通渲染。
@@ -530,7 +598,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
       )}
       {showNothing ? (
         <Box sx={{ ...s.emptyTd, height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          {isApi ? "加载中…" : s.emptyText}
+          {emptyTdText}
         </Box>
       ) : (
         <Box
@@ -667,7 +735,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
             {showEmpty ? (
               <Box component="tr">
                 <Box component="td" colSpan={colCount + (showRowSelection ? 1 : 0) + (showRowExpand ? 1 : 0)} sx={{ ...s.emptyTd }}>
-                  {isApi && loading ? "加载中…" : isApi && apiError ? apiError : s.emptyText}
+                  {emptyTdText}
                 </Box>
               </Box>
             ) : (
@@ -853,11 +921,11 @@ export function TableRenderer({ config }: ComponentRendererProps) {
           sx={{
             display: "flex",
             alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 0.5,
-            px: 1,
-            py: 0.5,
-            borderTop: "1px solid rgba(255,255,255,0.08)",
+            justifyContent: pg.justify,
+            gap: `${pg.gap}px`,
+            px: `${pg.padX}px`,
+            py: `${pg.padY}px`,
+            borderTop: pg.borderTop,
             flexWrap: "wrap",
           }}
         >
@@ -866,15 +934,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
               component="select"
               value={pageSize}
               onChange={(e: ChangeEvent<HTMLSelectElement>) => setPageSize(Math.max(1, Number(e.target.value)))}
-              sx={{
-                height: 26,
-                fontSize: 12,
-                color: "rgba(255,255,255,0.75)",
-                backgroundColor: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.12)",
-                borderRadius: "4px",
-                outline: "none",
-              }}
+              sx={pagerFieldSx}
             >
               {PAGE_SIZE_OPTIONS.map((n) => (
                 <Box component="option" key={n} value={n} sx={{ backgroundColor: "#1e1e2e" }}>
@@ -887,13 +947,13 @@ export function TableRenderer({ config }: ComponentRendererProps) {
             component="button"
             disabled={!pageModel.canPrev}
             onClick={() => setPage(pageModel.current - 1)}
-            sx={pagerBtnSx}
+            sx={pagerSx}
           >
             ‹
           </Box>
           {pageModel.pageItems.map((item, i) =>
             item === "ellipsis" ? (
-              <Box key={`e-${i}`} component="span" sx={{ fontSize: 12, color: "rgba(255,255,255,0.4)", px: 0.5 }}>
+              <Box key={`e-${i}`} component="span" sx={pagerEllipsisSx}>
                 …
               </Box>
             ) : (
@@ -902,9 +962,9 @@ export function TableRenderer({ config }: ComponentRendererProps) {
                 component="button"
                 onClick={() => setPage(item)}
                 sx={{
-                  ...pagerBtnSx,
+                  ...pagerSx,
                   ...(item === pageModel.current
-                    ? { backgroundColor: "#2196F3", color: "#fff", borderColor: "#2196F3" }
+                    ? { backgroundColor: pg.color, color: pg.activeTextColor, borderColor: pg.color }
                     : {}),
                 }}
               >
@@ -916,47 +976,46 @@ export function TableRenderer({ config }: ComponentRendererProps) {
             component="button"
             disabled={!pageModel.canNext}
             onClick={() => setPage(pageModel.current + 1)}
-            sx={pagerBtnSx}
+            sx={pagerSx}
           >
             ›
           </Box>
           {config.showQuickJumper === true && (
-            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, ml: 0.5 }}>
+            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: `${pg.gap}px`, ml: `${pg.gap}px` }}>
+              {/* 跳页口径与发布端 bindPager 一致：回车 / 失焦都触发，越界夹取到 1~总页数，空值不动 */}
+              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>跳至</Box>
               <Box
+                key={pageModel.current}
                 component="input"
                 type="number"
                 min={1}
                 max={pageModel.totalPages}
                 defaultValue={pageModel.current}
+                ref={jumpInputRef}
                 onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                  if (e.key === "Enter") {
-                    const target = e.target as HTMLInputElement;
-                    const v = Number(target.value);
-                    if (v >= 1 && v <= pageModel.totalPages) setPage(v);
-                  }
+                  if (e.key === "Enter") jumpToPage((e.target as HTMLInputElement).value);
                 }}
-                sx={{
-                  width: 44,
-                  height: 26,
-                  fontSize: 12,
-                  color: "rgba(255,255,255,0.75)",
-                  backgroundColor: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  borderRadius: "4px",
-                  outline: "none",
-                  textAlign: "center",
-                }}
+                onBlur={(e: FocusEvent<HTMLInputElement>) => jumpToPage(e.target.value)}
+                sx={{ ...pagerFieldSx, width: 44, textAlign: "center" }}
               />
+              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>页</Box>
+              {config.pagerGoButton === true && (
+                <Box component="button" sx={pagerSx} onClick={() => jumpInputRef.current && jumpToPage(jumpInputRef.current.value)}>
+                  跳
+                </Box>
+              )}
             </Box>
           )}
-          <Box component="span" sx={{ fontSize: 12, color: "rgba(255,255,255,0.4)", ml: 0.5 }}>
-            共 {totalCount} 条
+          <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor, ml: `${pg.gap}px` }}>
+            {pg.totalText.replace("{n}", String(totalCount))}
           </Box>
         </Box>
       )}
-      {isApi && apiError && !showNothing && (
+      {apiError && !showNothing && (
         <Box sx={{ color: "#F44336", fontSize: 11, p: 1, textAlign: "center" }}>{apiError}</Box>
       )}
+      {/* 数据源可达性提示已上收至画布包裹层（EditorCanvasComponent 统一渲染
+          DataModeHint，全部数据型组件一套机制）—— 此处不再内联，避免同一组件两条提示。 */}
     </Box>
   );
 }

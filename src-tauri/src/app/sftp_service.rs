@@ -403,7 +403,9 @@ impl SftpService {
 
             let mut collected = String::new();
             let mut failure: Option<(String, bool)> = None; // (message, session_broken)
+            let mut last_cmd = String::new();
             for cmd in batch {
+                last_cmd = cmd.clone();
                 if let Err(e) = session.send(cmd) {
                     failure = Some((e, true));
                     break;
@@ -442,6 +444,12 @@ impl SftpService {
                     return Ok(collected);
                 }
                 Some((msg, broken)) => {
+                    tracing::warn!(
+                        "[SFTP] interactive op failed (cmd=\"{}\", broken={}, recent: {})",
+                        last_cmd,
+                        broken,
+                        session.diag_tail()
+                    );
                     if self.cancel_requested(progress) {
                         session.close();
                         return Err(CANCELLED_MESSAGE.to_string());

@@ -4,8 +4,9 @@ import type { DataOrchestrator } from "../../datasource/orchestration/DataOrches
 import { logger } from "../../utils/logger";
 import type { ComponentTree } from "../utils/componentTree";
 import { getParentChain } from "../utils/componentTree";
+import { recordExecution } from "./eventExecutionLog";
 
-type EventBindingActionHandler = (targetComponentId: string, action: string, params?: Record<string, unknown>) => void;
+type EventBindingActionHandler = (targetComponentId: string, action: string, params?: Record<string, unknown>, payload?: unknown) => void;
 
 /** 按点路径抽取嵌套字段（支持 a.b.c） */
 function resolveField(obj: unknown, path: string): unknown {
@@ -314,6 +315,11 @@ export class EventBindingEngine {
   }
 
   private handleEvent(sourceComponentId: string, sourceEvent: string, payload: unknown): void {
+    // 执行反馈（P1-3）：事件确实到达了引擎 —— 哪怕一个绑定都没匹配上，
+    // 用户也能在画布浮层看到「事件已触发」，回答「我点了到底有没有反应」。
+    // data/timer 驱动的合成事件同样过这里，componentId 为 '*' 或目标组件。
+    recordExecution({ kind: "event", componentId: sourceComponentId, event: sourceEvent, status: "info" });
+
     // 事件冒泡：从目标组件开始，沿父链向上传播
     // 1. target 阶段：匹配 sourceComponentId === 目标组件
     // 2. bubble 阶段：匹配 sourceComponentId === 父组件（逐级向上）
@@ -443,12 +449,60 @@ export class EventBindingEngine {
       params = injectEventValue(params, evVal) as Record<string, unknown>;
     }
 
+    // P3（2026-10-21）：树节点 node-click detail 携带 label/key → {{label}}/{{key}} 占位符
+    //（record 也在 detail 上，条件表达式/callApi body 可取 record.<列>；与发布端 execAction 同口径）
+    if (params && payload && typeof payload === 'object') {
+      const pNode = payload as Record<string, unknown>;
+      const nodeDetail = ((pNode.detail && typeof pNode.detail === 'object' ? pNode.detail : pNode) ?? {}) as Record<string, unknown>;
+      const raw = JSON.stringify(params);
+      if (nodeDetail.label !== undefined && nodeDetail.label !== '' && raw.includes('{{label}}')) {
+        params = injectToken(params, '{{label}}', nodeDetail.label) as Record<string, unknown>;
+      }
+      if (nodeDetail.key !== undefined && nodeDetail.key !== '' && raw.includes('{{key}}')) {
+        params = injectToken(params, '{{key}}', nodeDetail.key) as Record<string, unknown>;
+      }
+    }
+
     if (this.actionHandler) {
-      this.actionHandler(targetComponentId, targetAction, params);
+      // 编辑态注入的 handler（SceneEditorContext）：视觉类动作直接落 editorStore。
+      // 注意：这里**只记录失败** —— 成功不抢记，因为 handler 的 default 分支会把其余
+      // 动作委托给 runBuiltinAction，由那里按动作类型记同步/异步结果；handler 自己处理的
+      // 5 个视觉类动作效果直接体现在画布上（高亮/隐藏/显示/改数据/跳转），无需第二条「✓」。
+      // ⚠️ 历史事故：曾经这里直接 return，而 handler 的 default 把 callApi 等未知动作
+      // 当成组件属性写进 config ——「事件配了没效果」的根因之一，勿再退回那个形态。
+      try {
+        this.actionHandler(targetComponentId, targetAction, params, payload);
+      } catch (err) {
+        recordExecution({
+          kind: "action",
+          componentId: targetComponentId,
+          action: targetAction,
+          status: "error",
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
       return;
     }
 
+    this.runBuiltinAction(targetComponentId, targetAction, params, payload);
+  }
+
+  /**
+   * 引擎内置动作执行器 —— 发布端 codegen/scaffold/events.ts 动作集的编辑态同实现。
+   *
+   * 公开（public）是为了让 SceneEditorContext 注入的 actionHandler 在 default 分支
+   * **委托**到这里：编辑态 handler 只覆盖 highlight/hide/show/setData/navigateToScene
+   * 五个视觉类动作，其余动作（callApi/setVariable/playSound/switchView/executeScript/
+   * navigate/openDialog/closeDialog/toggleVisible/toggleData…）必须走这套 switch，
+   * 否则会被当成组件属性写进 config、真正的动作从不执行。
+   *
+   * 执行反馈（P1-3）：同步动作末尾统一记 ok；callApi/executeScript 自行记录
+   * 异步/异常结果（selfRecorded 标记避免重复记）。
+   */
+  runBuiltinAction(targetComponentId: string, targetAction: string, params: Record<string, unknown> | undefined, payload?: unknown): void {
     if (!this.dataOrchestrator) return;
+    // callApi（异步结果由 fetch 链自记）/ executeScript（异常自记）之外的同步动作，末尾统一记 ok
+    let selfRecorded = false;
 
     switch (targetAction) {
       case 'highlight':
@@ -570,7 +624,12 @@ export class EventBindingEngine {
         const refreshSources = Array.isArray(params?.refreshSourceIds)
           ? (params.refreshSourceIds as string[]).filter(Boolean)
           : [];
-        if (!url) break;
+        if (!url) {
+          recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: "缺少 url 参数" });
+          break;
+        }
+        // callApi 的结果（HTTP 状态/网络错误）由下方 fetch 链自行记录，跳过末尾统一记录
+        selfRecorded = true;
 
         // 动态拉取依赖，避免循环 import
         Promise.all([
@@ -602,6 +661,7 @@ export class EventBindingEngine {
             .then(async (res) => {
               if (!res.ok) {
                 logger.warn('EventBindingEngine', 'callApi failed', { url, status: res.status });
+                recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: `HTTP ${res.status}` });
                 return;
               }
               let data: unknown;
@@ -622,8 +682,12 @@ export class EventBindingEngine {
                     .catch((e) => logger.warn('EventBindingEngine', 'refresh source failed', { sid, error: e }));
                 });
               }
+              recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "ok", message: `HTTP ${res.status}` });
             })
-            .catch((e) => logger.warn('EventBindingEngine', 'callApi error', { url, error: e }));
+            .catch((e) => {
+              logger.warn('EventBindingEngine', 'callApi error', { url, error: e });
+              recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: e instanceof Error ? e.message : String(e) });
+            });
         }).catch((e) => logger.warn('EventBindingEngine', 'callApi auth load failed', { error: e }));
         break;
       }
@@ -635,6 +699,8 @@ export class EventBindingEngine {
             fn(payload);
           } catch (e) {
             logger.warn('EventBindingEngine', 'executeScript failed', { error: e });
+            recordExecution({ kind: "action", componentId: targetComponentId, action: "executeScript", status: "error", message: e instanceof Error ? e.message : String(e) });
+            selfRecorded = true;
           }
         }
         break;
@@ -661,6 +727,10 @@ export class EventBindingEngine {
         this.dataOrchestrator.getBridge().updateComponent(targetComponentId, targetAction, params ?? true);
         break;
     }
+
+    if (!selfRecorded) {
+      recordExecution({ kind: "action", componentId: targetComponentId, action: targetAction, status: "ok" });
+    }
   }
 
   private rebindAll(): void {
@@ -684,19 +754,25 @@ export class EventBindingEngine {
 }
 
 /**
- * {{value}} 事件值注入（与发布端 scaffold/events.ts#injectEventValue 同口径，两侧必须同步）：
- * 字符串里的 "{{value}}" 占位符替换为事件值；对象/数组递归。其余类型原样返回。
+ * 事件占位符注入（与发布端 scaffold/events.ts#injectToken 同口径，两侧必须同步）：
+ * 字符串里的 token 占位符替换为事件上下文值；对象/数组递归。其余类型原样返回。
+ * {{value}} ← 事件值（滑块/开关等）；{{label}}/{{key}} ← 树节点 node-click detail（P3）。
  */
-function injectEventValue(x: unknown, val: unknown): unknown {
-  if (x === '{{value}}') return val;
-  if (typeof x === 'string') return x.split('{{value}}').join(String(val));
-  if (Array.isArray(x)) return x.map((v) => injectEventValue(v, val));
+function injectToken(x: unknown, token: string, val: unknown): unknown {
+  if (x === token) return val;
+  if (typeof x === 'string') return x.split(token).join(String(val));
+  if (Array.isArray(x)) return x.map((v) => injectToken(v, token, val));
   if (x && typeof x === 'object') {
     const o: Record<string, unknown> = {};
     for (const k of Object.keys(x as Record<string, unknown>)) {
-      o[k] = injectEventValue((x as Record<string, unknown>)[k], val);
+      o[k] = injectToken((x as Record<string, unknown>)[k], token, val);
     }
     return o;
   }
   return x;
+}
+
+/** {{value}} 通道（历史入口保持不变，委托通用注入） */
+function injectEventValue(x: unknown, val: unknown): unknown {
+  return injectToken(x, '{{value}}', val);
 }

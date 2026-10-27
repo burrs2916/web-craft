@@ -19,6 +19,10 @@ import InputAdornment from "@mui/material/InputAdornment";
 interface ComponentCenterPanelProps {
   collapsed: boolean;
   onToggle: () => void;
+  /** 面板宽度（px），传入则支持鼠标拖拽调节 */
+  width?: number;
+  onWidthChange?: (w: number) => void;
+  onResizeEnd?: () => void;
 }
 
 const ComponentLibraryTab = memo(function ComponentLibraryTab() {
@@ -309,13 +313,20 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
 export function ComponentCenterPanel({
   collapsed,
   onToggle,
+  width = 260,
+  onWidthChange,
+  onResizeEnd,
 }: ComponentCenterPanelProps) {
   return (
     <PanelWrapper
       collapsed={collapsed}
       onToggle={onToggle}
-      width={260}
+      width={width}
       position="left"
+      onWidthChange={onWidthChange}
+      minWidth={200}
+      maxWidth={480}
+      onResizeEnd={onResizeEnd}
     >
       <Box
         sx={{

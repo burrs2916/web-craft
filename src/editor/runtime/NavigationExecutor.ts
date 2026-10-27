@@ -76,6 +76,9 @@ export class NavigationExecutor {
         width: 1280,
         height: 800,
         resizable: true,
+        // ⚠️ Tauri v2 默认 dragDropEnabled: true → Rust 层 OS 级接管拖拽，前端 HTML5 DnD
+        // 全部收不到（预览页里的树拖拽/列表拖排全死）。本 App 不使用文件拖入，统一关闭。
+        dragDropEnabled: false,
       });
 
       win.once("tauri://created", () => {
@@ -109,6 +112,8 @@ export class NavigationExecutor {
         height: options?.height ?? 650,
         resizable: true,
         center: true,
+        // ⚠️ 同 navigateNewWindow：dragDropEnabled 默认 true 会吃掉前端 HTML5 DnD，统一关闭。
+        dragDropEnabled: false,
       });
 
       win.once("tauri://created", () => {

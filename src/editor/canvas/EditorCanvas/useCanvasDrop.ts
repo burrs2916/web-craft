@@ -77,14 +77,21 @@ export function useCanvasDrop({
       // preventDefault 必须在 compType 校验之前调用，确保 drop 始终被允许
       e.preventDefault();
       e.stopPropagation();
-      if (e.dataTransfer) {
-        e.dataTransfer.dropEffect = 'copy';
-      }
       const compType =
         useEditorStore.getState().draggedComponentType ||
         e.dataTransfer?.getData('application/x-component-type') ||
         '';
-      if (!compType) return;
+      if (!compType) {
+        // ⚠️ 非组件库拖拽（如画布内树节点的内部拖拽 / 富文本等自带 draggable 的组件）
+        // 一律不接管：绝不能把 dropEffect 覆盖成 'copy'。这些内部拖拽在 dragstart 时
+        // 声明 effectAllowed='move'，dropover 也设 dropEffect='move'；若此处强改 'copy'，
+        // 与 effectAllowed 不兼容 → 浏览器判定不可放置 → drop 事件永不触发（树节点"拖了没反应"）。
+        return;
+      }
+      // 仅当确为组件库拖拽时，才把 dropEffect 固定为 'copy'（与组件落点语义一致）
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'copy';
+      }
       // 同步更新光标位置，驱动拖放预览
       const pos = screenToCanvas(e.clientX, e.clientY);
       if (pos) {

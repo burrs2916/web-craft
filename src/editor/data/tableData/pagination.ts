@@ -92,6 +92,24 @@ export function normalizePaginationTotal(data: unknown): number | null {
   return null;
 }
 
+/**
+ * 服务端分页的响应总条数解析（编辑区与发布端同一语义）：
+ * 自定义字段（支持点路径，如 result.total）优先；取不到或没配 → 回落顶层
+ * total/totalCount/totalElements/count 兜底链（normalizePaginationTotal 的老行为）。
+ * 自包含、零外部依赖 —— codegen 可安全 toString() 内联。
+ */
+export function resolveServerTotal(data: unknown, totalField?: string): number | null {
+  if (totalField && data != null && typeof data === "object") {
+    let cur: unknown = data;
+    for (const part of totalField.split(".")) {
+      if (cur != null && typeof cur === "object") cur = (cur as Record<string, unknown>)[part];
+      else { cur = undefined; break; }
+    }
+    if (typeof cur === "number" && Number.isFinite(cur)) return Math.max(0, Math.floor(cur));
+  }
+  return normalizePaginationTotal(data);
+}
+
 /* ══════════════════════════════════════════════
  * 5.5 虚拟滚动（P4：大数据量渲染优化）
  * ────────────────────────────────────────────

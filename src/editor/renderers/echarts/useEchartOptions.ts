@@ -19,6 +19,19 @@ export function useEchartOptions(
   const backgroundColor = config.backgroundColor as string | undefined;
   const showTitle = config.showTitle as boolean;
   const titleText = config.title as string | undefined;
+  // 2026-10-27 柱状图属性栏全量化：通用选项可配（位置/颜色/字号/图例/tooltip 门控/缩放/动画）。
+  // 全部「缺省 = 原行为」门控（undefined 走原写死值），老实例渲染结果零变化；
+  // 发布端 applyCommonOptions 逐 key 同构（契约测试锁）。
+  const titleLeft = config.titleLeft as string | undefined;
+  const titleColor = config.titleColor as string | undefined;
+  const titleFontSize = config.titleFontSize as number | string | undefined;
+  const showLegend = config.showLegend as boolean | undefined;
+  const legendPosition = config.legendPosition as string | undefined;
+  const showTooltip = config.showTooltip as boolean | undefined;
+  const showDataZoom = config.showDataZoom as boolean | undefined;
+  const dataZoomType = config.dataZoomType as string | undefined;
+  const showAnimation = config.showAnimation as boolean | undefined;
+  const animationDuration = config.animationDuration as number | string | undefined;
 
   return useMemo(() => {
     const merged: Record<string, unknown> = { ...baseOption };
@@ -27,19 +40,19 @@ export function useEchartOptions(
     if (showTitle !== false && titleText) {
       merged.title = {
         text: titleText,
-        left: "center",
+        left: titleLeft || "center",
         top: 8,
         textStyle: {
-          color: isDark ? "#fff" : "#333",
-          fontSize: scaleFont(14, fontScale),
+          color: titleColor || (isDark ? "#fff" : "#333"),
+          fontSize: titleFontSize != null && titleFontSize !== "" ? Number(titleFontSize) : scaleFont(14, fontScale),
           fontWeight: 600,
         },
         ...((merged.title as Record<string, unknown>) || {}),
       };
     }
 
-    // Tooltip
-    if (!merged.tooltip) {
+    // Tooltip（显式 showTooltip === false 才关；老配置 undefined → 恒显，行为不变）
+    if (showTooltip !== false && !merged.tooltip) {
       merged.tooltip = {
         trigger: "item",
         backgroundColor: isDark ? "rgba(20,30,50,0.9)" : "rgba(255,255,255,0.95)",
@@ -48,18 +61,43 @@ export function useEchartOptions(
       };
     }
 
+    // 图例（默认关：showLegend === true 才渲染，位置可配）
+    if (showLegend === true && !merged.legend) {
+      const legend: Record<string, unknown> = {
+        type: "scroll",
+        textStyle: { color: isDark ? "rgba(255,255,255,0.7)" : "#666", fontSize: scaleFont(11, fontScale) },
+      };
+      legend[legendPosition || "top"] = 0;
+      merged.legend = legend;
+    }
+
+    // 数据缩放（默认关）
+    if (showDataZoom === true && !merged.dataZoom) {
+      merged.dataZoom = [{ type: dataZoomType || "slider", xAxisIndex: 0 }];
+    }
+
     // 背景色
     if (backgroundColor) {
       merged.backgroundColor = backgroundColor;
     }
 
-    // 用户自定义 option 覆盖（高级模式）
+    // 动画（缺省开 = ECharts 默认；显式 false 才关）
+    if (showAnimation === false) {
+      merged.animation = false;
+    }
+    if (animationDuration != null && animationDuration !== "") {
+      merged.animationDuration = Number(animationDuration);
+    }
+
+    // 用户自定义 option 覆盖（高级模式，最后合并）
     if (customOption && typeof customOption === "object" && Object.keys(customOption).length > 0) {
       deepMerge(merged, customOption);
     }
 
     return merged;
-  }, [baseOption, customOption, isDark, showTitle, titleText, backgroundColor, fontScale]);
+  }, [baseOption, customOption, isDark, showTitle, titleText, titleLeft, titleColor, titleFontSize,
+    showLegend, legendPosition, showTooltip, showDataZoom, dataZoomType, showAnimation,
+    animationDuration, backgroundColor, fontScale]);
 }
 
 function deepMerge(target: Record<string, unknown>, source: Record<string, unknown>) {

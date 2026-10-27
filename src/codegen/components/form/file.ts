@@ -85,7 +85,8 @@ export const formFileCodegen: ComponentCodegenFn = (component, ctx) => {
     itemCss;
 
   return (
-    fieldShellHTML({ uid, s, va, ctx, control, extraCss, ring: false, fieldStyle: "flex-direction:column;" }) +
+    // floatInside：拖放区底色是灰（#f5f5f5），徽章若骑框沿会在白色面板上留一块灰补丁 → 落进框内
+    fieldShellHTML({ uid, s, va, ctx, control, extraCss, ring: false, floatInside: true, fieldStyle: "flex-direction:column;" }) +
     fileFieldScript(uid, { accept, multiple, maxCount, maxFileSizeMB })
   );
 };

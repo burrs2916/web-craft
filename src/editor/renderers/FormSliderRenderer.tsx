@@ -5,6 +5,7 @@ import type { ComponentRendererProps } from "../../types/editor";
 import { MUI_FONT } from "../data/fieldStyle";
 import { fieldScaleFactor } from "../data/scaleFit";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { useDataSourceBinding } from "../../hooks/useDataSourceBinding";
 import { readAuthEnabled } from "../data/authMode";
 import { coerceProgressNumber } from "../data/progressData";
@@ -47,8 +48,11 @@ export function FormSliderRenderer({ config, mode, width, height, componentId }:
   const isEdit = mode === "edit";
 
   // ── 动态数据（与 metric/progress/switch 同一套键与语义）──
-  const dataMode = (config.dataMode as string) ?? "static";
-  const dataSourceId = (config.dataSourceId as string) ?? "";
+  // 绑定全局数据源后取数口径由那个源接管：判据与 api* 都读**覆盖后**的 eff，别读裸 config。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
+  const dataMode = String(eff.dataMode ?? "static");
+  const dataSourceId = String(eff.dataSourceId ?? "");
   const field = (config.field as string) ?? "";
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
   const { componentData } = useDataSourceBinding(
@@ -56,16 +60,16 @@ export function FormSliderRenderer({ config, mode, width, height, componentId }:
     dataMode === "datasource" && dataSourceId ? [dataSourceId] : undefined,
   );
   const { data: fetchedData } = useApiDataFetch<string | number>({
-    dataMode: dataMode === "api" ? "api" : "static",
+    dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : s0.value,
-    apiPath: "",
-    apiUrl: (config.apiUrl as string) || "",
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiBody: config.apiBody,
-    apiHeaders: config.apiHeaders,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: (config.apiDataPath as string) || "",
-    authEnabled: readAuthEnabled(config.authEnabled),
+    apiPath: String(eff.apiPath ?? ""),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiMethod: String(eff.apiMethod ?? "GET") as "GET" | "POST",
+    apiBody: eff.apiBody,
+    apiHeaders: eff.apiHeaders,
+    apiInterval: Number(eff.apiInterval ?? 0) || 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
 
   // 有效值：取数结果经口径收敛（数字/数字串/对象 {value|percent|current}）并夹进 [min,max]；

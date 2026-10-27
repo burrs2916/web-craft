@@ -392,10 +392,23 @@ describe("描述列表：静态文本 / 接口归一 / 默认值", () => {
     expect(resolveDescriptionItems({ config: { dataMode: "api" }, fetched: null })).toEqual([]);
   });
 
-  test("padDescriptionItems：补齐到列数整数倍", () => {
+  test("padDescriptionItems：补齐到列数整数倍（补的是条数，不是格子数）", () => {
+    // 渲染时每条数据会展开成「标签格 + 值格」两格，
+    // 所以 N 条 × 2 格 = N 组 × 2 轨，正好铺满 repeat(N, 标签列 值列)。
     expect(padDescriptionItems([{ label: "a", value: "1" }], 3)).toHaveLength(3);
     expect(padDescriptionItems([{ label: "a", value: "1" }], 1)).toHaveLength(1);
     expect(padDescriptionItems([], 2)).toHaveLength(0);
+    // 2 列 + 1 条数据 → 补到 2 条（展开后 4 格 = 2 组 × 2 轨）
+    const two = padDescriptionItems([{ label: "产品名称", value: "A" }], 2);
+    expect(two).toHaveLength(2);
+    expect(two[1], "补位条应是空标签 + 空值").toEqual({ label: "", value: "" });
+    // 不变式：长度永远是「列数」的整数倍
+    for (const cols of [1, 2, 3, 4, 6]) {
+      for (const n of [0, 1, 2, 3, 5, 7, 8]) {
+        const items = Array.from({ length: n }, (_, i) => ({ label: `L${i}`, value: `V${i}` }));
+        expect(padDescriptionItems(items, cols).length % cols, `columns=${cols} n=${n}`).toBe(0);
+      }
+    }
   });
 });
 
@@ -651,9 +664,11 @@ describe("日历：日期网格 / 标记", () => {
     expect(normalizeCalendarMarks([{ date: "2026-09-20", label: "发布会", color: "#f00" }]))
       .toEqual([{ date: "2026-09-20", label: "发布会", color: "#f00" }]);
     expect(normalizeCalendarMarks({ "2026-09-21": "值班" }))
-      .toEqual([{ date: "2026-09-21", label: "值班", color: "" }]);
+      .toEqual([{ date: "2026-09-21", label: "值班" }]);
+    // 空值不塞空串键（2026-10-06 起）：面板 upsert 写回「只有 label」的记录后
+    // 再 normalize，若补一个 color:"" 会让「写回 → 读回」不等（同一条两种形态），批量编辑漂移
     expect(normalizeCalendarMarks('[{"day":"2026-09-22"}]'))
-      .toEqual([{ date: "2026-09-22", label: "", color: "" }]);
+      .toEqual([{ date: "2026-09-22" }]);
     expect(normalizeCalendarMarks("坏")).toEqual([]);
   });
 
@@ -670,7 +685,7 @@ describe("日历：日期网格 / 标记", () => {
 
   test("resolveCalendarMarks：接口 > 静态 > 内容组", () => {
     expect(resolveCalendarMarks({ config: { dataMode: "api" }, fetched: [{ date: "a" }] }))
-      .toEqual([{ date: "a", label: "", color: "" }]);
+      .toEqual([{ date: "a" }]);
     expect(resolveCalendarMarks({ config: { staticData: '{"b":"传"}' } })[0].date).toBe("b");
     expect(resolveCalendarMarks({ config: { marks: '[{"date":"c"}]' } })[0].date).toBe("c");
     expect(resolveCalendarMarks({ config: {} })).toEqual([]);

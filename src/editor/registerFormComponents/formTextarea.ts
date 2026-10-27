@@ -7,7 +7,7 @@ export function registerFormTextarea(): void {
     type: "form-textarea",
     name: "文本域",
     icon: "notes",
-    description: "多行文本输入框，支持行数配置",
+    description: "多行文本输入框",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

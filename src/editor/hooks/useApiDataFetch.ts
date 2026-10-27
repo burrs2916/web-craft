@@ -20,7 +20,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWebsiteAuthStore } from "../../store/websiteAuthStore";
 import { useEditorStore } from "../../store/editorStore";
-import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { resolveEffectiveDataConfig, type EffectiveSourceShape } from "../../shared/resolveDataConfig";
+import { appendPagingQuery } from "../data/paginationLink";
 import type { SceneApiConfig } from "../../types/scene";
 
 /* ──────────────────────────────────────────────
@@ -49,6 +50,16 @@ export interface ApiDataFetchConfig {
   authEnabled?: boolean | null;
   /** 绑定的全局数据源 id：非空时以该数据源配置覆盖本组件自带的 dataMode/staticData/api* */
   dataSourceId?: string;
+  /**
+   * 服务端分页：翻页要重新请求时把页码交给本 hook —— 拼进 URL 的参数名与发布端
+   * 同一个口径（editor/data/paginationLink 的 PAGE_QUERY_KEY/PAGE_SIZE_QUERY_KEY）。
+   * 两个值**同时为 undefined** 时不参与依赖，避免老组件因为前端切页被无谓重取。
+   */
+  page?: number | null;
+  pageSize?: number | null;
+  /** 服务端分页查询参数名（缺省 = page/pageSize 老口径，与发布端 readPageParamKeys 同一份） */
+  pageParam?: string;
+  pageSizeParam?: string;
 }
 
 export interface ApiDataFetchResult<T = unknown> {
@@ -80,8 +91,13 @@ function getNestedValue(obj: unknown, path: string): unknown {
   return cur;
 }
 
-/** 安全解析 JSON 字符串，失败时返回 fallback */
-function safeParseJSON(value: unknown, fallback: unknown): unknown {
+/** 是否是被主动取消/超时导致的中断（而非网络层失败） */
+function isAbortError(err: unknown): boolean {
+  return err instanceof DOMException ? err.name === "AbortError" : (err as { name?: string } | null)?.name === "AbortError";
+}
+
+/** 安全解析 JSON 字符串，失败时返回 fallback（对象原样返回，兼容 map-editor 存储的对象形态） */
+export function safeParseJSON(value: unknown, fallback: unknown): unknown {
   if (value == null || value === "") return fallback;
   if (typeof value === "object") return value;
   if (typeof value === "string") {
@@ -173,6 +189,10 @@ export function useApiDataFetch<T = unknown>(
     apiInterval = 0,
     apiDataPath = "",
     authEnabled = null,
+    page,
+    pageSize,
+    pageParam,
+    pageSizeParam,
   } = effective;
 
   // ── 认证 store ──
@@ -219,9 +239,12 @@ export function useApiDataFetch<T = unknown>(
 
     // 读取全局配置（已通过 useGlobalApiConfig() reactive 获取）
     // 构建 URL（与发布端 __wc_buildUrl 同规则：完整 URL 直连 / 相对路径拼 baseUrl / 空则回退 baseUrl）
-    const finalUrl = buildApiUrl(apiUrl, apiPath, globalConfig.baseUrl);
+    // 服务端分页时追加 page/pageSize（与发布端 wcAppendPagingQuery 同源）
+    const finalUrl = appendPagingQuery(buildApiUrl(apiUrl, apiPath, globalConfig.baseUrl), page, pageSize, { page: pageParam, size: pageSizeParam });
     if (!finalUrl) {
+      // 地址是从面板刚清掉的：必须复位 loading，否则表格会一直停在「加载中…」
       setError("未配置 API 地址");
+      setLoading(false);
       return;
     }
 
@@ -264,7 +287,8 @@ export function useApiDataFetch<T = unknown>(
     }
 
     // 超时控制
-    const timeoutId = setTimeout(() => controller.abort(), globalConfig.timeout);
+    const timeout = globalConfig.timeout;
+    const timeoutId = setTimeout(() => controller.abort(), timeout);
 
     try {
       setLoading(true);
@@ -283,16 +307,27 @@ export function useApiDataFetch<T = unknown>(
       setData(extracted as T);
       setLoading(false);
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        // 被取消的请求不算错误
+      // 只有「被更新的同组件请求抢跑（abortRef 已指向新 controller）」才静默；
+      // 其余 abort（典型是**本请求超时**）必须落地错误并复位 loading ——
+      // 旧实现一律 `return`，超时后 loading 永久 true，表格就永远停在「加载中…」。
+      if (err instanceof DOMException && err.name === "AbortError" && abortRef.current !== controller) {
         return;
       }
-      setError(err instanceof Error ? err.message : String(err));
+      setError(isAbortError(err) ? `请求超时（${timeout}ms 未响应）` : err instanceof Error ? err.message : String(err));
       setLoading(false);
     } finally {
       clearTimeout(timeoutId);
     }
-  }, [apiUrl, apiPath, apiMethod, apiBody, apiHeaders, apiDataPath, authEnabled, buildAuthHeaders, globalConfig, isStaticBlocked]);
+  }, [
+    apiUrl, apiPath, apiMethod, apiBody, apiHeaders, apiDataPath,
+    authEnabled, buildAuthHeaders, globalConfig, isStaticBlocked,
+    // 只有调用方显式传了页码才进依赖：否则前端切页的组件会被翻页反复重取
+    config.page === undefined ? 0 : page,
+    config.pageSize === undefined ? 0 : pageSize,
+    // 参数名变了 URL 就变了 → 同样必须重取
+    pageParam ?? "",
+    pageSizeParam ?? "",
+  ]);
 
   // ── API 模式：首次拉取 + 轮询 ──
   useEffect(() => {
@@ -338,4 +373,94 @@ export function useApiDataFetch<T = unknown>(
   }, [dataMode, doFetch]);
 
   return { data, loading, error, blocked: isStaticBlocked, refetch };
+}
+
+/* ──────────────────────────────────────────────
+ * 面板探针（probeApiData）
+ *
+ * 供属性面板「API 字段识别」类控件做一次性取数（非 hook），
+ * 取数口径与上方 doFetch **严格同文件同规则**：
+ *   resolveEffectiveDataConfig（全局数据源绑定覆盖）→ buildApiUrl
+ *   → headers（Content-Type + 全局 defaultHeaders + 组件 apiHeaders）
+ *   → auth 三态注入（buildAuthHeaders）→ apiDataPath 提取。
+ * 上下文（globalConfig / buildAuthHeaders / dataSources）由调用方
+ * 通过 store hook 显式传入，本函数保持纯净可测。
+ * ────────────────────────────────────────────── */
+export interface ProbeApiDataContext {
+  globalConfig: SceneApiConfig;
+  buildAuthHeaders: (extraHeaders?: Record<string, string>) => Record<string, string>;
+  /** editorStore.dataSources（用于 dataSourceId 绑定覆盖解析） */
+  dataSources: ReadonlyArray<EffectiveSourceShape & { id?: string }>;
+}
+
+export async function probeApiData(
+  config: ApiDataFetchConfig,
+  ctx: ProbeApiDataContext,
+): Promise<{ data: unknown; error: string | null }> {
+  const boundSourceId = String(config.dataSourceId ?? "");
+  const boundSource = boundSourceId
+    ? (ctx.dataSources.find((d) => String(d.id ?? "") === boundSourceId) as EffectiveSourceShape | undefined)
+    : undefined;
+  const effective = resolveEffectiveDataConfig(config, boundSource ?? null);
+
+  const {
+    apiPath = "",
+    apiUrl = "",
+    apiMethod = "GET",
+    apiBody,
+    apiHeaders,
+    apiDataPath = "",
+    authEnabled = null,
+  } = effective;
+
+  const finalUrl = buildApiUrl(apiUrl, apiPath, ctx.globalConfig.baseUrl);
+  if (!finalUrl) {
+    return { data: null, error: "未配置 API 地址" };
+  }
+  if (!/^https?:\/\//i.test(finalUrl)) {
+    return { data: null, error: "API 地址需为完整 URL，或先在站点设置中配置 baseUrl" };
+  }
+
+  const useAuth = authEnabled === null ? ctx.globalConfig.authEnabled : authEnabled;
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...ctx.globalConfig.defaultHeaders,
+  };
+  const extraHeaders = safeParseJSON(apiHeaders, {}) as Record<string, string>;
+  if (extraHeaders && typeof extraHeaders === "object") {
+    Object.assign(headers, extraHeaders);
+  }
+  if (useAuth) {
+    try {
+      Object.assign(headers, ctx.buildAuthHeaders(extraHeaders));
+    } catch (err) {
+      console.warn("[probeApiData] Failed to build auth headers:", err);
+    }
+  }
+
+  const fetchOptions: RequestInit = { method: apiMethod, headers };
+  if (apiMethod === "POST" && apiBody) {
+    const body = safeParseJSON(apiBody, apiBody);
+    fetchOptions.body = typeof body === "string" ? body : JSON.stringify(body);
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), ctx.globalConfig.timeout);
+  try {
+    const res = await fetch(finalUrl, { ...fetchOptions, signal: controller.signal });
+    if (!res.ok) {
+      return { data: null, error: `HTTP ${res.status}: ${res.statusText}` };
+    }
+    const json = await res.json();
+    const extracted = apiDataPath ? getNestedValue(json, apiDataPath) : json;
+    return { data: extracted, error: null };
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return { data: null, error: "请求超时" };
+    }
+    return { data: null, error: err instanceof Error ? err.message : String(err) };
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }

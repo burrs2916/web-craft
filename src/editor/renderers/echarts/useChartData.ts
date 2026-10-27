@@ -17,6 +17,7 @@
 
 import { useMemo } from "react";
 import { useApiDataFetch, type ApiDataFetchConfig } from "../../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../../hooks/useBoundData";
 
 /** 判断是否为可用于字段级合并的图表数据集（对象且非数组、非 null） */
 function isDatasetObject(value: unknown): value is Record<string, unknown> {
@@ -42,23 +43,28 @@ function tryParse(value: unknown): unknown {
 export function useChartData(
   config: Record<string, unknown>,
 ): Record<string, unknown> {
-  const dataMode = String(config.dataMode ?? "static");
+  // 判「是否真的走接口」与取数字段都走共享层：绑定全局数据源时取数由那个源接管。
+  // 此前这里只读裸 config，25 个图表在属性栏选了数据源后画布纹丝不动（面板给了入口、画布不认账）。
+  const { dsId, isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
 
   // 统一数据层只处理 Mixin 两种模式；batch/stream/realtime 由组件旧逻辑自行消费
-  const mixinMode: "static" | "api" = dataMode === "api" ? "api" : "static";
+  // （它们的模式由各渲染器自己按**覆盖后**的模式判，与这里互不干扰）
+  const mixinMode: "static" | "api" = isApi ? "api" : "static";
 
   // 仅当 Mixin 模式为 api 时才真正拉取；static / 特殊模式返回 data=null，不触发网络请求
   const apiConfig: ApiDataFetchConfig = mixinMode === "api"
     ? {
         dataMode: "api",
-        apiPath: config.apiPath as string | undefined,
-        apiUrl: config.apiUrl as string | undefined,
-        apiMethod: (config.apiMethod as "GET" | "POST" | undefined) ?? "GET",
-        apiBody: config.apiBody,
-        apiHeaders: config.apiHeaders,
-        apiInterval: config.apiInterval as number | undefined,
-        apiDataPath: config.apiDataPath as string | undefined,
-        authEnabled: config.authEnabled as boolean | null | undefined,
+        dataSourceId: dsId,
+        apiPath: eff.apiPath as string | undefined,
+        apiUrl: eff.apiUrl as string | undefined,
+        apiMethod: (eff.apiMethod as "GET" | "POST" | undefined) ?? "GET",
+        apiBody: eff.apiBody,
+        apiHeaders: eff.apiHeaders,
+        apiInterval: eff.apiInterval as number | undefined,
+        apiDataPath: eff.apiDataPath as string | undefined,
+        authEnabled: eff.authEnabled as boolean | null | undefined,
       }
     : { dataMode: "static", staticData: null };
 

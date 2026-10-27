@@ -6,8 +6,10 @@ import MenuItem from '@mui/material/MenuItem';
 import Slider from '@mui/material/Slider';
 import Switch from '@mui/material/Switch';
 import IconButton from '@mui/material/IconButton';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 import type { ConfigField } from '../../../types/editor';
+import { useEditorStore } from '../../../store/editorStore';
 import { FormFieldsEditor } from '../../fields/FormFieldsEditor';
 import { GlobalDataSourceSelect } from '../../fields/GlobalDataSourceSelect';
 import { ButtonActionEditor } from '../../fields/ButtonActionEditor';
@@ -18,8 +20,12 @@ import { IconPicker } from '../../../components/component';
 import { MetricIconPicker } from '../../components/MetricIconPicker';
 import { StaticDataEditor } from '../../components/StaticDataEditor';
 import { TableDataEditor } from '../../components/TableDataEditor';
+import { ApiColumnsPickerField } from './ApiColumnsPicker';
+import { TreeApiColumnsPickerField } from './TreeApiColumnsPicker';
+import { RowFiltersEditorField } from './RowFiltersEditor';
 import { MapEditor } from '../../components/MapEditor';
 import { ObjectListEditor } from '../../components/ObjectListEditor';
+import { TreeListEditor } from '../../components/TreeListEditor';
 import { CascaderOptionsEditor } from '../../components/CascaderOptionsEditor';
 import { resolveSelectValue, selectDisplayValue } from '../../data/fieldSelect';
 import { diagnoseColorValue, diagnoseDynamicOptionsEmpty } from '../../data/fieldDiagnose';
@@ -28,6 +34,12 @@ import { DiagLine } from './DiagLine';
 import { NumberConfigField, MapLibrarySelectField, FileField, EditableSelectInput } from './inputs';
 import { ApiFieldPickerField } from './ApiFieldPicker';
 import { TagMultiSelectField } from './TagMultiSelectField';
+import { CalendarDayEditor } from './fields/CalendarDayEditor';
+import { CalendarColorEditor } from './fields/CalendarColorEditor';
+import { CalendarGridEditor } from './fields/CalendarGridEditor';
+import { CalendarBasicEditor } from './fields/CalendarBasicEditor';
+import { CategoryValuesEditor } from './fields/CategoryValuesEditor';
+import { SeriesValuesEditor } from './fields/SeriesValuesEditor';
 import type { FieldRendererProps } from './shared';
 
 export function SchemaFieldRow({
@@ -48,10 +60,33 @@ export function SchemaFieldRow({
   // 与 ConfigFieldRenderer 的 hidden 判定一致：隐藏字段整行（含帮助/诊断）都不渲染
   if (field.hidden?.(config)) return null;
   const diag = field.diagnose?.(config) ?? null;
-  const showHelp = Boolean(field.help) && field.type !== 'json-data';
+  // help ⓘ 渲染规则（用户多次反馈「多余的按钮不需要、这个 help 也不需要在这里放」）：
+  // 判据一句话 = 「ⓘ 绝对定位在行右上（top:2; right:0），简单内联控件右上本就是空位、不压人；
+  // 复合编辑器右侧全是操作钮/触发器/内容，ⓘ 要么压住它们、要么只是个没人理的悬浮按钮」—— 后者删。
+  // 演进（全部来自用户实测，不是猜的）：
+  // - number：行尾 +/- 步进钮，ⓘ 压住钮（2026-10-13 拍板）；
+  // - toggle：行是「label 左 + Switch 右」（space-between），ⓘ 正压住 Switch（2026-10-14）；
+  // - text / textarea **且已有 placeholder**：浮动标签升到上沿，ⓘ 压标签观感突兀（2026-10-14）；
+  // - **复合编辑器一律不渲染**（2026-10-16 用户实测）：懒加载「请求头」(map-editor) 与
+  //   「节点结构」(tree-editor) 最右的 ⓘ 只有 hover tooltip、没有实际作用，还会压住页面控件
+  //   （树节点行 hover 展开的上移/下移/删除钮正被它压住）→ 按「有类似问题的也删掉」扩到全部
+  //   复合/dense 类型：map-editor / tree-editor / list-editor / cascader-options / menu-items /
+  //   pane-editor / tab-editor / form-fields / table-editor / json-data / icon-picker /
+  //   metric-icon-picker / api-field-picker / api-columns-picker / row-filters / file /
+  //   tagMultiSelect / button-action / calendar-*-editor / keyValueMapping 等。
+  //   （table-editor / json-data 的 help 本就走 props 由编辑器内部呈现，ⓘ 属于重复。）
+  // - slider：行尾是「数值显示 + 左右步进钮」，ⓘ 压数值 → 同删。
+  // 保留面只剩「简单内联控件」：text / textarea **无 placeholder** / select / color
+  // （控件不占右上，ⓘ 落在标签旁空位 → 2026-10-14 定调照常渲染，不丢必要口径）。
+  // 判据用**白名单**而非排除名单：新 type 进来默认不渲染 ⓘ，不会再漏一个撞一个。
+  // schema 里的 help 一律保留（信息不丢，待更合适的呈现面）。
+  const showHelp =
+    Boolean(field.help) &&
+    (field.type === 'text' || field.type === 'textarea' || field.type === 'select' || field.type === 'color') &&
+    !((field.type === 'text' || field.type === 'textarea') && Boolean(field.placeholder));
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative' }}>
       <ConfigFieldRenderer
         field={field}
         value={value}
@@ -62,9 +97,21 @@ export function SchemaFieldRow({
       />
       <DiagLine diag={diag} />
       {showHelp && (
-        <Typography sx={{ fontSize: 9, lineHeight: 1.5, color: 'text.disabled', mt: 0.4, px: 0.25 }}>
-          {field.help}
-        </Typography>
+        <Box
+          component="span"
+          sx={{
+            position: 'absolute',
+            top: 2,
+            right: 0,
+            display: 'inline-flex',
+            lineHeight: 1,
+            opacity: 0.4,
+            cursor: 'help',
+            '&:hover': { opacity: 1 },
+          }}
+        >
+          <InfoOutlined sx={{ fontSize: 12, color: 'text.disabled' }} titleAccess={field.help} />
+        </Box>
       )}
     </Box>
   );
@@ -78,6 +125,13 @@ export function ConfigFieldRenderer({
   allComponents,
   componentId,
 }: FieldRendererProps) {
+  // 树节点联动：当前选中的节点路径（label 路径）。所有字段都订阅，但选择器返回原始字符串，
+  // 仅在路径变化时重渲染，非树字段恒为 "" 不触发额外刷新。
+  const treeSelectedPath = useEditorStore((s) =>
+    componentId ? (s.selectedTreeNodes?.[componentId] ?? "") : "",
+  );
+  const selectTreeNodeAction = useEditorStore((s) => s.selectTreeNode);
+
   if (field.hidden?.(config)) return null;
 
   switch (field.type) {
@@ -401,6 +455,20 @@ export function ConfigFieldRenderer({
         />
       );
 
+    case 'date':
+      return (
+        <TextField
+          label={field.label}
+          type="date"
+          value={value == null ? '' : String(value)}
+          size="small"
+          fullWidth
+          slotProps={{ ...floatedLabelProps, inputLabel: { shrink: true } }}
+          onChange={(e) => onChange(field.key, e.target.value)}
+          sx={fieldSx}
+        />
+      );
+
     case 'menu-items':
       return (
         <MenuItemsEditor
@@ -515,8 +583,18 @@ export function ConfigFieldRenderer({
           value={value}
           onChange={(v) => onChange(field.key, v)}
           help={field.help}
+          hideRows={config.dataMode === "api"}
         />
       );
+
+    case 'api-columns-picker':
+      return <ApiColumnsPickerField config={config} onChange={onChange} />;
+
+    case 'tree-api-columns-picker':
+      return <TreeApiColumnsPickerField config={config} onChange={onChange} />;
+
+    case 'row-filters':
+      return <RowFiltersEditorField config={config} onChange={onChange} />;
 
     case 'file':
       return <FileField field={field} value={value} onChange={onChange} />;
@@ -530,6 +608,48 @@ export function ConfigFieldRenderer({
           value={value}
           onChange={(v) => onChange(field.key, v)}
           field={field}
+          config={config}
+        />
+      );
+
+    case 'category-values': {
+      // 类目/数值成对编辑器（柱状图 2026-10-26 去 JSON 化）：
+      // 一个字段声明、两个 config key（field.pairKeys），写回走两次单 key patch ——
+      // handleChange 是 merge 语义（editorStore actions/components.ts:187），两次互不覆盖。
+      return (
+        <Box>
+          <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>
+            {field.label}
+          </Typography>
+          <CategoryValuesEditor field={field} config={config} onChange={onChange} />
+        </Box>
+      );
+    }
+
+    case 'series-values': {
+      // 多系列数据集编辑器（柱状图 2026-10-27）：一个字段声明、三个 config key
+      // （field.seriesKeys：categories / values(number[][]) / seriesName(string[])），
+      // 写回走三次单 key patch（handleChange 是 merge 语义，互不覆盖）。
+      return (
+        <Box>
+          <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>
+            {field.label}
+          </Typography>
+          <SeriesValuesEditor field={field} config={config} onChange={onChange} />
+        </Box>
+      );
+    }
+
+    case 'tree-editor':
+      return (
+        <TreeListEditor
+          value={value}
+          onChange={(v) => onChange(field.key, v)}
+          field={field}
+          componentId={componentId}
+          componentConfig={config}
+          selectedNodePath={treeSelectedPath}
+          onSelectNode={componentId ? (p) => selectTreeNodeAction(componentId, p) : undefined}
         />
       );
 
@@ -568,6 +688,40 @@ export function ConfigFieldRenderer({
         <Box sx={{ p: 1, fontSize: 11, color: "text.disabled", fontStyle: "italic" }}>
           此字段类型 ({field.type}) 在网站编辑器中不可用
         </Box>
+      );
+
+    case 'calendar-day-editor':
+      return (
+        <CalendarDayEditor
+          value={value}
+          config={config}
+          componentId={componentId}
+          onChange={onChange}
+        />
+      );
+
+    case 'calendar-color-editor':
+      return (
+        <CalendarColorEditor
+          config={config}
+          onChange={onChange}
+        />
+      );
+
+    case 'calendar-grid-editor':
+      return (
+        <CalendarGridEditor
+          config={config}
+          onChange={onChange}
+        />
+      );
+
+    case 'calendar-basic-editor':
+      return (
+        <CalendarBasicEditor
+          config={config}
+          onChange={onChange}
+        />
       );
 
     case 'tagMultiSelect':

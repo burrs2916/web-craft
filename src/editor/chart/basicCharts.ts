@@ -19,10 +19,25 @@ export function registerBasicCharts(): void {
       categories: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
       values: [120, 200, 150, 80, 70, 110, 130],
       seriesName: "数据",
-      barWidth: "50%",
+      // 柱宽默认 = 两端真实渲染默认（曾写 "50%" 但两端写死 45% —— 2026-10-27 barWidth 接线复活后
+      // 默认值必须与渲染一致，否则新实例视觉漂移）
+      barWidth: "45%",
       borderRadius: 4,
       showLabel: false,
       gradient: true,
+      // 外框描边三件套：默认值与两端代码内兜底完全一致
+      // （编辑区 BarChartRenderer ?? false/14/PALETTE.primary、发布端 codegen === true/toNum(14)/"#00c1de"，
+      //   且 PALETTE.primary === "#00c1de"）→ 写入 defaultConfig 不改变任何既有实例的产物字节。
+      showBorder: false,
+      borderWidth: 14,
+      borderColor: "#00c1de",
+      // 显示类开关默认全开 = 既有渲染行为（老实例无此键，两端按 undefined 走原行为，零变化）
+      showXAxis: true,
+      showYAxis: true,
+      showSplitLine: true,
+      showTooltip: true,
+      showAnimation: true,
+      titlePosition: "center",
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/echarts/BarChartRenderer").then(m => ({ default: m.BarChartRenderer }))),
@@ -32,18 +47,69 @@ export function registerBasicCharts(): void {
     configSchema: [
       // —— 数据源（共享字段组）——
       ...dataSourceSchemaFields,
-      { key: "title", label: "标题", type: "text", group: "内容" },
+      // ─── 内容：标题 / 方向 / 数据 / 系列 ───
+      { key: "title", label: "标题", type: "text", group: "内容", help: "图表标题，留空则不显示" },
+      { key: "showTitle", label: "显示标题", type: "toggle", group: "内容" },
+      { key: "titlePosition", label: "标题位置", type: "select", group: "内容",
+        options: [{ label: "居左", value: "left" }, { label: "居中", value: "center" }, { label: "居右", value: "right" }] },
+      { key: "titleColor", label: "标题颜色", type: "color", group: "内容" },
+      { key: "titleFontSize", label: "标题字号", type: "number", min: 8, max: 40, group: "内容" },
       { key: "orientation", label: "方向", type: "select", options: [{ label: "纵向", value: "vertical" }, { label: "横向", value: "horizontal" }], group: "内容" },
-      { key: "categories", label: "分类数据", type: "json", group: "内容", placeholder: '["A","B","C"]' },
-      { key: "values", label: "数值数据", type: "json", group: "内容", placeholder: "[10,20,30]" },
-      { key: "seriesName", label: "系列名", type: "text", group: "内容" },
-      { key: "barWidth", label: "柱宽", type: "text", group: "样式" },
+      // 图表数据：多系列编辑器（2026-10-27 升级，支持分组/堆叠多系列）。
+      // 一次编辑写回三个 config key：categories（共享类目）/ values（数值套数组 number[][]）/ seriesName（系列名套数组）。
+      // 消费端（BarChartRenderer:66 isMultiSeries）与发布端（echarts.ts:374 isMultiB）均已支持 values 为 number[][] 的多系列形态，
+      // 旧单系列配置（values:number[]、seriesName:"x"）渲染结果与新形态逐字节一致，零回归。
+      { key: "multiSeries", label: "图表数据", type: "series-values", group: "内容", seriesKeys: { categories: "categories", values: "values", names: "seriesName", colors: "seriesColors" }, labelsLabel: "分类", valuesLabel: "数值" },
+      // ─── 样式：柱体外观 ───
+      { key: "barWidth", label: "柱宽", type: "text", group: "样式", help: "百分比（如 45%）或像素（如 20），2026-10-27 起真实生效" },
+      { key: "barGap", label: "柱间距", type: "text", group: "样式", placeholder: "30%" },
+      { key: "barCategoryGap", label: "类目间距", type: "text", group: "样式", placeholder: "20%" },
+      { key: "stack", label: "堆叠标识", type: "text", group: "样式", placeholder: "相同标识会堆叠" },
       { key: "borderRadius", label: "圆角", type: "number", min: 0, group: "样式" },
-      { key: "showLabel", label: "显示标签", type: "toggle", group: "样式" },
       { key: "gradient", label: "渐变色", type: "toggle", group: "样式" },
-      { key: "showTitle", label: "显示标题", type: "toggle", group: "样式" },
-      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "样式" },
-      { key: "backgroundColor", label: "背景色", type: "color", group: "样式" },
+      { key: "barColor", label: "柱体颜色", type: "color", group: "样式", help: "留空用默认五色循环；多系列时统一用此色" },
+      { key: "showBackground", label: "显示背景条", type: "toggle", group: "样式" },
+      { key: "barBgColor", label: "背景条颜色", type: "color", group: "样式", hidden: (c) => c.showBackground !== true },
+      // 外框描边三件套（2026-10-27 接入面板）：编辑区 BarChartRenderer 与发布端 codegen
+      // 一直都在消费这三个 key，此前只藏在代码里、面板完全看不到 → 用户报「属性栏功能太少」。
+      // 判据与两端严格同口径：showBorder === true 才启用；宽度/颜色子项按仓库既有范式
+      // （表格 borderEnabled 同款 hidden 条件显隐）仅在开启描边时出现，避免无关项占面板。
+      { key: "showBorder", label: "外框描边", type: "toggle", group: "样式" },
+      { key: "borderWidth", label: "边框宽度", type: "number", min: 1, max: 30, group: "样式", hidden: (c) => c.showBorder !== true },
+      { key: "borderColor", label: "边框颜色", type: "color", group: "样式", hidden: (c) => c.showBorder !== true },
+      // ─── 排版：数据标签 ───
+      { key: "showLabel", label: "显示标签", type: "toggle", group: "排版" },
+      { key: "labelPosition", label: "标签位置", type: "select", group: "排版", hidden: (c) => c.showLabel !== true,
+        options: [{ label: "上", value: "top" }, { label: "下", value: "bottom" }, { label: "左", value: "left" }, { label: "右", value: "right" }, { label: "内部", value: "inside" }, { label: "内部上", value: "insideTop" }, { label: "内部下", value: "insideBottom" }] },
+      { key: "labelColor", label: "标签颜色", type: "color", group: "排版", hidden: (c) => c.showLabel !== true },
+      { key: "labelFontSize", label: "标签字号", type: "number", min: 8, max: 40, group: "排版", hidden: (c) => c.showLabel !== true },
+      // ─── 轴配置 ───
+      { key: "showXAxis", label: "显示 X 轴", type: "toggle", group: "轴配置" },
+      { key: "showYAxis", label: "显示 Y 轴", type: "toggle", group: "轴配置" },
+      { key: "xAxisName", label: "X 轴名称", type: "text", group: "轴配置" },
+      { key: "yAxisName", label: "Y 轴名称", type: "text", group: "轴配置" },
+      { key: "axisLabelRotate", label: "标签旋转", type: "number", min: 0, max: 90, group: "轴配置", help: "类目标签旋转角度（0-90 度）" },
+      { key: "axisLabelColor", label: "轴标签颜色", type: "color", group: "轴配置" },
+      { key: "showSplitLine", label: "显示分隔线", type: "toggle", group: "轴配置" },
+      { key: "yAxisMin", label: "Y 轴最小值", type: "number", group: "轴配置" },
+      { key: "yAxisMax", label: "Y 轴最大值", type: "number", group: "轴配置" },
+      // ─── 交互 ───
+      { key: "showLegend", label: "显示图例", type: "toggle", group: "交互" },
+      { key: "legendPosition", label: "图例位置", type: "select", group: "交互", hidden: (c) => c.showLegend !== true,
+        options: [{ label: "顶部", value: "top" }, { label: "底部", value: "bottom" }, { label: "左侧", value: "left" }, { label: "右侧", value: "right" }] },
+      { key: "showTooltip", label: "显示提示框", type: "toggle", group: "交互" },
+      { key: "tooltipTrigger", label: "触发方式", type: "select", group: "交互", hidden: (c) => c.showTooltip !== true,
+        options: [{ label: "数据项", value: "item" }, { label: "坐标轴", value: "axis" }] },
+      { key: "showDataZoom", label: "数据缩放", type: "toggle", group: "交互" },
+      { key: "dataZoomType", label: "缩放方式", type: "select", group: "交互", hidden: (c) => c.showDataZoom !== true,
+        options: [{ label: "滑块", value: "slider" }, { label: "拖拽缩放", value: "inside" }] },
+      // ─── 主题：配色 ───
+      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "主题" },
+      { key: "backgroundColor", label: "背景色", type: "color", group: "主题" },
+      // ─── 动画 ───
+      { key: "showAnimation", label: "开启动画", type: "toggle", group: "动画" },
+      { key: "animationDuration", label: "动画时长(ms)", type: "number", min: 0, max: 5000, step: 100, group: "动画", hidden: (c) => c.showAnimation === false },
+      // ─── 高级：自定义 ECharts option（JSON 逃生舱，折叠收纳；markPoint/rich/formatter 等结构性配置走这里）───
       { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
   });

@@ -82,7 +82,8 @@ export function FormFileRenderer({ config, mode, width, height }: ComponentRende
   const iconSize = Math.round(s.fontSize * 1.6);
 
   return (
-    <FieldShell s={s} error={shellError} ring={false} fieldSx={{ display: "flex", flexDirection: "column" }}>
+    // floatInside 与发布端 file.ts 同源：拖放区灰底 + 白面板 = 徽章骑框沿会漏出灰补丁，落进框内
+    <FieldShell s={s} error={shellError} ring={false} floatInside fieldSx={{ display: "flex", flexDirection: "column" }}>
       <Box
         component="label"
         onDragEnter={(e: DragEvent) => { e.preventDefault(); if (interactive) setDragging(true); }}

@@ -132,6 +132,10 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
         
       draft.components = draft.components.filter((c: SceneComponent) => !toDelete.has(c.id));
       draft.selection.selectedIds = draft.selection.selectedIds.filter((sid: string) => !toDelete.has(sid));
+      // 焦点格也归属被删组件（连同级联子件）→ 必须清，否则属性栏留个指向已删组件的幽灵日期
+      if (draft.focusedCell && toDelete.has(draft.focusedCell.componentId)) {
+        draft.focusedCell = null;
+      }
       useDirtyStore.getState().markDirty();
     });
 

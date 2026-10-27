@@ -7,7 +7,7 @@ export function registerFormNumber(): void {
     type: "form-number",
     name: "数字步进",
     icon: "exposure",
-    description: "带加减按钮的数字输入，支持小数位、按钮布局、区间校验",
+    description: "数字步进",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

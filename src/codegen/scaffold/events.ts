@@ -37,12 +37,7 @@ export interface EventScriptResult {
  */
 export function generateEventsScript(events: EventBinding[]): EventScriptResult {
   if (!events || events.length === 0) {
-    return {
-      script: "",
-      hasEvents: false,
-      module: "",
-      inlineScript: "",
-    };
+    return { script: "", hasEvents: false, module: "", inlineScript: "" };
   }
 
   const body = generateEventBody(events);
@@ -93,16 +88,17 @@ function generateEventBody(events: EventBinding[]): string {
     "  }",
     "",
     "  // 执行动作",
-    "  // ⚠️ {{value}} 事件值通道（第 12 轮）：触发事件的 detail.value（自定义事件，如开关）",
-    "  // 或 target.value（原生控件，如滑块/输入框）会替换 params 里所有 {{value}} 占位符 ——",
-    "  // 拖滑块/按开关下发命令时命令体才能携带当前值。无事件上下文时原样透传（零回归）。",
-    "  function injectEventValue(x, val) {",
-    "    if (x === '{{value}}') return val;",
-    "    if (typeof x === 'string') return x.split('{{value}}').join(String(val));",
-    "    if (Array.isArray(x)) return x.map(function(v){ return injectEventValue(v, val); });",
-    "    if (x && typeof x === 'object') { var o = {}; for (var k in x) o[k] = injectEventValue(x[k], val); return o; }",
+    "  // ⚠️ 事件占位符通道（第 12 轮 {{value}} / P3 2026-10-21 {{label}}/{{key}}）：",
+    "  // injectToken 通用替换：params 里所有 token 占位符换成事件上下文值；无上下文原样透传（零回归）。",
+    "  // {{value}} ← detail.value / target.value（滑块/开关等）；{{label}}/{{key}} ← 树节点 node-click detail。",
+    "  function injectToken(x, token, val) {",
+    "    if (x === token) return val;",
+    "    if (typeof x === 'string') return x.split(token).join(String(val));",
+    "    if (Array.isArray(x)) return x.map(function(v){ return injectToken(v, token, val); });",
+    "    if (x && typeof x === 'object') { var o = {}; for (var k in x) o[k] = injectToken(x[k], token, val); return o; }",
     "    return x;",
     "  }",
+    "  function injectEventValue(x, val) { return injectToken(x, '{{value}}', val); }",
     "",
     "  // 字段路径抽取（data/threshold 触发用）：空路径返回整个数据对象",
     "  function getFieldPath(obj, path) {",
@@ -166,6 +162,12 @@ function generateEventBody(events: EventBinding[]): string {
     "      if (evt.detail && evt.detail.value !== undefined) evVal = evt.detail.value;",
     "      else if (evt.target && evt.target.value !== undefined) evVal = evt.target.value;",
     "      if (evVal !== undefined) params = injectEventValue(params, evVal);",
+    "      // P3：树节点 node-click detail 携带 label/key → {{label}}/{{key}} 占位符",
+    "      //（record 也在 detail 上，条件表达式/callApi body 可取 detail.record.<列>）",
+    "      if (evt.detail) {",
+    "        if (evt.detail.label !== undefined && evt.detail.label !== '') params = injectToken(params, '{{label}}', evt.detail.label);",
+    "        if (evt.detail.key !== undefined && evt.detail.key !== '') params = injectToken(params, '{{key}}', evt.detail.key);",
+    "      }",
     "    }",
     "    switch (action) {",
     "      case 'show': show(target); break;",
@@ -305,6 +307,7 @@ function generateEventBody(events: EventBinding[]): string {
     "    }",
     "  }",
     "",
+
     "  // DOM 就绪",
     "  function onReady(fn) {",
     "    if (document.readyState !== 'loading') fn();",

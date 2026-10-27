@@ -45,9 +45,18 @@ impl AnsiFilter {
                     '(' | ')' | '#' | '%' => self.state = 5,
                     _ => self.state = 0,
                 },
-                // CSI: consume until the final byte
+                // CSI: consume until the final byte. ConPTY (Windows) moves the
+                // cursor with CUP/CUD sequences instead of emitting \r\n when it
+                // re-renders the echoed input and the next prompt; swallowing
+                // them wholesale used to glue the prompt onto the previous
+                // output so `is_sftp_prompt` never matched again and every
+                // command after the handshake hung until the idle timeout.
+                // Row-changing finals therefore act as line breaks.
                 2 => {
                     if ('\u{40}'..='\u{7e}').contains(&c) {
+                        if matches!(c, 'A' | 'B' | 'E' | 'F' | 'H' | 'f' | 'S' | 'T') {
+                            out.push('\n');
+                        }
                         self.state = 0;
                     }
                 }
@@ -257,6 +266,21 @@ impl InteractiveSession {
         }
     }
 
+    /// Last chunk of the raw conversation, flattened to one line, for error
+    /// messages: without it a prompt-sync failure is invisible in debug.log.
+    pub(crate) fn diag_tail(&self) -> String {
+        let tail: String = self
+            .diag
+            .chars()
+            .rev()
+            .take(400)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        tail.replace(['\n', '\r'], " ").trim().to_string()
+    }
+
     pub(crate) fn flush_line(&mut self, progress: Option<&ProgressCtx>, collected: &mut String) {
         let line = std::mem::take(&mut self.pending);
         let trimmed = line.trim_end();
@@ -344,7 +368,13 @@ impl InteractiveSession {
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     if last.elapsed() > idle {
-                        return Err("远端长时间无响应，操作已中断".to_string());
+                        let tail = self.diag_tail();
+                        tracing::warn!("[SFTP] 会话无响应超时，最近会话输出: {}", tail);
+                        return Err(if tail.is_empty() {
+                            "远端长时间无响应，操作已中断".to_string()
+                        } else {
+                            format!("远端长时间无响应，操作已中断（最近会话输出: {}）", tail)
+                        });
                     }
                 }
                 Err(RecvTimeoutError::Disconnected) => {

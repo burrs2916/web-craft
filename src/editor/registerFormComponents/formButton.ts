@@ -7,7 +7,7 @@ export function registerFormButton(): void {
     type: "form-button",
     name: "按钮",
     icon: "smart_button",
-    description: "表单按钮，支持主要/次要/文字三种样式，可居中并随拖动框等比缩放",
+    description: "表单按钮",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

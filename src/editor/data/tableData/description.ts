@@ -7,6 +7,21 @@ import { posInt } from './util';
 export interface DescriptionItem {
   label: string;
   value: string;
+  /**
+   * 该条的值文字色（2026-10-06 新增，**可选**）。
+   * 空串 = 跟随全局 `valueColor`（老行为）。
+   * 命名沿用 table 的 `rowColor` 口径，便于用户跨组件形成一致预期。
+   */
+  color?: string;
+  /**
+   * 该条的标签文字色（可选）。空串 = 跟随全局 `labelColor`。
+   * 与 `color` 分开而不是一个「整条色」，是因为标签/值本来就能分别配。
+   */
+  labelColor?: string;
+  /**
+   * 该条整行的背景色（可选）。空串 = 跟随全局（标签底色 / 斑马纹）。
+   */
+  bg?: string;
 }
 
 /** 未配置时的占位内容（两端同一份，勿在渲染器/codegen 里再写一份） */
@@ -75,7 +90,15 @@ export function normalizeDescriptionPayload(
       const rec = item as Record<string, unknown>;
       const label = rec.label ?? rec.name ?? rec.key ?? fb(i);
       const value = rec.value ?? rec.text ?? "";
-      const row = { label: String(label ?? ""), value: String(value ?? "") };
+      const row: DescriptionItem = { label: String(label ?? ""), value: String(value ?? "") };
+      // 逐条配色（可选）：只认「非空字符串」，空值一律留 undefined → 渲染端回落全局色。
+      // ⚠️ 口径要两端一致（编辑区 / 编译期 / 运行时 collect 都用同一套判断）。
+      const color = rec.color;
+      if (typeof color === "string" && color.trim()) row.color = color;
+      const labelColor = rec.labelColor;
+      if (typeof labelColor === "string" && labelColor.trim()) row.labelColor = labelColor;
+      const bg = rec.bg;
+      if (typeof bg === "string" && bg.trim()) row.bg = bg;
       if (row.label || row.value) out.push(row);
     });
     return out;
@@ -125,8 +148,21 @@ export function resolveDescriptionItems(o: {
   return isApi ? [] : DEFAULT_DESCRIPTION_ITEMS;
 }
 
-/** 水平布局下补齐到"列数 × 2"的整数倍，保证网格完整（两端同一份） */
-
+/**
+ * 水平布局下把条目补齐到**列数的整数倍**（编辑区与发布端共用这一份）。
+ *
+ * 补的是「条数」而不是「格子数」：渲染时每条数据会展开成**两个格子**
+ * （标签格 + 值格），所以 `N 条 × 2 格 = N 组 × 2 轨`，正好铺满
+ * `repeat(N, 标签列 值列)` 这个网格。
+ *
+ * ⚠️ 踩过的坑（2026-10-06 修）：渲染层当时没做「每条拆两格」，而是用
+ * `i % 2 === 0` 判断"这格是标签还是值"，可它遍历的却是**每条一个对象**的数组
+ * —— 于是第 2 格显示的是**第 2 条数据的值**，标签被顶掉：
+ *   `产品名称 | 文超 | "" | —`（正确应是 `产品名称 | WebCraft | 作者 | 文超`）。
+ * 我一度以为「补到 columns × 2」能修好它，那也是错的 —— 真正的修法是
+ * **渲染层每条出两格**（见 DescriptionsRenderer / descriptionsCodegen 的 `cellsFor`）。
+ * 补齐倍数只影响末尾填充，不该拿它掩盖渲染错位。
+ */
 export function padDescriptionItems(items: DescriptionItem[], columns: number): DescriptionItem[] {
   const cols = posInt(columns, 1);
   const padded = [...items];

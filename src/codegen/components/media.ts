@@ -263,7 +263,7 @@ export const videoCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
   // 接口模式：数据到达后写入 <source src> 与 poster；空值回落空态
   const apiScript = isApi
     ? dataLoaderScript({
-        container: `var v=document.getElementById('${uid}v');`,
+        container: `var el=document.getElementById('${uid}v');`,
         apiUrl: String(eff.apiUrl ?? ""),
         apiPath: String(eff.apiPath ?? ""),
         apiMethod: String(eff.apiMethod ?? "GET"),
@@ -457,7 +457,9 @@ export const audioCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
   // 接口模式：数据到达后写入 <source src> 与封面；空值回落空态
   const apiScript = isApi
     ? dataLoaderScript({
-        container: `var au=document.getElementById('${uid}a');`,
+        // ⚠️ 2026-10-25：容器必须声明 el（模板第二行 if (!el) return;）；此前误传 var au=
+        //    → ReferenceError → 请求从未发出。au 供 renderBody 的 au.load() 消费，故双声明。
+        container: `var el=document.getElementById('${uid}a');var au=el;`,
         apiUrl: String(eff.apiUrl ?? ""),
         apiPath: String(eff.apiPath ?? ""),
         apiMethod: String(eff.apiMethod ?? "GET"),

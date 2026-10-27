@@ -7,7 +7,7 @@ export function registerFormFile(): void {
     type: "form-file",
     name: "文件上传",
     icon: "upload_file",
-    description: "文件上传区，支持拖拽投放、多选、类型限制、文件名回显",
+    description: "文件上传",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

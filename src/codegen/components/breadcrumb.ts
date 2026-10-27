@@ -4,6 +4,7 @@ import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
 import { parseBreadcrumbItems, DEFAULT_CRUMB_ITEMS, type BreadcrumbMapping } from "../../editor/data/breadcrumbsData";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 import { jsonTextField } from "../../editor/data/requestExtras";
 
 /**
@@ -42,8 +43,9 @@ export const breadcrumbCodegen: ComponentCodegenFn = (
   const borderColor = String(c.borderColor ?? "rgba(255,255,255,0.1)");
   const borderWidth = Number(c.borderWidth ?? 1);
 
-  const isApi = String(c.dataMode ?? "static") === "api"
-    && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区 BreadcrumbRenderer 同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const uid = `bc-${Math.random().toString(36).slice(2, 9)}`;
 
   const sepHTML = separator === "text"
@@ -90,16 +92,17 @@ export const breadcrumbCodegen: ComponentCodegenFn = (
   // ── API 模式：mount 脚本（运行时重绘面包屑）+ dataLoaderScript 统一取数骨架 ──
   let apiScript = "";
   if (isApi) {
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
     // 走唯一口径：此前 `JSON.stringify(v ?? {})` 会把**字符串**二次编码 → 运行时 parse 出字符串本身
     // → `for (var k in extra)` 逐字符展开成垃圾请求头（见 editor/data/requestExtras.ts 注释）
-    const apiHeaders = jsonTextField(c.apiHeaders);
-    const apiBody = jsonTextField(c.apiBody);
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    const apiHeaders = jsonTextField(eff.apiHeaders);
+    const apiBody = jsonTextField(eff.apiBody);
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     const mountScript = `<script>
 (function(){

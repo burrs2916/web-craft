@@ -71,9 +71,8 @@ export function filterTableRows(
   );
 }
 
-/** 按列类型获取比较函数 */
-
-function getCompareFn(field: string, type: ColumnDef["type"]): (a: TableRow, b: TableRow) => number {
+/** 按列类型获取比较函数（导出：树形表格排序复用同一比较口径，不另造） */
+export function getCompareFn(field: string, type: ColumnDef["type"]): (a: TableRow, b: TableRow) => number {
   return (a, b) => {
     const av = a[field];
     const bv = b[field];
@@ -388,4 +387,99 @@ export function normalizeTablePayload(data: unknown): TableModel | null {
   }
 
   return null;
+}
+
+/* ──────────────────────────────────────────────
+ * 行过滤规则（rowFilters）
+ *
+ * 面板「行过滤规则」配置的唯一口径：解析 + 匹配 + 过滤。
+ * 三端共用：编辑区 TableRenderer（pipeline）、发布端静态模式（编译期
+ * 直接过滤不渲染）、发布端 mountScript（运行时过滤，逻辑 JS 化后必须
+ * 与 rowMatchesRules 保持一致）。
+ * ────────────────────────────────────────────── */
+
+export type RowFilterOp = "eq" | "ne" | "contains" | "gt" | "lt" | "empty" | "notEmpty";
+
+export interface RowFilterRule {
+  field: string;
+  op: RowFilterOp;
+  value?: string;
+}
+
+const ROW_FILTER_OPS = new Set<RowFilterOp>(["eq", "ne", "contains", "gt", "lt", "empty", "notEmpty"]);
+
+/** config.rowFilters 归一：JSON 字符串 / 数组 → 合法规则数组；无效输入返回 [] */
+export function parseRowFilters(input: unknown): RowFilterRule[] {
+  let parsed: unknown = input;
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (!trimmed) return [];
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  const out: RowFilterRule[] = [];
+  for (const raw of parsed) {
+    if (raw == null || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const obj = raw as Record<string, unknown>;
+    const field = String(obj.field ?? "").trim();
+    const op = String(obj.op ?? "") as RowFilterOp;
+    if (!field || !ROW_FILTER_OPS.has(op)) continue;
+    out.push({ field, op, value: obj.value == null ? "" : String(obj.value) });
+  }
+  return out;
+}
+
+/** 单行是否满足全部规则（AND）。取值口径：null/undefined → 空串；gt/lt 非数字不匹配。 */
+export function rowMatchesRules(
+  row: unknown,
+  rules: RowFilterRule[],
+): boolean {
+  for (const rule of rules) {
+    const v =
+      row != null && typeof row === "object"
+        ? (row as Record<string, unknown>)[rule.field]
+        : undefined;
+    const s = v == null ? "" : String(v);
+    const rv = rule.value ?? "";
+    switch (rule.op) {
+      case "eq":
+        if (s !== rv) return false;
+        break;
+      case "ne":
+        if (s === rv) return false;
+        break;
+      case "contains":
+        if (!s.toLowerCase().includes(rv.toLowerCase())) return false;
+        break;
+      case "gt": {
+        const a = Number(s);
+        const b = Number(rv);
+        if (Number.isNaN(a) || Number.isNaN(b) || !(a > b)) return false;
+        break;
+      }
+      case "lt": {
+        const a = Number(s);
+        const b = Number(rv);
+        if (Number.isNaN(a) || Number.isNaN(b) || !(a < b)) return false;
+        break;
+      }
+      case "empty":
+        if (s.trim() !== "") return false;
+        break;
+      case "notEmpty":
+        if (s.trim() === "") return false;
+        break;
+    }
+  }
+  return true;
+}
+
+/** 按规则过滤行（无规则时原样返回）。 */
+export function filterRowsByRules<T>(rows: T[], rules: RowFilterRule[]): T[] {
+  if (rules.length === 0) return rows;
+  return rows.filter((row) => rowMatchesRules(row, rules));
 }

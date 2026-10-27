@@ -8,7 +8,7 @@ export function registerFormDate(): void {
     type: "form-date",
     name: "日期",
     icon: "calendar_today",
-    description: "日期选择器，支持区间限制、占位提示、一键清空、格式校验",
+    description: "日期选择器",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

@@ -52,7 +52,10 @@ describe("事件脚手架：{{value}} 事件值注入", () => {
 
   test("injectEventValue 定义在脚手架内（字符串替换 + 对象/数组递归）", () => {
     expect(out).toContain("function injectEventValue(x, val) {");
-    expect(out).toContain("x.split('{{value}}').join(String(val))");
+    // P3 通用化：injectToken 承担替换内核，{{value}} 走委托入口（行为不变）
+    expect(out).toContain("function injectToken(x, token, val) {");
+    expect(out).toContain("x.split(token).join(String(val))");
+    expect(out).toContain("return injectToken(x, '{{value}}', val);");
     expect(out).toContain("if (evt.detail && evt.detail.value !== undefined) evVal = evt.detail.value;");
     expect(out).toContain("else if (evt.target && evt.target.value !== undefined) evVal = evt.target.value;");
   });

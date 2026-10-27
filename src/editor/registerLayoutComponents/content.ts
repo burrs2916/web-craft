@@ -1,6 +1,7 @@
 import { componentRegistry, lazy } from "../registryCore";
 import { parsePanes } from "../utils/panes";
 import { authEnabledField } from "../data/authMode";
+import { parseModalFormFields, MODAL_FORM_FIELD_TYPES, modalFieldNeedsOptions } from "../data/modalFormFields";
 
 export function registerContentPanel(): void {
   // ─── 内容面板 ───
@@ -250,7 +251,29 @@ export function registerContentModal(): void {
       { key: "cancelText", label: "取消按钮文案", type: "text", group: "按钮", hidden: (c) => c.modalStyle === "info" },
       { key: "cancelButtonColor", label: "取消按钮颜色", type: "color", group: "按钮", hidden: (c) => c.modalStyle === "info" },
       // —— 表单字段（仅 form） ——
-      { key: "formFields", label: "表单字段 JSON", type: "textarea", group: "表单", hidden: (c) => c.modalStyle !== "form" },
+      { key: "formFields", label: "表单字段", type: "list-editor", group: "表单",
+        itemLabelKey: "label", itemSummaryKeys: ["name"], addItemLabel: "添加字段",
+        hidden: (c) => c.modalStyle !== "form",
+        help: "逐条添加：字段名（英文，提交用）+ 显示标签 + 控件类型",
+        itemNormalize: (raw) => parseModalFormFields(raw) as unknown as Record<string, unknown>[],
+        itemFields: [
+          { key: "name", label: "字段名", type: "text", placeholder: "如 username（英文，提交用）" },
+          { key: "label", label: "显示标签", type: "text", placeholder: "如 用户名" },
+          { key: "type", label: "控件类型", type: "select", defaultValue: "text", options: MODAL_FORM_FIELD_TYPES },
+          { key: "placeholder", label: "占位提示", type: "text", placeholder: "输入框内的灰字" },
+          { key: "options", label: "候选值", type: "textarea", placeholder: "每行一个（仅下拉/多选需要）",
+            hidden: (item) => !modalFieldNeedsOptions(item.type) },
+          { key: "required", label: "必填", type: "toggle" },
+        ],
+        diagnose: (c) => {
+          const list = parseModalFormFields(c.formFields);
+          if (list.length === 0) return null;
+          const noLabel = list.filter((f) => !f.label.trim()).length;
+          if (noLabel > 0) {
+            return { level: "warn" as const, text: `${noLabel} 个字段没填「显示标签」`, detail: "没标签的字段在弹窗里只显示一个空白的框，用户不知道要填什么" };
+          }
+          return null;
+        } },
       // —— 遮罩层 ——
       { key: "overlayColor", label: "遮罩颜色", type: "color", group: "遮罩" },
       { key: "overlayBlur", label: "遮罩模糊", type: "toggle", group: "遮罩" },
@@ -378,7 +401,29 @@ export function registerContentDrawer(): void {
       { key: "cancelText", label: "取消按钮文案", type: "text", group: "按钮", hidden: (c) => c.modalStyle === "info" },
       { key: "cancelButtonColor", label: "取消按钮颜色", type: "color", group: "按钮", hidden: (c) => c.modalStyle === "info" },
       // —— 表单字段（仅 form） ——
-      { key: "formFields", label: "表单字段 JSON", type: "textarea", group: "表单", hidden: (c) => c.modalStyle !== "form" },
+      { key: "formFields", label: "表单字段", type: "list-editor", group: "表单",
+        itemLabelKey: "label", itemSummaryKeys: ["name"], addItemLabel: "添加字段",
+        hidden: (c) => c.modalStyle !== "form",
+        help: "逐条添加：字段名（英文，提交用）+ 显示标签 + 控件类型",
+        itemNormalize: (raw) => parseModalFormFields(raw) as unknown as Record<string, unknown>[],
+        itemFields: [
+          { key: "name", label: "字段名", type: "text", placeholder: "如 username（英文，提交用）" },
+          { key: "label", label: "显示标签", type: "text", placeholder: "如 用户名" },
+          { key: "type", label: "控件类型", type: "select", defaultValue: "text", options: MODAL_FORM_FIELD_TYPES },
+          { key: "placeholder", label: "占位提示", type: "text", placeholder: "输入框内的灰字" },
+          { key: "options", label: "候选值", type: "textarea", placeholder: "每行一个（仅下拉/多选需要）",
+            hidden: (item) => !modalFieldNeedsOptions(item.type) },
+          { key: "required", label: "必填", type: "toggle" },
+        ],
+        diagnose: (c) => {
+          const list = parseModalFormFields(c.formFields);
+          if (list.length === 0) return null;
+          const noLabel = list.filter((f) => !f.label.trim()).length;
+          if (noLabel > 0) {
+            return { level: "warn" as const, text: `${noLabel} 个字段没填「显示标签」`, detail: "没标签的字段在弹窗里只显示一个空白的框，用户不知道要填什么" };
+          }
+          return null;
+        } },
       // —— 遮罩层 ——
       { key: "overlayColor", label: "遮罩颜色", type: "color", group: "遮罩" },
       { key: "overlayBlur", label: "遮罩模糊", type: "toggle", group: "遮罩" },

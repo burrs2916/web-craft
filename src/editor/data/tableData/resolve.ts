@@ -62,6 +62,20 @@ export function parseTableDataModel(input: unknown): { columns: ColumnDef[]; dat
 }
 
 /**
+ * 面板「内容（兼容）」分组的显隐判定：config.tableData 是否已是
+ * 新版统一模型且至少有一列（与 parseTableDataModel 的接受口径一致）。
+ * 隐藏旧版兼容字段（columnDefs/data/columnStyles/headers/rows）的
+ * 唯一口径——面板 hidden 回调统一走这里，禁止再复制条件字面量。
+ */
+export function hasUnifiedTableData(config: unknown): boolean {
+  if (config == null || typeof config !== "object") return false;
+  const td = (config as Record<string, unknown>).tableData;
+  if (td == null || typeof td !== "object" || Array.isArray(td)) return false;
+  const columns = (td as Record<string, unknown>).columns;
+  return Array.isArray(columns) && columns.length > 0;
+}
+
+/**
  * 表格数据的最终取值口径：
  *   1. 接口模式 → 只认接口数据（数据到达前为空表，避免闪现占位行）
  *   2. 显式 staticData → 优先按归一规则解析，识别失败再回退 tableData/旧字段

@@ -10,7 +10,7 @@ export function registerFormSwitch(): void {
     type: "form-switch",
     name: "开关",
     icon: "toggle_on",
-    description: "开关组件，带标签文字，支持尺寸/标签位置/必填校验；可居中并随框等比缩放",
+    description: "开关",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

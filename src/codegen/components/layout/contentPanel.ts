@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { readAuthEnabled } from "../../../editor/data/authMode";
+import { resolveBoundData } from "../../../editor/data/boundData";
 import { buildPaneSwitcherScript } from "../../../editor/utils/paneSwitcher";
 import { normalizeActivePaneId, parsePanes } from "../../../editor/utils/panes";
 import { escapeHTML, toJsString } from "../../layout";
@@ -116,25 +117,26 @@ document.addEventListener('click',function(e){var link=e.target.closest('[data-a
   }
 
   // —— API 数据绑定脚本（dataMode=api 时拉取数据并插值 {字段} 到面板内容）——
-  // URL/headers/body 规则与统一骨架 dataLoaderScript 对齐（apiPath 拼接、全局默认头、请求体按原文发送）
-  const dataMode = String(c.dataMode ?? "static");
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPathCfg = String(c.apiPath ?? "");
+  // URL/headers/body 规则与统一骨架 dataLoaderScript 对齐（apiPath 拼接、全局默认头、请求体按原文发送）。
+  // 取数字段读**覆盖后**的配置：属性栏「全局数据源」给了绑定入口，而本组件的 api* 字段
+  // 在绑定态是隐藏的 —— 读裸 c 就永远拿到空地址，选了数据源面板照旧、产物不动。
+  const bound = resolveBoundData(c as Record<string, unknown>, ctx.globalDataSources);
+  const eff = bound.effective;
   let dataScriptHTML = "";
-  if (dataMode === "api" && (apiUrl !== "" || apiPathCfg !== "") && panes.length > 0) {
+  if (bound.isApi && panes.length > 0) {
     const rawContents = JSON.stringify(Object.fromEntries(panes.map((p) => [p.id, p.content])));
-    const method = String(c.apiMethod ?? "GET");
-    const intervalSec = Number(c.apiInterval ?? 0);
-    const dataPath = String(c.apiDataPath ?? "");
-    const apiHeadersRaw = String(c.apiHeaders ?? "");
-    const apiBodyRaw = String(c.apiBody ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    const method = String(eff.apiMethod ?? "GET");
+    const intervalSec = Number(eff.apiInterval ?? 0);
+    const dataPath = String(eff.apiDataPath ?? "");
+    const apiHeadersRaw = String(eff.apiHeaders ?? "");
+    const apiBodyRaw = String(eff.apiBody ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
     dataScriptHTML = `<script>(function(){
 var root=document.querySelector('[data-wc-content-panel][data-panel-id="${escapeHTML(component.id)}"]');if(!root||root.__wcPaneDataBound)return;root.__wcPaneDataBound=true;
 var RAW=${rawContents};
 var METHOD=${toJsString(method)};
-var APIURL=${toJsString(apiUrl)};
-var APIPATH=${toJsString(apiPathCfg)};
+var APIURL=${toJsString(String(eff.apiUrl ?? ""))};
+var APIPATH=${toJsString(String(eff.apiPath ?? ""))};
 var HEADERS_RAW=${toJsString(apiHeadersRaw)};
 var BODY_RAW=${toJsString(apiBodyRaw)};
 var PATH=${toJsString(dataPath)};

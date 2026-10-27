@@ -8,6 +8,7 @@ import { fitFactor, scaleStageCss, scaleInnerBaseCss, LABEL_FIT } from "../data/
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
 import { useEditorStore } from "../../store/editorStore";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { isApiActiveWithDsId } from "../data/apiMode";
 import { digApiField } from "../../shared/apiFieldValue";
 import { readAuthEnabled } from "../data/authMode";
 
@@ -44,9 +45,7 @@ export function FormLabelRenderer({ config, width, height }: ComponentRendererPr
   const dsId = String(config.dataSourceId ?? "");
   const boundSource = dsId ? dataSources.find((d) => d.id === dsId) : undefined;
   const effApi = resolveEffectiveDataConfig(config, boundSource);
-  const isApi =
-    String(effApi.dataMode ?? "static") === "api" &&
-    Boolean(dsId || String(effApi.apiUrl ?? "") || String(effApi.apiPath ?? ""));
+  const isApi = isApiActiveWithDsId(config, boundSource);
   const authEnabledCfg = readAuthEnabled(config.authEnabled);
 
   const { data: apiRaw } = useApiDataFetch({

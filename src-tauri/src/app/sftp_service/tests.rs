@@ -172,6 +172,39 @@ fn strips_ansi_across_chunk_boundaries() {
 }
 
 #[test]
+fn conpty_cursor_positioning_starts_a_new_line() {
+    // Windows ConPTY re-renders the echoed input and the following prompt by
+    // repositioning the cursor (CUP) instead of emitting \r\n. The filter must
+    // turn those repositions into line breaks, or the prompt glues onto the
+    // previous output and `is_sftp_prompt` never matches again — every command
+    // after the handshake then hangs until the idle timeout.
+    let mut f = AnsiFilter::default();
+    let mut out = String::new();
+    f.push("Remote working directory: /home/dfy\r\n", &mut out);
+    // Echo of the typed command re-rendered by ConPTY, then the next prompt.
+    f.push("\u{1b}[2;1Hsftp> ", &mut out);
+    assert!(out.ends_with("\nsftp> "));
+    // `is_sftp_prompt` sees only the un-flushed tail (the pump's pending
+    // buffer), i.e. the text after the last line break.
+    let pending = out.rsplit('\n').next().unwrap_or("");
+    assert!(is_sftp_prompt(pending));
+
+    // Same-line cursor movement (echo positioning) must NOT split the line.
+    let mut f2 = AnsiFilter::default();
+    let mut out2 = String::new();
+    f2.push("sftp>\u{1b}[7Ccd /home/dfy", &mut out2);
+    assert_eq!(out2, "sftp>cd /home/dfy");
+
+    // CUD / CNL (down / next line) behave like a line break too.
+    let mut f3 = AnsiFilter::default();
+    let mut out3 = String::new();
+    f3.push("row1\u{1b}[1Brow2\u{1b}[1Esftp> ", &mut out3);
+    assert!(out3.starts_with("row1\nrow2\nsftp> "));
+    let pending3 = out3.rsplit('\n').next().unwrap_or("");
+    assert!(is_sftp_prompt(pending3));
+}
+
+#[test]
 fn detects_interactive_prompts() {
     assert!(is_sftp_prompt("sftp> "));
     assert!(!is_sftp_prompt("sftp> ls -lan"));

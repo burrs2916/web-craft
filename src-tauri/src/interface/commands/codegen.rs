@@ -166,11 +166,21 @@ impl CodegenPreviewService {
             }
         };
 
+        // 缓存策略：HTML 每次 codegen 会变（no-cache 强制重新校验）；
+        // 其余静态资源（assets/echarts.min.js 等不变大文件）投 immutable 长缓存，
+        // 二次预览/发布访问命中缓存，跳过重新下载（本地省读盘、远程省 1.12MB 传输）。
+        let cache_control = if content_type.starts_with("text/html") {
+            "no-cache"
+        } else {
+            "public, max-age=31536000, immutable"
+        };
+
         let header = format!(
-            "HTTP/1.1 {} OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-cache\r\nAccess-Control-Allow-Origin: *\r\n\r\n",
+            "HTTP/1.1 {} OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: {}\r\nAccess-Control-Allow-Origin: *\r\n\r\n",
             status,
             content_type,
-            body.len()
+            body.len(),
+            cache_control
         );
         let mut response = Vec::with_capacity(header.len() + body.len());
         response.extend_from_slice(header.as_bytes());

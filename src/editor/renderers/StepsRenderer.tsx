@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import CheckIcon from "@mui/icons-material/Check";
 import type { ComponentRendererProps } from "../../types/editor";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 interface StepItem {
@@ -52,15 +53,16 @@ function parseSteps(input: unknown): StepItem[] {
 
 export function StepsRenderer({ config }: ComponentRendererProps) {
   // ── 数据获取 ──
-  const dataMode = (config.dataMode as string) || "static";
+  // 与发布端同一判据（useBoundDataConfig，含全局数据源覆盖解析）：
+  // dataMode=api 只是意图，还得地址可执行；绑定了数据源时地址由那个源给。
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
-  // 与 codegen 一致：dataMode=api 且配置了接口才真正走 API（否则回退静态占位）
-  const isApi = dataMode === "api" && (String(config.apiUrl ?? "") || String(config.apiPath ?? ""));
+  const { isApi } = useBoundDataConfig(config);
 
   const { data: fetchedData } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : undefined,
     apiPath: (config.apiPath as string) || "",
+    dataSourceId: (config.dataSourceId as string) || "",
     apiUrl: (config.apiUrl as string) || "",
     apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
     apiBody: config.apiBody,

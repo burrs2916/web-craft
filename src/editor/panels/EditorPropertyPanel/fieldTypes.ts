@@ -17,6 +17,7 @@ export const HANDLED_FIELD_TYPES = [
   "button-action",
   "text",
   "number",
+  "date",
   "select",
   "color",
   "toggle",
@@ -34,7 +35,13 @@ export const HANDLED_FIELD_TYPES = [
   "cascader-options",
   "file",
   "api-field-picker",
+  "api-columns-picker",
+  "tree-api-columns-picker",
+  "row-filters",
   "list-editor",
+  "category-values",
+  "series-values",
+  "tree-editor",
   "form-fields",
   "global-datasource",
   "mapLibrary",
@@ -48,6 +55,10 @@ export const HANDLED_FIELD_TYPES = [
   "deviceMultiSelect",
   "keyValueMapping",
   "tagMultiSelect",
+  "calendar-day-editor",
+  "calendar-color-editor",
+  "calendar-grid-editor",
+  "calendar-basic-editor",
 ] as const;
 
 /** 联合里存在、但上面的清单未覆盖的字段类型（正常应恒为 `never`） */

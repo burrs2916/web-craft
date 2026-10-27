@@ -7,7 +7,7 @@ export function registerFormCheckbox(): void {
     type: "form-checkbox",
     name: "复选框",
     icon: "check_box",
-    description: "复选框，带标签文字；支持居中摆放与随拖动框等比缩放",
+    description: "复选框",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

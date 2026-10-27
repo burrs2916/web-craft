@@ -35,6 +35,12 @@ export async function openSiteOpsWindow(opts: OpenSiteOpsOptions): Promise<Webvi
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);
@@ -137,6 +143,12 @@ export async function openRemoteDesktopWindow(
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);
@@ -175,6 +187,12 @@ export async function openSftpWindow(
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);
@@ -268,6 +286,12 @@ export async function openAiCopilotWindow(opts?: OpenAiCopilotOptions): Promise<
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);
@@ -312,6 +336,12 @@ export async function openAiEditorWindow(opts: OpenAiEditorOptions): Promise<Web
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);
@@ -381,6 +411,12 @@ export async function openPreviewWindow(opts: OpenPreviewWindowOptions): Promise
     resizable: true,
     decorations: true,
     focus: true,
+    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
+    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
+    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
+    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
+    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
+    dragDropEnabled: false,
   });
 
   openWindows.set(key, webview);

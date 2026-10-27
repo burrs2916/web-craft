@@ -1,6 +1,6 @@
 import { componentRegistry, lazy } from "./registryCore";
 import { dataSourceSchemaFields } from "./dataSourceFields";
-import { DEFAULT_ICON_REF } from "./data/iconStyle";
+import { DEFAULT_ICON_REF, parseIconItems } from "./data/iconStyle";
 
 /**
  * 图标组件组注册（ccat_icon）
@@ -178,8 +178,15 @@ export function registerIconComponents(): void {
     renderer: lazy(() => import("./renderers/IconListRenderer").then(m => ({ default: m.IconListRenderer }))),
     configSchema: [
       // —— 内容 ——
-      { key: "items", label: "条目数据", type: "textarea", group: "内容",
-        help: "每行一条「图标|文字」或「图标|文字|提交值」；也可用 JSON 数组 [{\"icon\":\"star\",\"label\":\"收藏\"}]" },
+      { key: "items", label: "条目", type: "list-editor", group: "内容",
+        itemLabelKey: "label", itemSummaryKeys: ["value"], addItemLabel: "添加条目",
+        help: "逐条添加：选图标 → 填文字 → （可选）填提交值",
+        itemNormalize: (raw) => parseIconItems(raw) as unknown as Record<string, unknown>[],
+        itemFields: [
+          { key: "icon", label: "图标", type: "icon-picker", defaultValue: "material:star" },
+          { key: "label", label: "文字", type: "text", placeholder: "如 收藏" },
+          { key: "value", label: "提交值（可空）", type: "text", placeholder: "点击时传给外部的值" },
+        ] },
       { key: "layout", label: "排布方向", type: "select", group: "内容",
         options: [
           { label: "横向", value: "horizontal" },

@@ -4,6 +4,7 @@ import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
 import { fitFactor, progressCircleFit } from "../data/scaleFit";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { useDataSourceBinding } from "../../hooks/useDataSourceBinding";
 import { readAuthEnabled } from "../data/authMode";
 import { coerceProgressNumber } from "../data/progressData";
@@ -35,8 +36,11 @@ export function ProgressRenderer({ config, mode, width, height, componentId }: C
   const heightOverride = (config.height as number) ?? 0;
 
   // ── 动态数据（与 metric 指标卡同一套键与语义）──
-  const dataMode = (config.dataMode as string) ?? "static";
-  const dataSourceId = (config.dataSourceId as string) ?? "";
+  // 绑定全局数据源后取数口径由那个源接管：api* 一律读**覆盖后**的 eff（与 MetricRenderer 同源）。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
+  const dataMode = String(eff.dataMode ?? "static");
+  const dataSourceId = String(eff.dataSourceId ?? "");
   const field = (config.field as string) ?? "";
   // staticData 显式存在时优先（绑定全局静态数据源时由引擎/resolveEffectiveDataConfig 注入，
   // metric 完全同款：hasExplicitStaticData ? staticData : 本组件值）
@@ -47,16 +51,16 @@ export function ProgressRenderer({ config, mode, width, height, componentId }: C
     dataMode === "datasource" && dataSourceId ? [dataSourceId] : undefined,
   );
   const { data: fetchedData } = useApiDataFetch<number | string>({
-    dataMode: dataMode === "api" ? "api" : "static",
+    dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : value,
-    apiPath: (config.apiPath as string) || "",
-    apiUrl: (config.apiUrl as string) || "",
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiBody: config.apiBody,
-    apiHeaders: config.apiHeaders,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: (config.apiDataPath as string) || "",
-    authEnabled: readAuthEnabled(config.authEnabled),
+    apiPath: String(eff.apiPath ?? ""),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiMethod: String(eff.apiMethod ?? "GET") as "GET" | "POST",
+    apiBody: eff.apiBody,
+    apiHeaders: eff.apiHeaders,
+    apiInterval: Number(eff.apiInterval ?? 0) || 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
 
   // 有效值：取数结果经口径收敛（数字/数字串/对象 {value|percent|current}）；

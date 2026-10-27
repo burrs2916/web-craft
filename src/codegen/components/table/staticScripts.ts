@@ -5,11 +5,11 @@ import {
   type ColumnDef,
   type TableModel,
 } from "../../../editor/data/tableData";
-import type { TableStyle } from "../../../editor/data/tableStyle";
+import type { TablePagerStyle, TableStyle } from "../../../editor/data/tableStyle";
 import {
   EDIT_RUNTIME_JS,
   FROZEN_RUNTIME_JS,
-  PAGINATION_RUNTIME_JS,
+  buildPaginationRuntimeJs,
   escapeJs,
 } from "./runtime";
 
@@ -40,7 +40,17 @@ export function buildStaticSearchScript(p: {
     : "";
 }
 
-/** 静态模式搜索过滤 + 分页脚本。 */
+/**
+ * 静态模式搜索过滤 + 分页脚本。
+ *
+ * 分页只有两态（口径见 `editor/data/paginationLink.ts` 的 readPaginationSource）：
+ *   - builtin：本脚本自己画分页栏、自己切行；
+ *   - off：不分页。
+ *
+ * 以前还有 external 一档（本脚本只切行、页码交给页面上的独立 `pagination` 组件广播），
+ * 那个组件已被删除，`readPaginationSource` 把 external 一律降级为 builtin ——
+ * 这行注释留在这里是为了别有人照着旧认知再写一遍认领逻辑。
+ */
 export function buildStaticPagerScript(p: {
   uid: string;
   showSearch: boolean;
@@ -48,41 +58,21 @@ export function buildStaticPagerScript(p: {
   staticPageSize: number;
   showPageSizeOptions: boolean;
   showQuickJumper: boolean;
+  /** 分页栏外观（resolveTablePagerStyle 的解析值）；静态档与运行时档共用同一份 */
+  pagerStyle: TablePagerStyle;
+  pagerTotalField: string;
 }): string {
-  const { uid, showSearch, showPagination, staticPageSize, showPageSizeOptions, showQuickJumper } = p;
+  const { uid, showSearch, showPagination, staticPageSize, showPageSizeOptions, showQuickJumper, pagerStyle, pagerTotalField } = p;
   return showPagination
     ? `<script>
 (function(){
-${PAGINATION_RUNTIME_JS}
+${buildPaginationRuntimeJs(pagerStyle, pagerTotalField)}
   var rows = Array.prototype.slice.call(document.querySelectorAll('.${uid} tbody tr[data-row-index]'));
   var pagerEl = document.getElementById("${uid}-pager");
   var searchInput = ${showSearch} ? document.getElementById("${uid}-search") : null;
   var page = 1;
   var pageSize = ${staticPageSize};
   if (!pagerEl || !rows.length) return;
-  function pagerHtml(total, totalPages, current){
-    var items = pageItemsOf(current, totalPages, 5);
-    var h = "";
-    h += '<span style="font-size:12px;color:rgba(255,255,255,0.4);margin-right:4px">共 ' + total + ' 条</span>';
-    if (${showPageSizeOptions}) {
-      h += '<select data-pg-size style="height:26px;font-size:12px;color:rgba(255,255,255,0.75);background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:4px;outline:none">';
-      for (var oi=0; oi<PAGE_SIZE_OPTIONS.length; oi++) {
-        h += '<option value="' + PAGE_SIZE_OPTIONS[oi] + '"' + (PAGE_SIZE_OPTIONS[oi]===pageSize?" selected":"") + '>' + PAGE_SIZE_OPTIONS[oi] + ' 条/页</option>';
-      }
-      h += '</select>';
-    }
-    h += '<button data-pg="prev"' + (current<=1?' disabled':'') + ' style="min-width:26px;height:26px;font-size:12px;color:rgba(255,255,255,0.75);background-color:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:4px;cursor:pointer">&lsaquo;</button>';
-    for (var i=0;i<items.length;i++) {
-      if (items[i] === "ellipsis") { h += '<span style="font-size:12px;color:rgba(255,255,255,0.4);padding:0 4px">&hellip;</span>'; continue; }
-      var act = items[i] === current;
-      h += '<button data-pg="' + items[i] + '" style="min-width:26px;height:26px;font-size:12px;color:' + (act?"#fff":"rgba(255,255,255,0.75)") + ';background-color:' + (act?"#2196F3":"transparent") + ';border:1px solid ' + (act?"#2196F3":"rgba(255,255,255,0.12)") + ';border-radius:4px;cursor:pointer">' + items[i] + '</button>';
-    }
-    h += '<button data-pg="next"' + (current>=totalPages?' disabled':'') + ' style="min-width:26px;height:26px;font-size:12px;color:rgba(255,255,255,0.75);background-color:transparent;border:1px solid rgba(255,255,255,0.12);border-radius:4px;cursor:pointer">&rsaquo;</button>';
-    if (${showQuickJumper}) {
-      h += '<input data-pg-jump type="number" min="1" max="' + totalPages + '" value="" placeholder="页" style="width:44px;height:26px;font-size:12px;color:rgba(255,255,255,0.75);background-color:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:4px;outline:none;text-align:center" />';
-    }
-    return h;
-  }
   function render(){
     var matched = [];
     var k = searchInput ? searchInput.value.trim().toLowerCase() : "";
@@ -97,7 +87,15 @@ ${PAGINATION_RUNTIME_JS}
     var shown = {};
     for (var j=start;j<start+pageSize && j<matched.length;j++) shown[matched[j]] = true;
     for (var r=0;r<rows.length;r++) rows[r].classList.toggle("${uid}-row-hidden", !shown[r]);
-    if (pagerEl) pagerEl.innerHTML = pagerHtml(total, totalPages, page);
+    if (pagerEl) pagerEl.innerHTML = buildPagerHtml({
+      current: page,
+      total: total,
+      totalPages: totalPages,
+      pageSize: pageSize,
+      showPageSize: ${showPageSizeOptions},
+      showQuickJumper: ${showQuickJumper},
+      showGo: ${pagerStyle.goButton}
+    });
   }
   if (searchInput) {
     searchInput.addEventListener("input", function(){ page = 1; render(); });
@@ -105,6 +103,11 @@ ${PAGINATION_RUNTIME_JS}
   pagerEl.addEventListener("click", function(e){
     var t = e.target;
     if (!t || !t.getAttribute) return;
+    if (t.getAttribute("data-pg-go")) {
+      var ji = pagerEl.querySelector("[data-pg-jump]");
+      if (ji) jumpFromInput(ji);
+      return;
+    }
     var pg = t.getAttribute("data-pg");
     var totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
     if (pg === "prev") page = clampPage(page - 1, totalPages);
@@ -120,13 +123,24 @@ ${PAGINATION_RUNTIME_JS}
       render();
     }
   });
+  // 跳页口径与共享 bindPager 一致：回车 / 失焦都触发，越界夹取到 1~总页数，空值不动
+  var jumpFromInput = function(inp){
+    var raw = (inp.value || "").trim();
+    if (raw === "") return;
+    var v = Math.floor(Number(raw));
+    if (!isFinite(v)) return;
+    page = clampPage(Math.max(1, v), Math.max(1, Math.ceil(rows.length / pageSize)));
+    render();
+  };
   pagerEl.addEventListener("keydown", function(e){
     if (e.key !== "Enter") return;
     var t = e.target;
-    if (t && t.getAttribute && t.getAttribute("data-pg-jump")) {
-      var v = Math.floor(Number(t.value));
-      if (v >= 1) { page = clampPage(v, Math.max(1, Math.ceil(rows.length / pageSize))); render(); }
-    }
+    if (t && t.getAttribute && t.getAttribute("data-pg-jump")) jumpFromInput(t);
+  });
+  // blur 不冒泡，委托必须用 focusout
+  pagerEl.addEventListener("focusout", function(e){
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute("data-pg-jump")) jumpFromInput(t);
   });
   render();
 })();

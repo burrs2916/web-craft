@@ -1,7 +1,6 @@
 import { useMemo } from "react";
-import { useEditorStore } from "../../store/editorStore";
-import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
 import { useApiDataFetch } from "./useApiDataFetch";
+import { useBoundDataConfig } from "./useBoundData";
 import { resolveFormOptions, type OptionItem } from "../data/optionItems";
 
 export interface FormChoiceOptions {
@@ -25,19 +24,14 @@ export interface FormChoiceOptions {
  *    （字段映射 apiValueField/apiLabelField），统一由 `resolveFormOptions` 判定。
  */
 export function useFormChoiceOptions(config: Record<string, unknown>): FormChoiceOptions {
-  const dataSources = useEditorStore((s) => s.dataSources);
-  const dsId = String(config.dataSourceId ?? "");
-  const boundSource = dsId ? dataSources.find((d) => d.id === dsId) : undefined;
-  const eff = resolveEffectiveDataConfig(config, boundSource) as Record<string, unknown>;
+  // 查源 / 覆盖解析都走共享层，与发布端 `codegen/components/form|segmented` 的 resolveBoundData 同源；
+  // 此前这里自己 `dataSources.find(...)` 又算一遍 isApi，是「两端各判各的」的老病根。
+  const { dsId, effective, isApi } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
 
-  const isApi =
-    String(eff.dataMode ?? "static") === "api" &&
-    (!!dsId || !!String(eff.apiUrl ?? "") || !!String(eff.apiPath ?? ""));
-
+  // 认证三态读**覆盖后**的配置：绑定了数据源时 authEnabled 由那个源决定。
   const authEnabled =
-    config.authEnabled === undefined || config.authEnabled === null
-      ? null
-      : config.authEnabled === true;
+    eff.authEnabled === undefined || eff.authEnabled === null ? null : eff.authEnabled === true;
 
   const { data } = useApiDataFetch({
     dataMode: isApi ? "api" : "static",
@@ -60,6 +54,7 @@ export function useFormChoiceOptions(config: Record<string, unknown>): FormChoic
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     isApi,
+    dsId,
     data,
     eff.dataMode,
     eff.apiValueField,

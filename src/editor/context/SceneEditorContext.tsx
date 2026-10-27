@@ -199,7 +199,7 @@ export function SceneEditorProvider({ children, crs, mode = 'edit' }: { children
     const eventBindingEngine = new EventBindingEngine();
     eventBindingEngine.setEventDispatcher(eventDispatcher);
     eventBindingEngine.setDataOrchestrator(dataOrchestrator);
-    eventBindingEngine.setActionHandler((targetComponentId, action, params) => {
+    eventBindingEngine.setActionHandler((targetComponentId, action, params, payload) => {
       const store = useEditorStore.getState();
       switch (action) {
         case 'highlight':
@@ -223,7 +223,12 @@ export function SceneEditorProvider({ children, crs, mode = 'edit' }: { children
           });
           break;
         default:
-          dataOrchestrator.getBridge().updateComponent(targetComponentId, action, params ?? true);
+          // 其余动作（callApi/setVariable/playSound/switchView/executeScript/navigate/
+          // openDialog/closeDialog/toggleVisible/toggleData…）委托引擎内置执行器，
+          // 与发布端 scaffold/events.ts 同口径。⚠️ 曾经这里直接 bridge.updateComponent，
+          // 等于把动作名当组件属性写进 config、真正的动作从不执行 ——「事件配了没效果」
+          // 的根因之一；5 个视觉类动作保留在本 switch 是为了直接落 editorStore 实时改画布。
+          eventBindingEngine.runBuiltinAction(targetComponentId, action, params, payload);
           break;
       }
     });

@@ -16,6 +16,7 @@ import {
   iconStateCss,
 } from "../../editor/data/iconStyle";
 import { cssText, escapeHTML, escapeAttr } from "../../editor/data/cssDecls";
+import { resolveBoundData } from "../../editor/data/boundData";
 import { scaleInnerBaseCss } from "../../editor/data/scaleFit";
 import { scaleFitStage, scaleFitScript } from "../scaleFit";
 import { readAuthEnabled } from "../../editor/data/authMode";
@@ -41,8 +42,11 @@ export const iconCodegen: ComponentCodegenFn = (component, ctx) => {
   const scaleFit = c.scaleFit !== false;
 
   const uid = `ic-${Math.random().toString(36).slice(2, 9)}`;
-  const dataMode = String(c.dataMode ?? "static");
-  const isApi = dataMode === "api" && !!(String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区渲染器同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  // 此前写死判 `dataMode === "api" && (c.apiUrl || c.apiPath)` 且没做覆盖解析 →
+  // 面板绑了「接口型数据源」，产物却照旧烘本地静态内容。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
 
   const iconRef = normalizeIconRef(c.icon);
   const label = String(c.label ?? "");
@@ -145,16 +149,18 @@ ${RUNTIME_ICON_RENDERER_JS}${RUNTIME_ICON_ITEMS_JS}
 })();
 </script>`;
 
+  // 取数字段读**覆盖后**的配置：绑定全局数据源时地址/方法/头体都来自那个源。
+  const eff = bound.effective;
   const loader = dataLoaderScript({
     container: `var el = document.querySelector('.${uid}-wrap');`,
-    apiUrl: String(c.apiUrl ?? ""),
-    apiPath: String(c.apiPath ?? ""),
-    apiMethod: String(c.apiMethod ?? "GET"),
-    apiHeaders: String(c.apiHeaders ?? ""),
-    apiBody: String(c.apiBody ?? ""),
-    apiInterval: Number(c.apiInterval ?? 0),
-    apiDataPath: String(c.apiDataPath ?? ""),
-    authEnabled: readAuthEnabled(c.authEnabled),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiPath: String(eff.apiPath ?? ""),
+    apiMethod: String(eff.apiMethod ?? "GET"),
+    apiHeaders: String(eff.apiHeaders ?? ""),
+    apiBody: String(eff.apiBody ?? ""),
+    apiInterval: Number(eff.apiInterval ?? 0),
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody: `if (window["__wcIcon_${uid}"]) window["__wcIcon_${uid}"](data);`,
   });
 

@@ -3,6 +3,7 @@ import type {
   LayerNode,
   ViewportState,
   SelectionState,
+  FocusedCellState,
   HistoryEntry,
   Point,
   Transform,
@@ -25,6 +26,10 @@ export interface EditorState {
 
   viewport: ViewportState;
   selection: SelectionState;
+  /** 树组件节点联动：componentId → 当前选中的节点路径（label 路径，如 "父/子/孙"）；纯 UI 态，不进历史 */
+  selectedTreeNodes: Record<string, string>;
+  /** 格内焦点（当前正在配置某个组件的某一格，如日历的某一天）；纯 UI 态，不进历史 */
+  focusedCell: FocusedCellState | null;
   activeTool: EditorTool;
 
   zoom: number;
@@ -86,10 +91,14 @@ export interface EditorActions {
   updateEventBinding: (id: string, updates: Partial<EventBinding>) => void;
 
   selectComponent: (id: string, multi?: boolean) => void;
+  /** 设置树组件当前选中的节点路径（label 路径）；传 null 清除。属性面板↔画布节点互选的桥梁 */
+  selectTreeNode: (componentId: string, path: string | null) => void;
   deselectAll: () => void;
   selectAll: () => void;
   setHoveredComponent: (id: string | null) => void;
   getSelectedComponents: () => SceneComponent[];
+  /** 设置格内焦点（componentId + date）；传 null 清除。属性栏据此显示"正在配置哪一格" */
+  setFocusedCell: (cell: { componentId: string; date: string } | null) => void;
 
   setContainerSize: (width: number, height: number) => void;
 

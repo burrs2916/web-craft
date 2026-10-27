@@ -4,6 +4,7 @@ import { renderMenuIcon } from "../iconPipeline";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 interface ListItem {
   text: string;
@@ -72,8 +73,11 @@ export const listCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
   // ── 数据源配置 ──
-  const dataMode = String(c.dataMode ?? "static");
-  const isApi = dataMode === "api" && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区 ListRenderer 同一个判据（resolveIsApiActive）：组件自带取数配置 + 绑定源覆盖解析，
+  // 再判「dataMode 是接口意图」且「地址可执行」。此前这里写死判 `c.apiUrl || c.apiPath`，
+  // 且完全没做全局数据源覆盖解析 → 属性栏绑了数据源，产物还是用面板写死的数据。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const hasExplicitStaticData = c.staticData != null && c.staticData !== "";
 
   // ── 解析静态列表项 ──
@@ -192,14 +196,17 @@ export const listCodegen: ComponentCodegenFn = (component, ctx) => {
   // ── API 模式：mount 脚本（运行时重建列表项，图标走内嵌 renderIcon）+ dataLoaderScript 统一取数骨架 ──
   let apiScript = "";
   if (isApi) {
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
-    const apiHeaders = String(c.apiHeaders ?? "");
-    const apiBody = String(c.apiBody ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    // 取数字段读**覆盖后**的配置：绑定全局数据源时地址/方法/头体都来自那个源。
+    // 读 `c.*` 的话会出现「判出来是接口、取数器拿到空地址 → 静默拉了个空」。
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
+    const apiHeaders = String(eff.apiHeaders ?? "");
+    const apiBody = String(eff.apiBody ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     const mountScript = `<script>
 (function(){

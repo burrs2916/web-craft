@@ -14,6 +14,7 @@
  */
 
 import { readAuthEnabled } from "../editor/data/authMode";
+import { appendPagingQueryRuntime } from "../editor/data/paginationLink";
 
 export interface DataLoaderOptions {
   /** 一段 JS 语句，用来获取要填充的容器元素，且该元素变量名必须是 el */
@@ -35,6 +36,21 @@ export interface DataLoaderOptions {
   onFetchFail?: string;
   /** 网络错误 / 解析异常时执行的 JS 语句，作用域：el */
   onFetchError?: string;
+  /**
+   * 服务端翻页取数：把运行时页码拼进查询参数，并暴露一个重取入口给分页器。
+   * 不传 = 老行为（一次全量、前端切页），产物与改造前逐字一致。
+   * pageExpr/pageSizeExpr 是**运行时表达式源码**（调用方是自家 codegen，非外部输入），
+   * 取值失败不抛错、只是不带参数发出去。
+   */
+  paging?: {
+    pageExpr: string;
+    pageSizeExpr: string;
+    /** 重取入口挂到 window 上的键名（另一段运行时脚本靠它翻页时重新请求） */
+    refetchGlobal?: string;
+    /** 服务端分页查询参数名（缺省 = page/pageSize 老口径，由表格 config 的 pagerPageParam/pagerPageSizeParam 覆盖） */
+    pageKey?: string;
+    sizeKey?: string;
+  };
 }
 
 /** API 配置变量声明（apiUrl/apiPath/apiMethod/…/authEnabled/apiInterval） */
@@ -47,6 +63,8 @@ function apiConfigVars(o: {
   apiInterval: number;
   apiDataPath: string;
   authEnabled?: boolean | null;
+  /** 仅在需要拼分页参数时给（与 dataLoaderScript().paging 同源） */
+  paging?: { pageExpr: string; pageSizeExpr: string };
 }): string {
   // 统一口径解析（历史配置里可能残留字符串 "true"/"false"，见 editor/data/fieldSelect.ts），
   // 再字面量化成 JS 布尔/ null —— 生成的运行时里只认真布尔，避免"编辑区当真值、发布端不认"的分叉。
@@ -60,11 +78,14 @@ function apiConfigVars(o: {
   var apiHeadersRaw = ${JSON.stringify(o.apiHeaders ?? "")};
   var apiBodyRaw = ${JSON.stringify(o.apiBody ?? "")};
   var authEnabled = ${authLiteral};
-  var apiInterval = ${apiInterval};`;
+  var apiInterval = ${apiInterval};
+  var WC_PAGE_EXPR = ${o.paging ? `function(){ return ${o.paging.pageExpr}; }` : "null"};
+  var WC_PAGE_SIZE_EXPR = ${o.paging ? `function(){ return ${o.paging.pageSizeExpr}; }` : "null"};`;
 }
 
 /** 共享工具函数（getNestedValue/buildFetchUrl/buildFetchHeaders/escapeHtml） */
-function apiFetchHelpers(): string {
+function apiFetchHelpers(paging?: { pageKey?: string; sizeKey?: string } | boolean): string {
+  const pageKeys = paging && typeof paging === "object" ? paging : undefined;
   return `  function getNestedValue(obj, path) {
     if (!path || !obj) return obj;
     var parts = path.split(".");
@@ -111,7 +132,8 @@ function apiFetchHelpers(): string {
 
   function escapeHtml(s) {
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\"/g,"&quot;");
-  }`;
+  }
+${pageKeys ? appendPagingQueryRuntime(pageKeys.pageKey, pageKeys.sizeKey) : ""}`;
 }
 
 /** doFetch 函数体（onData 为数据到达后的语句，作用域：data） */
@@ -120,12 +142,19 @@ function apiDoFetch(o: {
   onData: string;
   onFetchFail?: string;
   onFetchError?: string;
+  /** 只有真要拼分页参数才生成那段代码：否则每个 loader 里都会挂一段永远走不到的死文本 */
+  paging?: boolean;
 }): string {
   return `  function doFetch() {
     // 站点静态模式守卫：不发起任何动态接口请求（纯净静态产物可离线）
     if ((window.__WC_SITE_MODE || "auto") === "static") { return; }
     var fullUrl = buildFetchUrl();
     if (!fullUrl) return;
+${o.paging ? `    var pn = null, ps = null;
+    try { pn = WC_PAGE_EXPR(); } catch(e) { pn = null; }
+    try { ps = WC_PAGE_SIZE_EXPR(); } catch(e) { ps = null; }
+    if (pn != null && ps != null) fullUrl = wcAppendPagingQuery(fullUrl, pn, ps);
+` : ""}
     ${o.onFetchStart ?? ""}
     var headers = buildFetchHeaders();
     var body = null;
@@ -150,18 +179,19 @@ export function dataLoaderScript(o: DataLoaderOptions): string {
   ${o.container}
   if (!el) return;
 ${apiConfigVars(o)}
-${apiFetchHelpers()}
+${apiFetchHelpers(o.paging)}
 
   function render(data, json) {
     ${o.renderBody}
   }
 
-${apiDoFetch({ onFetchStart: o.onFetchStart, onData: "render(data, json);", onFetchFail: o.onFetchFail, onFetchError: o.onFetchError })}
+${apiDoFetch({ onFetchStart: o.onFetchStart, onData: "render(data, json);", onFetchFail: o.onFetchFail, onFetchError: o.onFetchError, paging: !!o.paging })}
 
   doFetch();
   if (apiInterval > 0) {
     setInterval(doFetch, apiInterval * 1000);
   }
+${o.paging?.refetchGlobal ? `  // 服务端翻页：把重取入口挂到 window，供另一段分页脚本翻页时调用\n  window[${JSON.stringify(o.paging.refetchGlobal)}] = doFetch;\n` : ""}
   // 登录/登出后认证态变化 → 立即重取（先渲染后登录的页面也能带上 Token）
   window.addEventListener("auth-state-change", function() { doFetch(); });
 })();
@@ -179,6 +209,8 @@ export interface DataFetchPartsOptions {
   authEnabled?: boolean | null;
   /** 数据到达后的语句体（作用域：data；可调用调用方自己的渲染函数） */
   onData: string;
+  /** 服务端翻页取数（同 dataLoaderScript.paging，只有传了才会拼分页参数） */
+  paging?: { pageExpr: string; pageSizeExpr: string; pageKey?: string; sizeKey?: string };
 }
 
 /**
@@ -193,8 +225,8 @@ export function dataFetchParts(o: DataFetchPartsOptions): {
 } {
   return {
     vars: apiConfigVars(o),
-    helpers: apiFetchHelpers(),
-    doFetch: apiDoFetch({ onData: o.onData }),
+    helpers: apiFetchHelpers(o.paging),
+    doFetch: apiDoFetch({ onData: o.onData, paging: !!o.paging }),
   };
 }
 
@@ -240,7 +272,7 @@ ${apiConfigVars({
     apiDataPath: o.bindDataPath ?? "",
     authEnabled: o.bindAuthEnabled,
   })}
-${apiFetchHelpers()}
+${apiFetchHelpers(false)}
 ${emptyFn}
 ${apiDoFetch({ onData, onFetchFail: onFail, onFetchError: onFail })}
   doFetch();

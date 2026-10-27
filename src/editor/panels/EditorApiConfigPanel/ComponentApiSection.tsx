@@ -24,6 +24,7 @@ import ViewColumnIcon from "@mui/icons-material/ViewColumn";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { SectionHeader, Hint, SettingRow, inputSx, type HeaderRow } from "../apiPanelShared";
 import { ApiColumnsPickerField } from "../EditorPropertyPanel/ApiColumnsPicker";
+import { TreeApiColumnsPickerField } from "../EditorPropertyPanel/TreeApiColumnsPicker";
 import { RowFiltersEditorField } from "../EditorPropertyPanel/RowFiltersEditor";
 
 /**
@@ -428,10 +429,17 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   />
                   <Collapse in={colsExpanded} unmountOnExit>
                     <Box sx={{ pl: 0.5, pt: 0.5 }}>
-                      <ApiColumnsPickerField
-                        config={selCfg}
-                        onChange={(key, value) => compUpdate({ [key]: value })}
-                      />
+                      {fieldOf("apiColumns")?.type === "tree-api-columns-picker" ? (
+                        <TreeApiColumnsPickerField
+                          config={selCfg}
+                          onChange={(key, value) => compUpdate({ [key]: value })}
+                        />
+                      ) : (
+                        <ApiColumnsPickerField
+                          config={selCfg}
+                          onChange={(key, value) => compUpdate({ [key]: value })}
+                        />
+                      )}
                     </Box>
                   </Collapse>
                 </Box>

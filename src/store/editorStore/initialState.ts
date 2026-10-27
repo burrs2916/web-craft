@@ -10,6 +10,8 @@ export function createInitialState(): EditorState {
   layers: [] as LayerNode[],
   viewport: { ...DEFAULT_VIEWPORT },
   selection: { selectedIds: [] as string[], hoveredId: null as string | null, isMultiSelect: false },
+  selectedTreeNodes: {} as Record<string, string>,
+  focusedCell: null as { componentId: string; date: string } | null,
   activeTool: "select" as EditorTool,
   zoom: 1,
   activeLayerId: null as string | null,

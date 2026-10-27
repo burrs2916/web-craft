@@ -3,7 +3,7 @@ import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { resolveFieldStyle } from "../../editor/data/fieldStyle";
 import { parseOptionItems } from "../../editor/data/optionItems";
-import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { resolveBoundData } from "../../editor/data/boundData";
 import { dataLoaderScript } from "../dataLoader";
 import { SEGMENTED_FIT, stageAlignOf, stageVAlignOf } from "../../editor/data/scaleFit";
 // 口径唯一来源：兜底段 / 尺寸表 / 取值归一 / 数值兜底 —— 与编辑区 SegmentedRenderer 同一份
@@ -32,15 +32,10 @@ export const segmentedCodegen: ComponentCodegenFn = (component, ctx: CodegenCont
   const c = component.config as Record<string, unknown>;
 
   // ── 数据源解析：与 form-select / form-radio 完全同一套语义（全局源覆盖 + 认证三态 + 字段映射）──
-  const dsId = String(c.dataSourceId ?? "");
-  const gds = ctx.globalDataSources as Record<string, unknown> | undefined;
-  const boundSource = dsId && gds ? (gds[dsId] as Record<string, unknown>) : undefined;
-  const eff: Record<string, unknown> = boundSource
-    ? (resolveEffectiveDataConfig(c, boundSource) as Record<string, unknown>)
-    : c;
-  const isApi =
-    String(eff.dataMode ?? "static") === "api" &&
-    (!!dsId || !!String(eff.apiUrl ?? "") || !!String(eff.apiPath ?? ""));
+  // 判定与覆盖解析都走共享层（与编辑区 useFormChoiceOptions 同源），禁止在本文件再抄一份。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const eff = bound.effective;
+  const isApi = bound.isApi;
   const apiValueField = String(eff.apiValueField ?? "");
   const apiLabelField = String(eff.apiLabelField ?? "");
   const authEnabled =

@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
 import Tabs from "@mui/material/Tabs";
+import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
 import TextField from "@mui/material/TextField";
 import InputAdornment from "@mui/material/InputAdornment";
@@ -161,6 +162,29 @@ const EMOJI_CATEGORIES: Array<{ label: string; items: string[] }> = [
   { label: "手势动作", items: ["👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👋", "🖐️", "✋", "🖖", "👏", "🙌", "👐", "🤲"] },
 ];
 
+/**
+ * 是不是「裸 emoji 图标值」。
+ *
+ * ⚠️ 判据**不能看长度**（历史 bug：这里原来写的是 `&& value.length <= 2`）。
+ * emoji 的 UTF-16 长度差异极大：
+ * - `🔑` → 2（正常）
+ * - `🛡️` `⏰` `☀️` → 3（**带变体选择符 U+FE0F**）
+ * - `👨‍💼` `👩‍🚀` → 5（**ZWJ 组合序列**，中间是 U+200D）
+ *
+ * 全 106 个候选里有 **28 个**长度 > 2，于是它们一律走不进 emoji 分支：
+ * 预览区渲染出 `<img src="🛡️">` 这种垃圾（**图标位置空白**）、名称回落成原始字符串、
+ * 「最近使用」过滤也失效 —— 用户看到的就是「选了不显示」。
+ *
+ * 正确判据：**首码点是 Emoji，且不是其它形态**（material / custom- / 图片 URL）。
+ * 用「排除法」而非枚举白名单，这样以后加新 emoji 不用改这里。
+ */
+function isEmojiIcon(icon: string): boolean {
+  if (!icon) return false;
+  if (icon.startsWith("material:") || icon.startsWith("custom-")) return false;
+  if (/^(data:|https?:)/i.test(icon)) return false;
+  return /^\p{Emoji}/u.test(icon);
+}
+
 interface IconPickerProps {
   value: string;
   onChange: (icon: string) => void;
@@ -168,7 +192,45 @@ interface IconPickerProps {
   defaultValue?: string;
   /** 隐藏顶部"图标"标题（内嵌到已有标题的表单时用） */
   hideCaption?: boolean;
+  /**
+   * 图标白名单（值应形如 `material:star`）。给了就**只能从这份名单里选**。
+   *
+   * 为什么需要：全量 IconPicker 允许挑 emoji / 自定义上传 / 图片 URL，
+   * 但那些图标在某些消费端**根本不渲染**（日历格子只认发布端几何表收录的图标）。
+   * 让用户自由挑 = 面板能选、发布端变占位圆点 —— 面板骗人，且是静默的。
+   * 传了这份名单，选中项一定是「真的能生效」的。
+   */
+  options?: Array<{ label: string; value: unknown }>;
+  /**
+   * 只保留 Material 一档（隐藏 Emoji / 自定义两个页签）。
+   *
+   * ⚠️ 与 `options` 的关系：`options`（白名单）**只约束 Material 那一档的候选**，
+   * 并不该把「自定义图标」也一起锁掉 —— 自定义图标走 `custom-{id}` + 图标库 data URL，
+   * 和发布端几何表是两套东西，白名单管不着它。
+   *
+   * 所以本 prop 只在**显式传 true** 时才隐藏页签；日历那种「Material 限白名单、
+   * 但仍允许自定义」的场景请**不要传 materialOnly**。
+   */
+  materialOnly?: boolean;
+  /**
+   * 紧凑模式：嵌在**窄容器**里时用（属性面板 280px 那种）。
+   *
+   * 背景（用户实测反馈「布局太局促」）：默认网格是 6 列 × `maxHeight: 150`，
+   * 嵌到 280px 的属性栏里时 —— 上面还有搜索框 + 「最近使用」+ 三档页签，
+   * 剩下的可视高度被压到只剩 4 行左右，想找 `cake` 要滚半天。
+   * 窄容器里反而该**减少列数、加大高度**：每格更大更好认，一屏能看到更多行。
+   *
+   * 嵌在普通表单里（宽容器）不要开 —— 那时 6 列更省空间。
+   */
+  compact?: boolean;
 }
+
+/** 网格列数：窄栏 4 列（每格更大更好点），宽栏 6 列 */
+const gridCols = (compact: boolean) => (compact ? 4 : 6);
+/** 网格可视高度：窄栏放宽到 260px（少几行但每行更大），宽栏保持 150 */
+const gridMaxH = (compact: boolean) => (compact ? 260 : 150);
+/** 「最近使用」网格同样收紧（宽栏 8 列 → 窄栏 4 列） */
+const recentCols = (compact: boolean) => (compact ? 4 : 8);
 
 const RECENT_KEY = "iconpicker_recent_v1";
 const RECENT_MAX = 12;
@@ -190,7 +252,15 @@ function saveRecent(icon: string) {
   } catch { /* swallow */ }
 }
 
-export function IconPicker({ value, onChange, defaultValue = "folder", hideCaption = false }: IconPickerProps) {
+export function IconPicker({
+  value,
+  onChange,
+  defaultValue = "folder",
+  hideCaption = false,
+  options,
+  materialOnly = false,
+  compact = false,
+}: IconPickerProps) {
   const [mainTab, setMainTab] = useState(1);
   const [materialTab, setMaterialTab] = useState(0);
   const [emojiTab, setEmojiTab] = useState(0);
@@ -216,31 +286,79 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
     }
   }, [iconsLoaded, iconsLoading, fetchAllIcons]);
 
+  /**
+   * 白名单模式：把 `options` 归一成 `{ key, label }`（key 已剥掉 `material:` 前缀）。
+   *
+   * 白名单项**没有 React 组件**（它们来自发布端几何表 MATERIAL_ICON_PATHS，不是 @mui/icons-material），
+   * 所以下面渲染时统一走 `resolveIcon("material:"+key)` 出矢量几何 ——
+   * 面板上看到的形状 = 发布端真正画出来的形状，不会「面板好看、发布端变圆点」。
+   */
+  const whitelist = useMemo(
+    () =>
+      options && options.length > 0
+        ? options.map((o) => {
+            const raw = String(o.value);
+            const key = raw.startsWith(ICON_SOURCE_PREFIX.material) ? raw.slice(ICON_SOURCE_PREFIX.material.length) : raw;
+            return { key, label: String(o.label) };
+          })
+        : null,
+    [options],
+  );
+  /** 白名单模式 = 只认这批；否则认内置的分类目录 */
+  const materialSource = whitelist ?? null;
+
   // 搜索过滤：跨 Material/Emoji 模糊匹配
   const searchResults = useMemo(() => {
     if (!search.trim()) return null;
     const q = search.trim().toLowerCase();
-    const materialMatches: Array<{ key: string; label: string; Icon: React.ComponentType<any> }> = [];
-    for (const cat of ICON_CATEGORIES) {
-      for (const item of cat.items) {
+    const materialMatches: Array<{ key: string; label: string; Icon?: React.ComponentType<any> }> = [];
+    if (materialSource) {
+      // 白名单模式：只在名单里搜（名单扁平，没有分类层级）
+      for (const item of materialSource) {
         if (item.label.toLowerCase().includes(q) || item.key.toLowerCase().includes(q)) {
           materialMatches.push(item);
         }
       }
+    } else {
+      for (const cat of ICON_CATEGORIES) {
+        for (const item of cat.items) {
+          if (item.label.toLowerCase().includes(q) || item.key.toLowerCase().includes(q)) {
+            materialMatches.push(item);
+          }
+        }
+      }
     }
+    // materialOnly：Emoji 一律不给（单一 material 风格）
     const emojiMatches: Array<{ emoji: string; label: string }> = [];
-    for (const cat of EMOJI_CATEGORIES) {
-      if (cat.label.toLowerCase().includes(q)) {
-        cat.items.forEach((e) => emojiMatches.push({ emoji: e, label: cat.label }));
-      } else {
-        cat.items.filter((e) => e.includes(q)).forEach((e) => emojiMatches.push({ emoji: e, label: cat.label }));
+    if (!materialOnly) {
+      for (const cat of EMOJI_CATEGORIES) {
+        if (cat.label.toLowerCase().includes(q)) {
+          cat.items.forEach((e) => emojiMatches.push({ emoji: e, label: cat.label }));
+        } else {
+          cat.items.filter((e) => e.includes(q)).forEach((e) => emojiMatches.push({ emoji: e, label: cat.label }));
+        }
       }
     }
     return { material: materialMatches, emoji: emojiMatches };
-  }, [search]);
+  }, [search, materialSource, materialOnly]);
+
+  /**
+   * 「最近使用」是**全应用共享**的 localStorage，里面必然混着 emoji / 自定义图标。
+   *
+   * 过滤规则：白名单只约束 **Material 那一档**，所以这里放行
+   * 「白名单内的 material」+「custom-（自定义图标库）」+「emoji」，
+   * 只把**既不在白名单、又不是这些形态**的裸名挡掉。
+   * （早期版本按 materialOnly 一刀切过滤，会把用户刚选的 custom- 也滤掉 —— 选完就消失。）
+   */
+  const recentVisible = useMemo(() => {
+    if (!materialSource) return recent;
+    const allowed = new Set(materialSource.map((i) => `${ICON_SOURCE_PREFIX.material}${i.key}`));
+    // 白名单管不着 custom-（它走图标库，不走几何表），也管不着 emoji —— 两者都放行
+    return recent.filter((r) => allowed.has(r) || r.startsWith("custom-") || isEmojiIcon(r));
+  }, [recent, materialSource]);
 
   const getDisplayName = () => {
-    if (/^\p{Emoji}/u.test(value) && value.length <= 2) {
+    if (isEmojiIcon(value)) {
       return value;
     }
     if (value.startsWith("custom-")) {
@@ -249,12 +367,20 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
     }
     // Strip "material:" prefix for lookup
     const searchKey = value.startsWith("material:") ? value.slice(9) : value;
+    // 白名单模式：先在名单里找 friendly 名字，找不到再回落内置目录。
+    // （白名单项的 label 就是图标名本身；找不到时回落 searchKey 而不是暴露前缀）
+    if (materialSource) {
+      const inList = materialSource.find((i) => i.key === searchKey);
+      if (inList) return inList.label;
+    }
     const found = ICON_CATEGORIES.flatMap((c) => c.items).find((i) => i.key === searchKey);
     return found?.label || searchKey;
   };
 
   const renderPreview = () => {
-    if (/^\p{Emoji}/u.test(value) && value.length <= 2) {
+    // ⚠️ 这里原来也是 `length <= 2` → 带变体选择符/ZWJ 的 emoji 会走到下面
+    // 的 resolveIcon，渲染出 `<img src="🛡️">`，**预览位一片空白**。
+    if (isEmojiIcon(value)) {
       return <Typography sx={{ fontSize: 18 }}>{value}</Typography>;
     }
     if (value.startsWith("custom-")) {
@@ -328,6 +454,23 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
         </Box>
       )}
 
+      {/*
+        白名单模式专属：清空按钮。
+        为什么必须有：白名单消费端（如日历格子）允许「不配图标」，而网格里每个格子都是图标，
+        没有清空入口就配不掉 —— 这正是旧下拉里那个「（无图标）」选项的职责，不能丢。
+        用 onChange("") 而不是 defaultValue：清空 ≠ 恢复默认。
+      */}
+      {materialOnly && value && (
+        <Button
+          size="small"
+          onClick={() => onChange("")}
+          startIcon={<CloseIcon sx={{ fontSize: 13 }} />}
+          sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 10, mb: 0.5, minHeight: 22, py: 0 }}
+        >
+          清除图标
+        </Button>
+      )}
+
       {/* 搜索框 */}
       <TextField
         size="small"
@@ -366,9 +509,9 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(8, 1fr)",
+              gridTemplateColumns: `repeat(${recentCols(compact)}, 1fr)`,
               gap: 0.5,
-              maxHeight: 180,
+              maxHeight: gridMaxH(compact) + 30,
               overflow: "auto",
             }}
           >
@@ -393,7 +536,10 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
                   "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
                 }}
               >
-                <item.Icon sx={{ fontSize: 18 }} />
+                {/* 白名单项没有 React 图标组件 → 走 resolveIcon 出矢量几何 */}
+                {item.Icon
+                  ? <item.Icon sx={{ fontSize: 18 }} />
+                  : resolveIcon(`${ICON_SOURCE_PREFIX.material}${item.key}`, "folder", 18)}
                 <Typography variant="caption" sx={{ fontSize: 9, lineHeight: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>
                   {item.label}
                 </Typography>
@@ -422,7 +568,7 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
               </Paper>
             ))}
             {searchResults.material.length === 0 && searchResults.emoji.length === 0 && (
-              <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled", gridColumn: "span 8", textAlign: "center", py: 1 }}>
+              <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled", gridColumn: `span ${recentCols(compact)}`, textAlign: "center", py: 1 }}>
                 未找到匹配图标
               </Typography>
             )}
@@ -430,8 +576,8 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
         </Box>
       )}
 
-      {/* 最近使用 */}
-      {!searchResults && recent.length > 0 && (
+      {/* 最近使用（白名单模式下已过滤掉 emoji/自定义，见 recentVisible 注释） */}
+      {!searchResults && recentVisible.length > 0 && (
         <Box sx={{ mb: 1 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
             <HistoryIcon sx={{ fontSize: 11, color: "text.secondary" }} />
@@ -442,12 +588,13 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(8, 1fr)",
+              // 缩略图没名字标签，格子小一点也没关系；但窄栏里 8 列会挤成一条细带
+              gridTemplateColumns: `repeat(${recentCols(compact)}, 1fr)`,
               gap: 0.5,
             }}
           >
-            {recent.map((iconStr, idx) => {
-              const isEmoji = /^\p{Emoji}/u.test(iconStr) && iconStr.length <= 2;
+            {recentVisible.map((iconStr, idx) => {
+              const isEmoji = isEmojiIcon(iconStr);
               const isCustom = iconStr.startsWith("custom-");
               const sel = value === iconStr || (iconStr.startsWith("material:") && isSelected(iconStr.slice(9)));
               const customUrl = isCustom ? iconFileUrls[iconStr.slice(7)] : null;
@@ -484,7 +631,8 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
         </Box>
       )}
 
-      {!searchResults && (
+      {/* materialOnly：只有 Material 一档，页签条本身没有意义（不显示，免得出现只有一个的页签） */}
+      {!searchResults && !materialOnly && (
       <Tabs
         value={mainTab}
         onChange={(_, v) => setMainTab(v)}
@@ -501,7 +649,8 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
       </Tabs>
       )}
 
-      {!searchResults && mainTab === 0 && (
+      {/* materialOnly 强制落在 Material 档（用户点不到别的档，mainTab 保持默认 1） */}
+      {!searchResults && !materialOnly && mainTab === 0 && (
         <>
           <Tabs
             value={emojiTab}
@@ -517,9 +666,9 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(8, 1fr)",
+              gridTemplateColumns: `repeat(${recentCols(compact)}, 1fr)`,
               gap: 0.5,
-              maxHeight: 150,
+              maxHeight: gridMaxH(compact),
               overflow: "auto",
               "&::-webkit-scrollbar": { width: 3 },
               "&::-webkit-scrollbar-thumb": { borderRadius: 2 },
@@ -559,6 +708,8 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
 
       {!searchResults && mainTab === 1 && (
         <>
+          {/* 白名单模式：没有分类层级（名单是扁平的），直接铺网格；否则先选分类再铺 */}
+          {!materialSource && (
           <Tabs
             value={materialTab}
             onChange={(_, v) => setMaterialTab(v)}
@@ -570,18 +721,23 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
               <Tab key={idx} label={cat.label} />
             ))}
           </Tabs>
+          )}
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: "repeat(6, 1fr)",
+              gridTemplateColumns: `repeat(${gridCols(compact)}, 1fr)`,
               gap: 0.5,
-              maxHeight: 150,
+              maxHeight: gridMaxH(compact),
               overflow: "auto",
               "&::-webkit-scrollbar": { width: 3 },
               "&::-webkit-scrollbar-thumb": { borderRadius: 2 },
             }}
           >
-            {ICON_CATEGORIES[materialTab]?.items.map((item) => (
+            {(
+              materialSource
+                ?? ICON_CATEGORIES[materialTab]?.items
+                ?? []
+            ).map((item: { key: string; label: string; Icon?: React.ComponentType<any> }) => (
               <Paper
                 key={item.key}
                 elevation={0}
@@ -614,7 +770,10 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
                     justifyContent: "center",
                   }}
                 >
-                  <item.Icon sx={{ fontSize: 18 }} />
+                  {/* 白名单项没有 React 图标组件 → 走 resolveIcon 出矢量几何（与发布端同一张表） */}
+                  {item.Icon
+                    ? <item.Icon sx={{ fontSize: 18 }} />
+                    : resolveIcon(`${ICON_SOURCE_PREFIX.material}${item.key}`, "folder", 18)}
                 </Box>
                 <Typography
                   variant="caption"
@@ -636,7 +795,7 @@ export function IconPicker({ value, onChange, defaultValue = "folder", hideCapti
         </>
       )}
 
-      {!searchResults && mainTab === 2 && (
+      {!searchResults && !materialOnly && mainTab === 2 && (
         <Box sx={{ maxHeight: 250, overflow: "auto", "&::-webkit-scrollbar": { width: 3 }, "&::-webkit-scrollbar-thumb": { borderRadius: 2 } }}>
           <CustomIconTabs
             iconFileUrls={iconFileUrls}

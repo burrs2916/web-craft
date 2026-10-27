@@ -152,6 +152,18 @@ describe("form-file 产物：两端同源与结构锁", () => {
     const none = render({ label: "上传文件", labelPlacement: "none" });
     expect(none).not.toContain("fc-flabel");
   });
+  test("徽章落地在框内（floatInside）：不画底色、不 translateY 骑框——白面板上不再漏灰补丁", () => {
+    const out = render({ label: "上传文件" });
+    // 内联样式：top:8px + padding:0（旧版是 top:0 / translateY(-50%) + padding:0 4px + 底色）
+    expect(out).toMatch(/class="fc-flabel" style="position:absolute;left:14px;top:8px;[^"]*;padding:0;/);
+    expect(out).not.toMatch(/class="fc-flabel"[^"]*background:/);
+    expect(out).not.toMatch(/\.fc-flabel\{color:[^;]*;top:0;transform:translateY\(-50%\)/);
+    // 新 CSS：框内定位不带 transform 位移
+    expect(out).toMatch(/\.fc-flabel\{color:[^;]*;top:8px;transition:/);
+    // 拖放区仍是灰底（徽章只是不再骑出去），虚线框照旧
+    expect(out).toContain("background:#f5f5f5");
+    expect(out).toContain("border:1px dashed #d0d0d8");
+  });
   test("拖放区圆角按像素生效且封顶 24（不吃输入条 ×10 口径，防胶囊/按钮观感）", () => {
     expect(render({})).toContain("border-radius:8px"); // 默认 8 → 8px（旧口径是 80px 胶囊）
     expect(render({ borderRadius: 40 })).toContain("border-radius:24px"); // 封顶

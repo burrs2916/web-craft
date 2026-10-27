@@ -314,7 +314,7 @@ export interface ComponentDefinition {
 export interface ConfigField {
   key: string;
   label: string;
-  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "cascader-options" | "api-field-picker" | "form-fields" | "global-datasource" | "table-editor" | "button-action";
+  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "tree-editor" | "cascader-options" | "api-field-picker" | "api-columns-picker" | "tree-api-columns-picker" | "row-filters" | "form-fields" | "global-datasource" | "table-editor" | "button-action" | "date" | "calendar-day-editor" | "calendar-color-editor" | "calendar-grid-editor" | "calendar-basic-editor" | "category-values" | "series-values";
   /** menu-items 专用：是否允许子级菜单（侧边栏 true，水平导航 false） */
   nested?: boolean;
   defaultValue?: unknown;
@@ -373,20 +373,115 @@ export interface ConfigField {
   keyLabel?: string;
   /** keyValueMapping 字段专用：值的标签（默认"值"） */
   valueLabel?: string;
+  /**
+   * category-values 专用：类目/数值两个 config key（2026-10-26，柱状图属性栏去 JSON 化）。
+   * 存储结构不变（仍是两个平行数组），仅编辑 UI 成对化 —— 一次编辑同时写回两个 key。
+   * 缺省 { labels: "categories", values: "values" }。
+   */
+  pairKeys?: { labels: string; values: string };
+  /**
+   * series-values 专用：多系列数据集的三个 config key（2026-10-27 柱状图多系列编辑器）。
+   * 一次编辑写回三个 key：categories（共享类目）/ values（数值套数组 number[][]）/
+   * seriesName（系列名套数组 string[]）。存储结构沿用柱状图既有键，仅 values 升为嵌套数组。
+   * 缺省 { categories: "categories", values: "values", names: "seriesName" }。
+   */
+  seriesKeys?: { categories: string; values: string; names: string; colors?: string };
+  /** category-values 专用：类目列列头文案（默认"分类"） */
+  labelsLabel?: string;
+  /** category-values 专用：数值列列头文案（默认"数值"） */
+  valuesLabel?: string;
   /** keyValueMapping 字段专用：值下拉选项（不填则 value 自由输入） */
   valueOptions?: Array<{ label: string; value: string }>;
   /** deviceMultiSelect 字段专用：列表显示列字段（deviceId / productName / kind / online） */
   displayColumns?: string[];
   /** text/number 等输入字段专用：只读，不可编辑 */
   readOnly?: boolean;
-  /** list-editor 专用：每条记录的字段 schema（复用 ConfigField[]，仅支持 text/select/toggle） */
+  /**
+   * list-editor 专用：每条记录的字段 schema（复用 ConfigField[]）。
+   * 子字段支持 text / textarea / number / select / toggle / color / icon-picker / date。
+   * 子字段上的 `group` 会渲染成分组小标题（面板窄，10 个字段平铺太长）。
+   */
   itemFields?: ConfigField[];
   /** list-editor 专用：每条记录的标题字段 key（用于折叠面板摘要显示） */
   itemLabelKey?: string;
+  /**
+   * list-editor 专用：摘要里除标题字段外还要展示的字段（最多 3 个，超出截断）。
+   * 用途：标题字段是"日期"这种编号，摘要只显示 `2026-12-25` 看不出这条配了什么。
+   */
+  itemSummaryKeys?: string[];
   /** list-editor 专用：添加按钮文案 */
   addItemLabel?: string;
   /** list-editor 专用：最大条目数（0 = 不限制） */
   maxItems?: number;
+  /**
+   * list-editor 专用：把每条记录规范化成「可编辑的扁平对象」+ 写回时反向序列化。
+   *
+   * 为什么要这两个钩子：结构化数据的历史配置有多种写法（JSON 字符串、对象映射、
+   * kebab-case 键名…），而 list-editor 只认「对象数组」这一种编辑形态。
+   * 不给钩子就会出现「面板读不出来 → 显示成空列表 → 用户一存就把老数据覆盖没了」。
+   * 给了钩子，各组件直接复用自己 `data/` 下的真源归一函数，两端口径天然一致。
+   *   - normalize: (raw) => Record<string, unknown>[]（面板每次渲染都调，必须纯函数）
+   *   - serialize: (items) => unknown（写回 config 的形态，默认直接给原数组）
+   */
+  itemNormalize?: (raw: unknown) => Record<string, unknown>[];
+  itemSerialize?: (items: Record<string, unknown>[]) => unknown;
+  /**
+   * list-editor 条目字段专用：text 控件的**数据感知候选**。
+   *
+   * 配了它，该字段的 text 输入框升级为「可手打 + 可下拉选」的 freeSolo 自动补全，
+   * 候选按当前条目与组件 config 现算（如树表格列字段名 = 从树数据收集的业务字段，
+   * 经 inferTreeColumnDefs 口径排除结构/元字段）。
+   * 未配置 → 原样 text 输入框（零回归）。必须纯函数（面板每次渲染都调）。
+   */
+  suggestionsOf?: (ctx: { item: Record<string, unknown>; config: Record<string, unknown> }) => string[];
+  /**
+   * list-editor 条目字段专用：用户**点选候选**后的联动回填。
+   *
+   * 返回要合并进当前条目的键值（如树表格列：选 "url" 字段 → 自动带出 type:"link" +
+   * 推断的对齐）。只在点选候选时触发（手打不触发）；返回空对象 = 不回填。
+   * 需要条目级多键写回，依赖 ObjectListEditor 传 onItemPatch —— 顶层渲染器没有此通道。
+   */
+  onPickSuggestion?: (
+    picked: string,
+    ctx: { item: Record<string, unknown>; config: Record<string, unknown> },
+  ) => Partial<Record<string, unknown>>;
+  /**
+   * tree-editor 专用：树的配置形态。
+   *
+   * 为什么需要独立类型（不能直接用 list-editor）：
+   *  list-editor 只能编辑**扁平**的对象数组，而树是**任意深度嵌套**结构
+   *  （`{label, children: [{label, children: …}]}`）。强行用 list-editor 会出现
+   *  "子节点只能手填 JSON" —— 等于把问题往下推了一层，没有真正去 JSON 化。
+   *  tree-editor 递归渲染每一层节点，可在任意层加/删子节点。
+   */
+  treeConfig?: {
+    /** 节点标题字段 key（默认 "label"），用于折叠面板摘要 */
+    labelKey?: string;
+    /** 子节点数组字段 key（默认 "children"） */
+    childrenKey?: string;
+    /** "添加根节点" 按钮文案 */
+    addRootLabel?: string;
+    /** "添加子节点" 按钮文案 */
+    addChildLabel?: string;
+    /** 每个节点除标题外可编辑的其它字段（图标/徽标/链接/描述等，按组件需要） */
+    nodeFields?: ConfigField[];
+    /**
+     * 节点是否提供「链接」编辑区（对齐导航栏 linkType：页面/面板/弹出框/抽屉/URL/锚点）。
+     * 提供后 href/target 从 nodeFields 中移除（由链接区统一接管）。
+     */
+    nodeLink?: boolean;
+    /** 最大深度（0 = 不限），防止误建超深树导致面板卡顿 */
+    maxDepth?: number;
+    /** 摘要里除标题外还要展示的字段（最多 3 个） */
+    summaryKeys?: string[];
+    /**
+     * 数据列派生节点字段（tree-table 用）：指向组件 config 里列定义所在的键
+     * （如 "columns"）——TreeListEditor 按 parseColumnDefs 真源为每个可见列
+     * 自动生成一个节点文本字段，用户可直接给节点填该列的业务值。
+     * 不配 = 老行为（只有 nodeFields 里的字段可编辑）。
+     */
+    dataColumnsKey?: string;
+  };
   /**
    * 旧字段名（自动迁移兼容）：当 config[key] 不存在时，从该字段取值并在属性面板中呈现，
    * 保证"面板所见 = 画布/发布所得"。用户一旦编辑即写回 key（旧字段自然失效）。
@@ -425,6 +520,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   ccat_media: "媒体组件",
   ccat_embed: "外部嵌入",
   ccat_table: "表格组件",
+  ccat_tree: "树形组件",
   ccat_chart: "图表组件",
   ccat_shape: "形状组件",
   ccat_decoration: "装饰组件",
@@ -450,6 +546,20 @@ export interface SelectionState {
   selectedIds: string[];
   hoveredId: string | null;
   isMultiSelect: boolean;
+}
+
+/**
+ * 「格内焦点」—— 组件内部某个可交互子单元被点中时的上下文（日历是唯一使用者）。
+ *
+ * 为什么要按 componentId 存而不是全局一个字符串：画布上可能同时有多个日历，
+ * A 日历选中的日期对 B 日历毫无意义。属性栏读它来决定"当前正在配置哪一格"。
+ * 纯 UI 态，**不进历史、不进场景文件**（切组件/删组件/取消选中时必须清掉，
+ * 否则属性栏会留一个"幽灵日期"）。
+ */
+export interface FocusedCellState {
+  componentId: string;
+  /** YYYY-MM-DD */
+  date: string;
 }
 
 export interface HistoryEntry {

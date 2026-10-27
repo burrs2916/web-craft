@@ -1,5 +1,7 @@
 import React from "react";
 import Box from "@mui/material/Box";
+// 纯数据、零依赖；编辑区与发布端共用同一张内联几何表（改一个图标两端一起变）
+import { MATERIAL_ICON_PATHS } from "../../codegen/materialIcons";
 import { CustomIconImg } from "../../components/component/CustomIconImg";
 
 import PaletteIcon from "@mui/icons-material/Palette";
@@ -130,6 +132,8 @@ import ListIcon from "@mui/icons-material/List";
 import ViewCarouselIcon from "@mui/icons-material/ViewCarousel";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import LockIcon from "@mui/icons-material/Lock";
 import LoginIcon from "@mui/icons-material/Login";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -139,6 +143,7 @@ import SecurityIcon from "@mui/icons-material/Security";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import DomainIcon from "@mui/icons-material/Domain";
 import ShieldIcon from "@mui/icons-material/Shield";
+
 
 const LIGATURE_MAP: Record<string, React.ComponentType<any>> = {
   view_quilt: ViewQuiltIcon,
@@ -271,6 +276,8 @@ const LIGATURE_MAP: Record<string, React.ComponentType<any>> = {
   view_carousel: ViewCarouselIcon,
   chat_bubble_outline: ChatBubbleIcon,
   breadcrumbs: NavigateNextIcon,
+  chevron_left: ChevronLeftIcon,
+  chevron_right: ChevronRightIcon,
   header: ViewHeadlineIcon,
   // ─── 认证组件图标 ───
   lock: LockIcon,
@@ -389,6 +396,26 @@ function renderMaterialIcon(name: string, fontSize: number): React.ReactElement 
     return React.createElement(Component, {
       sx: { fontSize, lineHeight: 1 },
     });
+  }
+  // 几何表兜底：LIGATURE_MAP 没登记（MUI 组件引入成本贵，登记 200 个就多 200 个模块）
+  // 但 codegen 那张内联几何表里有 → 直接画同一份 SVG，与发布端逐像素同源。
+  // 顺序很关键：有组件的先走组件（视觉一致），其余走几何表，都不再有才降级 widgets。
+  const geometry = MATERIAL_ICON_PATHS[name];
+  // ⚠️ 几何表的每个值是**裸几何**（`<path d="..."/>`），**没有 <svg> 外壳**
+  // （它要能被 codegen 拼进 `<svg viewBox>` 里复用，所以刻意不含外壳）。
+  // 直接丢给 renderSvgIcon 会渲染出「裸 <path>」：没有 viewBox、没有尺寸
+  // → **图标位置一片空白**。实测影响 50 个图标（几何表 191 − LIGATURE_MAP 141），
+  // 包括日历白名单里的 celebration / cake / event / today / flag / favorite /
+  // hotel / restaurant / coffee —— 就是用户反馈的「有些图标是空的」。
+  //
+  // 这里自己补外壳，viewBox 与发布端 `renderMaterialPathSvg` 逐字一致（24×24）。
+  // ⚠️ 不要改 renderSvgIcon：它服务的是「用户上传的完整 SVG 字符串」，
+  // 那条路本来就期待带外壳，动了会双重包裹。
+  if (geometry) {
+    return renderSvgIcon(
+      `<svg viewBox="0 0 24 24" aria-hidden="true">${geometry}</svg>`,
+      fontSize,
+    );
   }
   // 未映射名称：渲染默认图标而非字面文本，保证永不出现"空白/乱字"
   return React.createElement(LIGATURE_MAP.widgets as React.ComponentType<{ sx: object }>, {

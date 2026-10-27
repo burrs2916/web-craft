@@ -1,7 +1,6 @@
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import Tooltip from "@mui/material/Tooltip";
 import Paper from "@mui/material/Paper";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
@@ -321,9 +320,8 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
   });
   const iconOverride = storePlugin?.iconOverride;
   const definitionIcon = componentRegistry.getEffectiveIcon(definition.type) ?? definition.icon;
-  // 优先使用 store 中的名称和描述（用户自定义）
+  // 优先使用 store 中的名称（用户自定义）
   const displayName = storePlugin?.name ?? definition.name;
-  const displayDescription = storePlugin?.description ?? definition.description;
   const displayIcon = iconOverride ?? definitionIcon;
   const icon = resolveIcon(displayIcon, "widgets", 22, definition.type);
   // 默认走缩略图渲染，只有用户主动选择了 material 图标（带 "material:" 前缀）时才走图标渲染
@@ -344,11 +342,10 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
   }, [definition, onClick]);
 
   return (
-    <Tooltip title={displayDescription || displayName} arrow placement="top">
-      <Paper
-        draggable
-        onDragStart={handleDragStart}
-        onClick={handleClick}
+    <Paper
+      draggable
+      onDragStart={handleDragStart}
+      onClick={handleClick}
         sx={{
           p: 1,
           display: "flex",
@@ -411,6 +408,5 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
           {displayName}
         </Typography>
       </Paper>
-    </Tooltip>
   );
 });

@@ -7,7 +7,7 @@ export function registerFormInput(): void {
     type: "form-input",
     name: "输入框",
     icon: "text_fields",
-    description: "单行文本输入框，支持文本/密码/邮箱/数字类型",
+    description: "单行文本输入框",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

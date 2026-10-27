@@ -14,6 +14,10 @@ import { useComponentDataBinding } from "../hooks/useComponentDataBinding";
 import { useSpatialRendererContext } from "../hooks/useSpatialRendererContext";
 import { useEventDispatcher } from "../context/SceneEditorContext";
 import { setDragInfo } from "../utils/alignmentGuides";
+import { DataModeHint } from "../components/DataModeHint";
+import { describeDataMode } from "../data/apiMode";
+import { boundSourceFromList } from "../data/boundData";
+import { dataSourceIdOf } from "../../shared/dataSourceId";
 
 interface EditorCanvasComponentProps {
   component: SceneComponent;
@@ -39,6 +43,7 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   childrenMap,
 }: EditorCanvasComponentProps) {
   const updateComponentConfig = useEditorStore((s) => s.updateComponentConfig);
+  const selectTreeNode = useEditorStore((s) => s.selectTreeNode);
   const updateComponentTransform = useEditorStore((s) => s.updateComponentTransform);
   const activeBreakpoint = useEditorStore((s) => s.activeBreakpoint);
   const zoom = useEditorStore((s) => s.zoom);
@@ -46,6 +51,20 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   const isHoveredFromStore = useEditorStore((s) => s.selection.hoveredId === component.id);
   const isSelected = !previewMode && isSelectedFromStore;
   const isHovered = !previewMode && isHoveredFromStore;
+
+  // ─── 数据源可达性提示（P0-1）───
+  // 组件配了「接口读取」却够不着（没地址/绑了空壳源）时，旧行为是静默按静态渲染，
+  // 用户在画布上零感知。这里把 describeDataMode（与属性栏 diagnose 同一口径）的提示
+  // 铺到**每个**数据型组件的设计盒下方 —— 包裹层统一渲染，树 15 变体/列表/表格/
+  // 指标全覆盖，不逐渲染器接线（逐个接必漏，漏一个就是「配了没提示」）。
+  // 静态模式 describeDataMode 返回 null → 不渲染；预览态不渲染（保持发布观感）。
+  const dataSources = useEditorStore((s) => s.dataSources);
+  const dataHint = useMemo(() => {
+    const cfg = component.config as Record<string, unknown>;
+    const dsId = dataSourceIdOf(cfg);
+    const boundSource = dsId ? boundSourceFromList(dataSources, dsId) : undefined;
+    return describeDataMode(cfg, boundSource);
+  }, [component.config, dataSources]);
 
   useComponentDataBinding(component.id);
 
@@ -86,15 +105,51 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   // isInteractable：综合判断组件是否可被 Moveable 操作
   const isInteractable = !isLocked && isSelected && !isCanvasDragOver;
 
+  const eventDispatcher = useEventDispatcher();
+
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
       onSelect(component.id, e.shiftKey);
+      // Alt+点击 = 编辑态事件试跑（P0-2）：不切预览就能验证「事件」tab 绑的组件级
+      // onClick，与预览态 handlePreviewClick 同口径补派发。
+      // ⚠️ 刻意不按 effectiveInteractive 设闸 —— 试跑模式下「点了没反应」本身就是
+      // 要查看的信息（无绑定/被节流/条件不满足），交由画布执行反馈浮层呈现。
+      if (e.altKey) {
+        eventDispatcher?.emitComponentEvent(component.id, "onClick", {
+          componentId: component.id,
+          type: "click",
+          screenX: e.clientX,
+          screenY: e.clientY,
+        });
+      }
     },
-    [component.id, onSelect],
+    [component.id, onSelect, eventDispatcher],
   );
 
-  const eventDispatcher = useEventDispatcher();
+  // ─── 树节点联动（画布 → 属性面板） ───
+  // 捕获阶段拦截：点在带 data-node-path 的元素上 = 点了树组件的某个节点。
+  // 编辑态阻断后续传播（renderer onClick 的跳转/事件派发 + 组件级 handleClick），
+  // 改为「选中组件 + 记录节点路径」，属性面板的树编辑器据此定位/展开/高亮该节点。
+  // 预览态直接放行 —— 预览里节点的行为（跳转等）与发布端保持一致。
+  // ⚠️ Alt+点击同样放行（P0-2 事件试跑）：renderer 的 fireNodeAction 会派发
+  // node-click 源事件，「事件」tab 里绑的节点动作不切预览即可验证。
+  // ⚠️ 带自身富交互的树变体（tree-editable 的行内输入等）加 data-node-path 前先想清楚，
+  //    一旦标记该属性，编辑态点击就会被这里接管。
+  const handleNodeClickCapture = useCallback(
+    (e: React.MouseEvent) => {
+      if (previewMode || e.altKey) return;
+      const nodeEl = (e.target as HTMLElement).closest?.("[data-node-path]");
+      if (!nodeEl) return;
+      const path = nodeEl.getAttribute("data-node-path");
+      if (!path) return;
+      e.preventDefault();
+      e.stopPropagation();
+      onSelect(component.id);
+      selectTreeNode(component.id, path);
+    },
+    [previewMode, component.id, onSelect, selectTreeNode],
+  );
 
   const handlePreviewClick = useCallback(
     (e: React.MouseEvent) => {
@@ -122,6 +177,20 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
           screenY: e.clientY,
         });
       }
+    },
+    [component.id, eventDispatcher],
+  );
+
+  // 编辑态 Alt+双击 = 试跑 onDblClick（与预览态 handlePreviewDblClick 同口径）
+  const handleEditDblClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (!e.altKey) return;
+      eventDispatcher?.emitComponentEvent(component.id, "onDblClick", {
+        componentId: component.id,
+        type: "dblclick",
+        screenX: e.clientX,
+        screenY: e.clientY,
+      });
     },
     [component.id, eventDispatcher],
   );
@@ -364,7 +433,8 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
               } : {},
         }}
         onClick={previewMode ? (effectiveInteractive ? handlePreviewClick : undefined) : handleClick}
-        onDoubleClick={previewMode ? (effectiveInteractive ? handlePreviewDblClick : undefined) : undefined}
+        onClickCapture={handleNodeClickCapture}
+        onDoubleClick={previewMode ? (effectiveInteractive ? handlePreviewDblClick : undefined) : handleEditDblClick}
         onContextMenu={previewMode ? undefined : handleContextMenu}
         onMouseEnter={previewMode ? undefined : () => onHover(component.id)}
         onMouseLeave={previewMode ? undefined : () => onHover(null)}
@@ -420,6 +490,27 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
             />
           ))}
         </Box>
+
+        {/* 数据源可达性提示条：设计盒**下方**（不占组件内容、不挤发布布局）；
+            指针事件关闭不挡画布操作；预览态不显示（dataHint 计算见上方注释）。
+            嵌套子组件的提示同样在此渲染 —— 包裹层无 overflow 裁剪，不会被父级裁掉。 */}
+        {!previewMode && dataHint && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: "100%",
+              left: 0,
+              width: "100%",
+              mt: 0.5,
+              display: "flex",
+              justifyContent: "center",
+              pointerEvents: "none",
+              zIndex: 5,
+            }}
+          >
+            <DataModeHint hint={dataHint} />
+          </Box>
+        )}
 
         {/* 组件级边框装饰覆盖层 */}
         <Box

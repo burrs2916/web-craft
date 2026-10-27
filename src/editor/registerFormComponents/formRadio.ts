@@ -9,7 +9,7 @@ export function registerFormRadio(): void {
     type: "form-radio",
     name: "单选组",
     icon: "radio_button_checked",
-    description: "单选按钮组，支持多个选项；静态/接口两种选项来源（含认证三态）",
+    description: "单选按钮组",
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,

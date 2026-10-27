@@ -3,6 +3,7 @@ import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
+import { resolveBoundData } from "../../editor/data/boundData";
 
 function toText(v: unknown): string {
   if (v == null) return "";
@@ -65,8 +66,11 @@ export const pageHeaderCodegen: ComponentCodegenFn = (component, ctx) => {
     : "flex-start";
   const textAlign = isHorizontal ? "" : align;
 
-  const isApi = String(c.dataMode ?? "static") === "api"
-    && (String(c.apiUrl ?? "") || String(c.apiPath ?? ""));
+  // 与编辑区渲染器同一个判据（resolveBoundData：组件配置 + 全局数据源覆盖解析）。
+  // 此前写死判 `dataMode === "api" && (c.apiUrl || c.apiPath)` 且没做覆盖解析 →
+  // 面板绑了「接口型数据源」，产物却照旧烘本地静态内容。
+  const bound = resolveBoundData(c, ctx.globalDataSources);
+  const isApi = bound.isApi;
   const uid = `ph-${Math.random().toString(36).slice(2, 9)}`;
 
   // Back button
@@ -160,14 +164,16 @@ export const pageHeaderCodegen: ComponentCodegenFn = (component, ctx) => {
 })();
 </script>`;
 
-    const apiUrl = String(c.apiUrl ?? "");
-    const apiPath = String(c.apiPath ?? "");
-    const apiMethod = String(c.apiMethod ?? "GET");
-    const apiHeaders = String(c.apiHeaders ?? "");
-    const apiBody = String(c.apiBody ?? "");
-    const apiInterval = Number(c.apiInterval ?? 0) || 0;
-    const apiDataPath = String(c.apiDataPath ?? "");
-    const authEnabled = readAuthEnabled(c.authEnabled);
+    // 取数字段读**覆盖后**的配置：绑定全局数据源时地址/方法/头体都来自那个源。
+    const eff = bound.effective;
+    const apiUrl = String(eff.apiUrl ?? "");
+    const apiPath = String(eff.apiPath ?? "");
+    const apiMethod = String(eff.apiMethod ?? "GET");
+    const apiHeaders = String(eff.apiHeaders ?? "");
+    const apiBody = String(eff.apiBody ?? "");
+    const apiInterval = Number(eff.apiInterval ?? 0) || 0;
+    const apiDataPath = String(eff.apiDataPath ?? "");
+    const authEnabled = readAuthEnabled(eff.authEnabled);
 
     const loader = dataLoaderScript({
       container: `var el = document.getElementById("${titleId}");`,

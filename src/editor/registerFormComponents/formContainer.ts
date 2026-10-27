@@ -6,7 +6,7 @@ export function registerFormContainer(): void {
     type: "form-container",
     name: "表单容器",
     icon: "dynamic_form",
-    description: "表单容器，包裹内部表单控件，统一收集、校验、提交",
+    description: "表单容器",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

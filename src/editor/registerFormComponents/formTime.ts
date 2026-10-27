@@ -8,7 +8,7 @@ export function registerFormTime(): void {
     type: "form-time",
     name: "时间",
     icon: "schedule",
-    description: "时间选择器，支持分钟步长、占位提示、一键清空、格式校验",
+    description: "时间选择器",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

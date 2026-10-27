@@ -8,6 +8,7 @@ import { EditorCanvasComponent } from '../EditorCanvasComponent';
 import { EditorRuler } from '../EditorRuler';
 import { CanvasContentOverlays } from './CanvasContentOverlays';
 import { CanvasFloatingHud } from './CanvasFloatingHud';
+import { EventExecutionOverlay } from './EventExecutionOverlay';
 import type { EditorCanvasProps } from './types';
 import { useCanvasDrop } from './useCanvasDrop';
 import { useCanvasScene } from './useCanvasScene';
@@ -216,11 +217,15 @@ export function EditorCanvas({ previewMode: previewModeProp }: EditorCanvasProps
         spaceHeld={viewport.spaceHeld}
         cursorPos={viewport.cursorPos}
         zoom={zoom}
+        hasEventBindings={eventBindings.length > 0}
         onZoomIn={zoomIn}
         onZoomOut={zoomOut}
         onResetZoom={resetZoom}
         onZoomToFit={viewport.handleZoomToFit}
       />
+
+      {/* 事件执行反馈浮层（P1-3）：事件触发/动作执行/callApi 结果瞬时可见 */}
+      <EventExecutionOverlay />
     </Box>
   );
 }

@@ -57,31 +57,27 @@ function findContaining(files: { path: string; content: string }[], needle: stri
   return files.filter((x) => x.content.includes(needle)).map((x) => x.path);
 }
 
-describe("static-html 脚手架：宽屏放大铺满（不再只窄屏收窄）", () => {
+describe("static-html 脚手架：统一 contain 适配（预览=发布，2026-10-26 定案）", () => {
   const files = generateProjectScaffold(scene, "static-html", {});
   const mainJs = file(files, "assets/js/main.js");
   const indexHtml = file(files, "index.html");
 
-  test("main.js 含等比缩放 scale，且宽屏放大铺满、消除横向滚动", () => {
-    expect(mainJs).toContain("scale('+s+')");
-    expect(mainJs).toContain("var vw=window.innerWidth");
-    // 宽度铺满：宽屏放大（scale=视口宽/设计宽，不封顶到 1），画布占满浏览器宽
-    expect(mainJs).toContain("var s=vw/dw;");
-    expect(mainJs).not.toContain("if(s>1){ s=1; }");
-    // transform 不改排版宽度，需隐藏横向溢出以消左右滑动
-    expect(mainJs).toContain("overflowX='hidden'");
-    // 关键回归：不再用 if (designWidth > viewportWidth) 把宽屏排除在外
-    expect(mainJs).not.toContain("designWidth > viewportWidth");
+  test("main.js 含 contain 缩放（min(宽比,高比)）+ overflow hidden + body 背景同画布", () => {
+    expect(mainJs).toContain("Math.min(vw/dw, vh/dh)");
+    expect(mainJs).toContain("html.style.overflow='hidden'");
+    expect(mainJs).toContain("b.style.height='100vh'");
+    expect(mainJs).not.toContain("var s=vw/dw;");
+    // body 背景落到 fit 脚本（getGlobalCanvasConfig().background，未配置时为空不设置）
+    expect(mainJs).toMatch(/b\.style\.background=|无画布背景配置/);
   });
 
-  test("页面容器带 data-design-width/height，且不居中固定（margin 0）", () => {
+  test("页面容器带 data-design-width/height", () => {
     expect(indexHtml).toContain('data-design-width="800"');
     expect(indexHtml).toContain('data-design-height="600"');
-    expect(indexHtml).not.toContain("margin: 0 auto");
   });
 });
 
-describe("engine 直出 HTML：同样等比铺满", () => {
+describe("engine 直出 HTML：统一 contain（预览=发布，2026-10-26 定案）", () => {
   const pages = generateHTML(scene, { framework: "static-html", preview: true });
   const html = pages[0]!.html;
 
@@ -91,12 +87,16 @@ describe("engine 直出 HTML：同样等比铺满", () => {
     expect(html).toContain('data-design-height="600"');
   });
 
-  test("HTML 内联等比缩放脚本（宽屏放大铺满 + 消横向滚动）", () => {
-    expect(html).toContain("scale('+s+')");
-    expect(html).toContain("var s=vw/dw;");
-    expect(html).not.toContain("if(s>1){ s=1; }");
-    expect(html).toContain("overflowX='hidden'");
-    expect(html).not.toContain("designWidth > viewportWidth");
+  test("预览产物 contain：画布完整可见居中、无滚动条", () => {
+    expect(html).toContain("Math.min(vw/dw, vh/dh)");
+    expect(html).toContain("html.style.overflow='hidden'");
+    expect(html).not.toContain("var s=vw/dw;");
+  });
+
+  test("发布产物（preview:false）同款 contain —— 两端一份适配逻辑", () => {
+    const pub = generateHTML(scene, { framework: "static-html", preview: false })[0]!.html;
+    expect(pub).toContain("Math.min(vw/dw, vh/dh)");
+    expect(pub).toContain("html.style.overflow='hidden'");
   });
 });
 

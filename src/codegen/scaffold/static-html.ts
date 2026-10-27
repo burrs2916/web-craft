@@ -78,7 +78,7 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
       `// ${projectName} - 静态站点脚本`,
       `// 由 web-craft 脚手架生成器自动生成`,
       ``,
-      buildViewportFitScript(),
+      buildViewportFitScript(canvas.background),
     ].join("\n"),
   });
 
@@ -158,6 +158,10 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
     // 外链 <script src>（echarts CDN 等）keepExternal 保留在页面 HTML 中直接执行。
     const { html: cleanedHTML, scripts: inlineScripts } = extractInlineScripts(pageContent, { keepExternal: true });
     pageContent = cleanedHTML;
+    // 子页在 pages/ 子目录：echarts 本地库的根相对路径要升一级（index 页保持 ./assets/）
+    if (!isIndex) {
+      pageContent = pageContent.replace(/src="\.\/assets\/echarts\.min\.js"/g, 'src="../assets/echarts.min.js"');
+    }
     const pageScripts = [...(body?.scripts ?? []), ...inlineScripts];
     allProjectScripts.push(...pageScripts);
     const { shared: pageSharedScripts, rest: pageRestScripts } = extractSharedScripts(pageScripts);

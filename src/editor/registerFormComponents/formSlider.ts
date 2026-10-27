@@ -8,7 +8,7 @@ export function registerFormSlider(): void {
     type: "form-slider",
     name: "滑块",
     icon: "tune",
-    description: "范围滑块，支持最小/最大/步长、尺寸、数值回显",
+    description: "范围滑块",
     category: "ccat_form",
     version: "1.0.0",
     builtIn: true,

@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 interface TimelineItem {
@@ -78,14 +79,16 @@ function extractItems(input: unknown): TimelineItem[] {
 
 export function TimelineRenderer({ config }: ComponentRendererProps) {
   // ── 数据获取（与 steps/list 数据源接入保持一致） ──
-  const dataMode = (config.dataMode as string) || "static";
+  // isApi 走 useBoundDataConfig：绑定全局数据源时取数方式由该源决定（覆盖解析）。
+  // 此前只判 config 自带的 dataMode + 自带地址 → 属性栏选了数据源，画布还用面板写死的数据。
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
-  const isApi = dataMode === "api" && (String(config.apiUrl ?? "") || String(config.apiPath ?? ""));
+  const { isApi } = useBoundDataConfig(config);
 
   const { data: fetchedData } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : undefined,
     apiPath: (config.apiPath as string) || "",
+    dataSourceId: (config.dataSourceId as string) || "",
     apiUrl: (config.apiUrl as string) || "",
     apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
     apiBody: config.apiBody,

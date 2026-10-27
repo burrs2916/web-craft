@@ -5,6 +5,7 @@ import { resolveMediaStyle } from "../data/mediaStyle";
 import { useEditorStore } from "../../store/editorStore";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { isApiActiveWithDsId } from "../data/apiMode";
 import { readAuthEnabled } from "../data/authMode";
 
 /**
@@ -39,8 +40,7 @@ export function AudioRenderer({ config, mode }: ComponentRendererProps) {
   const dsId = String(config.dataSourceId ?? "");
   const boundSource = dsId ? dataSources.find((d) => d.id === dsId) : undefined;
   const effApi = resolveEffectiveDataConfig(config, boundSource);
-  const dataMode = String(effApi.dataMode ?? "static");
-  const isApi = dataMode === "api" && (dsId || String(effApi.apiUrl ?? "") || String(effApi.apiPath ?? ""));
+  const isApi = isApiActiveWithDsId(config, boundSource);
   const authEnabledCfg = readAuthEnabled(config.authEnabled);
 
   const { data: apiRaw } = useApiDataFetch({

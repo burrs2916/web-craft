@@ -118,6 +118,17 @@ export function fieldShellHTML(a: {
   extraCss?: string;
   /** 悬浮徽章的左缩进（默认对齐内容起点 14） */
   floatLeft?: number;
+  /**
+   * 徽章是否**完全落在控件内部**（不骑上边框、也不画底色）。
+   *
+   * 为什么要有这条开关：默认骑框沿（`top:0;translateY(-50%)`）的徽章是靠「自身底色 =
+   * 控件底色」把压在它背后的那段边框咬掉的，因此它成立的前提是
+   * **控件底色 == 徽章骑出去那半边所在的背景色**。表单族（input/select/date…）控件底色默认
+   * #ffffff，页面也是白底 → 天然无缝；而 form-file 的拖放区底色是 #f5f5f5（灰），页面/白色
+   * 面板是白底 → 徽章骑出框外那半截就变成白底上的一块灰色补丁（用户实测"漏出来了"）。
+   * 传 `true` 后徽章整个在控件内部，不需要咬任何边框，任何外底色下都不产生补丁。
+   */
+  floatInside?: boolean;
 }): string {
   const { uid, s, va, ctx, control } = a;
   const ring = a.ring !== false;
@@ -139,7 +150,11 @@ export function fieldShellHTML(a: {
   }
   html += control;
   if (s.hasFloat) {
-    html += `<label class="fc-flabel" style="position:absolute;left:${a.floatLeft ?? 14}px;font-size:${s.labelFontSize}px;line-height:1.2;color:${s.labelColor};background:${s.labelBgColor};border-radius:${s.labelRadius}px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;user-select:none">${escapeHTML(s.label)}${reqTail(s.required)}</label>`;
+    // 框内嵌入：不画底色（控件内部本就是控件底色，画了只是徒增一块不明所以的色块）
+    const badge = a.floatInside
+      ? `position:absolute;left:${a.floatLeft ?? 14}px;top:8px;font-size:${s.labelFontSize}px;line-height:1.2;color:${s.labelColor};border-radius:${s.labelRadius}px;padding:0;pointer-events:none;z-index:2;white-space:nowrap;user-select:none`
+      : `position:absolute;left:${a.floatLeft ?? 14}px;font-size:${s.labelFontSize}px;line-height:1.2;color:${s.labelColor};background:${s.labelBgColor};border-radius:${s.labelRadius}px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;user-select:none`;
+    html += `<label class="fc-flabel" style="${badge}">${escapeHTML(s.label)}${reqTail(s.required)}</label>`;
   }
   html += `</div>`;
   html += va.errEl;
@@ -152,7 +167,10 @@ export function fieldShellHTML(a: {
   const css = [
     ring ? `.${uid} .fc-outline{border:${s.borderWidth}px solid ${s.borderColor};border-radius:${s.radiusCss};transition:border-color .2s ${EASE},box-shadow .2s ${EASE}}` : "",
     ring ? `.${uid}:focus-within .fc-outline{border-color:${s.focusBorderColor}}` : "",
-    s.hasFloat ? `.${uid} .fc-flabel{color:${s.labelColor};top:0;transform:translateY(-50%);transform-origin:left center;transition:color .2s ${EASE}}` : "",
+    // 框内嵌入：不加 translateY(-50%)、不加 transform-origin（否则会被整体抬到框外）
+    s.hasFloat
+      ? `.${uid} .fc-flabel{color:${s.labelColor};${a.floatInside ? "top:8px" : "top:0;transform:translateY(-50%);transform-origin:left center"};transition:color .2s ${EASE}}`
+      : "",
     `.${uid} .fc-ctl::placeholder{color:${s.textColor};opacity:.5}`,
     `.${uid} .fc-ctl:disabled{opacity:.6;cursor:not-allowed}`,
     s.hasFloat ? `.${uid} .fc-ctl:not(:placeholder-shown) ~ .fc-flabel{color:${FILLED_LABEL_COLOR}}` : "",

@@ -6,6 +6,7 @@ import Collapse from "@mui/material/Collapse";
 import type { ComponentRendererProps } from "../../types/editor";
 import { resolveIcon } from "../plugins/IconResolver";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 function deepGet(source: unknown, path: string | undefined): unknown {
@@ -69,13 +70,14 @@ export function AlertRenderer({ config, mode }: ComponentRendererProps) {
   const borderStr = variant === "filled" ? "1px solid transparent" : `1px solid ${sc.border}`;
 
   // ── 数据源（标题/描述动态绑定，与其他组件一致）──
-  const dataMode = (config.dataMode as string) || "static";
+  // 与发布端同一判据（useBoundDataConfig，含全局数据源覆盖解析）。
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
-  const isApi = dataMode === "api" && (String(config.apiUrl ?? "") || String(config.apiPath ?? ""));
+  const { isApi } = useBoundDataConfig(config);
   const { data: fetchedData } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : undefined,
     apiPath: (config.apiPath as string) || "",
+    dataSourceId: (config.dataSourceId as string) || "",
     apiUrl: (config.apiUrl as string) || "",
     apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
     apiBody: config.apiBody,

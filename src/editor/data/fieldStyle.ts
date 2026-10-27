@@ -79,7 +79,11 @@ export interface FieldStyle {
   labelColor: string;
   /** 标签字号（留空/0 则跟随控件字号） */
   labelFontSize: number;
-  /** 悬浮标签底色（留空则跟随控件背景色，形成无缝缺口） */
+  /**
+   * 悬浮标签底色（留空则跟随控件背景色，形成无缝缺口）。
+   * **只接受可解析的颜色**：transparent / 乱码一律回落控件底色 —— 徽章一旦透明，
+   * 底色就从标签背后穿出来（"没被遮住、漏出来"），而这正是它该遮住的边框所在处。
+   */
   labelBgColor: string;
   labelRadius: number;
   /** 外部上方标签与控件之间的间距 */
@@ -139,6 +143,11 @@ export function resolveFieldStyle(
   const bgColor = str(c.bgColor, defaults?.bgColor ?? "#ffffff");
   const textColor = str(c.textColor, "#333333");
   const radius = nonNeg(c.borderRadius, defaults?.radius ?? 4);
+  // 徽章底色只认**可解析**的颜色：写 "transparent"、rgba 乱填之类的非法值一律回落控件底色。
+  // 否则徽章会整体变透明（画布/页面底色从标签背后穿出来 = 视觉上"没被遮住、漏出来"），
+  // 而"回落控件底色"必然是不透明的，标签永远咬得住它该咬的那段边框。
+  const rawLabelBg = str(c.labelBgColor, "");
+  const labelBgColor = rawLabelBg && parseColor(rawLabelBg) ? rawLabelBg : bgColor;
 
   return {
     label,
@@ -167,7 +176,7 @@ export function resolveFieldStyle(
 
     labelColor: str(c.labelColor, textColor),
     labelFontSize: positive(c.labelFontSize, positive(c.fontSize, 14)),
-    labelBgColor: str(c.labelBgColor, bgColor),
+    labelBgColor: labelBgColor,
     labelRadius: nonNeg(c.labelRadius, 4),
     labelGap: nonNeg(c.labelGap, 4),
   };

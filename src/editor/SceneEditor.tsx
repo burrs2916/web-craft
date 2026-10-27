@@ -27,7 +27,7 @@ import TabletMacIcon from "@mui/icons-material/TabletMac";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
 import AppsIcon from "@mui/icons-material/Apps";
 import ApiIcon from "@mui/icons-material/Api";
-import { useCallback, useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef, memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { EditorCanvas } from "./canvas/EditorCanvas";
 import { EditorLayerPanelContent } from "./panels/EditorLayerPanel";
@@ -43,12 +43,41 @@ import { openPreviewWindow } from "../core/services/window.service";
 import { FrameworkSelectDialog } from "../components/codegen/FrameworkSelectDialog";
 import type { CodegenFramework } from "../codegen/types";
 import { ComponentCenterPanel } from "./panels/ComponentCenterPanel";
+import { PanelResizeHandle } from "./components/PanelResizeHandle";
+import { clampNum } from "./data/cssDecls";
 import { PerformanceMonitor } from "./monitors/PerformanceMonitor";
 import { useEditorStore, useDirtyStore } from "../store/editorStore";
 import { BREAKPOINTS, createDefaultLayer } from "../types/editor";
 import { useSceneStore } from "../store/sceneStore";
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
 import { SceneEditorProvider } from "./context/SceneEditorContext";
+
+/** 左右栏均可鼠标拖拽调宽；宽度持久化到 localStorage，刷新后保持 */
+const PANEL_WIDTHS_KEY = "webcraft:editor:panel-widths";
+const LEFT_PANEL_MIN = 200;
+const LEFT_PANEL_MAX = 480;
+const RIGHT_PANEL_MIN = 280;
+const RIGHT_PANEL_MAX = 600;
+
+function loadPanelWidths(): { left: number; right: number } {
+  const fallback = { left: 260, right: 300 };
+  try {
+    const raw = localStorage.getItem(PANEL_WIDTHS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as { left?: unknown; right?: unknown };
+    return {
+      left: clampNum(parsed.left, fallback.left, LEFT_PANEL_MIN, LEFT_PANEL_MAX),
+      right: clampNum(parsed.right, fallback.right, RIGHT_PANEL_MIN, RIGHT_PANEL_MAX),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+// 拖拽调宽时 SceneEditor 每帧重渲；这两个子树无 props 且自行订阅 store，
+// 包 memo 防止画布/页签被 60fps 拖着一起重渲
+const MemoSceneTabBar = memo(SceneTabBar);
+const MemoEditorCanvas = memo(EditorCanvas);
 
 export function SceneEditor() {
   useEditorShortcuts();
@@ -73,6 +102,25 @@ export function SceneEditor() {
 
   const [leftPanelOpen, setLeftPanelOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [panelWidths, setPanelWidths] = useState<{ left: number; right: number }>(loadPanelWidths);
+  // setter 内同步写 ref：mouseup 回调里持久化读 ref，不依赖 React 批处理 flush，最后一帧不丢
+  const panelWidthsRef = useRef(panelWidths);
+  panelWidthsRef.current = panelWidths;
+  const setLeftPanelWidth = useCallback((w: number) => {
+    panelWidthsRef.current = { ...panelWidthsRef.current, left: w };
+    setPanelWidths(panelWidthsRef.current);
+  }, []);
+  const setRightPanelWidth = useCallback((w: number) => {
+    panelWidthsRef.current = { ...panelWidthsRef.current, right: w };
+    setPanelWidths(panelWidthsRef.current);
+  }, []);
+  const persistPanelWidths = useCallback(() => {
+    try {
+      localStorage.setItem(PANEL_WIDTHS_KEY, JSON.stringify(panelWidthsRef.current));
+    } catch {
+      /* 隐私模式等写入失败时忽略：仅本次会话内生效，不影响使用 */
+    }
+  }, []);
   const [rightPanelTab, setRightPanelTab] = useState<"property" | "layer" | "canvas" | "events" | "api">("property");
   // 从 API 面板跳转事件 Tab 时，需要高亮定位的事件绑定 id
   const [eventHighlightBindingId, setEventHighlightBindingId] = useState<string | null>(null);
@@ -509,17 +557,20 @@ export function SceneEditor() {
         <ComponentCenterPanel
           collapsed={!leftPanelOpen}
           onToggle={() => setLeftPanelOpen(!leftPanelOpen)}
+          width={panelWidths.left}
+          onWidthChange={setLeftPanelWidth}
+          onResizeEnd={persistPanelWidths}
         />
 
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, overflow: "hidden" }}>
-          <SceneTabBar />
-          <EditorCanvas />
+          <MemoSceneTabBar />
+          <MemoEditorCanvas />
         </Box>
 
         {rightPanelOpen && (
           <Box
             sx={{
-              width: 300,
+              width: panelWidths.right,
               flexShrink: 0,
               display: "flex",
               flexDirection: "column",
@@ -531,8 +582,17 @@ export function SceneEditor() {
                   : "rgba(248, 248, 252, 0.95)",
               backdropFilter: "blur(12px)",
               overflow: "hidden",
+              position: "relative",
             }}
           >
+            <PanelResizeHandle
+              edge="left"
+              width={panelWidths.right}
+              minWidth={RIGHT_PANEL_MIN}
+              maxWidth={RIGHT_PANEL_MAX}
+              onWidthChange={setRightPanelWidth}
+              onResizeEnd={persistPanelWidths}
+            />
             {activeScene && (
               <Box
                 sx={{

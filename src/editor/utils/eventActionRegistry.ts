@@ -64,6 +64,25 @@ const INPUT_COMPONENT_TYPES = new Set([
   'switch',
 ]);
 
+/**
+ * 树形控件节点点击源事件。
+ * 节点点击会冒泡派发 `node-click`（携带 label/value/key/href/blank/nodeAction），
+ * 事件 tab 可集中编排"整棵树按 payload 触发动作"等最强大、最灵活玩法；
+ * 节点自身的结构化 `nodeAction` 则走组件内直执行（最易用），两者互补。
+ */
+export const TREE_NODE_EVENTS: EventInfo[] = [
+  {
+    name: 'node-click',
+    label: '节点点击',
+    description: '点击任意树节点时触发，载荷含节点 label / value / key / href / nodeAction',
+  },
+];
+
+/** 树形控件类型前缀（13 类 tree-* 共用同一套节点动作语义） */
+function isTreeComponent(type?: string): boolean {
+  return !!type && type.startsWith('tree');
+}
+
 /** 获取事件列表（按触发源类型、组件类型过滤） */
 export function getEventsForComponent(componentType?: string, triggerSource?: string): EventInfo[] {
   if (triggerSource && triggerSource !== 'interaction') {
@@ -71,6 +90,10 @@ export function getEventsForComponent(componentType?: string, triggerSource?: st
   }
   if (componentType && INPUT_COMPONENT_TYPES.has(componentType)) {
     return [...DEFAULT_EVENTS, ...FORM_INPUT_EVENTS];
+  }
+  // 树形控件：在通用 onClick 之外，额外暴露节点级 node-click 源事件
+  if (isTreeComponent(componentType)) {
+    return [...DEFAULT_EVENTS, ...TREE_NODE_EVENTS];
   }
   return [...DEFAULT_EVENTS];
 }

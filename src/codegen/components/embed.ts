@@ -146,7 +146,9 @@ export const iframeCodegen: ComponentCodegenFn = (component, ctx: CodegenContext
   // 接口模式：数据到达后写入 iframe src；空值回落空态
   const apiScript = isApi
     ? dataLoaderScript({
-        container: `var fr=document.getElementById('${uid}f');`,
+        // ⚠️ 2026-10-25：容器必须声明 el（模板第二行 if (!el) return;）；此前误传 var fr=
+        //    → ReferenceError → 请求从未发出。fr 由 renderBody 自行重查，无需在此保留。
+        container: `var el=document.getElementById('${uid}f');`,
         apiUrl: String(eff.apiUrl ?? ""),
         apiPath: String(eff.apiPath ?? ""),
         apiMethod: String(eff.apiMethod ?? "GET"),

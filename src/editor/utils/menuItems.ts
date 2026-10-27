@@ -8,6 +8,8 @@
  * 向后兼容旧格式：纯文本行（每行一个菜单项，2 空格缩进表示子级）与旧 JSON（含 href/disabled）。
  */
 
+import { parsePanes } from "./panes";
+
 export type MenuLinkType = "none" | "page" | "url" | "pane" | "anchor" | "modal" | "drawer";
 
 export interface MenuItem {
@@ -181,3 +183,60 @@ export const LINK_TYPE_LABELS: Record<MenuLinkType, string> = {
   modal: "弹出框",
   drawer: "抽屉",
 };
+
+/** 链接区可选目标（pane/modal/drawer 三类需要从画布组件解析） */
+export interface LinkTargetOption {
+  id: string;
+  name: string;
+  /** 所属宿主组件名（下拉里显示 `名称 (宿主)`，多个面板/弹窗时可区分） */
+  compName: string;
+}
+
+export interface LinkTargets {
+  panes: LinkTargetOption[];
+  modals: LinkTargetOption[];
+  drawers: LinkTargetOption[];
+}
+
+/**
+ * 从画布组件解析 pane / modal / drawer 可选目标。
+ *
+ * ⚠️ 单源：MenuItemsEditor 与 TreeListEditor（树节点链接区）共用这一份 ——
+ * 此前解析逻辑内联在 MenuItemsEditor 里，树再抄一份必然漂移（三类容器
+ * 的 config 键名 / JSON 形态一旦变化，只改一处另一处就静默失效）。
+ */
+export function collectLinkTargets(
+  components: { type: string; name: string; config?: Record<string, unknown> }[],
+): LinkTargets {
+  const panes: LinkTargetOption[] = [];
+  const modals: LinkTargetOption[] = [];
+  const drawers: LinkTargetOption[] = [];
+
+  for (const comp of components) {
+    if (comp.type === "content-panel") {
+      // ⚠️ panes 必须走 parsePanes（去重/规范 id），与 PaneEditor/渲染器/codegen 同口径
+      for (const p of parsePanes(comp.config?.panes)) {
+        panes.push({ id: p.id, name: p.name || p.id, compName: comp.name });
+      }
+      continue;
+    }
+    // modal / drawer 同用一个 config.modals 键（drawer 与 modal 数据结构一致）
+    if (comp.type === "content-modal" || comp.type === "content-drawer") {
+      const raw = String(comp.config?.modals ?? "").trim();
+      if (!raw.startsWith("[")) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const m of parsed) {
+            const mid = String(m?.id ?? "");
+            if (!mid) continue;
+            const opt = { id: mid, name: String(m?.name ?? mid), compName: comp.name };
+            if (comp.type === "content-modal") modals.push(opt);
+            else drawers.push(opt);
+          }
+        }
+      } catch { /* 跳过非法配置 */ }
+    }
+  }
+  return { panes, modals, drawers };
+}

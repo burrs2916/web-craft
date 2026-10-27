@@ -5,6 +5,7 @@ import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import ViewQuiltIcon from "@mui/icons-material/ViewQuilt";
 import type { ComponentRendererProps } from "../../types/editor";
+import { parseModalFormFields, type ModalFormField } from "../data/modalFormFields";
 
 /** 弹出框数据结构 */
 interface ModalPane {
@@ -15,50 +16,20 @@ interface ModalPane {
   bgColor?: string | null;
 }
 
-/** 表单字段结构 */
-interface FormField {
-  name: string;
-  label: string;
-  type: string; // text | password | email | number | textarea | select | checkbox | switch | slider | date | time | file
-  placeholder?: string;
-  required?: boolean;
-  options?: string[];
-  /** 动态数据绑定（预留，不写死） — 格式: { source: "dataSourceId", field: "fieldName" } */
-  dataBinding?: { source: string; field: string } | null;
-}
 
 /** 默认弹出框（无配置时展示占位） */
 const DEFAULT_MODALS: ModalPane[] = [
   { id: "modal-1", name: "弹出框 1", title: "弹出标题", content: "这里是弹出框内容，可以放置说明文字、表单或提示信息。", bgColor: null },
 ];
 
-const DEFAULT_FORM_FIELDS: FormField[] = [
+const DEFAULT_FORM_FIELDS: ModalFormField[] = [
   { name: "username", label: "用户名", type: "text", placeholder: "请输入用户名", required: true },
 ];
 
-/** 解析 formFields JSON */
-function parseFormFields(raw: string): FormField[] {
-  const trimmed = String(raw).trim();
-  if (!trimmed.startsWith("[")) return DEFAULT_FORM_FIELDS;
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_FORM_FIELDS;
-      return parsed
-        .filter((f: Record<string, unknown>) => f && typeof f.name === "string")
-        .map((f: Record<string, unknown>) => ({
-          name: String(f.name ?? ""),
-          label: String(f.label ?? ""),
-          type: String(f.type ?? "text"),
-          placeholder: f.placeholder ? String(f.placeholder) : undefined,
-          required: f.required === true,
-          options: Array.isArray(f.options) ? f.options.map(String) : undefined,
-          dataBinding: f.dataBinding && typeof f.dataBinding === "object"
-            ? { source: String((f.dataBinding as Record<string, unknown>).source ?? ""), field: String((f.dataBinding as Record<string, unknown>).field ?? "") }
-            : null,
-        }));
-  } catch {
-    return DEFAULT_FORM_FIELDS;
-  }
+/** 解析表单字段配置（口径与发布端共用 data/modalFormFields） */
+function parseFormFields(raw: unknown): ModalFormField[] {
+  const list = parseModalFormFields(raw);
+  return list.length === 0 ? DEFAULT_FORM_FIELDS : list;
 }
 
 /** 按钮基础样式（预览/发布用内联 style 字符串） */

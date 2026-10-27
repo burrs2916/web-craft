@@ -1,4 +1,5 @@
 import { readAuthEnabled } from "../../../editor/data/authMode";
+import { resolveBoundData } from "../../../editor/data/boundData";
 import { cssText, escapeAttr } from "../../../editor/data/cssDecls";
 import { MUI_FONT } from "../../../editor/data/fieldStyle";
 import { coerceProgressNumber } from "../../../editor/data/progressData";
@@ -118,14 +119,17 @@ export const formSliderCodegen: ComponentCodegenFn = (component, ctx) => {
   }
   html += `</div>`;
 
-  // ── 动态数据（与 metric/progress/switch 同一套键与语义；全局源绑定由引擎层
-  //    withEffectiveConfig 覆盖 config，无需自理）。data-slider-* 部件本就常驻，
-  //    这里只在动态模式追加运行时脚本：static 产物与历史逐字节一致。──
-  const dataMode = String(c.dataMode ?? "static");
-  const field = String(c.field ?? "");
-  const apiUrl = String(c.apiUrl ?? "");
-  const apiPath = String(c.apiPath ?? "");
-  const isApi = dataMode === "api" && (apiUrl !== "" || apiPath !== "");
+  // ── 动态数据（与 metric/progress/switch 同一套键与语义）──
+  // 面板「全局数据源」入口把 id 写进 config.dataSourceId 后，取数配置由那个源整体接管
+  // （resolveEffectiveDataConfig）。这里别再以为"引擎层 withEffectiveConfig 会兜住"——
+  // 兜不住：选项/地址只在源里，读裸 c 就是拿空地址发请求，静默失败。
+  // data-slider-* 部件本就常驻，这里只在动态模式追加运行时脚本：static 产物与历史逐字节一致。
+  const bound = resolveBoundData(c as Record<string, unknown>, ctx.globalDataSources);
+  const eff = bound.effective;
+  const field = String(eff.field ?? "");
+  const apiUrl = String(eff.apiUrl ?? "");
+  const apiPath = String(eff.apiPath ?? "");
+  const isApi = bound.isApi;
   let script = "";
   if (isApi || field) {
     script += `<script>
@@ -184,12 +188,12 @@ export const formSliderCodegen: ComponentCodegenFn = (component, ctx) => {
       container: `var el = document.querySelector('.${uid}');`,
       apiUrl,
       apiPath,
-      apiMethod: String(c.apiMethod ?? "GET"),
-      apiHeaders: String(c.apiHeaders ?? ""),
-      apiBody: String(c.apiBody ?? ""),
-      apiInterval: Number(c.apiInterval ?? 0) || 0,
-      apiDataPath: String(c.apiDataPath ?? ""),
-      authEnabled: readAuthEnabled(c.authEnabled),
+      apiMethod: String(eff.apiMethod ?? "GET"),
+      apiHeaders: String(eff.apiHeaders ?? ""),
+      apiBody: String(eff.apiBody ?? ""),
+      apiInterval: Number(eff.apiInterval ?? 0) || 0,
+      apiDataPath: String(eff.apiDataPath ?? ""),
+      authEnabled: readAuthEnabled(eff.authEnabled),
       renderBody: `if (window["__wcSld_${uid}"]) window["__wcSld_${uid}"](data);`,
     });
   }

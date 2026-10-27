@@ -6,6 +6,7 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import type { ComponentRendererProps } from "../../types/editor";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { useDataSourceBinding } from "../../hooks/useDataSourceBinding";
 import { buildMetricIconSvg } from "../utils/metricIcons";
 import { readAuthEnabled } from "../data/authMode";
@@ -45,8 +46,12 @@ export function MetricRenderer({ config, componentId }: ComponentRendererProps) 
   const layout = (config.layout as string) || "vertical"; // vertical | horizontal
 
   // ── 统一数据获取 hook ──
-  const dataMode = (config.dataMode as string) || "static";
-  const dataSourceId = (config.dataSourceId as string) || "";
+  // 绑定全局数据源后取数口径整体由那个源接管：dataMode/dataSourceId/api* 一律读**覆盖后**的
+  // 配置，别再读裸 config（否则「面板选了源、画布仍按静态渲染、产物也不动」）。
+  const { isApi, effective } = useBoundDataConfig(config);
+  const eff = effective as Record<string, unknown>;
+  const dataMode = String(eff.dataMode ?? "static");
+  const dataSourceId = String(eff.dataSourceId ?? "");
   // datasource 模式：订阅数据源缓存（无 provider 时 hook 安全返回空）
   const { componentData } = useDataSourceBinding(
     componentId,
@@ -56,16 +61,16 @@ export function MetricRenderer({ config, componentId }: ComponentRendererProps) 
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
 
   const { data: fetchedData, error: apiError } = useApiDataFetch<number | string>({
-    dataMode: dataMode === "api" ? "api" : "static",
+    dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : config.value,
-    apiPath: (config.apiPath as string) || "",
-    apiUrl: (config.apiUrl as string) || "",
-    apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
-    apiBody: config.apiBody,
-    apiHeaders: config.apiHeaders,
-    apiInterval: (config.apiInterval as number) ?? 0,
-    apiDataPath: (config.apiDataPath as string) || "",
-    authEnabled: readAuthEnabled(config.authEnabled),
+    apiPath: String(eff.apiPath ?? ""),
+    apiUrl: String(eff.apiUrl ?? ""),
+    apiMethod: String(eff.apiMethod ?? "GET") as "GET" | "POST",
+    apiBody: eff.apiBody,
+    apiHeaders: eff.apiHeaders,
+    apiInterval: Number(eff.apiInterval ?? 0) || 0,
+    apiDataPath: String(eff.apiDataPath ?? ""),
+    authEnabled: readAuthEnabled(eff.authEnabled),
   });
 
   // ── 数值计算 ──
@@ -272,13 +277,13 @@ export function MetricRenderer({ config, componentId }: ComponentRendererProps) 
       )}
 
       {/* API 错误提示 */}
-      {apiError && dataMode === "api" && (
+      {apiError && isApi && (
         <Typography sx={{ color: "#F44336", fontSize: 9, mt: 0.25, opacity: 0.6 }}>
           {apiError}
         </Typography>
       )}
       {/* 加载中提示 */}
-      {dataMode === "api" && fetchedData == null && !apiError && (
+      {isApi && fetchedData == null && !apiError && (
         <Typography sx={{ color: "rgba(255,255,255,0.3)", fontSize: 9, mt: 0.25 }}>
           加载中...
         </Typography>

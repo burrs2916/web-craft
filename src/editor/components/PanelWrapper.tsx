@@ -3,7 +3,8 @@ import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
+import { PanelResizeHandle } from "./PanelResizeHandle";
 
 interface PanelWrapperProps {
   collapsed: boolean;
@@ -12,6 +13,11 @@ interface PanelWrapperProps {
   position?: "left" | "right";
   children: ReactNode;
   borderSide?: "left" | "right";
+  /** 传入则渲染拖拽把手，允许鼠标手动调节宽度；不传则维持固定宽度旧行为 */
+  onWidthChange?: (w: number) => void;
+  minWidth?: number;
+  maxWidth?: number;
+  onResizeEnd?: () => void;
 }
 
 export function PanelWrapper({
@@ -21,7 +27,14 @@ export function PanelWrapper({
   position = "left",
   children,
   borderSide = "right",
+  onWidthChange,
+  minWidth = 200,
+  maxWidth = 480,
+  onResizeEnd,
 }: PanelWrapperProps) {
+  // 拖拽中关掉 width 过渡，否则 0.2s 过渡会让连续跟手的宽度变化发飘
+  const [resizing, setResizing] = useState(false);
+
   return (
     <Box
       sx={{
@@ -33,7 +46,7 @@ export function PanelWrapper({
         borderRight: borderSide === "right" && !collapsed ? 1 : 0,
         borderLeft: borderSide === "left" && !collapsed ? 1 : 0,
         borderColor: "divider",
-        transition: "width 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
+        transition: resizing ? "none" : "width 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
         position: "relative",
         backgroundColor: (theme) =>
           theme.palette.mode === "dark"
@@ -109,6 +122,18 @@ export function PanelWrapper({
               )}
             </IconButton>
           </Tooltip>
+          {onWidthChange && (
+            <PanelResizeHandle
+              edge={position === "left" ? "right" : "left"}
+              width={width}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              onWidthChange={onWidthChange}
+              onResizeEnd={onResizeEnd}
+              onDragStart={() => setResizing(true)}
+              onDragEnd={() => setResizing(false)}
+            />
+          )}
         </>
       )}
     </Box>

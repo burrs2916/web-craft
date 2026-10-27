@@ -307,7 +307,9 @@ describe("树形控件：发布端 == resolveTreeStyle 输出（逐值）", () =
     const noIcon = render("tree", { showIcon: false, data: '[{"label":"r","children":[{"label":"k"}]}]' });
     expect(noIcon).not.toContain(`-arrow"`);
     const withLine = render("tree", { showLine: true, data: '[{"label":"r","children":[{"label":"k"}]}]' });
-    expect(withLine).toContain(`-line"`);
+    // 连接线：竖轨 .node.ln::before（覆盖整棵子树，left 消费内联 --rail-x）+ 横 tick .lbl.is-child::after（旧 lbl 竖轨规则已移除）
+    expect(withLine).toContain(`-node.ln::before`);
+    expect(withLine).toContain(`-lbl.is-child::after`);
   });
 });
 

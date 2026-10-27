@@ -39,6 +39,14 @@ export interface FieldShellProps {
   ring?: boolean;
   /** 悬浮徽章左缩进，默认 14（与内容起点对齐） */
   floatLeft?: number;
+  /**
+   * 徽章是否**完全落在控件内部**（不骑上边框、也不画底色）。
+   * 与发布端 `fieldShellHTML` 的 `floatInside` 一一对应（两端同源，勿只改一边）。
+   *
+   * 默认骑框沿靠「自身底色 = 控件底色」咬掉身后的边框，只在「控件底色 == 外底色」时才无缝；
+   * form-file 的拖放区底色是灰（#f5f5f5）而页面是白底，骑框沿会在白底上留一块灰补丁。
+   */
+  floatInside?: boolean;
 }
 
 export function FieldShell({
@@ -50,6 +58,7 @@ export function FieldShell({
   fieldSx,
   ring = true,
   floatLeft = 14,
+  floatInside = false,
 }: FieldShellProps) {
   const hasError = !!error;
   const ringColor = hasError ? s.errorColor : focused ? s.focusBorderColor : s.borderColor;
@@ -137,14 +146,16 @@ export function FieldShell({
             sx={{
               position: "absolute",
               left: `${floatLeft}px`,
-              top: 0,
-              transform: "translateY(-50%)",
+              // 框内嵌入：不骑框沿（也就不需要底色去咬边框），任何外底色下都不留色块补丁
+              ...(floatInside
+                ? { top: "8px", transform: "none" }
+                : { top: 0, transform: "translateY(-50%)" }),
               fontSize: `${s.labelFontSize}px`,
               lineHeight: 1.2,
               color: badgeColor,
-              background: s.labelBgColor,
+              // 框内嵌入时不画底色：画布层叠上下文吃不住"同色补丁"，画了反而多一块怪色块
+              ...(floatInside ? {} : { background: s.labelBgColor, padding: "0 4px" }),
               borderRadius: `${s.labelRadius}px`,
-              padding: "0 4px",
               pointerEvents: "none",
               zIndex: 2,
               whiteSpace: "nowrap",

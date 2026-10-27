@@ -175,7 +175,7 @@ jobs:
           # APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         with:
           # tagName: v__VERSION__ (auto when pushing tags)
-          releaseName: 'Biosphere Terminal v__VERSION__'
+          releaseName: 'WebCraft v__VERSION__'
           releaseBody: |
             ## Install
 
@@ -191,27 +191,31 @@ jobs:
           prerelease: false
           args: --target ${{ matrix.target }}
 
-      # ---- Build MSIX (Windows only) ----
-      - name: Prepare exe for MSIX
+      # ---- Locate the main binary (Tauri v2 renames it to productName) ----
+      - name: Resolve main exe path
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $exeDir = "src-tauri/target/x86_64-pc-windows-msvc/release"
-          Write-Host "=== Listing all exe files in $exeDir ==="
-          Get-ChildItem -Path $exeDir -Filter "*.exe" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Name }
-          
-          # Copy exe with correct name for MSIX
-          $sourceExe = Join-Path $exeDir "biosphere-terminal-app.exe"
-          $targetExe = Join-Path $exeDir "biosphere-ai-terminal.exe"
-          
-          if (Test-Path $sourceExe) {
-            Copy-Item -Path $sourceExe -Destination $targetExe -Force
-            Write-Host "✓ Copied 'biosphere-terminal-app.exe' to 'biosphere-ai-terminal.exe'"
-          } else {
-            Write-Host "✗ Source exe not found: $sourceExe"
+          $candidates = @("WebCraft.exe", "web-craft.exe")
+          $main = $null
+          foreach ($c in $candidates) {
+            $p = Join-Path $exeDir $c
+            if (Test-Path $p) { $main = $p; break }
+          }
+          if (-not $main) {
+            Write-Host "=== exes found in $exeDir ==="
+            Get-ChildItem -Path $exeDir -Filter "*.exe" | ForEach-Object { Write-Host $_.Name }
+            Write-Host "::error::Main binary not found (tried: $($candidates -join ', '))"
             exit 1
           }
+          # Normalize to WebCraft.exe so every later step can rely on one name.
+          $target = Join-Path $exeDir "WebCraft.exe"
+          if ($main -ne $target) { Copy-Item -Path $main -Destination $target -Force }
+          Write-Host "✓ Main binary: $main -> $target"
+          "MAIN_EXE=$target" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # ---- Build MSIX (Windows only) ----
       - name: Install msixbundle-cli
         if: runner.os == 'Windows'
         run: cargo install msixbundle-cli 2>&1 || echo "msixbundle-cli install skipped, will be auto-installed by tauri-windows-bundle"
@@ -260,22 +264,22 @@ jobs:
           Write-Host "=== Release directory contents ==="
           Get-ChildItem -Path $releaseDir -File | ForEach-Object { Write-Host $_.Name }
 
-          $exe = Join-Path $releaseDir "biosphere-terminal-app.exe"
+          $exe = Join-Path $releaseDir "WebCraft.exe"
           if (-not (Test-Path $exe)) {
-            Write-Host "✗ biosphere-terminal-app.exe not found"
+            Write-Host "✗ WebCraft.exe not found"
             exit 1
           }
 
-          Copy-Item -Path $exe -Destination (Join-Path $portableDir "biosphere-terminal-app.exe") -Force
+          Copy-Item -Path $exe -Destination (Join-Path $portableDir "WebCraft.exe") -Force
           Get-ChildItem -Path $releaseDir -Filter "*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
             Copy-Item -Path $_.FullName -Destination $portableDir -Force
             Write-Host "✓ bundled dll: $($_.Name)"
           }
 
           @"
-          Biosphere Terminal — Windows portable (unsigned test build)
+          WebCraft — Windows portable (unsigned test build)
 
-          Run: biosphere-terminal-app.exe
+          Run: WebCraft.exe
 
           Requirements:
           - Microsoft Edge WebView2 Runtime must be installed
@@ -283,8 +287,9 @@ jobs:
           - Visual C++ Redistributable (usually already present on Windows 10/11)
 
           Logs (after running):
-          - %LOCALAPPDATA%\BURRS.biosphere-ai-terminal\debug.log
-          - %APPDATA%\BURRS.biosphere-ai-terminal\logs\biosphere.log
+          - %LOCALAPPDATA%\com.webcraft.app\logs\debug.log
+            (MSIX install redirects this under
+             %LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\com.webcraft.app\)
 
           Note: NSIS/MSI installers can bootstrap WebView2 automatically; this portable
           exe does not. If you see a white screen, install WebView2 first, then check logs.
@@ -298,7 +303,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-standalone-exe
-          path: src-tauri/target/x86_64-pc-windows-msvc/release/biosphere-terminal-app.exe
+          path: src-tauri/target/x86_64-pc-windows-msvc/release/WebCraft.exe
 
       - name: Upload portable ZIP (Windows)
         if: runner.os == 'Windows'

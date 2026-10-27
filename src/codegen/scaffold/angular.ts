@@ -551,7 +551,7 @@ export const generateAngularProject: ScaffoldGenerator = (ctx: ScaffoldContext):
       `  <body>`,
       `    <app-root></app-root>`,
       `    <script>`,
-      buildViewportFitScript(),
+      buildViewportFitScript(canvas.background),
       `    </script>`,
       `  </body>`,
       `</html>`,

@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
 import { resolveIcon } from "../plugins/IconResolver";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 
 interface ListItem {
@@ -61,11 +62,13 @@ function parseItems(input: unknown): ListItem[] {
 
 export function ListRenderer({ config }: ComponentRendererProps) {
   // ── 数据获取 ──
-  const dataMode = (config.dataMode as string) || "static";
+  // isApi 必须走 useBoundDataConfig：绑定全局数据源时取值由那个源决定（覆盖解析）。
+  // 此前这里只认 config 自带的 dataMode → 属性栏选了数据源，列表照旧用面板写死的数据。
+  const { isApi } = useBoundDataConfig(config);
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
 
   const { data: fetchedData, error: apiError } = useApiDataFetch<unknown>({
-    dataMode: dataMode === "api" ? "api" : "static",
+    dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : undefined,
     apiPath: (config.apiPath as string) || "",
     apiUrl: (config.apiUrl as string) || "",
@@ -75,11 +78,12 @@ export function ListRenderer({ config }: ComponentRendererProps) {
     apiInterval: (config.apiInterval as number) ?? 0,
     apiDataPath: (config.apiDataPath as string) || "",
     authEnabled: readAuthEnabled(config.authEnabled),
+    dataSourceId: (config.dataSourceId as string) || "",
   });
 
   // ── 解析列表项 ──
   let items: ListItem[];
-  if (dataMode === "api") {
+  if (isApi) {
     items = parseItems(fetchedData);
   } else if (hasExplicitStaticData) {
     items = parseItems(fetchedData);
@@ -250,12 +254,12 @@ export function ListRenderer({ config }: ComponentRendererProps) {
         })}
        </Box>
       {/* API 错误 / 加载中提示 */}
-      {dataMode === "api" && apiError && (
+      {isApi && apiError && (
         <Box sx={{ color: "#F44336", fontSize: 11, p: 1, textAlign: "center" }}>
           {apiError}
         </Box>
       )}
-      {dataMode === "api" && !apiError && items.length === 0 && (
+      {isApi && !apiError && items.length === 0 && (
         <Box sx={{ color: "rgba(255,255,255,0.3)", fontSize: 11, p: 1, textAlign: "center" }}>
           加载中...
         </Box>

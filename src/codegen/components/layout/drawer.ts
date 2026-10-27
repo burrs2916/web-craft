@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../../types";
 import { buildDrawerSwitcherScript } from "../../../editor/utils/drawerSwitcher";
 import { escapeHTML } from "../../layout";
+import { parseModalFormFields } from "../../../editor/data/modalFormFields";
 
 /**
  * content-drawer 组件 codegen
@@ -46,35 +47,8 @@ export const drawerCodegen: ComponentCodegenFn = (component, ctx) => {
   const drawerWidth = Number(c.drawerWidth ?? 380);
   const drawerHeight = Number(c.drawerHeight ?? 400);
 
-  // —— 解析表单字段（仅 form 类型） ——
-  const formFieldsRaw = String(c.formFields ?? "");
-  let formFields: { name: string; label: string; type: string; placeholder?: string; required?: boolean; options?: string[]; dataBinding?: { source: string; field: string } | null }[] = [];
-  const ffTrimmed = formFieldsRaw.trim();
-  if (ffTrimmed.startsWith("[")) {
-    try {
-      const parsed = JSON.parse(ffTrimmed);
-      if (Array.isArray(parsed)) {
-        formFields = parsed
-          .filter((f: Record<string, unknown>) => f && typeof f.name === "string")
-          .map((f: Record<string, unknown>) => ({
-            name: String(f.name ?? ""),
-            label: String(f.label ?? ""),
-            type: String(f.type ?? "text"),
-            placeholder: f.placeholder ? String(f.placeholder) : undefined,
-            required: f.required === true,
-            options: Array.isArray(f.options) ? f.options.map(String) : undefined,
-            dataBinding: f.dataBinding && typeof f.dataBinding === "object"
-              ? { source: String((f.dataBinding as Record<string, unknown>).source ?? ""), field: String((f.dataBinding as Record<string, unknown>).field ?? "") }
-              : null,
-          }));
-      }
-    } catch { /* skip */ }
-  }
-  if (formFields.length === 0 && modalStyle === "form") {
-    formFields = [{ name: "field1", label: "字段 1", type: "text", placeholder: "请输入", required: false }];
-  }
-
-  // —— 样式参数 ——
+  // —— 解析表单字段（仅 form 类型）—— 口径与编辑区共用 data/modalFormFields
+  let formFields = parseModalFormFields(c.formFields);
   const overlayColor = String(c.overlayColor ?? "rgba(0,0,0,0.6)");
   const overlayBlur = c.overlayBlur === true;
   const overlayBlurAmount = Number(c.overlayBlurAmount ?? 4);

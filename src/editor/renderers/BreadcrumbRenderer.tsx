@@ -4,6 +4,7 @@ import NavigateNextIcon from "@mui/icons-material/NavigateNext";
 import type { ComponentRendererProps } from "../../types/editor";
 import { resolveIcon } from "../plugins/IconResolver";
 import { useApiDataFetch } from "../hooks/useApiDataFetch";
+import { useBoundDataConfig } from "../hooks/useBoundData";
 import { readAuthEnabled } from "../data/authMode";
 import {
   parseBreadcrumbItems,
@@ -19,14 +20,15 @@ const DEFAULT_ITEMS: BreadcrumbItem[] = [
 
 export function BreadcrumbRenderer({ config }: ComponentRendererProps) {
   // ── 数据获取（与 steps/timeline 数据源接入保持一致） ──
-  const dataMode = (config.dataMode as string) || "static";
+  // 与发布端同一判据（useBoundDataConfig，含全局数据源覆盖解析）。
   const hasExplicitStaticData = config.staticData != null && config.staticData !== "";
-  const isApi = dataMode === "api" && (String(config.apiUrl ?? "") || String(config.apiPath ?? ""));
+  const { isApi } = useBoundDataConfig(config);
 
   const { data: fetchedData } = useApiDataFetch<unknown>({
     dataMode: isApi ? "api" : "static",
     staticData: hasExplicitStaticData ? config.staticData : undefined,
     apiPath: (config.apiPath as string) || "",
+    dataSourceId: (config.dataSourceId as string) || "",
     apiUrl: (config.apiUrl as string) || "",
     apiMethod: ((config.apiMethod as string) || "GET") as "GET" | "POST",
     apiBody: config.apiBody,
