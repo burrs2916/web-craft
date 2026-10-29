@@ -144,6 +144,13 @@ function apiDoFetch(o: {
   onFetchError?: string;
   /** 只有真要拼分页参数才生成那段代码：否则每个 loader 里都会挂一段永远走不到的死文本 */
   paging?: boolean;
+  /**
+   * 2026-10-29 图表 API 空态：非空 = 在 !res.ok 时把「状态码: statusText」写入该名字的变量，
+   * 让 onFetchFail 能区分「HTTP 错误」（有状态码）与「响应体为空」（无状态码 → 暂无数据），
+   * 文案与编辑区 useApiDataFetch 的 `HTTP 404: Not Found` 同口径。
+   * 不传 = 输出与历史完全一致（其余调用方产物零字节）。
+   */
+  statusVar?: string;
 }): string {
   return `  function doFetch() {
     // 站点静态模式守卫：不发起任何动态接口请求（纯净静态产物可离线）
@@ -163,7 +170,7 @@ ${o.paging ? `    var pn = null, ps = null;
       if (headers["Content-Type"] === undefined) headers["Content-Type"] = "application/json";
     }
     fetch(fullUrl, { method: apiMethod, headers: headers, body: (apiMethod === "GET" || apiMethod === "HEAD") ? undefined : body })
-      .then(function(res) { if (!res.ok) return null; return res.json(); })
+      .then(function(res) { if (!res.ok) { ${o.statusVar ? `${o.statusVar} = res.status + ": " + (res.statusText || "");` : ""} return null; } return res.json(); })
       .then(function(json) {
         if (json == null) { ${o.onFetchFail ?? ""} return; }
         var data = apiDataPath ? getNestedValue(json, apiDataPath) : json;
@@ -211,6 +218,14 @@ export interface DataFetchPartsOptions {
   onData: string;
   /** 服务端翻页取数（同 dataLoaderScript.paging，只有传了才会拼分页参数） */
   paging?: { pageExpr: string; pageSizeExpr: string; pageKey?: string; sizeKey?: string };
+  /** 请求发起时的语句体（2026-10-29 图表 API 空态：置 loading 态重绘；不传 = 原输出） */
+  onFetchStart?: string;
+  /** 非 2xx / 响应体为空时的语句体（可结合 statusVar 区分 HTTP 错误与空响应） */
+  onFetchFail?: string;
+  /** 网络/解析异常时的语句体（作用域：e） */
+  onFetchError?: string;
+  /** 见 apiDoFetch.statusVar：!res.ok 时把状态文本写进该变量 */
+  statusVar?: string;
 }
 
 /**
@@ -226,7 +241,10 @@ export function dataFetchParts(o: DataFetchPartsOptions): {
   return {
     vars: apiConfigVars(o),
     helpers: apiFetchHelpers(o.paging),
-    doFetch: apiDoFetch({ onData: o.onData, paging: !!o.paging }),
+    doFetch: apiDoFetch({
+      onData: o.onData, paging: !!o.paging,
+      onFetchStart: o.onFetchStart, onFetchFail: o.onFetchFail, onFetchError: o.onFetchError, statusVar: o.statusVar,
+    }),
   };
 }
 

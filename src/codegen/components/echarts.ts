@@ -3,6 +3,7 @@ import { dataFetchParts } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
 import { APPLY_CHART_MAPPING_JS } from "../../editor/chart/applyChartMapping";
+import { CHART_API_STATE_JS, CHART_API_STATE_STYLE_JS, CHART_API_STATE_TYPES } from "../../editor/chart/chartApiState";
 
 /**
  * ECharts 系列组件 → HTML
@@ -161,11 +162,17 @@ function buildRuntime(opts: {
   cdnChainJson: string;
   /** 图表接口映射（后端任意 JSON → 图表契约）；未配置 = null，运行时零注入、老实例字节不变 */
   chartMap: { categories: string; values: string; seriesName: string } | null;
+  /**
+   * API 空态（2026-10-29 两端同形修复）：组件意图是接口模式（raw cfg.dataMode==="api"，与编辑区
+   * resolveChartApiOverlay 同判据）且类型在编辑区已有空态的清单内。true 才注入判定/叠加层孪生 JS，
+   * 其余组件（静态模式、B 批未接清单的类型）运行时零注入、产物零字节。
+   */
+  apiStateOn: boolean;
 }): string {
   const {
     uid, type, configJson, apiMode,
     apiUrl, apiPath, apiMethod, apiDataPath, apiHeaders, apiBody, authEnabled, apiInterval,
-    cdnChainJson, chartMap,
+    cdnChainJson, chartMap, apiStateOn,
   } = opts;
 
   // 仅当配置了映射时才把 applyChartMapping 注入运行时（老实例 chartMap 为 null → 整段不出现，字节零变化）。
@@ -174,9 +181,16 @@ function buildRuntime(opts: {
   const chartMapRuntime = applyingMap
     ? APPLY_CHART_MAPPING_JS + `\n  var CHART_MAP = ${JSON.stringify(chartMap)};\n`
     : "";
-  const onDataStr = applyingMap
+  // API 空态孪生（2026-10-29）：状态变量 + 判定/叠加层函数（共享源：editor/chart/chartApiState.ts）
+  const apiStateRuntime = apiStateOn
+    ? '  var apiHasData = false; var apiDataRaw = null; var apiLoading = ' + (apiMode ? "true" : "false") +
+      '; var apiError = ""; var apiHttpStatus = ""; var apiEmptyState = false;\n'
+      + CHART_API_STATE_JS + CHART_API_STATE_STYLE_JS
+    : "";
+  const stateOnData = apiStateOn ? 'apiHasData = true; apiDataRaw = data; apiLoading = false; apiError = ""; ' : "";
+  const onDataStr = stateOnData + (applyingMap
     ? "var m = applyChartMapping(data, CHART_MAP); mergeChartData(m); render();"
-    : "mergeChartData(data); render();";
+    : "mergeChartData(data); render();");
   // 静态数据预合并：开启映射时先收敛再合并（与编辑端 useChartData 同口径）
   const staticMergeBlock = applyingMap
     ? `if (sd != null) { sd = applyChartMapping(sd, CHART_MAP); }\n    mergeChartData(sd);`
@@ -193,6 +207,15 @@ function buildRuntime(opts: {
     apiDataPath,
     authEnabled,
     onData: onDataStr,
+    // 空态状态机（仅 apiStateOn 组件）：编辑区 useApiDataFetch 同款语义 ——
+    // 每次发起（含轮询）置 loading；!res.ok 记「HTTP 状态: statusText」（与编辑区错误文案同口径）；
+    // 2xx 空响应 = 无错误无数据（→ 暂无数据）；网络异常取 e.message。均立即重绘对齐画布反应式行为。
+    ...(apiStateOn ? {
+      onFetchStart: 'apiLoading = true; apiError = ""; apiHttpStatus = ""; render();',
+      onFetchFail: 'apiLoading = false; apiError = apiHttpStatus !== "" ? ("HTTP " + apiHttpStatus) : ""; render();',
+      onFetchError: 'apiLoading = false; apiError = (e && e.message) ? e.message : String(e); render();',
+      statusVar: "apiHttpStatus",
+    } : {}),
   });
 
   return `(function () {
@@ -202,7 +225,7 @@ function buildRuntime(opts: {
   var type = ${JSON.stringify(type)};
   var cfg = ${configJson};
   var apiMode = ${apiMode};
-${fetchParts.vars}
+${apiStateRuntime}${fetchParts.vars}
   var chart = null;
 
   var dark = cfg.theme !== "light";
@@ -406,7 +429,7 @@ ${fetchParts.doFetch}
         if (!cats.length && cfg.categories == null) cats = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
         var vals = (cfg.data != null && Array.isArray(cfg.data)) ? cfg.data : toArr(cfg.values);
         if (!vals.length && cfg.values == null && cfg.data == null) vals = [120, 200, 150, 80, 70, 110, 130];
-        var horizontal = cfg.orientation === "horizontal";
+${apiStateOn && type === "echart-bar" ? '        // API 空态（两端同形）：编辑区 showApiEmpty 强制清空 categories/values，发布端同款压制\n        if (apiEmptyState) { cats = []; vals = []; }\n' : ""}        var horizontal = cfg.orientation === "horizontal";
         var isDarkB = cfg.theme !== "light";
         var fB = chartFonts(getScale());
         var radiusB = toNum(cfg.borderRadius, 4);
@@ -549,6 +572,7 @@ ${fetchParts.doFetch}
         var sdL = (sdRaw.length > 0 && Array.isArray(sdRaw[0])) ? sdRaw : [sdRaw];
         var namesL = toArr(cfg.seriesNames);
         if (!namesL.length) namesL = toArr(cfg.seriesName);
+${apiStateOn && type === "echart-line-stacked" ? '        // API 空态（两端同形）：编辑区 apiOverlay 时清空 seriesData/xAxisData，发布端同款压制\n        if (apiEmptyState) { xd = []; sdL = []; }\n' : ""}
         var xAxisTypeL = cfg.xAxisType || "category";
         var yAxisTypeL = cfg.yAxisType || "value";
         var showDataZoomL = !!cfg.showDataZoom;
@@ -1102,6 +1126,10 @@ ${fetchParts.doFetch}
 
   function render() {
     if (!window.echarts) return;
+${apiStateOn ? `    var apiSt = resolveChartApiState(String(cfg.dataMode == null ? "static" : cfg.dataMode), apiMode, apiLoading, apiError,
+      (window.__WC_SITE_MODE || "auto") === "static", apiHasData ? apiDataRaw : null,
+      (function () { var s = cfg.staticData; return typeof s === "string" ? s.trim() !== "" : Boolean(s); })());
+    apiEmptyState = apiSt != null;` : ""}
     if (!chart) {
       container.innerHTML = ""; // 清掉「加载中/失败」占位（init 只发生一次，此后勿清）
       try {
@@ -1142,7 +1170,7 @@ ${fetchParts.doFetch}
     } catch (e) {
       container.innerHTML = '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:' + subColor + ';font-size:12px">图表数据格式错误</div>';
     }
-  }
+${apiStateOn ? '    if (apiSt) { showChartApiState(apiSt); } else { clearChartApiState(); }\n' : ""}  }
 
   function scheduleFetch() {
     if (!apiMode || (!apiUrl && !apiPath)) return;
@@ -1287,6 +1315,9 @@ export const echartsCodegen: ComponentCodegenFn = (component, ctx) => {
     apiInterval,
     cdnChainJson: JSON.stringify(ECHARTS_CDN_CHAIN),
     chartMap,
+    // API 空态门控（2026-10-29）：与编辑区 overlay 触发同判据 —— 组件**自身** dataMode 意图 + 类型在清单。
+    // （编辑区 gate 读的也是 raw cfg.dataMode；绑定源改写 dataMode 的场合两端一致地不叠加。）
+    apiStateOn: String(c.dataMode ?? "") === "api" && CHART_API_STATE_TYPES.includes(component.type),
   });
 
   ctx.pageScripts.push(runtime);

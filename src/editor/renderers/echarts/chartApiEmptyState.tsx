@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
+import { resolveChartApiState, type ChartApiState } from "../../chart/chartApiState";
 
 /**
  * 图表 API 模式居中空态 —— 对齐树组件「中间提示」行为。
@@ -15,13 +16,13 @@ import CircularProgress from "@mui/material/CircularProgress";
  *   - 站点静态模式禁用了动态接口   → 站点为静态模式，动态接口已停用
  *
  * 仅在 dataMode==="api" 且确无真实数据时才返回非 null；静态模式一律 null（按静态/示例渲染）。
+ *
+ * ⚠️ 判定逻辑本体已上移到 `src/editor/chart/chartApiState.ts` —— 编辑区与**发布端**
+ * 共用同一份口径（发布端内联其孪生 JS）。此前发布端完全没有这个概念，
+ * 造成「编辑区图表消失、发布出去还是假示例图」的状态分裂。
  */
 
-export type ChartApiOverlayState =
-  | { type: "loading"; text: string }
-  | { type: "error"; text: string }
-  | { type: "warn"; text: string }
-  | { type: "info"; text: string };
+export type ChartApiOverlayState = ChartApiState;
 
 export interface ResolveChartApiOverlayInput {
   /** 合并后的 dataMode（缺省 "static"） */
@@ -40,15 +41,7 @@ export interface ResolveChartApiOverlayInput {
 
 /** 判定图表当前应显示哪种居中空态；返回 null 表示有真实数据、正常渲染。 */
 export function resolveChartApiOverlay(input: ResolveChartApiOverlayInput): ChartApiOverlayState | null {
-  if (input.dataMode !== "api") return null; // 静态模式：永不覆盖
-  if (input.blocked) return { type: "warn", text: "站点为静态模式，动态接口已停用" };
-  if (input.loading) return { type: "loading", text: "数据加载中…" };
-  if (input.error) return { type: "error", text: `接口错误：${input.error}` };
-  // 意图是接口，但地址没配齐（isApi=false）→ 引导去配地址
-  if (!input.isApi) return { type: "info", text: "请配置接口获取动态数据" };
-  // 地址齐了、拉取完成、却没数据回来
-  if (input.apiData == null && !input.hasStaticData) return { type: "info", text: "暂无数据" };
-  return null; // 有真实数据，正常渲染图表
+  return resolveChartApiState(input);
 }
 
 const TONE_COLOR: Record<ChartApiOverlayState["type"], string> = {
