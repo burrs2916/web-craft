@@ -4,7 +4,7 @@
  */
 
 import type { EChartsOption } from "echarts";
-import type { LineChartConfig } from "./LineChartConfig";
+import type { AuxiliaryConfig, LineChartConfig } from "./LineChartConfig";
 
 // ─── 工具函数 ───────────────────────────────────────────────────────────────
 
@@ -46,6 +46,74 @@ export function inferSeriesFromDataset(source: (string | number)[][], seriesStyl
     stack: seriesStyle.stack,
     step: seriesStyle.step,
   }));
+}
+
+// ─── 标题 / 图例 二维位置解码（与发布端 echarts.ts applyCommonOptions 同源）───
+type VPos = "top" | "bottom";
+type HPos = "left" | "center" | "right";
+
+function decodeTitlePosition(pos?: string): { v: VPos; h: HPos } {
+  const p = pos ?? "";
+  const v: VPos = p.indexOf("bottom") === 0 ? "bottom" : "top";
+  const seg = p.split("-")[1];
+  const h: HPos = seg === "left" || seg === "right" || seg === "center" ? seg : "center";
+  return { v, h };
+}
+
+function decodeLegendPosition(pos?: string): { v: VPos; h: HPos } {
+  const p = pos ?? "";
+  let v: VPos = "top";
+  let h: HPos = "center";
+  if (p.indexOf("bottom") === 0) v = "bottom";
+  else if (p === "left" || p === "right") { v = "top"; h = p; }
+  const seg = p.split("-")[1];
+  if (seg === "left" || seg === "right" || seg === "center") h = seg;
+  return { v, h };
+}
+
+function buildTitleBlock(aux: AuxiliaryConfig | undefined, isDark: boolean, scale: number): Record<string, unknown> {
+  if (!aux || aux.showTitle === false || !aux.title) return {};
+  const { v, h } = decodeTitlePosition(aux.titlePosition);
+  const tObj: Record<string, unknown> = {
+    text: String(aux.title),
+    textStyle: {
+      color: aux.titleColor ? String(aux.titleColor) : (isDark ? "#fff" : "#333"),
+      fontSize: aux.titleFontSize != null ? Math.round(aux.titleFontSize) : Math.round(14 * scale),
+      fontWeight: 600,
+    },
+  };
+  if (v === "bottom") tObj.bottom = 8; else tObj.top = 8;
+  if (h === "center") tObj.left = "center";
+  else if (h === "right") tObj.right = 0;
+  else tObj.left = 0;
+  return { title: tObj };
+}
+
+function buildLegendBlock(
+  aux: AuxiliaryConfig | undefined,
+  seriesNames: string[] | undefined,
+  isDark: boolean,
+  scale: number,
+): Record<string, unknown> {
+  if (!aux || aux.showLegend !== true) return {};
+  const { v: lv, h: lh } = decodeLegendPosition(aux.legendPosition);
+  const legendC: Record<string, unknown> = {
+    show: true,
+    data: seriesNames,
+    type: "scroll",
+    textStyle: { color: isDark ? "rgba(255,255,255,0.7)" : "#4a5568", fontSize: Math.round(11 * scale) },
+  };
+  if (lv === "bottom") legendC.bottom = 0; else legendC.top = 0;
+  if (lh === "center") legendC.left = "center";
+  else if (lh === "right") legendC.right = 0;
+  else legendC.left = 0;
+  // 与标题落同一条垂直边时，图例水平推到对侧，避免文字重叠（镜像发布端 applyCommonOptions）
+  const { v: tv } = decodeTitlePosition(aux.titlePosition);
+  if (aux.showTitle !== false && aux.title && lv === tv) {
+    delete legendC.left;
+    legendC.right = 0;
+  }
+  return { legend: legendC };
 }
 
 // ─── Normal 模式配置生成 ───────────────────────────────────────────────────────
@@ -215,14 +283,8 @@ export function buildNormalModeConfig(
         textStyle: { color: isDark ? "#fff" : "#333", fontSize: Math.round(12 * scale) },
       },
     } : {}),
-    ...(auxiliary?.showLegend ? {
-      legend: {
-        show: true,
-        data: data.seriesNames,
-        [auxiliary.legendPosition ?? "top"]: 0,
-        textStyle: { color: isDark ? "rgba(255,255,255,0.7)" : "#4a5568", fontSize: Math.round(11 * scale) },
-      },
-    } : {}),
+    ...buildTitleBlock(auxiliary, isDark, scale),
+    ...buildLegendBlock(auxiliary, data.seriesNames, isDark, scale),
     ...(auxiliary?.showDataZoom ? {
       dataZoom: [{ type: auxiliary.dataZoomType ?? "slider", xAxisIndex: 0 }],
     } : {}),
@@ -284,8 +346,9 @@ export function buildPolarModeConfig(
       stack: seriesStyle.stack,
       step: seriesStyle.step,
     })) as unknown as EChartsOption["series"],
+    ...buildTitleBlock(auxiliary, isDark, scale),
     ...(auxiliary?.showTooltip ? { tooltip: { trigger: "axis" } } : {}),
-    ...(auxiliary?.showLegend ? { legend: { show: true, data: data.seriesNames } } : {}),
+    ...buildLegendBlock(auxiliary, data.seriesNames, isDark, scale),
   };
 }
 

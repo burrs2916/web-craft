@@ -1,5 +1,7 @@
 import { memo, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 
 import type { ConfigField, SceneComponent } from '../../../types/editor';
 import { useEditorStore } from '../../../store/editorStore';
@@ -44,6 +46,128 @@ const WEBSITE_UNAVAILABLE_FIELD_TYPES = new Set([
 export function shouldHidePropertyField(field: ConfigField): boolean {
   if (field.type && WEBSITE_UNAVAILABLE_FIELD_TYPES.has(field.type)) return true;
   return field.group === '数据源' && field.type !== 'list-editor';
+}
+
+
+/* ━━━ 坐标系组专用布局（2026-10-28）━━━
+ * 槽位属性（X 恒底部横轴 / Y 恒左侧纵轴）子节固定；数据属性（类目/数值）随 orientation
+ * 换子节（纵向：类目=X 节、数值=Y 节；横向反之）—— 与两端渲染层 commonXAxis/commonYAxis
+ * 同口径，字段永远落在「它真正作用的轴」那一节。未知键兜底追加在最后，
+ * 防止未来 schema 往该组加字段时被静默吞掉。 */
+const AXIS_SLOT_X_KEYS = ['showXAxis', 'xAxisName'];
+const AXIS_SLOT_Y_KEYS = ['showYAxis', 'yAxisName'];
+const AXIS_CAT_KEYS = ['axisLabelRotate', 'catLabelColor'];
+const AXIS_VAL_KEYS = ['valueLabelColor', 'yAxisMin', 'yAxisMax', 'showSplitLine'];
+
+/** 子节标题：颜色与示意图轴线一一对应（X 蓝 / Y 绿 / 通用灰） */
+function AxisSectionHead({ color, text }: { color: string; text: string }) {
+  return (
+    <Typography sx={{ fontSize: 11, fontWeight: 600, color, pb: 0.25, mt: 0.5,
+      borderBottom: '1px dashed', borderColor: 'divider' }}>
+      {text}
+    </Typography>
+  );
+}
+
+/**
+ * 坐标系组 · 活的迷你坐标系预览（2026-10-28）。
+ * 此前是静态示意图，与配置脱节 —— 切「横向」后示意图与真实图表正好相反，反而误导。
+ * 现随配置实时重绘：方向 / 两轴显隐 / 分隔线 / 轴名 / 轴标签颜色 全部反映。
+ * 注意：xAxis/yAxis 是「槽位」（X 恒为底部横轴、Y 恒为左侧纵轴），类目/数值数据随
+ * orientation 换槽 —— 标签文案跟着换，与两端渲染层（commonXAxis/commonYAxis）同口径。
+ * 纯示意组件，不消费任何数据、不影响真实渲染。
+ */
+function CoordinateSystemPreview({ config }: { config: Record<string, unknown> }) {
+  const horizontal = config.orientation === 'horizontal';
+  const showX = config.showXAxis !== false;
+  const showY = config.showYAxis !== false;
+  const showSplit = config.showSplitLine !== false;
+  const legacyShared = typeof config.axisLabelColor === 'string' && config.axisLabelColor ? config.axisLabelColor : '';
+  const catColor = (typeof config.catLabelColor === 'string' && config.catLabelColor) || legacyShared || '#5F5E5A';
+  const valColor = (typeof config.valueLabelColor === 'string' && config.valueLabelColor) || legacyShared || '#5F5E5A';
+  const xName = typeof config.xAxisName === 'string' ? config.xAxisName : '';
+  const yName = typeof config.yAxisName === 'string' ? config.yAxisName : '';
+  const X_C = '#185FA5';
+  const Y_C = '#3B6D11';
+  const BAR = '#378ADD';
+  const SPLIT = '#B4B2A9';
+
+  const xLabel = xName ? `X · ${xName}` : horizontal ? 'X · 数值（横向）' : 'X · 类目（纵向）';
+  const yLabel = yName ? `Y · ${yName}` : horizontal ? 'Y · 类目（横向）' : 'Y · 数值（纵向）';
+
+  const bars = horizontal
+    ? [70, 110, 150].map((w, i) => (
+        <rect key={`b${i}`} x={40} y={34 + i * 32} width={w} height={18} fill={BAR} />
+      ))
+    : [50, 82, 36, 96].map((h, i) => (
+        <rect key={`b${i}`} x={60 + i * 44} y={120 - h} width={24} height={h} fill={BAR} />
+      ));
+
+  // 分隔线画在数值轴上（垂直模式 = 横线；横向模式 = 竖线），与两端渲染层同口径
+  const splitLines = horizontal
+    ? [90, 140, 190, 240].map((x) => (
+        <line key={`s${x}`} x1={x} y1={24} x2={x} y2={126} stroke={SPLIT} strokeWidth={0.6} strokeDasharray="3 3" />
+      ))
+    : [30, 60, 90].map((y) => (
+        <line key={`s${y}`} x1={34} y1={y} x2={264} y2={y} stroke={SPLIT} strokeWidth={0.6} strokeDasharray="3 3" />
+      ));
+
+  return (
+    <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 1, p: 0.75, bgcolor: 'action.hover' }}>
+      <svg width="100%" height="150" viewBox="0 0 300 150" role="img" aria-label="坐标系示意（随配置实时变化）">
+        {showSplit && splitLines}
+        {bars}
+        {horizontal ? (
+          <>
+            {showY && <line x1={40} y1={24} x2={40} y2={126} stroke={Y_C} strokeWidth={1.5} />}
+            {showX && <line x1={40} y1={126} x2={270} y2={126} stroke={X_C} strokeWidth={1.5} />}
+            {showY && <text x={16} y={75} fontSize={10} fill={catColor} textAnchor="middle" transform="rotate(-90 16 75)">{yLabel}</text>}
+            {showX && <text x={155} y={141} fontSize={10} fill={valColor} textAnchor="middle">{xLabel}</text>}
+          </>
+        ) : (
+          <>
+            {showX && <line x1={34} y1={120} x2={264} y2={120} stroke={X_C} strokeWidth={1.5} />}
+            {showY && <line x1={34} y1={14} x2={34} y2={120} stroke={Y_C} strokeWidth={1.5} />}
+            {showX && <text x={149} y={135} fontSize={10} fill={catColor} textAnchor="middle">{xLabel}</text>}
+            {showY && <text x={16} y={67} fontSize={10} fill={valColor} textAnchor="middle" transform="rotate(-90 16 67)">{yLabel}</text>}
+          </>
+        )}
+        {!showX && !showY && (
+          <text x={150} y={70} fontSize={11} fill="#A32D2D" textAnchor="middle">两轴均已隐藏：图表只剩柱子，无坐标系</text>
+        )}
+      </svg>
+    </Box>
+  );
+}
+
+/** 坐标系组专用布局：活示意图 + X 轴 / Y 轴 两子节。
+ *  子节标题带「当前：类目/数值」动态后缀；数据属性（旋转/标签色/最值/分隔线）
+ *  随 orientation 动态归属到它真正作用的轴那一节。 */
+function CoordinateAxisSection({ config, fields, renderField }: {
+  config: Record<string, unknown>;
+  fields: ConfigField[];
+  renderField: (field: ConfigField) => ReactNode;
+}) {
+  const horizontal = config.orientation === 'horizontal';
+  const byKey = (key: string) => fields.find((f) => f.key === key);
+  const xKeys = horizontal ? [...AXIS_SLOT_X_KEYS, ...AXIS_VAL_KEYS] : [...AXIS_SLOT_X_KEYS, ...AXIS_CAT_KEYS];
+  const yKeys = horizontal ? [...AXIS_SLOT_Y_KEYS, ...AXIS_CAT_KEYS] : [...AXIS_SLOT_Y_KEYS, ...AXIS_VAL_KEYS];
+  const covered = [...xKeys, ...yKeys];
+  const leftover = fields.filter((f) => !covered.includes(f.key));
+  const renderKeys = (keys: string[]) => keys.map((k) => {
+    const f = byKey(k);
+    return f ? renderField(f) : null;
+  });
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pt: 0.5, px: 0.25 }}>
+      <CoordinateSystemPreview config={config} />
+      <AxisSectionHead color="#185FA5" text={`X 轴（底部横轴 · 当前：${horizontal ? '数值' : '类目'}）`} />
+      {renderKeys(xKeys)}
+      <AxisSectionHead color="#3B6D11" text={`Y 轴（左侧纵轴 · 当前：${horizontal ? '类目' : '数值'}）`} />
+      {renderKeys(yKeys)}
+      {leftover.map(renderField)}
+    </Box>
+  );
 }
 
 
@@ -117,6 +241,8 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     '面板', '数据源', '面板样式',  // 内容面板核心分组
     '类型选择',  // 折线图预设类型选择器（最重要）
     '基础', '线条样式', '数据点', '轴配置', '交互', '主题',  // 折线图核心分组
+    // 图表（柱状图等直角坐标图）按「图表认知模型」分组：数据 / 坐标系 / 系列与对比 / 视觉样式 / 辅助元素 / 主题与动效
+    '数据', '坐标系', '坐标轴', '系列与对比', '视觉样式', '辅助元素', '主题与动效',
     '数据源', '样式',  // 其他图表常用分组
     'API 配置', '表单字段', 'UI 样式', '注册后行为',  // 认证表单基础分组
     'SSO 配置', 'Token 交换', '认证联动', '登录后行为', 'OAuth 配置',  // SSO/OAuth 基础分组
@@ -132,23 +258,33 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     '单元格',
   ]);
 
+  const renderField = (field: ConfigField) => (
+    <SchemaFieldRow
+      key={field.key}
+      field={field}
+      value={resolveConfigFieldValue(component.config, field)}
+      onChange={handleChange}
+      config={component.config}
+      allComponents={allComponents}
+      componentId={component.id}
+    />
+  );
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
       {Array.from(groups.entries()).map(([group, fields]) => (
         <CollapsibleSection key={group} title={group} defaultExpanded={groups.size <= 3 || PRIORITY_GROUPS.has(group)}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, pt: 0.5, px: 0.25 }}>
-            {fields.map((field) => (
-              <SchemaFieldRow
-                key={field.key}
-                field={field}
-                value={resolveConfigFieldValue(component.config, field)}
-                onChange={handleChange}
-                config={component.config}
-                allComponents={allComponents}
-                componentId={component.id}
-              />
-            ))}
-          </Box>
+          {group === '坐标系' ? (
+            <CoordinateAxisSection
+              config={component.config}
+              fields={fields}
+              renderField={renderField}
+            />
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25, pt: 0.5, px: 0.25 }}>
+              {fields.map(renderField)}
+            </Box>
+          )}
         </CollapsibleSection>
       ))}
 

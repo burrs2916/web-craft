@@ -56,7 +56,7 @@ function useRegisteredMap(mapName: string): boolean {
 
 /** 地图 */
 export function MapChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const mapName = (config.mapName as string) || "china";
   const mapReady = useRegisteredMap(mapName);

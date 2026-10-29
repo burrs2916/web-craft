@@ -314,7 +314,7 @@ export interface ComponentDefinition {
 export interface ConfigField {
   key: string;
   label: string;
-  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "tree-editor" | "cascader-options" | "api-field-picker" | "api-columns-picker" | "tree-api-columns-picker" | "row-filters" | "form-fields" | "global-datasource" | "table-editor" | "button-action" | "date" | "calendar-day-editor" | "calendar-color-editor" | "calendar-grid-editor" | "calendar-basic-editor" | "category-values" | "series-values";
+  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "tree-editor" | "cascader-options" | "api-field-picker" | "api-columns-picker" | "tree-api-columns-picker" | "row-filters" | "form-fields" | "global-datasource" | "table-editor" | "button-action" | "date" | "calendar-day-editor" | "calendar-color-editor" | "calendar-grid-editor" | "calendar-basic-editor" | "category-values" | "series-values" | "chart-api-mapper";
   /** menu-items 专用：是否允许子级菜单（侧边栏 true，水平导航 false） */
   nested?: boolean;
   defaultValue?: unknown;

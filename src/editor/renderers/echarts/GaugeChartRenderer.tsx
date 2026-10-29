@@ -21,7 +21,7 @@ function getNestedValue(obj: Record<string, unknown>, path: string): unknown {
  * 仪表盘 — 对标 sprayv2 工业风格 + 响应式字体 + 数据源联动
  */
 export function GaugeChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
 
   // 数据源联动

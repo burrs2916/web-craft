@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 关系图 */
 export function GraphChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const nodes = (config.nodes as GraphNode[]) || [
     { name: "Node 1", symbolSize: 40, category: 0 },

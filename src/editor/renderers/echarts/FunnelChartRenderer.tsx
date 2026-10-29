@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 漏斗图 */
 export function FunnelChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const data = (config.data as { name: string; value: number }[]) || [
     { name: "展现", value: 100 }, { name: "点击", value: 80 },

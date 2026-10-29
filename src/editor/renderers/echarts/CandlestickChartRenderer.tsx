@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** K线图 */
 export function CandlestickChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const xAxisData = (config.xAxisData as string[]) || ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07"];
   const data = (config.data as number[][]) || [

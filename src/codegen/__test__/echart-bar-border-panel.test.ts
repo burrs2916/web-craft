@@ -97,15 +97,15 @@ describe("柱状图属性栏：外框描边三件套已暴露", () => {
   test("① 面板暴露 showBorder / borderWidth / borderColor（类型 + 分组正确）", () => {
     const sb = fieldOf("showBorder");
     expect(sb.type).toBe("toggle");
-    expect(sb.group).toBe("样式");
+    expect(sb.group).toBe("视觉样式");
 
     const bw = fieldOf("borderWidth");
     expect(bw.type).toBe("number");
-    expect(bw.group).toBe("样式");
+    expect(bw.group).toBe("视觉样式");
 
     const bc = fieldOf("borderColor");
     expect(bc.type).toBe("color");
-    expect(bc.group).toBe("样式");
+    expect(bc.group).toBe("视觉样式");
   });
 
   test("② 条件显隐：宽度/颜色仅在 showBorder === true 时出现", () => {

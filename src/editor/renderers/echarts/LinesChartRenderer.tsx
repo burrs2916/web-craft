@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 线图(航线) */
 export function LinesChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const mapName = (config.mapName as string) || "china";
   const linesData = (config.linesData as { coords: [number, number][] }[]) || [

@@ -33,6 +33,7 @@ import { fieldSx, floatedLabelProps, autocompleteSlotProps } from '../property/s
 import { DiagLine } from './DiagLine';
 import { NumberConfigField, MapLibrarySelectField, FileField, EditableSelectInput } from './inputs';
 import { ApiFieldPickerField } from './ApiFieldPicker';
+import { ChartApiMapperField } from './ChartApiMapper';
 import { TagMultiSelectField } from './TagMultiSelectField';
 import { CalendarDayEditor } from './fields/CalendarDayEditor';
 import { CalendarColorEditor } from './fields/CalendarColorEditor';
@@ -601,6 +602,8 @@ export function ConfigFieldRenderer({
 
     case 'api-field-picker':
       return <ApiFieldPickerField config={config} onChange={onChange} />;
+    case 'chart-api-mapper':
+      return <ChartApiMapperField config={config} onChange={onChange} />;
 
     case 'list-editor':
       return (

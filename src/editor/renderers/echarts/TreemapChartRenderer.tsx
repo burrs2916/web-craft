@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 矩形树图 */
 export function TreemapChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const data = (config.data as TreemapNode[]) || [
     { name: "A", value: 40, children: [{ name: "A1", value: 20 }, { name: "A2", value: 20 }] },

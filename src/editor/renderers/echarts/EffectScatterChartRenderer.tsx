@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 涟漪散点图 */
 export function EffectScatterChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const data = (config.data as { name: string; value: [number, number, number] }[]) || [
     { name: "A", value: [10, 20, 50] }, { name: "B", value: [30, 40, 30] },

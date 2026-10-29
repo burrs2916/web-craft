@@ -6,10 +6,16 @@
  *                             为空时完全保持原行为（向后兼容旧字段 categories/values/data 等）
  *   - dataMode: "api"       → API 模式。通过 useApiDataFetch 拉取数据，结果覆盖图表数据字段
  *
- * 数据格式约定（与 codegen 端 __WC_* 运行时一致）：
- *   - 对象   → 字段级合并：API/staticData 返回 { categories, values, data, seriesData,
- *              xAxisData, seriesNames, nodes, links, ... } 时，逐字段覆盖到 config
- *   - 数组   → 作为整体放入 config.data（适配 Pie / Funnel / Scatter / Heatmap 等消费 data 的组件）
+ * 接口数据映射（chartMap* 三键）与属性栏「接口数据映射」面板同源：
+ *   面板预览用 applyChartMapping(raw, cur) 直接对**原始响应**（对象或顶层数组）做映射，
+ *   本 hook 在「映射开启」时也直接对原始 apiData 调 applyChartMapping —— 保证
+ *   「属性栏预览 = 编辑区画布 = 发布产物」三端一致（修掉旧实现里数组响应被塞进 data 键、
+ *   而面板已能预览的两端分裂问题）。
+ *
+ * 返回结构（供画布渲染与状态反馈）：
+ *   - config   合并后的 config：直接传给后续渲染逻辑，原组件字段读取无需改动
+ *   - loading / error / blocked  接口取数状态，画布据此显示「加载中 / 失败 / 已停用」提示，
+ *                解决「我设置了但不知道有没有生效」的盲区
  *
  * 特殊语义组件（LineChart 的 batch/stream、Gauge 的 realtime）不受影响：
  *   此处仅处理 "api" 与 "static" 两种 Mixin 数据模式，batch/stream/realtime 由各组件旧逻辑处理。
@@ -18,6 +24,7 @@
 import { useMemo } from "react";
 import { useApiDataFetch, type ApiDataFetchConfig } from "../../hooks/useApiDataFetch";
 import { useBoundDataConfig } from "../../hooks/useBoundData";
+import { applyChartMapping, hasChartMapping, type ChartDataMap } from "../../chart/applyChartMapping";
 
 /** 判断是否为可用于字段级合并的图表数据集（对象且非数组、非 null） */
 function isDatasetObject(value: unknown): value is Record<string, unknown> {
@@ -34,17 +41,33 @@ function tryParse(value: unknown): unknown {
   }
 }
 
+export interface UseChartDataResult {
+  /** 合并后的 config：直接传给后续渲染逻辑即可，原组件字段读取无需改动 */
+  config: Record<string, unknown>;
+  /** 接口取数加载中 */
+  loading: boolean;
+  /** 接口取数错误（含「站点静态模式已停用接口」等可达性提示） */
+  error: string | null;
+  /** 是否因站点静态模式被禁用（动态接口不发起请求） */
+  blocked: boolean;
+  /** 当前是否真的走接口取数（供画布状态条判定） */
+  isApi: boolean;
+  /** 接口原始返回数据（未映射前的本体）；null 表示尚未取到任何接口数据。
+   *  渲染器据此判断「API 模式但无真实数据」→ 显示居中空态，而不是回落假示例数据。 */
+  apiData: unknown;
+}
+
 /**
  * ECharts 组件统一数据适配
  *
  * @param config 组件原始 config（含 Mixin 注入的 dataMode/staticData/apiPath 等字段）
- * @returns 合并后的 config：直接传给后续渲染逻辑即可，原组件字段读取无需改动
+ * @returns { config, loading, error, blocked, isApi }
  */
 export function useChartData(
   config: Record<string, unknown>,
-): Record<string, unknown> {
+): UseChartDataResult {
   // 判「是否真的走接口」与取数字段都走共享层：绑定全局数据源时取数由那个源接管。
-  // 此前这里只读裸 config，25 个图表在属性栏选了数据源后画布纹丝不动（面板给了入口、画布不认账）。
+  // 此前这里只读裸 config，图表组件在属性栏选了数据源后画布纹丝不动（面板给了入口、画布不认账）。
   const { dsId, isApi, effective } = useBoundDataConfig(config);
   const eff = effective as Record<string, unknown>;
 
@@ -68,62 +91,73 @@ export function useChartData(
       }
     : { dataMode: "static", staticData: null };
 
-  const { data: apiData } = useApiDataFetch(apiConfig);
+  const { data: apiData, loading, error, blocked } = useApiDataFetch(apiConfig);
 
-  return useMemo(() => {
-    // ── 1. staticData 覆盖（static 与 api 模式共用：staticData 非空时优先） ──
-    let merged = config;
+  // 图表接口映射配置（chartMap* 三键）：仅当数值字段配置时才激活，
+  // 否则 hasChartMapping 为 false → 回落零配置字段级合并（老实例/非图表组件零变化）。
+  const chartMap: ChartDataMap = {
+    chartMapCategories: config.chartMapCategories as string | undefined,
+    chartMapValues: config.chartMapValues as string | undefined,
+    chartMapSeriesName: config.chartMapSeriesName as string | undefined,
+  };
+  const mapOn = hasChartMapping(chartMap);
+
+  // 把「静态 JSON / 接口返回」收敛成图表契约。
+  // 关键：映射开启时直接对原始响应（对象或顶层数组）调 applyChartMapping，
+  // 与属性栏预览（applyChartMapping(raw, cur)）同源 —— 编辑器预览 = 画布 = 发布 三端一致。
+  const merged = useMemo(() => {
+    // ── 1. staticData 覆盖（static 与 api 模式共用：staticData 非空时优先）──
+    let base = config;
     const staticData = config.staticData;
-
     if (staticData != null && staticData !== "") {
       const parsed = tryParse(staticData);
-      if (isDatasetObject(parsed)) {
-        merged = { ...merged, ...parsed };
-      } else if (Array.isArray(parsed)) {
-        merged = { ...merged, data: parsed };
-      } else {
-        // 标量 → 作为 value（适配 Gauge 等按数值取数的组件）
-        merged = { ...merged, value: parsed };
-      }
+      base = { ...base, ...normalizeStatic(parsed, chartMap, mapOn) };
     }
 
-    // ── 2. API 数据覆盖（api 模式且有数据时，优先于 staticData） ──
+    // ── 2. API 数据覆盖（api 模式且有数据时，优先于 staticData）──
     if (mixinMode === "api" && apiData != null) {
-      if (isDatasetObject(apiData)) {
-        merged = { ...merged, ...apiData };
-      } else if (Array.isArray(apiData)) {
-        merged = { ...merged, data: apiData };
-      } else {
-        merged = { ...merged, value: apiData };
-      }
+      base = { ...base, ...normalizeApi(apiData, chartMap, mapOn) };
     }
 
-    return merged;
-  }, [config, mixinMode, apiData]);
+    return base;
+  }, [config, mixinMode, apiData, mapOn, chartMap]);
+
+  return { config: merged, loading, error, blocked, isApi, apiData };
 }
 
-/** 供 ECharts 系列组件复用：返回统一数据层的加载/错误状态（供需要 UI 提示的组件使用） */
-export function useChartDataStatus(config: Record<string, unknown>): {
-  loading: boolean;
-  error: string | null;
-} {
-  const dataMode = String(config.dataMode ?? "static");
-  const mixinMode: "static" | "api" = dataMode === "api" ? "api" : "static";
+/**
+ * 静态数据收敛：与接口端 normalizeApi 同源的分支逻辑。
+ *   - 映射开启 + 对象 → applyChartMapping 收敛成 { categories, values, seriesName }
+ *   - 对象（无映射）  → 字段级合并
+ *   - 数组           → 放入 data（适配 Pie/Funnel/Scatter/Heatmap 等消费 data 的组件）
+ *   - 标量           → 放入 value（适配 Gauge 等按数值取数的组件）
+ */
+function normalizeStatic(parsed: unknown, chartMap: ChartDataMap, mapOn: boolean): Record<string, unknown> {
+  if (mapOn && isDatasetObject(parsed)) {
+    return applyChartMapping(parsed, chartMap) as unknown as Record<string, unknown>;
+  }
+  if (isDatasetObject(parsed)) {
+    return parsed as Record<string, unknown>;
+  }
+  if (Array.isArray(parsed)) {
+    return { data: parsed };
+  }
+  return { value: parsed };
+}
 
-  const apiConfig: ApiDataFetchConfig = mixinMode === "api"
-    ? {
-        dataMode: "api",
-        apiPath: config.apiPath as string | undefined,
-        apiUrl: config.apiUrl as string | undefined,
-        apiMethod: (config.apiMethod as "GET" | "POST" | undefined) ?? "GET",
-        apiBody: config.apiBody,
-        apiHeaders: config.apiHeaders,
-        apiInterval: config.apiInterval as number | undefined,
-        apiDataPath: config.apiDataPath as string | undefined,
-        authEnabled: config.authEnabled as boolean | null | undefined,
-      }
-    : { dataMode: "static", staticData: null };
-
-  const { loading, error } = useApiDataFetch(apiConfig);
-  return { loading, error };
+/**
+ * 接口返回收敛：映射开启时直接对原始响应（对象或顶层数组）调 applyChartMapping，
+ * 与属性栏预览（applyChartMapping(raw, cur)）逐字节同源；否则回落零配置分支。
+ */
+function normalizeApi(raw: unknown, chartMap: ChartDataMap, mapOn: boolean): Record<string, unknown> {
+  if (mapOn) {
+    return applyChartMapping(raw, chartMap) as unknown as Record<string, unknown>;
+  }
+  if (isDatasetObject(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  if (Array.isArray(raw)) {
+    return { data: raw };
+  }
+  return { value: raw };
 }

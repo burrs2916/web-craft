@@ -1,5 +1,5 @@
 import { componentRegistry, lazy } from "../registryCore";
-import { dataSourceSchemaFields } from "../dataSourceFields";
+import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 
 export function registerBasicCharts(): void {
   // ─── 柱状图 ───
@@ -37,7 +37,7 @@ export function registerBasicCharts(): void {
       showSplitLine: true,
       showTooltip: true,
       showAnimation: true,
-      titlePosition: "center",
+      titlePosition: "top-center",
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/echarts/BarChartRenderer").then(m => ({ default: m.BarChartRenderer }))),
@@ -46,69 +46,104 @@ export function registerBasicCharts(): void {
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
-      ...dataSourceSchemaFields,
-      // ─── 内容：标题 / 方向 / 数据 / 系列 ───
-      { key: "title", label: "标题", type: "text", group: "内容", help: "图表标题，留空则不显示" },
-      { key: "showTitle", label: "显示标题", type: "toggle", group: "内容" },
-      { key: "titlePosition", label: "标题位置", type: "select", group: "内容",
-        options: [{ label: "居左", value: "left" }, { label: "居中", value: "center" }, { label: "居右", value: "right" }] },
-      { key: "titleColor", label: "标题颜色", type: "color", group: "内容" },
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 8, max: 40, group: "内容" },
-      { key: "orientation", label: "方向", type: "select", options: [{ label: "纵向", value: "vertical" }, { label: "横向", value: "horizontal" }], group: "内容" },
-      // 图表数据：多系列编辑器（2026-10-27 升级，支持分组/堆叠多系列）。
-      // 一次编辑写回三个 config key：categories（共享类目）/ values（数值套数组 number[][]）/ seriesName（系列名套数组）。
-      // 消费端（BarChartRenderer:66 isMultiSeries）与发布端（echarts.ts:374 isMultiB）均已支持 values 为 number[][] 的多系列形态，
-      // 旧单系列配置（values:number[]、seriesName:"x"）渲染结果与新形态逐字节一致，零回归。
-      { key: "multiSeries", label: "图表数据", type: "series-values", group: "内容", seriesKeys: { categories: "categories", values: "values", names: "seriesName", colors: "seriesColors" }, labelsLabel: "分类", valuesLabel: "数值" },
-      // ─── 样式：柱体外观 ───
-      { key: "barWidth", label: "柱宽", type: "text", group: "样式", help: "百分比（如 45%）或像素（如 20），2026-10-27 起真实生效" },
-      { key: "barGap", label: "柱间距", type: "text", group: "样式", placeholder: "30%" },
-      { key: "barCategoryGap", label: "类目间距", type: "text", group: "样式", placeholder: "20%" },
-      { key: "stack", label: "堆叠标识", type: "text", group: "样式", placeholder: "相同标识会堆叠" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, group: "样式" },
-      { key: "gradient", label: "渐变色", type: "toggle", group: "样式" },
-      { key: "barColor", label: "柱体颜色", type: "color", group: "样式", help: "留空用默认五色循环；多系列时统一用此色" },
-      { key: "showBackground", label: "显示背景条", type: "toggle", group: "样式" },
-      { key: "barBgColor", label: "背景条颜色", type: "color", group: "样式", hidden: (c) => c.showBackground !== true },
+      ...dataSourceSchemaFieldsNoStatic,
+      // 非开发者友好的「接口数据映射」：选了「接口读取」才出现。点「获取并预览」拉真实返回，
+      // 自动识别字段并直接出图表预览，不懂接口也能点两下拉配好。它把 chartMap* 三键写回 config，
+      // 后续由 useChartData + 发布端 applyChartMapping（两端同构）收敛成图表契约。老实例无此键零变化。
+      {
+        key: "chartApiMapper",
+        label: "接口数据映射",
+        type: "chart-api-mapper",
+        group: "数据源",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
+        help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+      },
+      // ─── 数据：坐标系的内容（横轴类目 + 各系列纵轴数值）───
+      // 多系列编辑器：categories = 共享 X 轴类目（横）；values = number[][] 每系列在各类目的数值（纵）；
+      // seriesName / seriesColors 可选。旧单系列经编辑器归一为 [[...]]，渲染逐字节一致，零回归。
+      { key: "multiSeries", label: "图表数据", type: "series-values", group: "数据", hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "static", seriesKeys: { categories: "categories", values: "values", names: "seriesName", colors: "seriesColors" }, labelsLabel: "X轴类目(横)", valuesLabel: "Y轴数值(纵)" },
+      // ─── 坐标系：图表的骨架（X 轴=类目/横，Y 轴=数值/纵）───
+      // orientation 决定类目轴落在哪个槽位（纵向默认 X=类目、Y=数值）。标签颜色/旋转作用于类目轴（默认即 X 轴）。
+      { key: "orientation", label: "方向", type: "select", options: [{ label: "纵向", value: "vertical" }, { label: "横向", value: "horizontal" }], group: "坐标系" },
+      { key: "showXAxis", label: "显示 X 轴", type: "toggle", group: "坐标系" },
+      { key: "xAxisName", label: "X 轴名称", type: "text", group: "坐标系" },
+      // 数据属性（类目轴）：随 orientation 换槽（纵向=X 槽、横向=Y 槽），键不变、面板子节动态归属
+      { key: "axisLabelRotate", label: "类目标签旋转", type: "number", min: 0, max: 90, group: "坐标系" },
+      { key: "catLabelColor", label: "类目轴标签颜色", type: "color", group: "坐标系" },
+      { key: "showYAxis", label: "显示 Y 轴", type: "toggle", group: "坐标系" },
+      { key: "yAxisName", label: "Y 轴名称", type: "text", group: "坐标系" },
+      // 数据属性（数值轴）：键名 yAxis* 为历史遗留（两端渲染层认旧键，零回归）；面板标签已诚实化为「数值轴」
+      { key: "yAxisMin", label: "数值轴最小值", type: "number", group: "坐标系" },
+      { key: "yAxisMax", label: "数值轴最大值", type: "number", group: "坐标系" },
+      { key: "showSplitLine", label: "显示分隔线（数值轴网格）", type: "toggle", group: "坐标系" },
+      { key: "valueLabelColor", label: "数值轴标签颜色", type: "color", group: "坐标系" },
+      // ─── 系列与对比：多维度关系（取代原隐藏的「堆叠标识」自由文本）───
+      // barLayout 显式驱动渲染端/发布端 stack 语义：分组并排 = 不堆叠；堆叠/百分比堆叠 = 全部同栈。
+      // 缺省 undefined = 分组并排（与旧无 stack 行为一致，老实例零回归）。百分比堆叠在渲染层按类目
+      // 归一为 100%（不改存值），两端同源。
+      { key: "barLayout", label: "布局方式", type: "select", group: "系列与对比",
+        options: [
+          { label: "分组并排（几组柱子并排比）", value: "grouped" },
+          { label: "堆叠（几组叠成一根柱）", value: "stacked" },
+          { label: "百分比堆叠（每根柱总占比 100%）", value: "percent" },
+        ] },
+      // ─── 视觉样式：柱体外观 ───
+      { key: "barWidth", label: "柱宽", type: "text", group: "视觉样式" },
+      { key: "barGap", label: "柱间距", type: "text", group: "视觉样式", placeholder: "30%" },
+      { key: "barCategoryGap", label: "类目间距", type: "text", group: "视觉样式", placeholder: "20%" },
+      { key: "borderRadius", label: "圆角", type: "number", min: 0, group: "视觉样式" },
+      { key: "gradient", label: "渐变色", type: "toggle", group: "视觉样式" },
+      { key: "barColor", label: "默认柱体颜色", type: "color", group: "视觉样式" },
+      { key: "showBackground", label: "显示背景条", type: "toggle", group: "视觉样式" },
+      { key: "barBgColor", label: "背景条颜色", type: "color", group: "视觉样式", hidden: (c) => c.showBackground !== true },
       // 外框描边三件套（2026-10-27 接入面板）：编辑区 BarChartRenderer 与发布端 codegen
       // 一直都在消费这三个 key，此前只藏在代码里、面板完全看不到 → 用户报「属性栏功能太少」。
       // 判据与两端严格同口径：showBorder === true 才启用；宽度/颜色子项按仓库既有范式
       // （表格 borderEnabled 同款 hidden 条件显隐）仅在开启描边时出现，避免无关项占面板。
-      { key: "showBorder", label: "外框描边", type: "toggle", group: "样式" },
-      { key: "borderWidth", label: "边框宽度", type: "number", min: 1, max: 30, group: "样式", hidden: (c) => c.showBorder !== true },
-      { key: "borderColor", label: "边框颜色", type: "color", group: "样式", hidden: (c) => c.showBorder !== true },
-      // ─── 排版：数据标签 ───
-      { key: "showLabel", label: "显示标签", type: "toggle", group: "排版" },
-      { key: "labelPosition", label: "标签位置", type: "select", group: "排版", hidden: (c) => c.showLabel !== true,
+      { key: "showBorder", label: "外框描边", type: "toggle", group: "视觉样式" },
+      { key: "borderWidth", label: "边框宽度", type: "number", min: 1, max: 30, group: "视觉样式", hidden: (c) => c.showBorder !== true },
+      { key: "borderColor", label: "边框颜色", type: "color", group: "视觉样式", hidden: (c) => c.showBorder !== true },
+      // ─── 视觉样式：数据标签 ───
+      { key: "showLabel", label: "显示标签", type: "toggle", group: "视觉样式" },
+      { key: "labelPosition", label: "标签位置", type: "select", group: "视觉样式", hidden: (c) => c.showLabel !== true,
         options: [{ label: "上", value: "top" }, { label: "下", value: "bottom" }, { label: "左", value: "left" }, { label: "右", value: "right" }, { label: "内部", value: "inside" }, { label: "内部上", value: "insideTop" }, { label: "内部下", value: "insideBottom" }] },
-      { key: "labelColor", label: "标签颜色", type: "color", group: "排版", hidden: (c) => c.showLabel !== true },
-      { key: "labelFontSize", label: "标签字号", type: "number", min: 8, max: 40, group: "排版", hidden: (c) => c.showLabel !== true },
-      // ─── 轴配置 ───
-      { key: "showXAxis", label: "显示 X 轴", type: "toggle", group: "轴配置" },
-      { key: "showYAxis", label: "显示 Y 轴", type: "toggle", group: "轴配置" },
-      { key: "xAxisName", label: "X 轴名称", type: "text", group: "轴配置" },
-      { key: "yAxisName", label: "Y 轴名称", type: "text", group: "轴配置" },
-      { key: "axisLabelRotate", label: "标签旋转", type: "number", min: 0, max: 90, group: "轴配置", help: "类目标签旋转角度（0-90 度）" },
-      { key: "axisLabelColor", label: "轴标签颜色", type: "color", group: "轴配置" },
-      { key: "showSplitLine", label: "显示分隔线", type: "toggle", group: "轴配置" },
-      { key: "yAxisMin", label: "Y 轴最小值", type: "number", group: "轴配置" },
-      { key: "yAxisMax", label: "Y 轴最大值", type: "number", group: "轴配置" },
-      // ─── 交互 ───
-      { key: "showLegend", label: "显示图例", type: "toggle", group: "交互" },
-      { key: "legendPosition", label: "图例位置", type: "select", group: "交互", hidden: (c) => c.showLegend !== true,
-        options: [{ label: "顶部", value: "top" }, { label: "底部", value: "bottom" }, { label: "左侧", value: "left" }, { label: "右侧", value: "right" }] },
-      { key: "showTooltip", label: "显示提示框", type: "toggle", group: "交互" },
-      { key: "tooltipTrigger", label: "触发方式", type: "select", group: "交互", hidden: (c) => c.showTooltip !== true,
+      { key: "labelColor", label: "标签颜色", type: "color", group: "视觉样式", hidden: (c) => c.showLabel !== true },
+      { key: "labelFontSize", label: "标签字号", type: "number", min: 8, max: 40, group: "视觉样式", hidden: (c) => c.showLabel !== true },
+      // ─── 辅助元素：标题 / 图例 / 提示 / 缩放 ───
+      { key: "title", label: "标题", type: "text", group: "辅助元素" },
+      { key: "showTitle", label: "显示标题", type: "toggle", group: "辅助元素" },
+      { key: "titlePosition", label: "标题位置", type: "select", group: "辅助元素",
+        options: [
+          { label: "顶部居中", value: "top-center" },
+          { label: "顶部居左", value: "top-left" },
+          { label: "顶部居右", value: "top-right" },
+          { label: "底部居中", value: "bottom-center" },
+          { label: "底部居左", value: "bottom-left" },
+          { label: "底部居右", value: "bottom-right" },
+        ] },
+      { key: "titleColor", label: "标题颜色", type: "color", group: "辅助元素" },
+      { key: "titleFontSize", label: "标题字号", type: "number", min: 8, max: 40, group: "辅助元素" },
+      { key: "showLegend", label: "显示图例", type: "toggle", group: "辅助元素" },
+      { key: "legendPosition", label: "图例位置", type: "select", group: "辅助元素", hidden: (c) => c.showLegend !== true,
+        options: [
+          { label: "顶部居中", value: "top-center" },
+          { label: "顶部居左", value: "top-left" },
+          { label: "顶部居右", value: "top-right" },
+          { label: "底部居中", value: "bottom-center" },
+          { label: "底部居左", value: "bottom-left" },
+          { label: "底部居右", value: "bottom-right" },
+        ] },
+      { key: "showTooltip", label: "显示提示框", type: "toggle", group: "辅助元素" },
+      { key: "tooltipTrigger", label: "触发方式", type: "select", group: "辅助元素", hidden: (c) => c.showTooltip !== true,
         options: [{ label: "数据项", value: "item" }, { label: "坐标轴", value: "axis" }] },
-      { key: "showDataZoom", label: "数据缩放", type: "toggle", group: "交互" },
-      { key: "dataZoomType", label: "缩放方式", type: "select", group: "交互", hidden: (c) => c.showDataZoom !== true,
+      { key: "showDataZoom", label: "数据缩放", type: "toggle", group: "辅助元素" },
+      { key: "dataZoomType", label: "缩放方式", type: "select", group: "辅助元素", hidden: (c) => c.showDataZoom !== true,
         options: [{ label: "滑块", value: "slider" }, { label: "拖拽缩放", value: "inside" }] },
-      // ─── 主题：配色 ───
-      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "主题" },
-      { key: "backgroundColor", label: "背景色", type: "color", group: "主题" },
-      // ─── 动画 ───
-      { key: "showAnimation", label: "开启动画", type: "toggle", group: "动画" },
-      { key: "animationDuration", label: "动画时长(ms)", type: "number", min: 0, max: 5000, step: 100, group: "动画", hidden: (c) => c.showAnimation === false },
+      // ─── 主题与动效 ───
+      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "主题与动效" },
+      { key: "backgroundColor", label: "背景色", type: "color", group: "主题与动效" },
+      { key: "showAnimation", label: "开启动画", type: "toggle", group: "主题与动效" },
+      { key: "animationDuration", label: "动画时长(ms)", type: "number", min: 0, max: 5000, step: 100, group: "主题与动效", hidden: (c) => c.showAnimation === false },
       // ─── 高级：自定义 ECharts option（JSON 逃生舱，折叠收纳；markPoint/rich/formatter 等结构性配置走这里）───
       { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
@@ -156,40 +191,84 @@ export function registerBasicCharts(): void {
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
-      ...dataSourceSchemaFields,
-      { key: "title", label: "标题", type: "text", group: "基础" },
-      { key: "xAxisData", label: "X轴数据", type: "json", group: "基础", placeholder: '["Mon","Tue","Wed"]' },
-      { key: "seriesData", label: "系列数据", type: "json", group: "基础", placeholder: "[[100,200,300]]" },
-      { key: "seriesNames", label: "系列名称", type: "json", group: "基础", placeholder: '["系列1","系列2"]' },
-      { key: "smooth", label: "平滑曲线", type: "toggle", group: "基础" },
-      { key: "areaStyle", label: "面积填充", type: "toggle", group: "基础" },
-      { key: "areaOpacity", label: "面积透明度", type: "slider", min: 0, max: 1, step: 0.05, group: "基础" },
-      { key: "stack", label: "堆叠标识", type: "text", group: "基础", placeholder: "相同标识会堆叠" },
-
-      { key: "lineWidth", label: "线条宽度", type: "number", min: 1, max: 10, group: "线条样式" },
-      { key: "lineColor", label: "线条颜色", type: "color", group: "线条样式" },
-
-      { key: "showSymbol", label: "显示数据点", type: "toggle", group: "数据点" },
-      { key: "symbolType", label: "点形状", type: "select", group: "数据点",
+      ...dataSourceSchemaFieldsNoStatic,
+      // 非开发者友好的「接口数据映射」：选了「接口读取」才出现。点「获取并预览」拉真实返回，
+      // 自动识别字段并直接出图表预览，不懂接口也能点两下拉配好。与柱状图同源。
+      {
+        key: "chartApiMapper",
+        label: "接口数据映射",
+        type: "chart-api-mapper",
+        group: "数据源",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
+        help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+      },
+      // ─── 数据：图表数据编辑器（X 轴类目 + 各系列 Y 轴数值），直接写回 xAxisData/seriesData/seriesNames ───
+      { key: "multiSeries", label: "图表数据", type: "series-values", group: "数据",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "static",
+        seriesKeys: { categories: "xAxisData", values: "seriesData", names: "seriesNames" },
+        labelsLabel: "X轴类目(横)", valuesLabel: "Y轴数值(纵)" },
+      // ─── 坐标轴：X 轴=类目/横，Y 轴=数值/纵 ───
+      { key: "xAxisType", label: "X 轴类型", type: "select", group: "坐标轴",
+        options: [
+          { label: "类目轴", value: "category" }, { label: "时间轴", value: "time" },
+          { label: "数值轴", value: "value" }, { label: "对数轴", value: "log" },
+        ] },
+      { key: "xAxisName", label: "X 轴名称", type: "text", group: "坐标轴" },
+      { key: "xAxisLabelRotate", label: "类目标签旋转", type: "number", min: 0, max: 90, group: "坐标轴" },
+      { key: "yAxisType", label: "Y 轴类型", type: "select", group: "坐标轴",
+        options: [{ label: "数值轴", value: "value" }, { label: "对数轴", value: "log" }] },
+      { key: "yAxisName", label: "Y 轴名称", type: "text", group: "坐标轴" },
+      { key: "yAxisMin", label: "数值轴最小值", type: "number", group: "坐标轴" },
+      { key: "yAxisMax", label: "数值轴最大值", type: "number", group: "坐标轴" },
+      // ─── 系列与对比 ───
+      { key: "smooth", label: "平滑曲线", type: "toggle", group: "系列与对比" },
+      { key: "areaStyle", label: "面积填充", type: "toggle", group: "系列与对比" },
+      { key: "areaOpacity", label: "面积透明度", type: "slider", min: 0, max: 1, step: 0.05, group: "系列与对比" },
+      { key: "stack", label: "堆叠方式", type: "select", group: "系列与对比",
+        options: [
+          { label: "不堆叠（各自独立）", value: "" },
+          { label: "堆叠（多系列叠成一条）", value: "total" },
+        ] },
+      // ─── 视觉样式：线条与数据点 ───
+      { key: "lineWidth", label: "线条宽度", type: "number", min: 1, max: 10, group: "视觉样式" },
+      { key: "lineType", label: "线条类型", type: "select", group: "视觉样式",
+        options: [{ label: "实线", value: "solid" }, { label: "虚线", value: "dashed" }, { label: "点线", value: "dotted" }] },
+      { key: "lineColor", label: "线条颜色", type: "color", group: "视觉样式" },
+      { key: "showSymbol", label: "显示数据点", type: "toggle", group: "视觉样式" },
+      { key: "symbolType", label: "点形状", type: "select", group: "视觉样式", hidden: (c) => c.showSymbol === false,
         options: [
           { label: "圆形", value: "circle" }, { label: "矩形", value: "rect" },
           { label: "三角形", value: "triangle" }, { label: "菱形", value: "diamond" },
           { label: "无", value: "none" },
         ] },
-      { key: "symbolSize", label: "点大小", type: "number", min: 1, max: 20, group: "数据点" },
-
-      { key: "xAxisType", label: "X轴类型", type: "select", group: "轴配置",
+      { key: "symbolSize", label: "点大小", type: "number", min: 1, max: 20, group: "视觉样式", hidden: (c) => c.showSymbol === false },
+      // ─── 辅助元素：标题 / 图例 / 提示 / 缩放 ───
+      { key: "title", label: "标题", type: "text", group: "辅助元素" },
+      { key: "showTitle", label: "显示标题", type: "toggle", group: "辅助元素" },
+      { key: "titlePosition", label: "标题位置", type: "select", group: "辅助元素", hidden: (c) => c.showTitle === false,
         options: [
-          { label: "类目轴", value: "category" }, { label: "时间轴", value: "time" },
-          { label: "数值轴", value: "value" }, { label: "对数轴", value: "log" },
+          { label: "顶部居中", value: "top-center" }, { label: "顶部居左", value: "top-left" }, { label: "顶部居右", value: "top-right" },
+          { label: "底部居中", value: "bottom-center" }, { label: "底部居左", value: "bottom-left" }, { label: "底部居右", value: "bottom-right" },
         ] },
-      { key: "yAxisType", label: "Y轴类型", type: "select", group: "轴配置",
-        options: [{ label: "数值轴", value: "value" }, { label: "对数轴", value: "log" }] },
-
-      { key: "showDataZoom", label: "数据缩放", type: "toggle", group: "交互" },
-
-      { key: "theme", label: "主题", type: "select", group: "主题",
-        options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }] },
+      { key: "titleColor", label: "标题颜色", type: "color", group: "辅助元素", hidden: (c) => c.showTitle === false },
+      { key: "titleFontSize", label: "标题字号", type: "number", min: 8, max: 40, group: "辅助元素", hidden: (c) => c.showTitle === false },
+      { key: "showLegend", label: "显示图例", type: "toggle", group: "辅助元素" },
+      { key: "legendPosition", label: "图例位置", type: "select", group: "辅助元素", hidden: (c) => c.showLegend !== true,
+        options: [
+          { label: "顶部居中", value: "top-center" }, { label: "顶部居左", value: "top-left" }, { label: "顶部居右", value: "top-right" },
+          { label: "底部居中", value: "bottom-center" }, { label: "底部居左", value: "bottom-left" }, { label: "底部居右", value: "bottom-right" },
+        ] },
+      { key: "showTooltip", label: "显示提示框", type: "toggle", group: "辅助元素" },
+      { key: "tooltipTrigger", label: "触发方式", type: "select", group: "辅助元素", hidden: (c) => c.showTooltip !== true,
+        options: [{ label: "坐标轴", value: "axis" }, { label: "数据项", value: "item" }] },
+      { key: "showDataZoom", label: "数据缩放", type: "toggle", group: "辅助元素" },
+      { key: "dataZoomType", label: "缩放方式", type: "select", group: "辅助元素", hidden: (c) => c.showDataZoom !== true,
+        options: [{ label: "滑块", value: "slider" }, { label: "拖拽缩放", value: "inside" }] },
+      // ─── 主题与动效 ───
+      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "主题与动效" },
+      { key: "showAnimation", label: "开启动画", type: "toggle", group: "主题与动效" },
+      // ─── 高级：自定义 ECharts option（JSON 逃生舱，折叠收纳）───
+      { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
   });
 
@@ -223,7 +302,15 @@ export function registerBasicCharts(): void {
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
-      ...dataSourceSchemaFields,
+      ...dataSourceSchemaFieldsNoStatic,
+      {
+        key: "chartApiMapper",
+        label: "接口数据映射",
+        type: "chart-api-mapper",
+        group: "数据源",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
+        help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+      },
       { key: "title", label: "标题", type: "text", group: "基础" },
       { key: "seriesData", label: "系列数据", type: "json", group: "基础", placeholder: "[[[0,50],[30,80]]]" },
       { key: "seriesNames", label: "系列名称", type: "json", group: "基础", placeholder: '["系列1"]' },
@@ -246,6 +333,7 @@ export function registerBasicCharts(): void {
 
       { key: "theme", label: "主题", type: "select", group: "主题",
         options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }] },
+      { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
   });
 
@@ -278,7 +366,15 @@ export function registerBasicCharts(): void {
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
-      ...dataSourceSchemaFields,
+      ...dataSourceSchemaFieldsNoStatic,
+      {
+        key: "chartApiMapper",
+        label: "接口数据映射",
+        type: "chart-api-mapper",
+        group: "数据源",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
+        help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+      },
       { key: "title", label: "标题", type: "text", group: "基础" },
       { key: "smooth", label: "平滑曲线", type: "toggle", group: "基础" },
       { key: "areaStyle", label: "面积填充", type: "toggle", group: "基础" },
@@ -293,6 +389,7 @@ export function registerBasicCharts(): void {
 
       { key: "theme", label: "主题", type: "select", group: "主题",
         options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }] },
+      { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
   });
 
@@ -335,7 +432,15 @@ export function registerBasicCharts(): void {
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
-      ...dataSourceSchemaFields,
+      ...dataSourceSchemaFieldsNoStatic,
+      {
+        key: "chartApiMapper",
+        label: "接口数据映射",
+        type: "chart-api-mapper",
+        group: "数据源",
+        hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
+        help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+      },
       { key: "title", label: "标题", type: "text", group: "基础" },
       { key: "xAxisData", label: "X轴数据", type: "json", group: "基础", placeholder: '["Mon","Tue","Wed"]' },
       { key: "seriesData", label: "系列数据", type: "json", group: "基础", placeholder: "[[100,200,300]]" },
@@ -350,6 +455,7 @@ export function registerBasicCharts(): void {
 
       { key: "theme", label: "主题", type: "select", group: "主题",
         options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }] },
+      { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],
   });
 }

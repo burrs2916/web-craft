@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 雷达图 */
 export function RadarChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const indicator = (config.indicator as { name: string; max: number }[]) || [
     { name: "Sales", max: 100 }, { name: "Admin", max: 100 },

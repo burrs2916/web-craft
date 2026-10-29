@@ -103,10 +103,18 @@ export interface CoordinateConfig {
 export interface AuxiliaryConfig {
   /** 标题 */
   title?: string;
+  /** 标题显示（默认显示，仅显式 false 才隐藏） */
+  showTitle?: boolean;
+  /** 标题位置（二维：垂直 上/下 × 水平 左/中/右，共 6 档） */
+  titlePosition?: string;
+  /** 标题颜色 */
+  titleColor?: string;
+  /** 标题字号 */
+  titleFontSize?: number;
   /** 图例显示 */
   showLegend?: boolean;
-  /** 图例位置 */
-  legendPosition?: "top" | "bottom" | "left" | "right";
+  /** 图例位置（二维：垂直 上/下 × 水平 左/中/右，共 6 档；老值 top/bottom/left/right 自动降级） */
+  legendPosition?: string;
   /** 提示框显示 */
   showTooltip?: boolean;
   /** 提示框触发方式 */

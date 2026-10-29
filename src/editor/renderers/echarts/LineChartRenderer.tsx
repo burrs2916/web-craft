@@ -8,6 +8,7 @@ import { buildLineChartOption } from "./LineChartConfigBuilder";
 import { useDataSourceStore } from "../../../store/datasourceStore";
 import { databaseApi } from "../../../services/tauri";
 import { useChartData } from "./useChartData";
+import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
 
 /**
  * 将 props.config 转换为 LineChartConfig
@@ -17,9 +18,11 @@ function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig 
     data: {
       datasetSource: config.datasetSource as (string | number)[][] | undefined,
       datasetTransform: config.datasetTransform as Array<{ type: string; config: Record<string, unknown> }> | undefined,
-      seriesData: config.seriesData as (number | [string, number])[][] | undefined,
-      xAxisData: config.xAxisData as string[] | undefined,
-      seriesNames: config.seriesNames as string[] | undefined,
+      // 数据回落：优先读 line 旧键（xAxisData/seriesData/seriesNames），缺失时回落到 multiSeries 编辑器写出的
+      // categories/values/seriesName，使「图表数据」可视化编辑器可驱动折线图，老实例零变化。
+      seriesData: (config.seriesData ?? config.values) as (number | [string, number])[][] | undefined,
+      xAxisData: (config.xAxisData ?? config.categories) as string[] | undefined,
+      seriesNames: (config.seriesNames ?? config.seriesName) as string[] | undefined,
     },
     axis: {
       xAxisType: config.xAxisType as "category" | "value" | "time" | "log" | undefined,
@@ -49,8 +52,10 @@ function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig 
         type: config.lineType as "solid" | "dashed" | "dotted" | undefined,
         color: config.lineColor as string | undefined,
       },
-      areaStyle: config.areaStyle as boolean | undefined,
-      stack: config.stack as string | undefined,
+      areaStyle: config.areaStyle === true
+        ? { opacity: config.areaOpacity != null ? Number(config.areaOpacity) : 0.25 }
+        : (config.areaStyle ? (config.areaStyle as boolean | Record<string, unknown>) : false),
+      stack: config.stack ? String(config.stack) : undefined,
       step: config.step as "start" | "middle" | "end" | undefined,
       connectNulls: config.connectNulls as boolean | undefined,
       showEndLabel: config.showEndLabel as boolean | undefined,
@@ -62,8 +67,12 @@ function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig 
     },
     auxiliary: {
       title: config.title as string | undefined,
+      showTitle: config.showTitle as boolean | undefined,
+      titlePosition: config.titlePosition as string | undefined,
+      titleColor: config.titleColor as string | undefined,
+      titleFontSize: config.titleFontSize as number | undefined,
       showLegend: config.showLegend as boolean | undefined,
-      legendPosition: config.legendPosition as "top" | "bottom" | "left" | "right" | undefined,
+      legendPosition: config.legendPosition as string | undefined,
       showTooltip: config.showTooltip as boolean | undefined,
       tooltipTrigger: config.tooltipTrigger as "axis" | "item" | undefined,
       showDataZoom: config.showDataZoom as boolean | undefined,
@@ -99,11 +108,15 @@ function getNestedValue(obj: Record<string, unknown>, path: string): unknown {
  * 支持3种数据模式：static（静态）、batch（批量拉取）、stream（实时流式）
  */
 export function LineChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  const { config: mergedCfg, loading, error, isApi, blocked, apiData } = useChartData(config);
+  config = mergedCfg;
   const isDark = (config.theme as string) !== "light";
   const scale = calcFontScale(width, height);
 
   const dataMode = (config.dataMode as string) ?? "static";
+  // API 模式空态：与柱状图同款居中提示，抑制「无数据就画示例折线」的误导。
+  const hasStaticData = typeof config.staticData === "string" ? config.staticData.trim() !== "" : Boolean(config.staticData);
+  const apiOverlay = resolveChartApiOverlay({ dataMode, isApi, loading, error, blocked, apiData, hasStaticData });
   const liveData = config.data as Record<string, unknown> | undefined;
   const dataField = config.dataField as string | undefined;
   const windowSize = (config.windowSize as number) ?? 100;
@@ -168,6 +181,14 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
 
   // 转换配置
   const rawConfig = { ...config as Record<string, unknown> };
+
+  // API 模式且无真实数据：清空示例兜底，交给居中空态提示，避免画布出现假折线误导。
+  if (apiOverlay) {
+    rawConfig.seriesData = [];
+    rawConfig.xAxisData = [];
+    rawConfig.values = [];
+    rawConfig.categories = [];
+  }
 
   if (dataMode === "batch" && dbQueryResult) {
     // ─── 批量拉取模式：使用数据库查询结果 ───
@@ -255,7 +276,7 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
   }, [chartConfig.presetType, handleClickAddPoints]);
   
   return (
-    <Box sx={CHART_BOX_SX}>
+    <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>
       <ReactEChartsCore
         ref={chartRef}
         echarts={echarts}
@@ -264,6 +285,7 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
         notMerge={true}
         lazyUpdate={true}
       />
+      {apiOverlay && <ChartApiOverlay state={apiOverlay} />}
     </Box>
   );
 }

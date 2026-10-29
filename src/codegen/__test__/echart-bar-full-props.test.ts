@@ -79,37 +79,52 @@ const fieldOf = (key: string) => {
   return f!;
 };
 
-/** 新字段清单：key → [type, group, hidden 判据(可选)] */
+/** 新字段清单：key → [type, group, hidden 判据(可选)] —— 分组按「图表认知模型」重组 */
 const NEW_FIELDS: Array<[string, string, string, ((c: Record<string, unknown>) => boolean)?]> = [
-  ["titlePosition", "select", "内容"],
-  ["titleColor", "color", "内容"],
-  ["titleFontSize", "number", "内容"],
-  ["barGap", "text", "样式"],
-  ["barCategoryGap", "text", "样式"],
-  ["stack", "text", "样式"],
-  ["barColor", "color", "样式"],
-  ["showBackground", "toggle", "样式"],
-  ["barBgColor", "color", "样式", (c) => c.showBackground !== true],
-  ["labelPosition", "select", "排版", (c) => c.showLabel !== true],
-  ["labelColor", "color", "排版", (c) => c.showLabel !== true],
-  ["labelFontSize", "number", "排版", (c) => c.showLabel !== true],
-  ["showXAxis", "toggle", "轴配置"],
-  ["showYAxis", "toggle", "轴配置"],
-  ["xAxisName", "text", "轴配置"],
-  ["yAxisName", "text", "轴配置"],
-  ["axisLabelRotate", "number", "轴配置"],
-  ["axisLabelColor", "color", "轴配置"],
-  ["showSplitLine", "toggle", "轴配置"],
-  ["yAxisMin", "number", "轴配置"],
-  ["yAxisMax", "number", "轴配置"],
-  ["showLegend", "toggle", "交互"],
-  ["legendPosition", "select", "交互", (c) => c.showLegend !== true],
-  ["showTooltip", "toggle", "交互"],
-  ["tooltipTrigger", "select", "交互", (c) => c.showTooltip !== true],
-  ["showDataZoom", "toggle", "交互"],
-  ["dataZoomType", "select", "交互", (c) => c.showDataZoom !== true],
-  ["showAnimation", "toggle", "动画"],
-  ["animationDuration", "number", "动画", (c) => c.showAnimation === false],
+  ["multiSeries", "series-values", "数据"],
+  ["orientation", "select", "坐标系"],
+  ["showXAxis", "toggle", "坐标系"],
+  ["xAxisName", "text", "坐标系"],
+  ["axisLabelRotate", "number", "坐标系"],
+  ["catLabelColor", "color", "坐标系"],
+  ["valueLabelColor", "color", "坐标系"],
+  ["showYAxis", "toggle", "坐标系"],
+  ["yAxisName", "text", "坐标系"],
+  ["yAxisMin", "number", "坐标系"],
+  ["yAxisMax", "number", "坐标系"],
+  ["showSplitLine", "toggle", "坐标系"],
+  ["barLayout", "select", "系列与对比"],
+  ["barWidth", "text", "视觉样式"],
+  ["barGap", "text", "视觉样式"],
+  ["barCategoryGap", "text", "视觉样式"],
+  ["borderRadius", "number", "视觉样式"],
+  ["gradient", "toggle", "视觉样式"],
+  ["barColor", "color", "视觉样式"],
+  ["showBackground", "toggle", "视觉样式"],
+  ["barBgColor", "color", "视觉样式", (c) => c.showBackground !== true],
+  ["showBorder", "toggle", "视觉样式"],
+  ["borderWidth", "number", "视觉样式", (c) => c.showBorder !== true],
+  ["borderColor", "color", "视觉样式", (c) => c.showBorder !== true],
+  ["showLabel", "toggle", "视觉样式"],
+  ["labelPosition", "select", "视觉样式", (c) => c.showLabel !== true],
+  ["labelColor", "color", "视觉样式", (c) => c.showLabel !== true],
+  ["labelFontSize", "number", "视觉样式", (c) => c.showLabel !== true],
+  ["title", "text", "辅助元素"],
+  ["showTitle", "toggle", "辅助元素"],
+  ["titlePosition", "select", "辅助元素"],
+  ["titleColor", "color", "辅助元素"],
+  ["titleFontSize", "number", "辅助元素"],
+  ["showLegend", "toggle", "辅助元素"],
+  ["legendPosition", "select", "辅助元素", (c) => c.showLegend !== true],
+  ["showTooltip", "toggle", "辅助元素"],
+  ["tooltipTrigger", "select", "辅助元素", (c) => c.showTooltip !== true],
+  ["showDataZoom", "toggle", "辅助元素"],
+  ["dataZoomType", "select", "辅助元素", (c) => c.showDataZoom !== true],
+  ["theme", "select", "主题与动效"],
+  ["backgroundColor", "color", "主题与动效"],
+  ["showAnimation", "toggle", "主题与动效"],
+  ["animationDuration", "number", "主题与动效", (c) => c.showAnimation === false],
+  ["option", "json", "高级"],
 ];
 
 describe("柱状图属性栏全量化：schema 完整性", () => {
@@ -142,7 +157,8 @@ describe("柱状图属性栏全量化：schema 完整性", () => {
 
   test("③ 分组全用 PRIORITY_GROUPS 既有名（否则面板可见分组 >3 时新组默认折叠）", () => {
     const PRIORITY = new Set(["内容", "排版", "颜色", "动画", "面板", "数据源", "面板样式", "类型选择",
-      "基础", "线条样式", "数据点", "轴配置", "交互", "主题", "样式", "API 配置", "表单字段", "UI 样式", "注册后行为"]);
+      "基础", "线条样式", "数据点", "轴配置", "交互", "主题", "样式", "API 配置", "表单字段", "UI 样式", "注册后行为",
+      "数据", "坐标系", "系列与对比", "视觉样式", "辅助元素", "主题与动效"]);
     const groups = new Set((barDef().configSchema ?? [])
       .filter((f) => f.group && f.group !== "数据源" && f.type !== "list-editor")
       .map((f) => f.group as string));
@@ -159,28 +175,37 @@ describe("柱状图属性栏全量化：schema 完整性", () => {
     expect(dc.showSplitLine).toBe(true);
     expect(dc.showTooltip).toBe(true);
     expect(dc.showAnimation).toBe(true);
-    expect(dc.titlePosition).toBe("center");
+    expect(dc.titlePosition).toBe("top-center");
   });
 });
 
 describe("柱状图属性栏全量化：诚实性（新 key 真进产物）", () => {
   test("⑤ 同配置两次渲染逐字相同（uid 已播种）", () => {
-    const cfg = { showLegend: true, stack: "total", barColor: "#ff0000" };
+    const cfg = { showLegend: true, barLayout: "stacked", barColor: "#ff0000" };
     expect(runtimeOf(cfg)).toBe(runtimeOf(cfg));
   });
 
   test("⑥ 系列类 key 烘进 cfg + 门控分支源码存在", () => {
-    const rt = runtimeOf({ barColor: "#123456", barGap: "30%", barCategoryGap: "20%", stack: "total", showBackground: true, barBgColor: "#abcdef" });
+    const rt = runtimeOf({ barColor: "#123456", barGap: "30%", barCategoryGap: "20%", barLayout: "stacked", showBackground: true, barBgColor: "#abcdef" });
     expect(rt).toContain('"barColor":"#123456"');
     expect(rt).toContain('"barGap":"30%"');
     expect(rt).toContain('"barCategoryGap":"20%"');
-    expect(rt).toContain('"stack":"total"');
+    expect(rt).toContain('"barLayout":"stacked"');
     expect(rt).toContain('"showBackground":true');
     expect(rt).toContain('"barBgColor":"#abcdef"');
-    // 门控分支（缺省时这些赋值不执行 → 老实例对象字面量与旧版一致）
-    expect(rt).toContain("if (cfg.barGap) sB.barGap = String(cfg.barGap);");
-    expect(rt).toContain("if (cfg.stack) sB.stack = String(cfg.stack);");
+    // 门控分支（缺省单系列不注入间隙=老行为；多系列自动均分带宽→修复重叠/无间隙）
+    expect(rt).toContain("if (barGapCfgB) sB.barGap = barGapCfgB; else if (barGapValB) sB.barGap = barGapValB;");
+    expect(rt).toContain("if (isStackedB) { sB.stack = \"total\"; }");
     expect(rt).toContain("if (cfg.showBackground === true) { sB.showBackground = true;");
+    // 2026-10-28 抽 barSizingB 纯函数实测：单系列 45%、多系列缩窄+有间隙（防假绿）
+    const m = rt.match(/var barSizingB = function \(n\) \{[\s\S]*?\n        \};/);
+    expect(m, "barSizingB 未生成").toBeTruthy();
+    const barSizingB = eval("(function(){ var cfg = {}; " + m![0] + " return barSizingB; })()");
+    expect(barSizingB(1)).toEqual({ width: "45%" });
+    const r4 = barSizingB(4);
+    expect(parseFloat(r4.width)).toBeLessThan(45);
+    expect(parseFloat(r4.gap)).toBeGreaterThan(0);
+    expect(r4.catGap).toBe("20%");
   });
 
   test("⑦ 标签/轴/交互/动画 key 烘进 cfg + 对应门控存在", () => {
@@ -206,31 +231,47 @@ describe("柱状图属性栏全量化：诚实性（新 key 真进产物）", ()
     expect(rt).toContain("axisCatB.axisLabel.rotate = toNum(cfg.axisLabelRotate, 0)");
     expect(rt).toContain("if (cfg.showSplitLine === false) { axisValB.splitLine.show = false; }");
     // 交互/动画门控
-    expect(rt).toContain("cfg2.showLegend === true && !opt.legend");
+    expect(rt).toContain("cfg2.showLegend === true || (multiV && cfg2.showLegend !== false)");
     expect(rt).toContain("cfg2.showDataZoom === true && !opt.dataZoom");
     expect(rt).toContain("if (cfg2.showAnimation === false) { opt.animation = false; }");
   });
 
-  test("⑧ 改值 → 产物必变（抽样：柱色 / 堆叠 / 轴名 / 图例位置）", () => {
+  test("⑧ 改值 → 产物必变（抽样：柱色 / 布局方式 / 轴名 / 图例位置）", () => {
     expect(runtimeOf({ barColor: "#111111" })).not.toBe(runtimeOf({ barColor: "#222222" }));
-    expect(runtimeOf({ stack: "a" })).not.toBe(runtimeOf({ stack: "b" }));
+    expect(runtimeOf({ barLayout: "grouped" })).not.toBe(runtimeOf({ barLayout: "stacked" }));
     expect(runtimeOf({ xAxisName: "甲" })).not.toBe(runtimeOf({ xAxisName: "乙" }));
     expect(runtimeOf({ showLegend: true, legendPosition: "top" })).not.toBe(runtimeOf({ showLegend: true, legendPosition: "right" }));
   });
 
   test("⑨ 两端同源：编辑区渲染器 / useEchartOptions / codegen 消费同一组 key（源码锁）", () => {
     // bar 专属（编辑区渲染器 ↔ codegen 分支）
-    for (const key of ["barGap", "barCategoryGap", "stack", "barColor", "showBackground", "barBgColor",
+    for (const key of ["barGap", "barCategoryGap", "barLayout", "barColor", "showBackground", "barBgColor",
       "labelPosition", "labelColor", "labelFontSize", "showXAxis", "showYAxis", "xAxisName", "yAxisName",
-      "axisLabelRotate", "axisLabelColor", "showSplitLine", "yAxisMin", "yAxisMax"]) {
+      "axisLabelRotate", "axisLabelColor", "catLabelColor", "valueLabelColor", "showSplitLine", "yAxisMin", "yAxisMax"]) {
       expect(SRC.renderer).toContain(key);
       expect(SRC.codegen).toContain(`cfg.${key}`);
     }
     // 通用（useEchartOptions ↔ applyCommonOptions）
-    for (const key of ["titleLeft", "titleColor", "titleFontSize", "showLegend", "legendPosition",
+    for (const key of ["titlePosition", "titleColor", "titleFontSize", "showLegend", "legendPosition",
       "showTooltip", "showDataZoom", "dataZoomType", "showAnimation", "animationDuration"]) {
       expect(SRC.useCommon).toContain(key);
       expect(SRC.codegen).toContain(`cfg2.${key}`);
     }
+  });
+
+  test("⑩ 图例/标题重叠修复：顶部图例且与标题并存时右对齐，两端同源", () => {
+    // 发布端 applyCommonOptions：pos=top 且标题存在 → legend.left=\"right\"（仅图例无标题仍居中）
+    expect(SRC.codegen).toContain('var tp2 = cfg2.titlePosition ? String(cfg2.titlePosition) : "";');
+    expect(SRC.codegen).toContain('var titleV2 = tp2.indexOf("bottom") === 0 ? "bottom" : "top";');
+    expect(SRC.codegen).toContain('if (cfg2.showTitle !== false && cfg2.title && legendV2 === titleV2) {');
+    expect(SRC.codegen).toContain('legendC.right = 0;');
+    // 编辑端 useEchartOptions：同款门控（两端必须同口径，否则预览/发布分裂）
+    expect(SRC.useCommon).toContain('const tpRaw = titlePosition || "";');
+    expect(SRC.useCommon).toContain('const titleVPos: "top" | "bottom" = tpRaw.indexOf("bottom") === 0 ? "bottom" : "top";');
+    expect(SRC.useCommon).toContain('if (showTitle !== false && titleText && legendVPos === titleVPos) {');
+    expect(SRC.useCommon).toContain('legend.right = 0;');
+    // 图例多系列自动开（未显式关闭时）——两端同口径（2026-10-28 联动断裂修复）
+    expect(SRC.useCommon).toContain("showLegend === true || (multiSeriesValues && showLegend !== false)");
+    expect(SRC.codegen).toContain("cfg2.showLegend === true || (multiV && cfg2.showLegend !== false)");
   });
 });

@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 箱线图 */
 export function BoxplotChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const categories = (config.categories as string[]) || ["A", "B", "C", "D", "E"];
   const data = (config.data as number[][]) || [

@@ -17,7 +17,7 @@ import { useChartData } from "./useChartData";
  * - 设备数量分析（分控器/采集器）+ 在线状态（在线/离线）
  */
 export function PieChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const data = (config.data as { name: string; value: number }[]) || [
     { name: "A", value: 1048 },

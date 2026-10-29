@@ -113,9 +113,14 @@ export function seriesEditValue(series: number[][], si: number, ci: number, text
   next[si][ci] = numOrZero(parseNumText(text));
   return next;
 }
-/** 追加一个全 0 的新系列（长度 = 当前类目数） */
+/** 追加一个新系列（长度 = 类目数）。预填可见样例值（复制首系列，无则 100）：
+ *  曾填全 0 —— 0 高度柱子画布上不可见，用户加了系列图却毫无变化（联动断裂感），
+ *  2026-10-28 改为预填可见样例，加系列立刻看到第二组彩柱出现，再改成真实值。 */
 export function seriesAppend(series: number[][], catCount: number): number[][] {
-  return [...series, new Array(catCount).fill(0)];
+  const seed = series[0] && series[0].length > 0 ? series[0].slice() : [];
+  const padded = seed.slice(0, catCount);
+  while (padded.length < catCount) padded.push(100);
+  return [...series, padded];
 }
 export function seriesRemoveAt(series: number[][], si: number): number[][] {
   return series.filter((_, i) => i !== si);
@@ -163,9 +168,9 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
 
   return (
     <Box>
-      {/* ── 分类（共享 X 轴）── */}
+      {/* ── 分类（共享 X 轴类目）── */}
       <Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 600, mb: 0.25, mt: 0.25 }}>
-        分类（共享 X 轴）
+        X 轴类目（横）
       </Typography>
       {cats.map((cat, ci) => (
         <Box key={`cat-${ci}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
@@ -204,7 +209,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
 
       {/* ── 系列 ── */}
       <Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 600, mb: 0.25 }}>
-        系列（{series.length}）
+        数据系列（{series.length}）· 一个系列 = 图例里的一项（一组同色柱子）
       </Typography>
       {series.map((data, si) => (
         <Box
@@ -220,7 +225,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
               value={names[si] != null ? String(names[si]) : ""}
               size="small"
               fullWidth
-              placeholder="系列名"
+              placeholder="系列名（图例里显示）"
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ ...fieldSx, flex: 1, "& .MuiInputBase-input": { fontSize: 10.5 } }}
               onChange={(e) => write(cats, series, seriesEditName(names, si, e.target.value), colors ?? [])}

@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 桑基图 */
 export function SankeyChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const nodes = (config.nodes as { name: string }[]) || [
     { name: "a" }, { name: "b" }, { name: "c" }, { name: "d" }, { name: "e" },

@@ -25,7 +25,7 @@ const defaultRenderItem = (
 
 /** 自定义图表 - 完全自定义 renderItem */
 export function CustomChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
 
   // 合并用户 option，但确保 custom series 始终有 renderItem

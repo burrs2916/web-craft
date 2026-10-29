@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 热力图 */
 export function HeatmapChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const xAxisData = (config.xAxisData as string[]) || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const yAxisData = (config.yAxisData as string[]) || ["Morn", "Noon", "Eve", "Night"];

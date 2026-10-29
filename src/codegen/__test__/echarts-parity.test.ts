@@ -74,14 +74,16 @@ describe("图表两端对齐：echart-bar（BarChartRenderer 通用模式）", (
     const rt = runtimeOf("echart-bar", {});
     expect(rt).toContain('["#1089E7", "#F57474", "#56D0E3", "#F8B448", "#8B78F6"]');
     expect(rt).toContain('colorB + "33"');
-    // 2026-10-27 barWidth 接线复活（曾写死 "45%"，面板改了没反应的假控件）：缺省仍 45%
-    expect(rt).toContain('barWidth: cfg.barWidth ? String(cfg.barWidth) : "45%"');
+    // 2026-10-28 多系列自适应柱宽：单系列缺省 45%（老行为），多系列按系列数均分带宽 + 柱间/类目间隙
+    expect(rt).toContain('barWidth: barWidthValB');
+    expect(rt).toContain('var barSizingB = function (n)');
     // 柱体颜色覆盖：系列独立色 > 全局柱体色(barColor) > 工业五色循环（2026-10-27 多系列配色）
     expect(rt).toContain('var seriesColorsB = toArr(cfg.seriesColors).map(String);');
     expect(rt).toContain('(seriesColorsB[bi] && seriesColorsB[bi] !== "") ? seriesColorsB[bi] : (cfg.barColor ? String(cfg.barColor) : industrialColor(bi))');
-    expect(rt).toContain("if (cfg.barGap) sB.barGap = String(cfg.barGap);");
-    expect(rt).toContain("if (cfg.barCategoryGap) sB.barCategoryGap = String(cfg.barCategoryGap);");
-    expect(rt).toContain("if (cfg.stack) sB.stack = String(cfg.stack);");
+    // 柱间/类目间隙：显式配置优先，否则自适应（修复多系列重叠/无间隙；单系列不注入=老行为）
+    expect(rt).toContain('if (barGapCfgB) sB.barGap = barGapCfgB; else if (barGapValB) sB.barGap = barGapValB;');
+    expect(rt).toContain('if (barCatGapCfgB) sB.barCategoryGap = barCatGapCfgB; else if (barCatGapValB) sB.barCategoryGap = barCatGapValB;');
+    expect(rt).toContain("if (isStackedB) { sB.stack = \"total\"; }");
     expect(rt).toContain("if (cfg.showBackground === true) { sB.showBackground = true; sB.backgroundStyle = { color: cfg.barBgColor");
     // 编辑区圆角缺省 4（旧发布端是 2）
     expect(rt).toContain("toNum(cfg.borderRadius, 4)");
@@ -92,17 +94,22 @@ describe("图表两端对齐：echart-bar（BarChartRenderer 通用模式）", (
   test("④ useEchartOptions 语义：标题门控/可配 + tooltip 开关门控 + 图例/缩放/动画门控 + 自定义 option 深合并", () => {
     const rt = runtimeOf("echart-bar", {});
     expect(rt).toContain("cfg2.showTitle !== false && cfg2.title");
-    // 标题位置/颜色/字号可配（缺省=center / 主题色 / scaleFont(14)）
-    expect(rt).toContain('left: cfg2.titleLeft ? String(cfg2.titleLeft) : "center"');
-    expect(rt).toContain("top: 8, textStyle: { color: cfg2.titleColor ? String(cfg2.titleColor) : (isDark2 ? \"#fff\" : \"#333\")");
+    // 标题位置二维可配（垂直 × 水平），缺省顶部居中 = 原行为
+    expect(rt).toContain('var tp2 = cfg2.titlePosition ? String(cfg2.titlePosition) : "";');
+    expect(rt).toContain('if (titleV2 === "bottom") { tObj.bottom = 8; } else { tObj.top = 8; }');
+    expect(rt).toContain("title: scaleFont(14, s2)");
     expect(rt).toContain("title: scaleFont(14, s2)");
     // tooltip 显式关闭才关（老配置 undefined → 恒显，行为不变）
     expect(rt).toContain("cfg2.showTooltip !== false && !opt.tooltip");
     expect(rt).toContain('trigger: "item"');
     expect(rt).toContain("rgba(20,30,50,0.9)");
     // 图例/数据缩放默认关（=== true 才渲染），位置可配
-    expect(rt).toContain("cfg2.showLegend === true && !opt.legend");
-    expect(rt).toContain('legendC[cfg2.legendPosition ? String(cfg2.legendPosition) : "top"] = 0;');
+    expect(rt).toContain("cfg2.showLegend === true || (multiV && cfg2.showLegend !== false)");
+    // 图例二维位置（垂直 × 水平）+ 同边冲突规避（推对侧）
+    expect(rt).toContain('var lp2 = cfg2.legendPosition ? String(cfg2.legendPosition) : "";');
+    expect(rt).toContain('if (legendV2 === "bottom") { legendC.bottom = 0; } else { legendC.top = 0; }');
+    expect(rt).toContain('if (cfg2.showTitle !== false && cfg2.title && legendV2 === titleV2) {');
+    expect(rt).toContain('legendC.right = 0;');
     expect(rt).toContain("cfg2.showDataZoom === true && !opt.dataZoom");
     // 动画：显式 false 才关
     expect(rt).toContain("if (cfg2.showAnimation === false) { opt.animation = false; }");
@@ -142,7 +149,7 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
 
   test("⑧ series 语义对齐：布尔 areaStyle / stack 透传 / symbolSize 缺省 6 / connectNulls", () => {
     const rt = runtimeOf("echart-line-stacked", {});
-    expect(rt).toContain("areaStyle: cfg.areaStyle === true");
+    expect(rt).toContain("areaStyle: cfg.areaStyle === true ? { opacity:");
     expect(rt).toContain("cfg.symbolSize != null ? toNum(cfg.symbolSize, 6) : undefined");
     expect(rt).toContain("connectNulls: cfg.connectNulls === true");
     expect(rt).toContain("boundaryGap: false");

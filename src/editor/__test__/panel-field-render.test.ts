@@ -143,21 +143,36 @@ describe("属性面板：柱状图外框描边三件套真渲染（2026-10-27）
     expect(html).toContain("边框颜色");
   });
 
-  test("面板分组重排：内容/样式/主题/高级四组都在（高级为 JSON 逃生舱）", () => {
+  test("面板分组重排：数据/坐标系/系列与对比/视觉样式/辅助元素/主题与动效/高级七组都在（高级为 JSON 逃生舱）", () => {
     const html = renderSelected("echart-bar");
-    expect(html).toContain("内容");
-    expect(html).toContain("样式");
-    expect(html).toContain("主题");
+    expect(html).toContain("数据");
+    expect(html).toContain("坐标系");
+    expect(html).toContain("系列与对比");
+    expect(html).toContain("视觉样式");
+    expect(html).toContain("辅助元素");
+    expect(html).toContain("主题与动效");
     expect(html).toContain("高级");
   });
 
-  test("全量属性（2026-10-27）：轴配置/交互/动画分组渲染，子项按开关显隐", () => {
+  test("全量属性：数据/坐标系/系列与对比/视觉样式/辅助元素/主题与动效分组渲染，子项按开关显隐", () => {
     const html = renderSelected("echart-bar");
-    expect(html).toContain("轴配置");
-    expect(html).toContain("交互");
-    expect(html).toContain("动画");
+    expect(html).toContain("数据");
+    expect(html).toContain("坐标系");
+    expect(html).toContain("系列与对比");
+    expect(html).toContain("视觉样式");
+    expect(html).toContain("辅助元素");
+    expect(html).toContain("主题与动效");
     expect(html).toContain("显示 X 轴");
     expect(html).toContain("显示图例");
+    // 坐标系组：活示意图 + X/Y/通用三子节 + 诚实命名（2026-10-28）
+    expect(html).toContain("X 轴（底部横轴 · 当前：类目）");
+    expect(html).toContain("Y 轴（左侧纵轴 · 当前：数值）");
+    // 拆键后：类目轴/数值轴标签颜色各自独立（老共享键 axisLabelColor 仍被两端回退认）
+    expect(html).toContain("类目轴标签颜色");
+    expect(html).toContain("数值轴标签颜色");
+    expect(html).toContain("数值轴最小值");
+    expect(html).toContain("数值轴最大值");
+    expect(html).toContain("显示分隔线（数值轴网格）");
     // 关闭态子项不占面板
     expect(html).not.toContain("图例位置");
     expect(html).not.toContain("缩放方式");

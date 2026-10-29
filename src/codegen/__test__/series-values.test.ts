@@ -94,11 +94,15 @@ describe("SeriesValuesEditor：系列增删改", () => {
     expect(seriesEditName(["A", "B"], 1, "收益")).toEqual(["A", "收益"]);
   });
 
-  test("seriesAppend：追加一个全 0 新系列（长度 = 类目数）", () => {
+  test("seriesAppend：追加新系列预填可见样例（复制首系列，长度 = 类目数）——全 0 柱子画布不可见，联动断裂", () => {
     expect(seriesAppend([[1, 2, 3]], 3)).toEqual([
       [1, 2, 3],
-      [0, 0, 0],
+      [1, 2, 3],
     ]);
+    // 无首系列数据 → 预填 100
+    expect(seriesAppend([[]], 2)).toEqual([[], [100, 100]]);
+    // 类目数多于首系列 → 缺位补 100
+    expect(seriesAppend([[1, 2]], 4)).toEqual([[1, 2], [1, 2, 100, 100]]);
   });
 
   test("seriesRemoveAt：删除某系列，其余不动", () => {

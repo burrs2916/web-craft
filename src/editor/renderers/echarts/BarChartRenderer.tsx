@@ -1,9 +1,11 @@
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, PALETTE, CHART_BOX_SX, createBarGradient, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
 import { useEchartOptions } from "./useEchartOptions";
 import type { ComponentRendererProps } from "../../../types/editor";
 import { useChartData } from "./useChartData";
+import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
 
 /**
  * 柱状图 — 对标 sprayv2 工业风格 + 响应式字体
@@ -16,11 +18,22 @@ import { useChartData } from "./useChartData";
  * - xAxis: show false
  */
 export function BarChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  const { config: mergedCfg, loading, error, isApi, blocked, apiData } = useChartData(config);
+  config = mergedCfg;
   const isDark = (config.theme as string) !== "light";
   const orientation = (config.orientation as string) || "vertical";
-  const categories = (config.categories as string[]) || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const values = (config.values as number[] | number[][]) || [120, 200, 150, 80, 70, 110, 130];
+  // API 模式空态：选了「接口读取」却还没拿到真实数据时，居中提示（对齐树组件「中间提示」），
+  // 并抑制下面两组写死的示例兜底，避免画布上出现假柱状图骗自己。
+  const dataMode = String(config.dataMode ?? "static");
+  const hasStaticData = typeof config.staticData === "string" ? config.staticData.trim() !== "" : Boolean(config.staticData);
+  const apiOverlay = resolveChartApiOverlay({ dataMode, isApi, loading, error, blocked, apiData, hasStaticData });
+  const showApiEmpty = apiOverlay != null;
+  const categories = showApiEmpty
+    ? []
+    : (config.categories as string[]) || ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const values = showApiEmpty
+    ? []
+    : (config.values as number[] | number[][]) || [120, 200, 150, 80, 70, 110, 130];
   const seriesName = (config.seriesName as string | string[]) || "数据";
   const seriesColors = (config.seriesColors as string[]) || [];
   const borderRadius = (config.borderRadius as number) ?? 4;
@@ -36,7 +49,6 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const barWidthCfg = (config.barWidth as string) || "";
   const barGapCfg = (config.barGap as string) || "";
   const barCategoryGapCfg = (config.barCategoryGap as string) || "";
-  const stackCfg = (config.stack as string) || "";
   const barColorCfg = (config.barColor as string) || "";
   const showBackground = (config.showBackground as boolean) ?? false;
   const barBgColor = (config.barBgColor as string) || "";
@@ -48,7 +60,9 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const xAxisNameCfg = (config.xAxisName as string) || "";
   const yAxisNameCfg = (config.yAxisName as string) || "";
   const axisLabelRotateCfg = config.axisLabelRotate as number | string | undefined;
-  const axisLabelColorCfg = (config.axisLabelColor as string) || "";
+  const axisLabelColorCfg = (config.axisLabelColor as string) || ""; // 历史遗留共享键：两轴回退仍认（老实例零回归）
+  const catLabelColorCfg = (config.catLabelColor as string) || "";
+  const valueLabelColorCfg = (config.valueLabelColor as string) || "";
   const showSplitLine = config.showSplitLine as boolean | undefined;
   const yAxisMinRaw = config.yAxisMin as number | string | undefined;
   const yAxisMaxRaw = config.yAxisMax as number | string | undefined;
@@ -67,8 +81,53 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const isMultiSeries = Array.isArray(values) && values.length > 0 && Array.isArray((values as number[][])[0]);
   const seriesData: number[][] = isMultiSeries ? (values as number[][]) : [values as number[]];
   const seriesNames: string[] = Array.isArray(seriesName) ? seriesName : [seriesName as string];
+
+  // 布局方式（取代隐藏的「堆叠标识」文本）：分组并排 / 堆叠 / 百分比堆叠。
+  // 缺省 undefined = 分组并排（与旧无 stack 行为一致）；遗留 config.stack 仍兼容视为堆叠。
+  const layout = (config.barLayout as string) || ((config.stack as string) ? "stacked" : "grouped");
+  const isStacked = layout === "stacked" || layout === "percent";
+  const isPercent = layout === "percent";
+  // 百分比堆叠：按类目把各系列数值归一为 100（仅渲染层缩放，不改存值）
+  let displaySeries = seriesData;
+  if (isPercent) {
+    const catSums = (seriesData[0] || []).map((_, ci) => {
+      let s = 0;
+      for (const d of seriesData) s += Number(d[ci]) || 0;
+      return s || 1;
+    });
+    displaySeries = seriesData.map((d) => d.map((v, ci) => ((Number(v) || 0) / catSums[ci]) * 100));
+  }
   const isIndustrial = style === "industrial";
   const isHorizontal = orientation === "horizontal";
+
+  // 分组并排多系列：自适应柱宽，杜绝 N×固定宽度溢出/重叠（堆叠每类目单柱无需）。
+  // 单系列沿用 45% 观感；多系列按可用带宽均分（含柱间/类目间隙），并受 barWidth 上限约束防止重叠。
+  let barWidthVal: string;
+  let barGapVal: string | undefined;
+  let barCatGapVal: string | undefined;
+  if (isIndustrial) {
+    barWidthVal = "30%";
+  } else if (isStacked) {
+    barWidthVal = barWidthCfg || "45%";
+  } else {
+    const nS = displaySeries.length;
+    if (nS <= 1) {
+      barWidthVal = barWidthCfg || "45%";
+    } else {
+      const catGap = 20;
+      const bandUsable = 100 - catGap;
+      const gapRatio = 0.25;
+      let fit = ((1 - gapRatio) * bandUsable) / nS;
+      let gap = (gapRatio * bandUsable) / (nS - 1);
+      const cap = parseFloat(barWidthCfg) || 45;
+      let eff = Math.min(cap, fit);
+      if (gap < 1) gap = 1;
+      if (eff < 2) eff = 2;
+      barWidthVal = eff + "%";
+      barGapVal = gap.toFixed(1) + "%";
+      barCatGapVal = catGap + "%";
+    }
+  }
 
   // 缩放后的柱体尺寸
   const scaledBarWidth = isIndustrial && isHorizontal ? Math.max(6, Math.round(10 * scale)) : undefined;
@@ -121,7 +180,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     });
   } else {
     // 通用模式
-    seriesData.forEach((data, i) => {
+    displaySeries.forEach((data, i) => {
       // 柱体颜色可配：系列独立色 > 全局柱体色(barColor) > 工业五色循环
       const color = (seriesColors[i] != null && seriesColors[i] !== "")
         ? seriesColors[i]
@@ -134,10 +193,10 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
         name: seriesNames[i] || `系列${i + 1}`,
         type: "bar",
         data,
-        barWidth: isIndustrial ? "30%" : (barWidthCfg || "45%"),
-        ...(barGapCfg ? { barGap: barGapCfg } : {}),
-        ...(barCategoryGapCfg ? { barCategoryGap: barCategoryGapCfg } : {}),
-        ...(stackCfg ? { stack: stackCfg } : {}),
+        barWidth: barWidthVal,
+        ...(barGapCfg ? { barGap: barGapCfg } : (barGapVal ? { barGap: barGapVal } : {})),
+        ...(barCategoryGapCfg ? { barCategoryGap: barCategoryGapCfg } : (barCatGapVal ? { barCategoryGap: barCatGapVal } : {})),
+        ...(isStacked ? { stack: "total" } : {}),
         label: {
           show: showLabel,
           position: labelPositionCfg || (isHorizontal ? "right" : "top"),
@@ -198,7 +257,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     axisLine: { lineStyle: { color: isDark ? "rgba(255,255,255,0.12)" : "#ccc" } },
     axisTick: { show: false },
     axisLabel: {
-      color: axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.6)" : "#666"),
+      color: catLabelColorCfg || axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.6)" : "#666"),
       fontSize: fs.axisLabel,
       ...(axisLabelRotateCfg != null && axisLabelRotateCfg !== "" && Number(axisLabelRotateCfg) !== 0
         ? { rotate: Number(axisLabelRotateCfg) }
@@ -210,7 +269,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: {
-      color: axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.4)" : "#999"),
+      color: valueLabelColorCfg || axisLabelColorCfg || (isDark ? "rgba(255,255,255,0.4)" : "#999"),
       fontSize: fs.axisLabelSmall,
     },
     splitLine: {
@@ -296,8 +355,23 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
 
   const option = useEchartOptions(config, baseOption, scale);
 
+  // 接口取数状态条：直接回答「我设置的接口有没有生效」。
+  // API 模式激活时显示一个小角标 —— 加载中（蓝）/ 失败（红）/ 静态模式停用（橙）/ 成功接入（绿）。
+  // 居中空态覆盖层已显示更醒目的提示时，这里让位不重复（避免「加载中」既在中间又在左下角）。
+  const dataStatus = showApiEmpty
+    ? null
+    : !isApi
+      ? null
+      : loading
+        ? { label: "数据加载中…", color: "rgba(33,150,243,0.92)" }
+        : error
+          ? { label: `接口错误：${error}`, color: "rgba(211,47,47,0.92)" }
+          : blocked
+            ? { label: "静态模式：接口已停用", color: "rgba(237,108,2,0.92)" }
+            : { label: "✓ 接口数据已接入", color: "rgba(46,160,67,0.92)" };
+
   return (
-    <Box sx={CHART_BOX_SX}>
+    <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>
       <ReactEChartsCore
         echarts={echarts}
         option={option}
@@ -307,6 +381,32 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
         opts={{ devicePixelRatio: dpr }}
         style={{ width: "100%", height: "100%" }}
       />
+      {apiOverlay && <ChartApiOverlay state={apiOverlay} />}
+      {dataStatus && (
+        <Box
+          sx={{
+            position: "absolute",
+            left: 8,
+            bottom: 8,
+            px: 1,
+            py: 0.25,
+            borderRadius: 1,
+            fontSize: 11,
+            lineHeight: 1.4,
+            color: "#fff",
+            bgcolor: dataStatus.color,
+            display: "flex",
+            alignItems: "center",
+            gap: 0.5,
+            pointerEvents: "none",
+            zIndex: 2,
+            maxWidth: "92%",
+          }}
+        >
+          {loading && <CircularProgress size={12} sx={{ color: "#fff" }} />}
+          <span>{dataStatus.label}</span>
+        </Box>
+      )}
     </Box>
   );
 }

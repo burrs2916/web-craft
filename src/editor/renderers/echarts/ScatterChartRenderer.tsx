@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 散点图 */
 export function ScatterChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const data = (config.data as number[][]) || [
     [10, 8.04], [8, 6.95], [13, 7.58], [9, 8.81], [11, 8.33],

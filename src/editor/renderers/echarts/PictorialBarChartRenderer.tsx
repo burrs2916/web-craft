@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 象形柱图 */
 export function PictorialBarChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const categories = (config.categories as string[]) || ["A", "B", "C", "D", "E"];
   const values = (config.values as number[]) || [60, 80, 45, 90, 70];

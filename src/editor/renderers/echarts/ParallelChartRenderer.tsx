@@ -7,7 +7,7 @@ import { useChartData } from "./useChartData";
 
 /** 平行坐标图 */
 export function ParallelChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config);
+  config = useChartData(config).config;
   const isDark = (config.theme as string) !== "light";
   const parallelAxis = (config.parallelAxis as { dim: number; name: string; min?: number; max?: number; type?: string; data?: string[] }[]) || [
     { dim: 0, name: "Price" }, { dim: 1, name: "Net Weight" },

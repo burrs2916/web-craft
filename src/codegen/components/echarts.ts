@@ -2,6 +2,7 @@ import type { ComponentCodegenFn, CodegenContext } from "../types";
 import { dataFetchParts } from "../dataLoader";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
+import { APPLY_CHART_MAPPING_JS } from "../../editor/chart/applyChartMapping";
 
 /**
  * ECharts 系列组件 → HTML
@@ -158,12 +159,28 @@ function buildRuntime(opts: {
   apiInterval: number;
   /** CDN fallback 链（编译期烘入；本地 asset 缺失时按序降级） */
   cdnChainJson: string;
+  /** 图表接口映射（后端任意 JSON → 图表契约）；未配置 = null，运行时零注入、老实例字节不变 */
+  chartMap: { categories: string; values: string; seriesName: string } | null;
 }): string {
   const {
     uid, type, configJson, apiMode,
     apiUrl, apiPath, apiMethod, apiDataPath, apiHeaders, apiBody, authEnabled, apiInterval,
-    cdnChainJson,
+    cdnChainJson, chartMap,
   } = opts;
+
+  // 仅当配置了映射时才把 applyChartMapping 注入运行时（老实例 chartMap 为 null → 整段不出现，字节零变化）。
+  // 同源逻辑见 src/editor/chart/applyChartMapping.ts（契约测试锁两端一致）。
+  const applyingMap = chartMap != null;
+  const chartMapRuntime = applyingMap
+    ? APPLY_CHART_MAPPING_JS + `\n  var CHART_MAP = ${JSON.stringify(chartMap)};\n`
+    : "";
+  const onDataStr = applyingMap
+    ? "var m = applyChartMapping(data, CHART_MAP); mergeChartData(m); render();"
+    : "mergeChartData(data); render();";
+  // 静态数据预合并：开启映射时先收敛再合并（与编辑端 useChartData 同口径）
+  const staticMergeBlock = applyingMap
+    ? `if (sd != null) { sd = applyChartMapping(sd, CHART_MAP); }\n    mergeChartData(sd);`
+    : `mergeChartData(sd);`;
 
   // 统一取数骨架部件（与 dataLoaderScript 同源：URL 拼接/认证/请求头/请求体/取值路径）
   const fetchParts = dataFetchParts({
@@ -175,7 +192,7 @@ function buildRuntime(opts: {
     apiInterval,
     apiDataPath,
     authEnabled,
-    onData: "mergeChartData(data); render();",
+    onData: onDataStr,
   });
 
   return `(function () {
@@ -258,15 +275,41 @@ ${fetchParts.vars}
   // 2026-10-27 属性栏全量化：标题位置/颜色/字号 + 图例 + tooltip 开关 + 数据缩放 + 动画，
   // 与编辑区 useEchartOptions 逐 key 同构；全部「缺省 = 原行为」门控（undefined 走原写死值）。
   function applyCommonOptions(cfg2, opt, f, isDark2) {
+    // 标题位置解析（二维：垂直 上/下 × 水平 左/中/右；缺省顶部居中 = 原行为）
+    var tp2 = cfg2.titlePosition ? String(cfg2.titlePosition) : "";
+    var titleV2 = tp2.indexOf("bottom") === 0 ? "bottom" : "top";
+    var tpSeg2 = tp2.split("-")[1];
+    var titleH2 = (tpSeg2 === "left" || tpSeg2 === "right" || tpSeg2 === "center") ? tpSeg2 : "center";
     if (cfg2.showTitle !== false && cfg2.title) {
-      opt.title = { text: String(cfg2.title), left: cfg2.titleLeft ? String(cfg2.titleLeft) : "center", top: 8, textStyle: { color: cfg2.titleColor ? String(cfg2.titleColor) : (isDark2 ? "#fff" : "#333"), fontSize: cfg2.titleFontSize != null && cfg2.titleFontSize !== "" ? toNum(cfg2.titleFontSize, 14) : f.title, fontWeight: 600 } };
+      var tObj = { text: String(cfg2.title), textStyle: { color: cfg2.titleColor ? String(cfg2.titleColor) : (isDark2 ? "#fff" : "#333"), fontSize: cfg2.titleFontSize != null && cfg2.titleFontSize !== "" ? toNum(cfg2.titleFontSize, 14) : f.title, fontWeight: 600 } };
+      if (titleV2 === "bottom") { tObj.bottom = 8; } else { tObj.top = 8; }
+      if (titleH2 === "center") { tObj.left = "center"; }
+      else if (titleH2 === "right") { tObj.right = 0; }
+      else { tObj.left = 0; }
+      opt.title = tObj;
     }
     if (cfg2.showTooltip !== false && !opt.tooltip) {
       opt.tooltip = { trigger: "item", backgroundColor: isDark2 ? "rgba(20,30,50,0.9)" : "rgba(255,255,255,0.95)", borderColor: isDark2 ? "rgba(0,193,222,0.3)" : "#ddd", textStyle: { color: isDark2 ? "#fff" : "#333", fontSize: f.tooltip } };
     }
-    if (cfg2.showLegend === true && !opt.legend) {
+    var multiV = Array.isArray(cfg2.values) && Array.isArray(cfg2.values[0]);
+    if ((cfg2.showLegend === true || (multiV && cfg2.showLegend !== false)) && !opt.legend) {
+      var lp2 = cfg2.legendPosition ? String(cfg2.legendPosition) : "";
+      var legendV2 = "top";
+      var legendH2 = "center";
+      if (lp2.indexOf("bottom") === 0) { legendV2 = "bottom"; }
+      else if (lp2 === "left" || lp2 === "right") { legendV2 = "top"; legendH2 = lp2; }
+      var lpSeg2 = lp2.split("-")[1];
+      if (lpSeg2 === "left" || lpSeg2 === "right" || lpSeg2 === "center") { legendH2 = lpSeg2; }
       var legendC = { type: "scroll", textStyle: { color: isDark2 ? "rgba(255,255,255,0.7)" : "#666", fontSize: f.label } };
-      legendC[cfg2.legendPosition ? String(cfg2.legendPosition) : "top"] = 0;
+      if (legendV2 === "bottom") { legendC.bottom = 0; } else { legendC.top = 0; }
+      if (legendH2 === "center") { legendC.left = "center"; }
+      else if (legendH2 === "right") { legendC.right = 0; }
+      else { legendC.left = 0; }
+      // 与标题落在同一条垂直边时，图例水平推到对侧，避免文字重叠
+      if (cfg2.showTitle !== false && cfg2.title && legendV2 === titleV2) {
+        delete legendC.left;
+        legendC.right = 0;
+      }
       opt.legend = legendC;
     }
     if (cfg2.showDataZoom === true && !opt.dataZoom) {
@@ -280,6 +323,7 @@ ${fetchParts.vars}
     return opt;
   }
 
+${chartMapRuntime}
   function mergeChartData(data) {
     if (data != null && typeof data === "object" && !Array.isArray(data)) {
       for (var k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) cfg[k] = data[k]; }
@@ -294,7 +338,7 @@ ${fetchParts.vars}
   var sd = cfg.staticData;
   if (sd != null && sd !== "") {
     if (typeof sd === "string") { try { sd = JSON.parse(sd); } catch (e) { sd = null; } }
-    mergeChartData(sd);
+    ${staticMergeBlock}
   }
 
   // ── 统一取数骨架（buildFetchUrl/buildFetchHeaders/doFetch，与 dataLoaderScript 同源）──
@@ -377,14 +421,50 @@ ${fetchParts.doFetch}
           ? cfg.seriesName.map(String)
           : [cfg.seriesName ? String(cfg.seriesName) : "数据"];
         var seriesColorsB = toArr(cfg.seriesColors).map(String);
+        // 布局方式（取代隐藏的「堆叠标识」文本）：分组并排 / 堆叠 / 百分比堆叠。
+        // 缺省 undefined = 分组并排（与旧无 stack 行为一致）；遗留 cfg.stack 仍兼容视为堆叠。
+        var layoutB = cfg.barLayout ? String(cfg.barLayout) : (cfg.stack ? "stacked" : "grouped");
+        var isStackedB = layoutB === "stacked" || layoutB === "percent";
+        var isPercentB = layoutB === "percent";
+        // 百分比堆叠：按类目把各系列数值归一为 100（仅渲染层缩放，不改存值）
+        var dispB = sdB;
+        if (isPercentB) {
+          var sumsB = sdB[0].map(function (_, ci) {
+            var s = 0;
+            for (var ki = 0; ki < sdB.length; ki++) s += toNum(sdB[ki][ci], 0);
+            return s || 1;
+          });
+          dispB = sdB.map(function (d) { return d.map(function (v, ci) { return (toNum(v, 0) / sumsB[ci]) * 100; }); });
+        }
+        var nB = dispB.length;
+        var barGapCfgB = cfg.barGap ? String(cfg.barGap) : "";
+        var barCatGapCfgB = cfg.barCategoryGap ? String(cfg.barCategoryGap) : "";
+        var barSizingB = function (n) {
+          if (n <= 1) return { width: (cfg.barWidth ? String(cfg.barWidth) : "45%") };
+          var catGapB = 20, bandUsableB = 100 - catGapB, gapRatioB = 0.25;
+          var fitB = ((1 - gapRatioB) * bandUsableB) / n;
+          var gapB = (gapRatioB * bandUsableB) / (n - 1);
+          var capB = cfg.barWidth ? parseFloat(String(cfg.barWidth)) : 45;
+          var effB = Math.min(capB, fitB);
+          if (gapB < 1) gapB = 1;
+          if (effB < 2) effB = 2;
+          return { width: effB + "%", gap: gapB.toFixed(1) + "%", catGap: catGapB + "%" };
+        };
+        var barWidthValB, barGapValB, barCatGapValB;
+        if (isStackedB) {
+          barWidthValB = cfg.barWidth ? String(cfg.barWidth) : "45%";
+        } else {
+          var szB = barSizingB(nB);
+          barWidthValB = szB.width; barGapValB = szB.gap; barCatGapValB = szB.catGap;
+        }
         var seriesB = [];
-        for (var bi = 0; bi < sdB.length; bi++) {
+        for (var bi = 0; bi < dispB.length; bi++) {
           var colorB = (seriesColorsB[bi] && seriesColorsB[bi] !== "") ? seriesColorsB[bi] : (cfg.barColor ? String(cfg.barColor) : industrialColor(bi));
           var sB = {
             name: namesB[bi] || ("系列" + (bi + 1)),
             type: "bar",
-            data: sdB[bi],
-            barWidth: cfg.barWidth ? String(cfg.barWidth) : "45%",
+            data: dispB[bi],
+            barWidth: barWidthValB,
             label: { show: showLabelB, position: cfg.labelPosition ? String(cfg.labelPosition) : (horizontal ? "right" : "top"), color: cfg.labelColor ? String(cfg.labelColor) : (isDarkB ? "rgba(255,255,255,0.7)" : "#666"), fontSize: cfg.labelFontSize != null && cfg.labelFontSize !== "" ? toNum(cfg.labelFontSize, 11) : fB.label },
             itemStyle: {
               borderRadius: horizontal ? [0, radiusB, radiusB, 0] : [radiusB, radiusB, 0, 0],
@@ -392,14 +472,14 @@ ${fetchParts.doFetch}
             },
             emphasis: { itemStyle: { shadowBlur: 12, shadowColor: colorB } },
           };
-          if (cfg.barGap) sB.barGap = String(cfg.barGap);
-          if (cfg.barCategoryGap) sB.barCategoryGap = String(cfg.barCategoryGap);
-          if (cfg.stack) sB.stack = String(cfg.stack);
+          if (barGapCfgB) sB.barGap = barGapCfgB; else if (barGapValB) sB.barGap = barGapValB;
+          if (barCatGapCfgB) sB.barCategoryGap = barCatGapCfgB; else if (barCatGapValB) sB.barCategoryGap = barCatGapValB;
+          if (isStackedB) { sB.stack = "total"; }
           if (cfg.showBackground === true) { sB.showBackground = true; sB.backgroundStyle = { color: cfg.barBgColor ? String(cfg.barBgColor) : (isDarkB ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)") }; }
           if (isDarkB && gradientB) { sB.itemStyle.shadowColor = colorB; sB.itemStyle.shadowBlur = 6; }
           seriesB.push(sB);
           if (showBorderB) {
-            var arrB = sdB[bi];
+            var arrB = dispB[bi];
             var maxB = 0;
             for (var bj = 0; bj < arrB.length; bj++) { var nbB = toNum(arrB[bj], 0); if (nbB > maxB) maxB = nbB; }
             seriesB.push({
@@ -418,12 +498,12 @@ ${fetchParts.doFetch}
           type: "category", data: cats,
           axisLine: { lineStyle: { color: isDarkB ? "rgba(255,255,255,0.12)" : "#ccc" } },
           axisTick: { show: false },
-          axisLabel: { color: cfg.axisLabelColor ? String(cfg.axisLabelColor) : (isDarkB ? "rgba(255,255,255,0.6)" : "#666"), fontSize: fB.axisLabel },
+          axisLabel: { color: cfg.catLabelColor ? String(cfg.catLabelColor) : (cfg.axisLabelColor ? String(cfg.axisLabelColor) : (isDarkB ? "rgba(255,255,255,0.6)" : "#666")), fontSize: fB.axisLabel },
         };
         var axisValB = {
           type: "value",
           axisLine: { show: false }, axisTick: { show: false },
-          axisLabel: { color: cfg.axisLabelColor ? String(cfg.axisLabelColor) : (isDarkB ? "rgba(255,255,255,0.4)" : "#999"), fontSize: fB.axisLabelSmall },
+          axisLabel: { color: cfg.valueLabelColor ? String(cfg.valueLabelColor) : (cfg.axisLabelColor ? String(cfg.axisLabelColor) : (isDarkB ? "rgba(255,255,255,0.4)" : "#999")), fontSize: fB.axisLabelSmall },
           splitLine: { lineStyle: { color: isDarkB ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)", type: "dashed" } },
         };
         if (cfg.axisLabelRotate != null && cfg.axisLabelRotate !== "" && toNum(cfg.axisLabelRotate, 0) !== 0) { axisCatB.axisLabel.rotate = toNum(cfg.axisLabelRotate, 0); }
@@ -455,10 +535,20 @@ ${fetchParts.doFetch}
         //    覆盖前面条件展开的同名键，实际不生效 —— 发布端同样不消费（保持一致）。
         var isDarkL = cfg.theme !== "light";
         var scL = getScale();
+        // 标题二维位置解码（与编辑端 buildTitleBlock / applyCommonOptions 同源）
+        var tpL = cfg.titlePosition ? String(cfg.titlePosition) : "";
+        var titleVL = tpL.indexOf("bottom") === 0 ? "bottom" : "top";
+        var tpSegL = tpL.split("-")[1];
+        var titleHL = (tpSegL === "left" || tpSegL === "right" || tpSegL === "center") ? tpSegL : "center";
+        // 数据回落：优先 line 旧键（xAxisData/seriesData/seriesNames），缺失时回落 multiSeries 编辑器写出的
+        // categories/values/seriesName，使「图表数据」可视化编辑器可驱动折线图，老实例零变化。
         var xd = toArr(cfg.xAxisData);
+        if (!xd.length) xd = toArr(cfg.categories);
         var sdRaw = (cfg.data != null && Array.isArray(cfg.data)) ? cfg.data : toArr(cfg.seriesData);
+        if (!sdRaw.length) sdRaw = toArr(cfg.values);
         var sdL = (sdRaw.length > 0 && Array.isArray(sdRaw[0])) ? sdRaw : [sdRaw];
         var namesL = toArr(cfg.seriesNames);
+        if (!namesL.length) namesL = toArr(cfg.seriesName);
         var xAxisTypeL = cfg.xAxisType || "category";
         var yAxisTypeL = cfg.yAxisType || "value";
         var showDataZoomL = !!cfg.showDataZoom;
@@ -478,8 +568,8 @@ ${fetchParts.doFetch}
               type: cfg.lineType != null ? String(cfg.lineType) : undefined,
               color: cfg.lineColor ? String(cfg.lineColor) : undefined,
             },
-            areaStyle: cfg.areaStyle === true,
-            stack: cfg.stack != null ? String(cfg.stack) : undefined,
+            areaStyle: cfg.areaStyle === true ? { opacity: cfg.areaOpacity != null ? toNum(cfg.areaOpacity, 0.25) : 0.25 } : (cfg.areaStyle ? cfg.areaStyle : false),
+            stack: cfg.stack != null && String(cfg.stack) !== "" ? String(cfg.stack) : undefined,
             step: cfg.step != null ? String(cfg.step) : undefined,
             connectNulls: cfg.connectNulls === true,
             xAxisIndex: 0,
@@ -502,7 +592,7 @@ ${fetchParts.doFetch}
           boundaryGap: false,
           axisLine: { lineStyle: axisLineL },
           axisTick: { show: false },
-          axisLabel: axisLabelL,
+          axisLabel: (function () { var a = Object.assign({}, axisLabelL); if (cfg.xAxisLabelRotate != null) { a.rotate = toNum(cfg.xAxisLabelRotate, 0); } return a; })(),
         }];
         var yAxisL = [{
           type: yAxisTypeL,
@@ -520,6 +610,15 @@ ${fetchParts.doFetch}
           splitLine: { show: yAxisTypeL !== "category", lineStyle: splitLineL },
         }];
         var optL = { grid: gridL, xAxis: xAxisL, yAxis: yAxisL, series: seriesL };
+        // 标题（二维位置，与编辑端 buildTitleBlock / applyCommonOptions 同源；缺省顶部居中 = 原行为）
+        if (cfg.showTitle !== false && cfg.title) {
+          var tObjL = { text: String(cfg.title), textStyle: { color: cfg.titleColor ? String(cfg.titleColor) : (isDarkL ? "#fff" : "#333"), fontSize: cfg.titleFontSize != null && cfg.titleFontSize !== "" ? toNum(cfg.titleFontSize, 14) : 14, fontWeight: 600 } };
+          if (titleVL === "bottom") { tObjL.bottom = 8; } else { tObjL.top = 8; }
+          if (titleHL === "center") { tObjL.left = "center"; }
+          else if (titleHL === "right") { tObjL.right = 0; }
+          else { tObjL.left = 0; }
+          optL.title = tObjL;
+        }
         if (cfg.showTooltip) {
           optL.tooltip = {
             trigger: cfg.tooltipTrigger ? String(cfg.tooltipTrigger) : "axis",
@@ -529,12 +628,26 @@ ${fetchParts.doFetch}
           };
         }
         if (cfg.showLegend) {
+          var lpL = cfg.legendPosition ? String(cfg.legendPosition) : "";
+          var lvL = "top"; var lhL = "center";
+          if (lpL.indexOf("bottom") === 0) { lvL = "bottom"; }
+          else if (lpL === "left" || lpL === "right") { lvL = "top"; lhL = lpL; }
+          var lpSegL = lpL.split("-")[1];
+          if (lpSegL === "left" || lpSegL === "right" || lpSegL === "center") { lhL = lpSegL; }
           var legendL = { show: true, data: namesL, textStyle: { color: isDarkL ? "rgba(255,255,255,0.7)" : "#4a5568", fontSize: Math.round(11 * scL) } };
-          legendL[cfg.legendPosition ? String(cfg.legendPosition) : "top"] = 0;
+          if (lvL === "bottom") { legendL.bottom = 0; } else { legendL.top = 0; }
+          if (lhL === "center") { legendL.left = "center"; }
+          else if (lhL === "right") { legendL.right = 0; }
+          else { legendL.left = 0; }
+          // 与标题落同一条垂直边时，图例水平推到对侧，避免文字重叠（镜像 applyCommonOptions）
+          if (cfg.showTitle !== false && cfg.title && lvL === titleVL) { delete legendL.left; legendL.right = 0; }
           optL.legend = legendL;
         }
         if (showDataZoomL) { optL.dataZoom = [{ type: cfg.dataZoomType ? String(cfg.dataZoomType) : "slider", xAxisIndex: 0 }]; }
         if (cfg.animation === false) { optL.animation = false; }
+        // 自定义配置（JSON 逃生舱）：与柱状图 applyCommonOptions 同源 deepMerge
+        var optCustomL = toObj(cfg.option);
+        if (optCustomL) deepMerge(optL, optCustomL);
         return optL;
       }
 
@@ -548,7 +661,7 @@ ${fetchParts.doFetch}
           if (cfg.areaStyle) s.areaStyle = { opacity: toNum(cfg.areaOpacity, 0.2) };
           return s;
         });
-        return {
+        var optP = {
           title: mkTitle(cfg.title),
           tooltip: mkTooltip("item"),
           legend: mkLegend(namesP.length > 1),
@@ -557,6 +670,9 @@ ${fetchParts.doFetch}
           radiusAxis: { type: "category", axisLabel: { color: subColor, fontSize: 10 }, axisLine: { lineStyle: { color: splitColor } } },
           series: seriesP,
         };
+        var optCustomP = toObj(cfg.option);
+        if (optCustomP) deepMerge(optP, optCustomP);
+        return optP;
       }
 
       case "echart-line-dataset": {
@@ -571,7 +687,7 @@ ${fetchParts.doFetch}
             seriesD = [{ type: "line", datasetIndex: 1, smooth: cfg.smooth === true }];
           }
         }
-        return {
+        var optD = {
           title: mkTitle(cfg.title),
           tooltip: mkTooltip("axis"),
           legend: { show: false },
@@ -581,6 +697,9 @@ ${fetchParts.doFetch}
           dataset: dataset,
           series: seriesD,
         };
+        var optCustomD = toObj(cfg.option);
+        if (optCustomD) deepMerge(optD, optCustomD);
+        return optD;
       }
 
       case "echart-line-sparkline": {
@@ -590,12 +709,15 @@ ${fetchParts.doFetch}
         var seriesS = sdS.map(function (arr) {
           return { type: "line", data: arr, smooth: true, symbol: "none", lineStyle: { width: 1 }, areaStyle: cfg.areaStyle ? { opacity: 0.15 } : undefined };
         });
-        return {
+        var optS = {
           grid: { left: 0, right: 0, top: 2, bottom: 0 },
           xAxis: { type: "category", data: xdS, show: false },
           yAxis: { type: "value", show: false },
           series: seriesS.length ? seriesS : [{ type: "line", data: [], symbol: "none" }],
         };
+        var optCustomS = toObj(cfg.option);
+        if (optCustomS) deepMerge(optS, optCustomS);
+        return optS;
       }
 
       case "echart-pie": {
@@ -1105,6 +1227,19 @@ export const echartsCodegen: ComponentCodegenFn = (component, ctx) => {
 
   const configJson = JSON.stringify(c ?? {}).replace(/</g, "\\u003c");
 
+  // 图表接口映射：仅当配置了数值字段路径（chartMapValues）才激活。
+  // 与编辑端 useChartData 同源：把后端任意 JSON 收敛成 { categories, values, seriesName }。
+  // 未配置 → chartMap 为 null → 运行时零注入、老实例字节不变。
+  const chartMapValues = isApi ? String(c.chartMapValues ?? "") : "";
+  const chartMap =
+    chartMapValues.trim().length > 0
+      ? {
+          categories: String(c.chartMapCategories ?? ""),
+          values: chartMapValues,
+          seriesName: String(c.chartMapSeriesName ?? ""),
+        }
+      : null;
+
   const runtime = buildRuntime({
     uid,
     type: component.type,
@@ -1121,6 +1256,7 @@ export const echartsCodegen: ComponentCodegenFn = (component, ctx) => {
     authEnabled,
     apiInterval,
     cdnChainJson: JSON.stringify(ECHARTS_CDN_CHAIN),
+    chartMap,
   });
 
   ctx.pageScripts.push(runtime);

@@ -59,6 +59,7 @@ export const HANDLED_FIELD_TYPES = [
   "calendar-color-editor",
   "calendar-grid-editor",
   "calendar-basic-editor",
+  "chart-api-mapper",
 ] as const;
 
 /** 联合里存在、但上面的清单未覆盖的字段类型（正常应恒为 `never`） */

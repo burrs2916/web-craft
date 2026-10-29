@@ -22,7 +22,7 @@ export function useEchartOptions(
   // 2026-10-27 柱状图属性栏全量化：通用选项可配（位置/颜色/字号/图例/tooltip 门控/缩放/动画）。
   // 全部「缺省 = 原行为」门控（undefined 走原写死值），老实例渲染结果零变化；
   // 发布端 applyCommonOptions 逐 key 同构（契约测试锁）。
-  const titleLeft = config.titleLeft as string | undefined;
+  const titlePosition = config.titlePosition as string | undefined;
   const titleColor = config.titleColor as string | undefined;
   const titleFontSize = config.titleFontSize as number | string | undefined;
   const showLegend = config.showLegend as boolean | undefined;
@@ -36,19 +36,28 @@ export function useEchartOptions(
   return useMemo(() => {
     const merged: Record<string, unknown> = { ...baseOption };
 
+    // 标题位置解析（二维：垂直 上/下 × 水平 左/中/右；缺省顶部居中 = 原行为）
+    const tpRaw = titlePosition || "";
+    const titleVPos: "top" | "bottom" = tpRaw.indexOf("bottom") === 0 ? "bottom" : "top";
+    const tpSeg = tpRaw.split("-")[1];
+    const titleHPos: "left" | "center" | "right" =
+      tpSeg === "left" || tpSeg === "right" || tpSeg === "center" ? tpSeg : "center";
+
     // 标题
     if (showTitle !== false && titleText) {
-      merged.title = {
+      const titleObj: Record<string, unknown> = {
         text: titleText,
-        left: titleLeft || "center",
-        top: 8,
         textStyle: {
           color: titleColor || (isDark ? "#fff" : "#333"),
           fontSize: titleFontSize != null && titleFontSize !== "" ? Number(titleFontSize) : scaleFont(14, fontScale),
           fontWeight: 600,
         },
-        ...((merged.title as Record<string, unknown>) || {}),
       };
+      if (titleVPos === "bottom") titleObj.bottom = 8; else titleObj.top = 8;
+      if (titleHPos === "center") titleObj.left = "center";
+      else if (titleHPos === "right") titleObj.right = 0;
+      else titleObj.left = 0;
+      merged.title = titleObj;
     }
 
     // Tooltip（显式 showTooltip === false 才关；老配置 undefined → 恒显，行为不变）
@@ -61,13 +70,30 @@ export function useEchartOptions(
       };
     }
 
-    // 图例（默认关：showLegend === true 才渲染，位置可配）
-    if (showLegend === true && !merged.legend) {
+    // 图例（二维位置：垂直 上/下 × 水平 左/中/右；缺省顶部居中 = 原行为）
+    // 与标题落在同一条垂直边时，图例水平推到对侧，避免文字重叠（仅图例无标题则保持用户设定）
+    const multiSeriesValues = Array.isArray(config.values) && Array.isArray((config.values as unknown[][])?.[0]);
+    if ((showLegend === true || (multiSeriesValues && showLegend !== false)) && !merged.legend) {
+      const lpRaw = legendPosition || "";
+      let legendVPos: "top" | "bottom" = "top";
+      let legendHPos: "left" | "center" | "right" = "center";
+      if (lpRaw.indexOf("bottom") === 0) legendVPos = "bottom";
+      else if (lpRaw === "left" || lpRaw === "right") { legendVPos = "top"; legendHPos = lpRaw; }
+      const lpSeg = lpRaw.split("-")[1];
+      if (lpSeg === "left" || lpSeg === "right" || lpSeg === "center") legendHPos = lpSeg;
       const legend: Record<string, unknown> = {
         type: "scroll",
         textStyle: { color: isDark ? "rgba(255,255,255,0.7)" : "#666", fontSize: scaleFont(11, fontScale) },
       };
-      legend[legendPosition || "top"] = 0;
+      if (legendVPos === "bottom") legend.bottom = 0; else legend.top = 0;
+      if (legendHPos === "center") legend.left = "center";
+      else if (legendHPos === "right") legend.right = 0;
+      else legend.left = 0;
+      // 与标题同边 → 图例水平推到对侧，避免重叠
+      if (showTitle !== false && titleText && legendVPos === titleVPos) {
+        delete legend.left;
+        legend.right = 0;
+      }
       merged.legend = legend;
     }
 
@@ -95,7 +121,7 @@ export function useEchartOptions(
     }
 
     return merged;
-  }, [baseOption, customOption, isDark, showTitle, titleText, titleLeft, titleColor, titleFontSize,
+  }, [baseOption, customOption, isDark, showTitle, titleText, titlePosition, titleColor, titleFontSize,
     showLegend, legendPosition, showTooltip, showDataZoom, dataZoomType, showAnimation,
     animationDuration, backgroundColor, fontScale]);
 }
