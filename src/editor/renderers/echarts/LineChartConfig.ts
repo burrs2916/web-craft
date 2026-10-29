@@ -70,6 +70,8 @@ export interface SeriesStyleConfig {
     color?: string | string[];
     opacity?: number;
   };
+  /** 逐系列配色（2026-10-29）：非空项覆盖该系列线/点/面积色，空项回退 lineStyle.color → 默认调色板 */
+  seriesColors?: string[];
   /** 堆叠配置 */
   stack?: string;
   /** 阶梯类型 */

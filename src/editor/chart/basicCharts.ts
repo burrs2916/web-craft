@@ -203,9 +203,11 @@ export function registerBasicCharts(): void {
         help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
       },
       // ─── 数据：图表数据编辑器（X 轴类目 + 各系列 Y 轴数值），直接写回 xAxisData/seriesData/seriesNames ───
+      // 2026-10-29 逐系列配色：colors 键接 seriesColors（与柱状图同款，编辑器声明才写回）；
+      // defaultConfig 刻意不写该键 = 全部走调色板回退链（seriesColors[i] || lineColor || 默认调色板），老实例零变化。
       { key: "multiSeries", label: "图表数据", type: "series-values", group: "数据",
         hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "static",
-        seriesKeys: { categories: "xAxisData", values: "seriesData", names: "seriesNames" },
+        seriesKeys: { categories: "xAxisData", values: "seriesData", names: "seriesNames", colors: "seriesColors" },
         labelsLabel: "X轴类目(横)", valuesLabel: "Y轴数值(纵)" },
       // ─── 坐标轴：X 轴=类目/横，Y 轴=数值/纵 ───
       { key: "xAxisType", label: "X 轴类型", type: "select", group: "坐标轴",

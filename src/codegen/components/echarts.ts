@@ -555,7 +555,13 @@ ${fetchParts.doFetch}
         var axisLineL = { color: isDarkL ? "#4a5568" : "#cbd5e0", width: 1 };
         var splitLineL = { color: isDarkL ? "#2d3748" : "#e2e8f0", type: "dashed" };
         var axisLabelL = { color: isDarkL ? "#a0aec0" : "#4a5568", fontSize: Math.round(12 * scL) };
+        // 逐系列配色（2026-10-29）：回退链 seriesColors[i](非空) > lineColor > 默认调色板，
+        // 与编辑区 buildNormalModeConfig 的 sc/baseLine/baseArea 完全镜像；无该键 = 原行为。
+        var serColsL = toArr(cfg.seriesColors).map(String);
         var seriesL = sdL.map(function (arr, i) {
+          var cL = (serColsL[i] != null && serColsL[i] !== "") ? serColsL[i] : null;
+          var aBaseL = cfg.areaStyle === true ? { opacity: cfg.areaOpacity != null ? toNum(cfg.areaOpacity, 0.25) : 0.25 } : (cfg.areaStyle ? cfg.areaStyle : false);
+          var areaValL = !aBaseL ? false : (cL == null ? aBaseL : Object.assign({}, (typeof aBaseL === "object" ? aBaseL : { opacity: 0.25 }), { color: cL }));
           return {
             name: namesL[i] != null ? String(namesL[i]) : "系列" + (i + 1),
             type: "line",
@@ -566,9 +572,10 @@ ${fetchParts.doFetch}
             lineStyle: {
               width: cfg.lineWidth != null ? toNum(cfg.lineWidth, 2) : undefined,
               type: cfg.lineType != null ? String(cfg.lineType) : undefined,
-              color: cfg.lineColor ? String(cfg.lineColor) : undefined,
+              color: cL != null ? cL : (cfg.lineColor ? String(cfg.lineColor) : undefined),
             },
-            areaStyle: cfg.areaStyle === true ? { opacity: cfg.areaOpacity != null ? toNum(cfg.areaOpacity, 0.25) : 0.25 } : (cfg.areaStyle ? cfg.areaStyle : false),
+            itemStyle: cL != null ? { color: cL } : undefined,
+            areaStyle: areaValL,
             stack: cfg.stack != null && String(cfg.stack) !== "" ? String(cfg.stack) : undefined,
             step: cfg.step != null ? String(cfg.step) : undefined,
             connectNulls: cfg.connectNulls === true,

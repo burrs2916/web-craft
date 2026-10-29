@@ -57,6 +57,9 @@ export function convertPropsToConfig(config: Record<string, unknown>): LineChart
         ? { opacity: config.areaOpacity != null ? Number(config.areaOpacity) : 0.25 }
         : (config.areaStyle ? (config.areaStyle as boolean | Record<string, unknown>) : false),
       stack: config.stack ? String(config.stack) : undefined,
+      // 逐系列配色（2026-10-29）：面板 series-values 写回的字符串数组；非空项覆盖该系列
+      // 线色/点色/面积色，空项回退全局 lineColor → 默认调色板。两端同形见 codegen line-stacked 分支。
+      seriesColors: Array.isArray(config.seriesColors) ? (config.seriesColors as unknown[]).map((c) => String(c)) : undefined,
       step: config.step as "start" | "middle" | "end" | undefined,
       connectNulls: config.connectNulls as boolean | undefined,
       showEndLabel: config.showEndLabel as boolean | undefined,

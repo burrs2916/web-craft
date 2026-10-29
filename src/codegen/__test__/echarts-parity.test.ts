@@ -151,7 +151,8 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
 
   test("⑧ series 语义对齐：布尔 areaStyle / stack 透传 / symbolSize 缺省 6 / connectNulls", () => {
     const rt = runtimeOf("echart-line-stacked", {});
-    expect(rt).toContain("areaStyle: cfg.areaStyle === true ? { opacity:");
+    // 2026-10-29 逐系列配色重构：areaStyle 归一表达式移入 aBaseL（语义不变，断言跟形）
+    expect(rt).toContain("var aBaseL = cfg.areaStyle === true ? { opacity:");
     expect(rt).toContain("cfg.symbolSize != null ? toNum(cfg.symbolSize, 6) : undefined");
     expect(rt).toContain("connectNulls: cfg.connectNulls === true");
     expect(rt).toContain("boundaryGap: false");
@@ -188,6 +189,39 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(convertPropsToConfig({ showAnimation: false }).auxiliary?.animation).toBe(false);
     expect(convertPropsToConfig({ showAnimation: true }).auxiliary?.animation).toBeUndefined();
     expect(convertPropsToConfig({ animation: false }).auxiliary?.animation).toBe(false); // 逃生舱旧键兼容
+  });
+
+  test("⑬ 逐系列配色两端同形：seriesColors[i] 覆盖线/点/面积色，空项回退 lineColor/调色板，缺键零变化", () => {
+    const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
+    expect(branch).toContain("toArr(cfg.seriesColors)"); // 发布端消费（与编辑区同回退链）
+    // eslint-disable-next-line
+    type Ser = Array<Record<string, any>>;
+    const build = (seriesColors?: string[], lineColor?: string) => buildLineChartOption(
+      {
+        data: { seriesData: [[1, 2], [3, 4]], xAxisData: ["a", "b"] },
+        seriesStyle: { seriesColors, lineStyle: lineColor != null ? { color: lineColor } : undefined, areaStyle: { opacity: 0.25 } },
+        coordinate: {},
+      },
+      true, 1,
+    ) as unknown as { series: Ser };
+    const s = build(["#ff0000", ""], "#00ff00");
+    expect(s.series[0].lineStyle.color).toBe("#ff0000");
+    expect(s.series[0].itemStyle).toEqual({ color: "#ff0000" });
+    expect(s.series[0].areaStyle.color).toBe("#ff0000");
+    expect(s.series[0].areaStyle.opacity).toBe(0.25);
+    // 空串项 = 回退全局 lineColor，不覆写点色/面积色
+    expect(s.series[1].lineStyle.color).toBe("#00ff00");
+    expect(s.series[1].itemStyle).toBeUndefined();
+    expect(s.series[1].areaStyle).toEqual({ opacity: 0.25 });
+    // 零回归：缺键 = 原行为（无 itemStyle/系列色覆写）
+    const z = build(undefined, "#00ff00");
+    expect(z.series[0].itemStyle).toBeUndefined();
+    expect(z.series[0].lineStyle.color).toBe("#00ff00");
+    expect(z.series[0].areaStyle).toEqual({ opacity: 0.25 });
+    // 编辑区映射层：面板 seriesColors → seriesStyle.seriesColors（字符串化）
+    const m = convertPropsToConfig({ seriesColors: ["#ff0000", 123] });
+    expect(m.seriesStyle.seriesColors).toEqual(["#ff0000", "123"]);
+    expect(convertPropsToConfig({}).seriesStyle.seriesColors).toBeUndefined();
   });
 });
 

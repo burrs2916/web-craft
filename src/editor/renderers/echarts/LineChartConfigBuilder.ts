@@ -243,15 +243,26 @@ export function buildNormalModeConfig(
       axisLabel: { ...axisLabelStyle, fontSize: Math.round(10 * scale) },
       splitLine: { show: yAxisType !== "category", lineStyle: splitLineStyle },
     }]) as unknown as EChartsOption["yAxis"],
-    series: (data.seriesData ?? []).map((seriesData, i) => ({
+    series: (data.seriesData ?? []).map((seriesData, i) => {
+      // 2026-10-29 逐系列配色：seriesColors[i] 非空 → 覆盖该系列线/点/面积色；
+      // 空/缺省 → 全局 lineStyle.lineColor → 默认调色板（老实例零变化）。发布端镜像见 codegen line-stacked。
+      const scRaw = (seriesStyle.seriesColors ?? [])[i];
+      const sc = scRaw != null && scRaw !== "" ? String(scRaw) : undefined;
+      const baseLine = seriesStyle.lineStyle ?? { width: 2 };
+      const baseArea = seriesStyle.areaStyle ?? false;
+      const areaVal = !baseArea ? false
+        : !sc ? baseArea
+        : { ...(typeof baseArea === "object" ? baseArea : { opacity: 0.25 }), color: sc };
+      return {
       name: data.seriesNames?.[i] ?? `系列${i + 1}`,
       type: "line" as const,
       data: seriesData,
       smooth: seriesStyle.smooth ?? false,
       symbol: seriesStyle.symbol ?? "circle",
       symbolSize: seriesStyle.symbolSize ?? 6,
-      lineStyle: seriesStyle.lineStyle ?? { width: 2 },
-      areaStyle: seriesStyle.areaStyle ?? false,
+      lineStyle: sc ? { ...baseLine, color: sc } : baseLine,
+      itemStyle: sc ? { color: sc } : undefined,
+      areaStyle: areaVal,
       stack: seriesStyle.stack,
       step: seriesStyle.step,
       connectNulls: seriesStyle.connectNulls ?? false,
@@ -276,7 +287,8 @@ export function buildNormalModeConfig(
           })),
         },
       } : {}),
-    })) as unknown as EChartsOption["series"],
+      };
+    }) as unknown as EChartsOption["series"],
     ...(auxiliary?.showTooltip ? {
       tooltip: {
         trigger: auxiliary.tooltipTrigger ?? "axis",
