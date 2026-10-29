@@ -1,4 +1,6 @@
 import { describe, test, expect } from "vitest";
+import { buildLineChartOption } from "../../editor/renderers/echarts/LineChartConfigBuilder";
+import { convertPropsToConfig } from "../../editor/renderers/echarts/LineChartRenderer";
 import { echartsCodegen, INDUSTRIAL_DARK_THEME_MIRROR } from "../components/echarts";
 import { buildViewportFitScript } from "../viewport";
 import { INDUSTRIAL_DARK_THEME } from "../../editor/renderers/echarts/echartsCore";
@@ -159,6 +161,33 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(rt).toContain('"#2d3748"');
     // grid 对齐 builder（30/10/45/25 × scale，含缩放）
     expect(rt).toContain("left: Math.round(30 * scL)");
+  });
+
+  // 2026-10-29 诚实性修复锁测：两疑点核实为真缺陷（编辑区死代码/键名错配）→ 双端修复后以本组用例锁死
+  test("⑪ 类目标签旋转两端同形：编辑区不再死代码，缺省无 rotate 键（老实例零变化）", () => {
+    const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
+    expect(branch).toContain("cfg.xAxisLabelRotate"); // 发布端消费（原本就有）
+    const mk = (rotate?: number) => buildLineChartOption(
+      { data: { seriesData: [[1, 2]], xAxisData: ["a", "b"] }, seriesStyle: {}, coordinate: {}, axis: rotate != null ? { xAxisLabelRotate: rotate } : {} },
+      true, 1,
+    ) as unknown as { xAxis: Array<{ axisLabel: Record<string, unknown> }> };
+    expect(mk(45).xAxis[0].axisLabel.rotate).toBe(45); // 修复前：undefined（被静态 axisLabel 覆盖）
+    expect("rotate" in mk().xAxis[0].axisLabel).toBe(false); // 缺省零变化
+  });
+
+  test("⑫ 动画开关两端同形：showAnimation=false 双端关动画，缺省不写 animation 键", () => {
+    const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
+    expect(branch).toContain("cfg.showAnimation === false"); // 发布端认面板键（修复前只认 cfg.animation）
+    const withAux = (aux?: Record<string, unknown>) => buildLineChartOption(
+      { data: { seriesData: [[1, 2]], xAxisData: ["a", "b"] }, seriesStyle: {}, coordinate: {}, auxiliary: aux as never },
+      true, 1,
+    ) as unknown as Record<string, unknown>;
+    expect(withAux({ animation: false }).animation).toBe(false);
+    expect("animation" in withAux()).toBe(false); // 缺省零变化
+    // 编辑区映射层：showAnimation=false → auxiliary.animation=false（LineChartRenderer.convertPropsToConfig）
+    expect(convertPropsToConfig({ showAnimation: false }).auxiliary?.animation).toBe(false);
+    expect(convertPropsToConfig({ showAnimation: true }).auxiliary?.animation).toBeUndefined();
+    expect(convertPropsToConfig({ animation: false }).auxiliary?.animation).toBe(false); // 逃生舱旧键兼容
   });
 });
 

@@ -12,8 +12,9 @@ import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
 
 /**
  * 将 props.config 转换为 LineChartConfig
+ * （2026-10-29 export：供两端同形契约测试锁映射层，见 echarts-parity.test.ts ⑫）
  */
-function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig {
+export function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig {
   return {
     data: {
       datasetSource: config.datasetSource as (string | number)[][] | undefined,
@@ -77,7 +78,9 @@ function convertPropsToConfig(config: Record<string, unknown>): LineChartConfig 
       tooltipTrigger: config.tooltipTrigger as "axis" | "item" | undefined,
       showDataZoom: config.showDataZoom as boolean | undefined,
       dataZoomType: config.dataZoomType as "slider" | "inside" | undefined,
-      animation: config.animation as boolean | undefined,
+      // 2026-10-29 诚实性修复：面板「开启动画」写回的是 showAnimation，此前只认 JSON 逃生舱键
+      // animation → 开关两端皆死。false（任一键）= 关动画；其余值 = 原行为（builder 仅对 false 反应）。
+      animation: (config.showAnimation === false || config.animation === false ? false : undefined) as boolean | undefined,
       visualMapPieces: config.visualMapPieces as Array<{ lte?: number; gt?: number; color: string }> | undefined,
       markLines: config.markLines as Array<{ name?: string; yAxis?: number; xAxis?: string; type?: "min" | "max" | "average" }> | undefined,
       markPoints: config.markPoints as Array<{ name?: string; coord?: [number, number]; type?: "min" | "max" | "average" }> | undefined,

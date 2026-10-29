@@ -531,8 +531,8 @@ ${fetchParts.doFetch}
         //    编辑区正是如此 —— 旧发布端恒显图例+tooltip 就是用户报的「预览多出一堆东西」）；
         //  - init 不传主题（编辑区 LineChartRenderer 无 theme prop，echarts 默认调色板）；
         //  - seriesStyle 字段透传 echarts（areaStyle 是布尔、lineStyle/symbolSize undefined 走默认）；
-        //  - 编辑区 xAxisFormat/xAxisLabelRotate/yAxisFormat 因对象字面量后面的静态 axisLabel
-        //    覆盖前面条件展开的同名键，实际不生效 —— 发布端同样不消费（保持一致）。
+        //  - 类目标签旋转：编辑区 2026-10-29 修复死代码后两端同形生效（本分支 IIFE 消费 rotate）；
+        //    xAxisFormat/yAxisFormat 编辑区仍不生效，本分支同样不消费（保持一致）。
         var isDarkL = cfg.theme !== "light";
         var scL = getScale();
         // 标题二维位置解码（与编辑端 buildTitleBlock / applyCommonOptions 同源）
@@ -644,7 +644,9 @@ ${fetchParts.doFetch}
           optL.legend = legendL;
         }
         if (showDataZoomL) { optL.dataZoom = [{ type: cfg.dataZoomType ? String(cfg.dataZoomType) : "slider", xAxisIndex: 0 }]; }
-        if (cfg.animation === false) { optL.animation = false; }
+        // 2026-10-29 诚实性修复：面板写回 showAnimation，旧代码只认 JSON 逃生舱键 animation → 开关失效。
+        // 编辑区 builder 已同步认 showAnimation===false（LineChartRenderer 映射），两端一致。
+        if (cfg.animation === false || cfg.showAnimation === false) { optL.animation = false; }
         // 自定义配置（JSON 逃生舱）：与柱状图 applyCommonOptions 同源 deepMerge
         var optCustomL = toObj(cfg.option);
         if (optCustomL) deepMerge(optL, optCustomL);

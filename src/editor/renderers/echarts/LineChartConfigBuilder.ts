@@ -193,7 +193,6 @@ export function buildNormalModeConfig(
       nameGap: 30,
       nameTextStyle: { color: isDark ? "#a0aec0" : "#4a5568", fontSize: Math.round(11 * scale) },
       ...(xAxisType === "time" && axis?.xAxisFormat ? { axisLabel: { formatter: axis.xAxisFormat } } : {}),
-      ...(axis?.xAxisLabelRotate ? { axisLabel: { ...axisLabelStyle, rotate: axis.xAxisLabelRotate } } : {}),
       ...(axis?.xAxisBreaks?.length && (xAxisType === "value" || xAxisType === "time") ? {
         breaks: axis.xAxisBreaks,
         breakArea: { show: true },
@@ -201,7 +200,10 @@ export function buildNormalModeConfig(
       boundaryGap: false,
       axisLine: { lineStyle: axisLineStyle },
       axisTick: { show: false },
-      axisLabel: axisLabelStyle,
+      // 2026-10-29 诚实性修复：原 rotate 走条件展开后被本行静态 axisLabel 同名键覆盖（死代码），
+      // 编辑区不转、发布端（codegen rotate IIFE）转 → 两端不同形。改为合并进最终 axisLabel，
+      // 与发布端口径一致。缺省/0 时无 rotate 键 = 原行为，老实例零变化。
+      axisLabel: axis?.xAxisLabelRotate ? { ...axisLabelStyle, rotate: axis.xAxisLabelRotate } : axisLabelStyle,
     }] as unknown as EChartsOption["xAxis"],
     yAxis: (axis?.secondYAxis ? [
       {
