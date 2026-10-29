@@ -223,6 +223,37 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(m.seriesStyle.seriesColors).toEqual(["#ff0000", "123"]);
     expect(convertPropsToConfig({}).seriesStyle.seriesColors).toBeUndefined();
   });
+
+  test("⑭ 百分比堆叠两端同形：percent 渲染层归一 100 + stack 出 total；total/缺省 = 原值零变化", () => {
+    const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
+    expect(branch).toContain("isPercentL");
+    expect(branch).toContain('stackRawL === "percent"');
+    const build = (stack?: string) => buildLineChartOption(
+      {
+        data: { seriesData: [[1, 3], [1, 1]], xAxisData: ["a", "b"] },
+        seriesStyle: { stack },
+        coordinate: {},
+      },
+      true, 1,
+    ) as unknown as { series: Array<Record<string, any>> };
+    // 类目和 [2,4] → 归一：系列一 [50,75]，系列二 [50,25]；stack 出图用 "total"
+    const p = build("percent");
+    expect(p.series[0].data).toEqual([50, 75]);
+    expect(p.series[1].data).toEqual([50, 25]);
+    expect(p.series[0].stack).toBe("total");
+    expect(p.series[1].stack).toBe("total");
+    // 零回归：total/缺省 数据原值透传
+    const t = build("total");
+    expect(t.series[0].data).toEqual([1, 3]);
+    expect(t.series[0].stack).toBe("total");
+    expect(build(undefined).series[0].stack).toBeUndefined();
+    // 全零类目除零兜底 1（与柱状图同款 s || 1）
+    const z = buildLineChartOption(
+      { data: { seriesData: [[0, 1]], xAxisData: ["a", "b"] }, seriesStyle: { stack: "percent" }, coordinate: {} },
+      true, 1,
+    ) as unknown as { series: Array<Record<string, any>> };
+    expect(z.series[0].data).toEqual([0, 100]);
+  });
 });
 
 describe("图表两端对齐：容器与适配", () => {

@@ -174,6 +174,20 @@ export function buildNormalModeConfig(
   // ─── 直接数据模式 ────────────────────────────────────────
   const xAxisType = axis?.xAxisType ?? "category";
   const yAxisType = axis?.yAxisType ?? "value";
+  // 百分比堆叠（2026-10-29）：stack="percent" → 按类目把各系列数值归一为 100（仅渲染层缩放，不改存值），
+  // 出图 stack 用 "total"；与柱状图 BarChartRenderer isPercent 同公式，发布端镜像见 codegen line-stacked isPercentL。
+  // 其余 stack 值 = 原行为，老实例零变化。
+  const isPercent = seriesStyle.stack === "percent";
+  const stackOut = isPercent ? "total" : seriesStyle.stack;
+  let displaySeries = data.seriesData ?? [];
+  if (isPercent) {
+    const catSums = (displaySeries[0] ?? []).map((_, ci) => {
+      let s = 0;
+      for (const d of displaySeries) s += Number(d[ci]) || 0;
+      return s || 1;
+    });
+    displaySeries = displaySeries.map((d) => d.map((v, ci) => ((Number(v) || 0) / catSums[ci]) * 100));
+  }
   
   return {
     grid: {
@@ -243,7 +257,7 @@ export function buildNormalModeConfig(
       axisLabel: { ...axisLabelStyle, fontSize: Math.round(10 * scale) },
       splitLine: { show: yAxisType !== "category", lineStyle: splitLineStyle },
     }]) as unknown as EChartsOption["yAxis"],
-    series: (data.seriesData ?? []).map((seriesData, i) => {
+    series: displaySeries.map((seriesData, i) => {
       // 2026-10-29 逐系列配色：seriesColors[i] 非空 → 覆盖该系列线/点/面积色；
       // 空/缺省 → 全局 lineStyle.lineColor → 默认调色板（老实例零变化）。发布端镜像见 codegen line-stacked。
       const scRaw = (seriesStyle.seriesColors ?? [])[i];
@@ -263,7 +277,7 @@ export function buildNormalModeConfig(
       lineStyle: sc ? { ...baseLine, color: sc } : baseLine,
       itemStyle: sc ? { color: sc } : undefined,
       areaStyle: areaVal,
-      stack: seriesStyle.stack,
+      stack: stackOut,
       step: seriesStyle.step,
       connectNulls: seriesStyle.connectNulls ?? false,
       ...(seriesStyle.showEndLabel ? {

@@ -226,10 +226,12 @@ export function registerBasicCharts(): void {
       { key: "smooth", label: "平滑曲线", type: "toggle", group: "系列与对比" },
       { key: "areaStyle", label: "面积填充", type: "toggle", group: "系列与对比" },
       { key: "areaOpacity", label: "面积透明度", type: "slider", min: 0, max: 1, step: 0.05, group: "系列与对比" },
+      // percent（2026-10-29）：百分比堆叠，渲染层按类目归一 100%（不改存值），与柱状图 barLayout=percent 同公式
       { key: "stack", label: "堆叠方式", type: "select", group: "系列与对比",
         options: [
           { label: "不堆叠（各自独立）", value: "" },
           { label: "堆叠（多系列叠成一条）", value: "total" },
+          { label: "百分比堆叠（多条线总占比 100%）", value: "percent" },
         ] },
       // ─── 视觉样式：线条与数据点 ───
       { key: "lineWidth", label: "线条宽度", type: "number", min: 1, max: 10, group: "视觉样式" },

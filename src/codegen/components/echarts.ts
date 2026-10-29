@@ -558,7 +558,21 @@ ${fetchParts.doFetch}
         // 逐系列配色（2026-10-29）：回退链 seriesColors[i](非空) > lineColor > 默认调色板，
         // 与编辑区 buildNormalModeConfig 的 sc/baseLine/baseArea 完全镜像；无该键 = 原行为。
         var serColsL = toArr(cfg.seriesColors).map(String);
-        var seriesL = sdL.map(function (arr, i) {
+        // 百分比堆叠（2026-10-29）：stack="percent" → 按类目归一 100（仅渲染层缩放，不改存值），
+        // 出图 stack 用 "total"；与编辑区 buildNormalModeConfig isPercent/catSums 逐字符同公式。
+        var stackRawL = cfg.stack != null ? String(cfg.stack) : "";
+        var isPercentL = stackRawL === "percent";
+        var stackOutL = isPercentL ? "total" : (stackRawL !== "" ? stackRawL : undefined);
+        var dispL = sdL;
+        if (isPercentL) {
+          var sumsL = (sdL[0] || []).map(function (_, ci) {
+            var s = 0;
+            for (var kiL = 0; kiL < sdL.length; kiL++) s += toNum(sdL[kiL][ci], 0);
+            return s || 1;
+          });
+          dispL = sdL.map(function (d) { return d.map(function (v, ci) { return (toNum(v, 0) / sumsL[ci]) * 100; }); });
+        }
+        var seriesL = dispL.map(function (arr, i) {
           var cL = (serColsL[i] != null && serColsL[i] !== "") ? serColsL[i] : null;
           var aBaseL = cfg.areaStyle === true ? { opacity: cfg.areaOpacity != null ? toNum(cfg.areaOpacity, 0.25) : 0.25 } : (cfg.areaStyle ? cfg.areaStyle : false);
           var areaValL = !aBaseL ? false : (cL == null ? aBaseL : Object.assign({}, (typeof aBaseL === "object" ? aBaseL : { opacity: 0.25 }), { color: cL }));
@@ -576,7 +590,7 @@ ${fetchParts.doFetch}
             },
             itemStyle: cL != null ? { color: cL } : undefined,
             areaStyle: areaValL,
-            stack: cfg.stack != null && String(cfg.stack) !== "" ? String(cfg.stack) : undefined,
+            stack: stackOutL,
             step: cfg.step != null ? String(cfg.step) : undefined,
             connectNulls: cfg.connectNulls === true,
             xAxisIndex: 0,
