@@ -37,6 +37,16 @@ export interface AxisConfig {
   yAxisFormat?: string;
   /** X 轴标签旋转角度 */
   xAxisLabelRotate?: number;
+  /** 显示 X 轴（2026-10-29 面板补齐，与柱状图同键同门控：缺省/true = 原行为，false 隐藏） */
+  showXAxis?: boolean;
+  /** 显示 Y 轴（门控同上） */
+  showYAxis?: boolean;
+  /** 类目(X)轴标签颜色：非空覆盖主题默认 */
+  catLabelColor?: string;
+  /** 数值(Y)轴标签颜色：非空覆盖主题默认 */
+  valueLabelColor?: string;
+  /** 显示分隔线（数值轴网格）：false 强制关 */
+  showSplitLine?: boolean;
   /** 第二 Y 轴配置 */
   secondYAxis?: {
     type: "value" | "log";
@@ -128,6 +138,8 @@ export interface AuxiliaryConfig {
   showToolbox?: boolean;
   /** 动画 */
   animation?: boolean;
+  /** 动画时长 ms（2026-10-29 面板补齐：非空生效，与柱状图 animationDuration 同门控） */
+  animationDuration?: number | string;
   /** 视觉映射（分段高亮） */
   visualMapPieces?: Array<{ lte?: number; gt?: number; color: string }>;
   /** 标记线 */

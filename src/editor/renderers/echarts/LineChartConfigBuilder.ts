@@ -188,6 +188,11 @@ export function buildNormalModeConfig(
     });
     displaySeries = displaySeries.map((d) => d.map((v, ci) => ((Number(v) || 0) / catSums[ci]) * 100));
   }
+  // 2026-10-29 面板补齐（与柱状图同键）：类目标签色（catLabelColor 非空覆盖主题默认，再叠 rotate）、
+  // 数值轴标签色（valueLabelColor）。缺省 = 同一 axisLabelStyle 引用，对象形状与原实现一致，零回归。
+  const catBaseLabel = axis?.catLabelColor ? { ...axisLabelStyle, color: String(axis.catLabelColor) } : axisLabelStyle;
+  const catAxisLabel = axis?.xAxisLabelRotate ? { ...catBaseLabel, rotate: axis.xAxisLabelRotate } : catBaseLabel;
+  const valLabelStyle = axis?.valueLabelColor ? { ...axisLabelStyle, color: String(axis.valueLabelColor) } : axisLabelStyle;
   
   return {
     grid: {
@@ -212,12 +217,13 @@ export function buildNormalModeConfig(
         breakArea: { show: true },
       } : {}),
       boundaryGap: false,
+      ...(axis?.showXAxis === false ? { show: false } : {}), // 轴显隐（面板补齐）：缺省 = 原行为
       axisLine: { lineStyle: axisLineStyle },
       axisTick: { show: false },
       // 2026-10-29 诚实性修复：原 rotate 走条件展开后被本行静态 axisLabel 同名键覆盖（死代码），
-      // 编辑区不转、发布端（codegen rotate IIFE）转 → 两端不同形。改为合并进最终 axisLabel，
-      // 与发布端口径一致。缺省/0 时无 rotate 键 = 原行为，老实例零变化。
-      axisLabel: axis?.xAxisLabelRotate ? { ...axisLabelStyle, rotate: axis.xAxisLabelRotate } : axisLabelStyle,
+      // 编辑区不转、发布端（codegen rotate IIFE）转 → 两端不同形。改为合并进最终 axisLabel；
+      // 阶段3 再叠 catLabelColor（catAxisLabel 预组合：默认色 → 标签色 → rotate）。缺省 = 原对象形状。
+      axisLabel: catAxisLabel,
     }] as unknown as EChartsOption["xAxis"],
     yAxis: (axis?.secondYAxis ? [
       {
@@ -252,10 +258,11 @@ export function buildNormalModeConfig(
         breaks: axis.yAxisBreaks,
         breakArea: { show: true },
       } : {}),
+      ...(axis?.showYAxis === false ? { show: false } : {}), // 轴显隐（面板补齐）：缺省 = 原行为
       axisLine: { show: yAxisType === "category" },
       axisTick: { show: yAxisType === "category" },
-      axisLabel: { ...axisLabelStyle, fontSize: Math.round(10 * scale) },
-      splitLine: { show: yAxisType !== "category", lineStyle: splitLineStyle },
+      axisLabel: { ...valLabelStyle, fontSize: Math.round(10 * scale) },
+      splitLine: { show: yAxisType !== "category" && axis?.showSplitLine !== false, lineStyle: splitLineStyle },
     }]) as unknown as EChartsOption["yAxis"],
     series: displaySeries.map((seriesData, i) => {
       // 2026-10-29 逐系列配色：seriesColors[i] 非空 → 覆盖该系列线/点/面积色；
@@ -317,6 +324,8 @@ export function buildNormalModeConfig(
       dataZoom: [{ type: auxiliary.dataZoomType ?? "slider", xAxisIndex: 0 }],
     } : {}),
     ...(auxiliary?.animation === false ? { animation: false } : {}),
+    // 动画时长（2026-10-29 面板补齐）：非空生效，与 useEchartOptions/codegen 通用块同门控；缺省 = 原行为
+    ...(auxiliary?.animationDuration != null && auxiliary?.animationDuration !== "" ? { animationDuration: Number(auxiliary.animationDuration) } : {}),
     ...(auxiliary?.visualMapPieces ? {
       visualMap: {
         show: false,

@@ -613,7 +613,7 @@ ${fetchParts.doFetch}
           boundaryGap: false,
           axisLine: { lineStyle: axisLineL },
           axisTick: { show: false },
-          axisLabel: (function () { var a = Object.assign({}, axisLabelL); if (cfg.xAxisLabelRotate != null) { a.rotate = toNum(cfg.xAxisLabelRotate, 0); } return a; })(),
+          axisLabel: (function () { var a = Object.assign({}, axisLabelL); if (cfg.catLabelColor) { a.color = String(cfg.catLabelColor); } if (cfg.xAxisLabelRotate != null) { a.rotate = toNum(cfg.xAxisLabelRotate, 0); } return a; })(),
         }];
         var yAxisL = [{
           type: yAxisTypeL,
@@ -627,9 +627,14 @@ ${fetchParts.doFetch}
           inverse: yAxisTypeL === "category",
           axisLine: { show: yAxisTypeL === "category" },
           axisTick: { show: yAxisTypeL === "category" },
-          axisLabel: { color: isDarkL ? "#a0aec0" : "#4a5568", fontSize: Math.round(10 * scL) },
-          splitLine: { show: yAxisTypeL !== "category", lineStyle: splitLineL },
+          // 数值轴标签色覆盖（2026-10-29 面板补齐，编辑区 valLabelStyle 同门控）：缺省 = 主题默认
+          axisLabel: { color: cfg.valueLabelColor ? String(cfg.valueLabelColor) : (isDarkL ? "#a0aec0" : "#4a5568"), fontSize: Math.round(10 * scL) },
+          // 分隔线开关（showSplitLine === false 才关，编辑区同款三段门控）
+          splitLine: { show: yAxisTypeL !== "category" && cfg.showSplitLine !== false, lineStyle: splitLineL },
         }];
+        // 轴显隐（2026-10-29 面板补齐）：仅显式 false 隐藏，缺省/true = 原行为
+        if (cfg.showXAxis === false) { xAxisL[0].show = false; }
+        if (cfg.showYAxis === false) { yAxisL[0].show = false; }
         var optL = { grid: gridL, xAxis: xAxisL, yAxis: yAxisL, series: seriesL };
         // 标题（二维位置，与编辑端 buildTitleBlock / applyCommonOptions 同源；缺省顶部居中 = 原行为）
         if (cfg.showTitle !== false && cfg.title) {
@@ -668,6 +673,8 @@ ${fetchParts.doFetch}
         // 2026-10-29 诚实性修复：面板写回 showAnimation，旧代码只认 JSON 逃生舱键 animation → 开关失效。
         // 编辑区 builder 已同步认 showAnimation===false（LineChartRenderer 映射），两端一致。
         if (cfg.animation === false || cfg.showAnimation === false) { optL.animation = false; }
+        // 动画时长（2026-10-29 面板补齐）：非空生效，与 useEchartOptions 同门控；缺省 = 原行为
+        if (cfg.animationDuration != null && cfg.animationDuration !== "") { optL.animationDuration = toNum(cfg.animationDuration, 1000); }
         // 自定义配置（JSON 逃生舱）：与柱状图 applyCommonOptions 同源 deepMerge
         var optCustomL = toObj(cfg.option);
         if (optCustomL) deepMerge(optL, optCustomL);

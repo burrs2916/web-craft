@@ -254,6 +254,64 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     ) as unknown as { series: Array<Record<string, any>> };
     expect(z.series[0].data).toEqual([0, 100]);
   });
+
+  test("⑮ 面板补齐六项两端同形：轴显隐/轴标签色/分隔线/动画时长，缺省 = 原行为零变化", () => {
+    const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
+    // 发布端逐项消费（与编辑区同门控：仅显式 false/非空 生效）
+    expect(branch).toContain("cfg.showXAxis === false");
+    expect(branch).toContain("cfg.showYAxis === false");
+    expect(branch).toContain("cfg.catLabelColor");
+    expect(branch).toContain("cfg.valueLabelColor");
+    expect(branch).toContain("cfg.showSplitLine !== false");
+    expect(branch).toContain("cfg.animationDuration");
+
+    type Opt = {
+      xAxis: Array<Record<string, any>>;
+      yAxis: Array<Record<string, any>>;
+      animationDuration?: number;
+    };
+    const build = (axis?: Record<string, unknown>, aux?: Record<string, unknown>) => buildLineChartOption(
+      {
+        data: { seriesData: [[1, 2]], xAxisData: ["a", "b"] },
+        seriesStyle: {},
+        coordinate: {},
+        axis: axis as never,
+        auxiliary: aux as never,
+      },
+      true, 1,
+    ) as unknown as Opt;
+
+    const off = build({
+      showXAxis: false, showYAxis: false, catLabelColor: "#111111", valueLabelColor: "#222222", showSplitLine: false,
+    }, { animationDuration: 800 });
+    expect(off.xAxis[0].show).toBe(false);
+    expect(off.yAxis[0].show).toBe(false);
+    expect(off.xAxis[0].axisLabel.color).toBe("#111111");
+    expect(off.yAxis[0].axisLabel.color).toBe("#222222");
+    expect(off.yAxis[0].splitLine.show).toBe(false);
+    expect(off.animationDuration).toBe(800);
+
+    // 缺省零回归：无 show 键、主题默认色、分隔线开、无 animationDuration 键
+    const d = build();
+    expect("show" in d.xAxis[0]).toBe(false);
+    expect("show" in d.yAxis[0]).toBe(false);
+    expect(d.xAxis[0].axisLabel.color).toBe("#a0aec0");
+    expect(d.yAxis[0].axisLabel.color).toBe("#a0aec0");
+    expect(d.yAxis[0].splitLine.show).toBe(true);
+    expect("animationDuration" in d).toBe(false);
+
+    // 标签色与旋转可叠加（阶段0 rotate + 阶段3 catLabelColor 组合不互相吞）
+    const both = build({ xAxisLabelRotate: 45, catLabelColor: "#333333" });
+    expect(both.xAxis[0].axisLabel.rotate).toBe(45);
+    expect(both.xAxis[0].axisLabel.color).toBe("#333333");
+
+    // 编辑区映射层：面板键 → 内部 config 形状
+    const m = convertPropsToConfig({ showXAxis: false, catLabelColor: "#111", animationDuration: 800, showAnimation: false });
+    expect(m.axis!.showXAxis).toBe(false);
+    expect(m.axis!.catLabelColor).toBe("#111");
+    expect(m.auxiliary!.animationDuration).toBe(800);
+    expect(m.auxiliary!.animation).toBe(false);
+  });
 });
 
 describe("图表两端对齐：容器与适配", () => {

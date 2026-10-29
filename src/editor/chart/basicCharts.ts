@@ -222,10 +222,13 @@ export function registerBasicCharts(): void {
       { key: "yAxisName", label: "Y 轴名称", type: "text", group: "坐标轴" },
       { key: "yAxisMin", label: "数值轴最小值", type: "number", group: "坐标轴" },
       { key: "yAxisMax", label: "数值轴最大值", type: "number", group: "坐标轴" },
+      // ─── 轴显隐与标签色（2026-10-29 面板补齐，与柱状图同键同语义；缺省 = 原行为）───
+      { key: "showXAxis", label: "显示 X 轴", type: "toggle", group: "坐标轴" },
+      { key: "showYAxis", label: "显示 Y 轴", type: "toggle", group: "坐标轴" },
+      { key: "catLabelColor", label: "类目轴标签颜色", type: "color", group: "坐标轴" },
+      { key: "valueLabelColor", label: "数值轴标签颜色", type: "color", group: "坐标轴" },
+      { key: "showSplitLine", label: "显示分隔线（数值轴网格）", type: "toggle", group: "坐标轴" },
       // ─── 系列与对比 ───
-      { key: "smooth", label: "平滑曲线", type: "toggle", group: "系列与对比" },
-      { key: "areaStyle", label: "面积填充", type: "toggle", group: "系列与对比" },
-      { key: "areaOpacity", label: "面积透明度", type: "slider", min: 0, max: 1, step: 0.05, group: "系列与对比" },
       // percent（2026-10-29）：百分比堆叠，渲染层按类目归一 100%（不改存值），与柱状图 barLayout=percent 同公式
       { key: "stack", label: "堆叠方式", type: "select", group: "系列与对比",
         options: [
@@ -271,6 +274,8 @@ export function registerBasicCharts(): void {
       // ─── 主题与动效 ───
       { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "主题与动效" },
       { key: "showAnimation", label: "开启动画", type: "toggle", group: "主题与动效" },
+      // 动画时长（2026-10-29 面板补齐）：非空生效；关动画时隐藏，与柱状图同款 hidden 条件
+      { key: "animationDuration", label: "动画时长(ms)", type: "number", min: 0, max: 5000, step: 100, group: "主题与动效", hidden: (c) => c.showAnimation === false },
       // ─── 高级：自定义 ECharts option（JSON 逃生舱，折叠收纳）───
       { key: "option", label: "自定义配置", type: "json", group: "高级" },
     ],

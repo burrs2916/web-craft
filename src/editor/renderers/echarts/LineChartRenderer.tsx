@@ -35,6 +35,12 @@ export function convertPropsToConfig(config: Record<string, unknown>): LineChart
       xAxisFormat: config.xAxisFormat as string | undefined,
       yAxisFormat: config.yAxisFormat as string | undefined,
       xAxisLabelRotate: config.xAxisLabelRotate as number | undefined,
+      // 轴开关/标签色/分隔线（2026-10-29 面板补齐）：与柱状图同键，缺省 = 原行为
+      showXAxis: config.showXAxis as boolean | undefined,
+      showYAxis: config.showYAxis as boolean | undefined,
+      catLabelColor: config.catLabelColor as string | undefined,
+      valueLabelColor: config.valueLabelColor as string | undefined,
+      showSplitLine: config.showSplitLine as boolean | undefined,
       secondYAxis: config.secondYAxisType ? {
         type: config.secondYAxisType as "value" | "log",
         name: config.secondYAxisName as string | undefined,
@@ -84,6 +90,7 @@ export function convertPropsToConfig(config: Record<string, unknown>): LineChart
       // 2026-10-29 诚实性修复：面板「开启动画」写回的是 showAnimation，此前只认 JSON 逃生舱键
       // animation → 开关两端皆死。false（任一键）= 关动画；其余值 = 原行为（builder 仅对 false 反应）。
       animation: (config.showAnimation === false || config.animation === false ? false : undefined) as boolean | undefined,
+      animationDuration: config.animationDuration as number | string | undefined,
       visualMapPieces: config.visualMapPieces as Array<{ lte?: number; gt?: number; color: string }> | undefined,
       markLines: config.markLines as Array<{ name?: string; yAxis?: number; xAxis?: string; type?: "min" | "max" | "average" }> | undefined,
       markPoints: config.markPoints as Array<{ name?: string; coord?: [number, number]; type?: "min" | "max" | "average" }> | undefined,
