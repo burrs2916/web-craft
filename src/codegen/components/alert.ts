@@ -2,6 +2,7 @@ import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
 
@@ -150,6 +151,7 @@ export const alertCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcAlert_${uid}"]) window["__wcAlert_${uid}"](data);`,
     });

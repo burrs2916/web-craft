@@ -365,6 +365,9 @@ export function IconPicker({
       const icon = customIcons.find((i) => i.id === value.replace("custom-", ""));
       return icon?.name || "自定义图标";
     }
+    // data URL / 网络图片：绝不渲染原始字符串（几 KB base64 会拖爆面板）
+    if (/^data:image\//i.test(value)) return "自定义图片（上传）";
+    if (/^https?:\/\//i.test(value)) return "网络图片";
     // Strip "material:" prefix for lookup
     const searchKey = value.startsWith("material:") ? value.slice(9) : value;
     // 白名单模式：先在名单里找 friendly 名字，找不到再回落内置目录。
@@ -374,7 +377,27 @@ export function IconPicker({
       if (inList) return inList.label;
     }
     const found = ICON_CATEGORIES.flatMap((c) => c.items).find((i) => i.key === searchKey);
+    // 兜底护栏：未知形态的超长值（历史脏数据等）截断展示，绝不整串渲染
+    if (!found && searchKey.length > 40) return `${searchKey.slice(0, 40)}…`;
     return found?.label || searchKey;
+  };
+
+  /**
+   * 预览框副标题：人类可读摘要，绝不渲染原始 value。
+   *
+   * 背景（用户实测）：自定义图标的 value 是 data URL（几 KB base64），
+   * 直接渲染会把属性面板拖出一整行长串 —— 界面上看着像坏了。
+   * custom- 值显示图标名；data:/https: 显示形态描述；其余短值原样展示。
+   */
+  const getValueSummary = (): string => {
+    if (!value) return "未设置";
+    if (value.startsWith("custom-")) {
+      const icon = customIcons.find((i) => i.id === value.replace("custom-", ""));
+      return icon?.name || "自定义图标";
+    }
+    if (/^data:image\//i.test(value)) return "自定义图片（上传）";
+    if (/^https?:\/\//i.test(value)) return "网络图片";
+    return value;
   };
 
   const renderPreview = () => {
@@ -441,7 +464,7 @@ export function IconPicker({
               {getDisplayName()}
             </Typography>
             <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled", display: "block", lineHeight: 1.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {value || "未设置"}
+              {getValueSummary()}
             </Typography>
           </Box>
           {value !== defaultValue && (

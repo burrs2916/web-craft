@@ -45,10 +45,12 @@ export const STATUS_COLOR: Record<string, string> = {
   failed: '#EF5350',
   cancelled: '#FFA726',
   skipped: '#90A4AE',
+  interrupted: '#AB47BC',
+  reused: '#26A69A',
 };
 
-export const STATUS_FILTERS = ['running', 'success', 'failed', 'cancelled'] as const;
-export const TRIGGER_FILTERS = ['manual', 'schedule', 'startup'] as const;
+export const STATUS_FILTERS = ['running', 'success', 'failed', 'cancelled', 'interrupted'] as const;
+export const TRIGGER_FILTERS = ['manual', 'schedule', 'startup', 'resume'] as const;
 
 export function RunCard({
   run,
@@ -157,6 +159,7 @@ export function RunDetailView({
   allExpanded,
   onToggleAllExpanded,
   onRerun,
+  onResume,
   onDelete,
   onCancel,
   onExportMd,
@@ -169,6 +172,7 @@ export function RunDetailView({
   allExpanded: boolean;
   onToggleAllExpanded: () => void;
   onRerun: () => void;
+  onResume?: () => void;
   onDelete: () => void;
   onCancel: () => void;
   onExportMd: () => void;
@@ -256,9 +260,31 @@ export function RunDetailView({
                 {t('history.cancel')}
               </Button>
             ) : (
-              <Button size="small" variant="contained" startIcon={<PlayIcon size={14} />} onClick={onRerun} disableElevation>
-                {t('history.rerun')}
-              </Button>
+              <>
+                {onResume && (
+                  <Tooltip title={t('history.resumeHint')}>
+                    <Button
+                      size="small"
+                      variant="contained"
+                      color="success"
+                      startIcon={<PlayIcon size={14} />}
+                      onClick={onResume}
+                      disableElevation
+                    >
+                      {t('history.resume')}
+                    </Button>
+                  </Tooltip>
+                )}
+                <Button
+                  size="small"
+                  variant={onResume ? 'outlined' : 'contained'}
+                  startIcon={<ArrowsClockwiseIcon size={14} />}
+                  onClick={onRerun}
+                  disableElevation
+                >
+                  {t('history.rerun')}
+                </Button>
+              </>
             )}
             <Tooltip title={t('history.moreActions')}>
               <IconButton
@@ -408,8 +434,11 @@ export function ServerGroup({
           alignItems: 'center',
           gap: 1,
           cursor: 'pointer',
-          bgcolor: 'grey.50',
-          '&:hover': { bgcolor: 'grey.100' },
+          // 主题感知：硬编码 grey.50 在暗色主题下是浅底白字（服务器名几乎不可读）
+          bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(148,163,184,0.10)' : 'grey.50'),
+          '&:hover': {
+            bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(148,163,184,0.18)' : 'grey.100'),
+          },
         }}
       >
         <CaretCircleRightIcon

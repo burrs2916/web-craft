@@ -24,7 +24,7 @@
 import { useMemo } from "react";
 import { useApiDataFetch, type ApiDataFetchConfig } from "../../hooks/useApiDataFetch";
 import { useBoundDataConfig } from "../../hooks/useBoundData";
-import { applyChartMapping, hasChartMapping, type ChartDataMap } from "../../chart/applyChartMapping";
+import { applyChartMapping, collectChartMap, hasChartMapping, type ChartDataMap } from "../../chart/applyChartMapping";
 
 /** 判断是否为可用于字段级合并的图表数据集（对象且非数组、非 null） */
 function isDatasetObject(value: unknown): value is Record<string, unknown> {
@@ -93,13 +93,10 @@ export function useChartData(
 
   const { data: apiData, loading, error, blocked } = useApiDataFetch(apiConfig);
 
-  // 图表接口映射配置（chartMap* 三键）：仅当数值字段配置时才激活，
-  // 否则 hasChartMapping 为 false → 回落零配置字段级合并（老实例/非图表组件零变化）。
-  const chartMap: ChartDataMap = {
-    chartMapCategories: config.chartMapCategories as string | undefined,
-    chartMapValues: config.chartMapValues as string | undefined,
-    chartMapSeriesName: config.chartMapSeriesName as string | undefined,
-  };
+  // 图表接口映射（chartMap* 全键，含形状与各角色路径）：与属性栏面板、发布端共用 collectChartMap
+  // 一份收集口径 —— 少收一个键就会「编辑区认、发布端不认」。未配置时 hasChartMapping 为 false
+  // → 回落零配置字段级合并（老实例 / 非图表组件零变化）。
+  const chartMap: ChartDataMap = useMemo(() => collectChartMap(config), [config]);
   const mapOn = hasChartMapping(chartMap);
 
   // 把「静态 JSON / 接口返回」收敛成图表契约。

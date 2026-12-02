@@ -8,7 +8,7 @@ import { useUpgradeDialogStore } from './upgradeDialogStore';
 ///
 /// Usage:
 /// ```tsx
-/// const { canUse, requireUpgrade } = useFeatureGate('remote_desktop');
+/// const { canUse, requireUpgrade } = useFeatureGate('sftp');
 /// if (!canUse) {
 ///   return <UpgradeScreen onUpgrade={requireUpgrade} />;
 /// }

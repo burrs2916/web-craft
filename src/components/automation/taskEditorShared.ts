@@ -1,7 +1,7 @@
 // TaskEditor 拆分：跨主编辑器与 StepEditor 共用的纯常量 / 类型 / 工厂函数（无 JSX）。
 import type { StepConditionValue, StepTypeValue, TaskStep } from '../../proto/automation';
 
-export const STEP_TYPES: StepTypeValue[] = ['remote_exec', 'local_shell', 'sftp_transfer', 'delay', 'deploy', 'http'];
+export const STEP_TYPES: StepTypeValue[] = ['remote_exec', 'local_shell', 'sftp_transfer', 'delay', 'local_build', 'deploy', 'http', 'agent_task'];
 export const CONDITIONS: (StepConditionValue | '')[] = ['', 'on_success', 'on_fail', 'always'];
 
 export interface StepLike {
@@ -14,6 +14,7 @@ export interface StepLike {
   direction?: string | null;
   seconds?: number | null;
   siteId?: string | null;
+  agentId?: string | null;
   httpUrl?: string | null;
   httpMethod?: string | null;
   httpBody?: string | null;
@@ -46,8 +47,12 @@ export function typeToDefaultName(type: StepTypeValue): string {
       return '上传文件';
     case 'delay':
       return '等待';
+    case 'local_build':
+      return '本地构建';
     case 'deploy':
       return '部署站点';
+    case 'agent_task':
+      return 'AI 助手执行';
     default:
       return '步骤';
   }

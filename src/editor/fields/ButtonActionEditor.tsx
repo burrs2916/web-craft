@@ -410,6 +410,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
             setEditing(null);
             setIsAdding(false);
           }}
+          embedded
         />
       )}
     </Box>

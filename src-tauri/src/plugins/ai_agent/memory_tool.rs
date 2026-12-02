@@ -245,7 +245,8 @@ impl AgentTool for MemoryTool {
                     success: true,
                     result: format!("Saved to {} memory", match target { "long_term" => "long-term", _ => "daily" }),
                     metadata: json!({"target": target, "file": file_path.to_string_lossy()}),
-                })
+                
+                    images: None,})
             }
             "read" => {
                 let query = params["query"].as_str().unwrap_or("");
@@ -260,7 +261,8 @@ impl AgentTool for MemoryTool {
                         success: false,
                         result: format!("Memory file not found: {}", file_path.display()),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let content = fs::read_to_string(&file_path)
@@ -270,7 +272,8 @@ impl AgentTool for MemoryTool {
                     success: true,
                     result: content,
                     metadata: json!({"file": file_path.to_string_lossy()}),
-                })
+                
+                    images: None,})
             }
             "search" => {
                 let query = params["query"].as_str()
@@ -308,13 +311,15 @@ impl AgentTool for MemoryTool {
                         success: true,
                         result: format!("No results found for '{}'", query),
                         metadata: json!({"query": query, "count": 0}),
-                    })
+                    
+                        images: None,})
                 } else {
                     Ok(ToolOutput {
                         success: true,
                         result: format!("Found {} results:\n{}", results.len(), results.join("\n")),
                         metadata: json!({"query": query, "count": results.len()}),
-                    })
+                    
+                        images: None,})
                 }
             }
             "list" => {
@@ -344,13 +349,15 @@ impl AgentTool for MemoryTool {
                     success: true,
                     result: if files.is_empty() { "No memory files yet".to_string() } else { files.join("\n") },
                     metadata: json!({"count": files.len()}),
-                })
+                
+                    images: None,})
             }
             _ => Ok(ToolOutput {
                 success: false,
                 result: format!("Unknown action: {}", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
     }
 }

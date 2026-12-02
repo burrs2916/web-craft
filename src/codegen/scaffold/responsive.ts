@@ -16,6 +16,7 @@
 
 import type { BreakpointId, SceneComponent, Transform } from "../../types/editor";
 import { getBreakpointConfig } from "../../types/editor";
+import { formatCSSValue } from "../../shared/cssValue";
 
 /**
  * 生成单个组件在指定断点下的 CSS 规则（仅包含与 base 不同的属性）。
@@ -57,11 +58,13 @@ function componentResponsiveRule(comp: SceneComponent, bp: BreakpointId): string
     lines.push(`    height: ${t.height}px !important;`);
   }
 
-  // style 覆盖
+  // style 覆盖（单位判据与画布/产物 layout/写侧闸门同源，见 shared/cssValue；
+  // 刀 93 前这里自己写了一遍"数字补 px"，没走 unitless 名单 ⇒ opacity:0.5 会被写成 0.5px）
   if (override.style) {
     for (const [key, val] of Object.entries(override.style)) {
+      if (val == null || val === "") continue;
       const cssKey = key.replace(/([A-Z])/g, "-$1").toLowerCase();
-      lines.push(`    ${cssKey}: ${typeof val === "number" ? val + "px" : val} !important;`);
+      lines.push(`    ${cssKey}: ${formatCSSValue(key, val)} !important;`);
     }
   }
 

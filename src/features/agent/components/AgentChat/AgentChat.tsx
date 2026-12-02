@@ -8,8 +8,15 @@ import { PermissionDialog } from './PermissionDialog';
 import { DeleteConversationDialog } from './DeleteConversationDialog';
 import { AgentChatEmptyState } from './AgentChatEmptyState';
 
-export function AgentChat() {
-  const chat = useAgentChat();
+/**
+ * boundAgentId（刀 92 · ㉕①）：把整个对话面板钉在某个助手上（工作台专属助手）。
+ * 不传 = 现行为（跟全局 activeAgentId）；传了 = 本面板不读不写全局选择。
+ */
+export function AgentChat({
+  hideConversationBar = false,
+  boundAgentId,
+}: { hideConversationBar?: boolean; boundAgentId?: string } = {}) {
+  const chat = useAgentChat({ boundAgentId });
   const {
     t, isDark, agentColor, userColor, mutedBorder,
     messages, activeConversationId, activeAgentId, agents, models, conversations,
@@ -38,6 +45,7 @@ export function AgentChat() {
         onNewChat={handleNewChat}
         onCleanupConversations={handleCleanupConversations}
         onRequestDeleteConversation={setDeleteConvConfirm}
+        hideConversationBar={hideConversationBar}
         t={t}
       />
 

@@ -169,7 +169,7 @@ describe("form-cascader codegen：数据接入（认证 / 非认证）", () => {
   test("接口模式接入统一取数骨架，并回调替换选项树", () => {
     const out = render(apiCfg);
     expect(out).toContain("apiUrl");
-    expect(out).toContain("fetch(");
+    expect(out).toContain("__wc_http.request");
     // 数据到达后换树
     expect(out).toContain("__wcCasOpts_");
   });
@@ -179,14 +179,17 @@ describe("form-cascader codegen：数据接入（认证 / 非认证）", () => {
     const withAuth = render({ ...apiCfg, authEnabled: true });
     expect(noAuth).toContain("var authEnabled = false");
     expect(withAuth).toContain("var authEnabled = true");
-    // 非认证接入：不读取本地 token
-    expect(noAuth).toContain("Authorization");
+    // 非认证接入：token 读取存在但被 authEnabled 门控（__useA=false 不读存储不拼头）
+    expect(noAuth).toContain(
+      'var __useA = authEnabled === null ? (window.__WC_AUTH_ENABLED || false) : (authEnabled === true);',
+    );
+    // 认证开启：运行时按 token 拼 Authorization（token 名/前缀可由 __WC_* 覆盖）
+    expect(withAuth).toContain('__hdrs[window.__WC_TOKEN_HEADER || "Authorization"] =');
   });
 
   test("未显式配置时 authEnabled 为 null → 跟随全局认证态（非认证站点不发 token）", () => {
     const out = render({ label: "地区", dataMode: "api", apiUrl: "https://api.example.com/regions" });
     expect(out).toContain("var authEnabled = null");
-    expect(out).toContain("__WC_AUTH_ENABLED");
   });
 
   test("接口模式不再输出静态选项树（静态与接口互斥）", () => {

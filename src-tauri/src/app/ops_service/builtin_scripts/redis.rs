@@ -8,7 +8,7 @@ pub(super) fn scripts() -> Vec<OpsScript> {
             id: "ops-redis-status".into(),
             name: "Redis 运行状态".into(),
             description: "检查 Redis 服务状态、版本、内存使用、连接数等信息".into(),
-            category: "database".into(),
+            category: "db".into(),
             icon: Some("database".into()),
             script: "if command -v redis-cli >/dev/null 2>&1; then \
   echo '=== Redis 服务状态 ==='; \
@@ -47,7 +47,7 @@ fi".into(),
             id: "ops-redis-flushdb".into(),
             name: "Redis 清空数据库".into(),
             description: "清空指定 Redis 数据库的所有 key（危险操作，请谨慎使用）".into(),
-            category: "database".into(),
+            category: "db".into(),
             icon: Some("archive".into()),
             script: "if command -v redis-cli >/dev/null 2>&1; then \
   echo '⚠️  即将清空 Redis DB {{redis_db}} 的所有数据！'; \
@@ -81,7 +81,7 @@ fi".into(),
             id: "ops-redis-slowlog".into(),
             name: "Redis 慢查询".into(),
             description: "查看 Redis 慢查询日志，定位耗时命令".into(),
-            category: "database".into(),
+            category: "db".into(),
             icon: Some("clock".into()),
             script: "if command -v redis-cli >/dev/null 2>&1; then \
   echo '=== 慢查询配置 ==='; \
@@ -111,7 +111,7 @@ fi".into(),
             id: "ops-redis-memory".into(),
             name: "Redis 内存分析".into(),
             description: "分析 Redis 内存使用、大 key 分布和碎片率".into(),
-            category: "database".into(),
+            category: "db".into(),
             icon: Some("pulse".into()),
             script: "if command -v redis-cli >/dev/null 2>&1; then \
   echo '=== 内存概览 ==='; \
@@ -145,7 +145,7 @@ fi".into(),
             id: "ops-redis-restart".into(),
             name: "重启 Redis 服务".into(),
             description: "重启 Redis 服务并验证是否正常启动".into(),
-            category: "database".into(),
+            category: "db".into(),
             icon: Some("arrow-circular-clockwise".into()),
             script: "echo '正在重启 Redis 服务...'; \
 if systemctl restart redis 2>/dev/null; then \

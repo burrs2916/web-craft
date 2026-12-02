@@ -1,6 +1,8 @@
 import type { SceneComponent, Transform } from "../types/editor";
 import type { CanvasBackground } from "../types/editor";
 import type { BackgroundStyle } from "./types";
+import { formatCSSValue } from "../shared/cssValue";
+import { isStickyFooter } from "../editor/renderers/siteFooterShared";
 
 /**
  * 将 transform 转为绝对定位 CSS 字符串
@@ -68,9 +70,18 @@ export function componentWrapperStyle(
   component: SceneComponent,
   extraCSS?: string,
 ): string {
-  const parts: string[] = [
-    transformToAbsoluteCSS(component.transform),
-  ];
+  // 所见即所得铁律：发布端组件定位 1:1 还原 transform.x/y，编辑区/预览/发布三处同尺。
+  // 贴底页脚（site-footer）例外且三端同构：流式排在内容之后（非覆盖层）——
+  // 发布端 wrapper bottom:0 挂 .page 底，viewport-fit 脚本把页脚占位高度加进页面总高
+  // → footer 顶 = max(内容底, 一屏)，永远不遮内容；编辑区 wrapper 用 top=内容底锚点
+  // （EditorCanvasComponent 计算），同样排在内容之后。
+  // 覆盖式贴底（2026-11-17 上午版）会把短内容页的 footer 压在内容上层 —— 已废弃。
+  // 上一轮 anchorBottom 只改 codegen 一端造成错位，这次走 isStickyFooter 同源裁决。
+  let absoluteCSS = transformToAbsoluteCSS(component.transform);
+  if (isStickyFooter(component)) {
+    absoluteCSS = absoluteCSS.replace(/top:\s*-?[\d.]+px/, "bottom: 0");
+  }
+  const parts: string[] = [absoluteCSS];
 
   const z = zIndexCSS(component);
   if (z) parts.push(z);
@@ -161,26 +172,9 @@ function camelToKebab(s: string): string {
 }
 
 /**
- * 格式化 CSS 值（处理特殊字段）
+ * 格式化 CSS 值 / unitless 属性表：刀 93 起搬到 `shared/cssValue.ts`，
+ * 与画布端、写侧闸门共用同一把尺（这里只引用，不再自带一份）。
  */
-function formatCSSValue(key: string, value: unknown): string {
-  const str = String(value);
-  if (typeof value === "number" && !isUnitlessProperty(key)) {
-    return `${str}px`;
-  }
-  return str;
-}
-
-/**
- * 不需要单位的 CSS 属性
- */
-function isUnitlessProperty(key: string): boolean {
-  const unitless = [
-    "zIndex", "opacity", "fontWeight", "lineHeight",
-    "flexGrow", "flexShrink", "order",
-  ];
-  return unitless.includes(key);
-}
 
 /**
  * HTML 转义
@@ -197,6 +191,21 @@ function isUnitlessProperty(key: string): boolean {
  * 返回 Promise.resolve 而非 reject，不产生未捕获的 rejection。
  */
 export const REJECTION_GUARD_SCRIPT = `<script>(function(){var _t;if(window.__TAURI_INTERNALS__){_t=window.__TAURI_INTERNALS__;if(_t&&_t.invoke){var oi=_t.invoke;_t.invoke=function(c){if(typeof c==='string'&&c.indexOf('notification')>=0){return Promise.resolve('{"granted":false}')};return oi.apply(_t,arguments)}}}else{Object.defineProperty(window,'__TAURI_INTERNALS__',{get:function(){return _t},set:function(v){_t=v;if(v&&v.invoke){var oi=v.invoke;v.invoke=function(c){if(typeof c==='string'&&c.indexOf('notification')>=0){return Promise.resolve('{"granted":false}')};return oi.apply(v,arguments)}}Object.defineProperty(window,'__TAURI_INTERNALS__',{value:v,writable:true,configurable:true,enumerable:true})},configurable:true,enumerable:true})}window.addEventListener('unhandledrejection',function(e){var m='';try{m=e.reason&&(e.reason.message||String(e.reason))||''}catch(_){}if(m.indexOf('notification')>=0||m.indexOf('is_permission_granted')>=0){e.preventDefault()}})})();</script>`;
+
+/**
+ * 转义写入双引号 `style="..."` 属性的整段 CSS 文本。
+ *
+ * CSS 值本身可以带双引号（典型：`font-family: "PingFang SC", sans-serif`）。
+ * 若原样拼进 `style="..."` HTML 属性，解析器会在字体名的 `"` 处提前闭合属性，
+ * 其后所有声明（`font-size` / `letter-spacing` / 渐变…）被当作无效属性丢弃 ——
+ * 预览与发布产物样式塌陷，而编辑区走 React DOM API 设样式不受影响。
+ *
+ * 只转义双引号：单引号与 `&` 在双引号属性内合法，且在 CSS 中同样合法；
+ * 不含双引号的历史样式串经此函数逐字节不变（快照零漂移）。
+ */
+export function escapeStyleAttr(css: string): string {
+  return css.replace(/"/g, "&quot;");
+}
 
 export function escapeHTML(str: string): string {
   return str

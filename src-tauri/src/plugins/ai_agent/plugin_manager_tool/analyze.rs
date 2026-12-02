@@ -208,7 +208,8 @@ impl PluginManagerTool {
                 "refineActions": refine_actions.len(),
                 "errorPatterns": error_patterns.keys().collect::<Vec<_>>(),
             }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) fn infer_group_id(&self, name: &str, description: &str) -> String {

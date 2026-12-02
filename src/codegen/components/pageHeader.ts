@@ -2,6 +2,7 @@ import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
 
@@ -184,6 +185,7 @@ export const pageHeaderCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcPh_${uid}"]) window["__wcPh_${uid}"](data);`,
     });

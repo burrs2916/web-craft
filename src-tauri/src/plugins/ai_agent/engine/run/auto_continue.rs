@@ -56,6 +56,11 @@ impl AgentEngine {
     /// 根据当前状态智能选择 auto-continue 续跑提示
     /// 返回 (展示用标签, 发送给模型的完整提示)
     pub(super) fn determine_auto_continue_nudge(&self, last_lower: &str) -> (String, String) {
+        // 刀 105（李先生点名）：反推工作台先走画布口径 —— 下面整套是终端/修复口径，
+        // 默认提醒会教反推 AI "继续调用 terminal_session"，工具直接指错。
+        if self.studio_scene {
+            return Self::studio_nudge();
+        }
         use crate::plugins::ai_agent::repair_plan::StepStatus;
 
         // 策略 1：环境修复中有步骤刚失败，建议换方法重试
@@ -117,5 +122,44 @@ impl AgentEngine {
                  Use 'exec' action for reliable single-command execution with exit code. \
                  Only output a final summary when everything is verified done.".to_string())
         }
+    }
+
+    /// 刀 105 · 工作台续跑的**画布口径**（纯函数 = 可锁）。手 = canvas_ops/site_reverse/file
+    /// （参考项目只读）；"对账"优先于"凭记忆接着写"；确认节点（落库）照旧交还用户 ——
+    /// awaiting_user 判定在调用方，这里不解锁。
+    pub(super) fn studio_nudge() -> (String, String) {
+        (
+            "reverse studio: continue from facts".to_string(),
+            "[System] The reverse-studio task is NOT complete. Do NOT end this turn with a plain-text status update. \
+             Reconcile first with canvas_ops action='overview' (views/components/recent changes), then continue the \
+             NEXT unfinished step from those facts: build sections, set styles, bind data. The reference project \
+             directory is READ-ONLY (read it with `file`). Keep driving tool calls until the whole site mirror is \
+             built; reserve '完成'/done for the final verified summary. Stop early only at checkpoints that genuinely \
+             require the user's decision (e.g. 落库确认)."
+                .to_string(),
+        )
+    }
+}
+
+#[cfg(test)]
+mod studio_nudge_tests {
+    use crate::plugins::ai_agent::engine::AgentEngine;
+
+    /// 刀 105：工作台的提醒必须说画布的话 —— 终端口径的默认提醒会把反推 AI 支去开终端。
+    #[test]
+    fn studio_nudge_points_at_canvas_not_terminal() {
+        let (label, msg) = AgentEngine::studio_nudge();
+        assert!(label.contains("reverse studio"), "标签要能认出台账场景: {label}");
+        assert!(msg.contains("canvas_ops") && msg.contains("READ-ONLY"), "提醒要带工具与只读纪律");
+        assert!(!msg.contains("terminal_session"), "画布口径不许夹终端指引");
+    }
+
+    #[test]
+    fn studio_scene_predicate_is_exact_id_match() {
+        use crate::plugins::ai_agent::engine::is_reverse_studio_agent;
+        assert!(is_reverse_studio_agent("reverse-studio-assistant"));
+        // 借来的/别的助手不许被顺手开无人值守
+        assert!(!is_reverse_studio_agent("ops-assistant"));
+        assert!(!is_reverse_studio_agent("my-reverse-studio-assistant-clone"));
     }
 }

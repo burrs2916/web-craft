@@ -20,6 +20,5 @@ export interface LicenseStatus {
 /// - 终端、SSH（无数量限制）属于免费基础功能
 /// - 以下为 Pro 高级功能，试用期内全部开放，试用结束后需付费解锁
 export type ProFeature =
-  | 'remote_desktop'      // 远程桌面 (VNC)
   | 'sftp'                // SFTP 文件传输
   | 'ai_copilot';         // AI Copilot 终端助手 / Agent 对话

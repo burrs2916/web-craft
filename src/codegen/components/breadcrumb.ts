@@ -1,7 +1,9 @@
 import type { ComponentCodegenFn } from "../types";
+import { resolveCardLink } from "./cardLinkCodegen";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { parseBreadcrumbItems, DEFAULT_CRUMB_ITEMS, type BreadcrumbMapping } from "../../editor/data/breadcrumbsData";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
@@ -65,8 +67,30 @@ export const breadcrumbCodegen: ComponentCodegenFn = (
         : "";
 
       if (item.href) {
-        const newTab = item.newTab ? ' target="_blank" rel="noopener"' : "";
-        crumbsHTML += `<a href="${escapeHTML(item.href)}"${newTab} style="text-decoration:none;${crumbStyle}">${iconHTML}${escapeHTML(item.label)}</a>`;
+        // 视图收口（2026-11-19）：站内页面/锚点走 resolveCardLink 单源（四键契约，
+        // item.href 作 link、newTab 映射 linkTarget）；url 链接与历史逐字节一致。
+        const resolved =
+          item.linkType === "page" || item.linkType === "anchor"
+            ? resolveCardLink(
+                {
+                  link: item.href,
+                  linkType: item.linkType,
+                  sourceUrl: item.sourceUrl ?? "",
+                  linkTarget: item.newTab ? "_blank" : "_self",
+                },
+                ctx.scene?.views ?? [],
+                !!ctx.preview,
+              )
+            : null;
+        const href = resolved ? (resolved.clickable ? resolved.href : "") : escapeHTML(item.href);
+        const newTab = resolved
+          ? resolved.attrs
+          : item.newTab
+            ? ' target="_blank" rel="noopener"'
+            : "";
+        crumbsHTML += href !== ""
+          ? `<a href="${href}"${newTab} style="text-decoration:none;${crumbStyle}">${iconHTML}${escapeHTML(item.label)}</a>`
+          : `<span style="${crumbStyle}">${iconHTML}${escapeHTML(item.label)}</span>`;
       } else {
         crumbsHTML += `<span style="${crumbStyle}">${iconHTML}${escapeHTML(item.label)}</span>`;
       }
@@ -222,6 +246,7 @@ export const breadcrumbCodegen: ComponentCodegenFn = (
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcBc_${uid}"]) window["__wcBc_${uid}"](data);`,
     });

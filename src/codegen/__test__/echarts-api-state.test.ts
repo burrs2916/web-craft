@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest";
-import { resolveChartApiState, CHART_API_STATE_JS, CHART_API_STATE_TYPES } from "../../editor/chart/chartApiState";
+import { readFileSync } from "node:fs";
+import { resolveChartApiState, CHART_API_STATE_JS, CHART_API_STATE_TYPES, CHART_API_DATA_KEYS } from "../../editor/chart/chartApiState";
 import { echartsCodegen } from "../components/echarts";
 import type { SceneDSL } from "../../types/scene";
 import type { SceneComponent } from "../../types/editor";
@@ -80,9 +81,69 @@ describe("API 空态：TS 判定 ≡ 发布端 JS 孪生（逐用例对拍）", 
 });
 
 describe("API 空态：发布端注入门控与接线", () => {
-  test("清单 = A 批两端已同形的类型（扩批须同批接编辑区 overlay）", () => {
-    expect(CHART_API_STATE_TYPES).toEqual(["echart-bar", "echart-line-stacked"]);
+  test("清单 = 两端已同形的类型（2026-10-29 B 批收尾 + 2026-10-30 折线族四兄弟补入：图表组件组 27 类）", () => {
+    // 清单由 CHART_API_DATA_KEYS 的键派生 —— 数据键表与空态清单不可能再各说一套。
+    expect(CHART_API_STATE_TYPES).toEqual(Object.keys(CHART_API_DATA_KEYS));
+    expect(CHART_API_STATE_TYPES).toEqual(RENDERER_OF.map(function (r) { return r[0]; }));
   });
+
+  test("数据键表：每个类型都得有可清空的数据入口（否则空态压制是空转）", () => {
+    for (const entries of Object.entries(CHART_API_DATA_KEYS)) {
+      expect(entries[1].length, entries[0] + " 没有数据键 → 接口无数据时仍会照画示例值").toBeGreaterThan(0);
+    }
+  });
+
+  /**
+   * 「同批三处齐」自动锁：清单里每个类型必须同时具备
+   *   ① 发布端注入空态机件 + 该分支的 apiEmptyState 压制；
+   *   ② 编辑区渲染器接 resolveChartApiOverlay。
+   * 少任何一处就会重新出现「编辑区空态、发布端照画假数据」的分裂，本用例直接失败。
+   */
+  const RENDERER_OF: Array<[string, string]> = [
+    ["echart-bar", "BarChartRenderer.tsx"],
+    // 折线族四兄弟与 2026-10-30 新增的基础折线图共用 LineChartRenderer：那条清数据分支
+    // 一直对它们全部生效（画布出空态），但类型此前不在清单内 → 发布端不注入判定与压制，
+    // 接口无数据时发布页照画示例线。四者同批补入（本表顺序必须与 CHART_API_DATA_KEYS 一致）。
+    ["echart-line", "LineChartRenderer.tsx"],
+    ["echart-line-stacked", "LineChartRenderer.tsx"],
+    ["echart-line-polar", "LineChartRenderer.tsx"],
+    ["echart-line-sparkline", "LineChartRenderer.tsx"],
+    ["echart-line-dataset", "LineChartRenderer.tsx"],
+    ["echart-pie", "PieChartRenderer.tsx"],
+    ["echart-scatter", "ScatterChartRenderer.tsx"],
+    ["echart-radar", "RadarChartRenderer.tsx"],
+    ["echart-gauge-basic", "GaugeChartRenderer.tsx"],
+    ["echart-gauge-progress", "GaugeChartRenderer.tsx"],
+    ["echart-gauge-percent", "GaugeChartRenderer.tsx"],
+    ["echart-heatmap", "HeatmapChartRenderer.tsx"],
+    ["echart-treemap", "TreemapChartRenderer.tsx"],
+    ["echart-sunburst", "SunburstChartRenderer.tsx"],
+    ["echart-boxplot", "BoxplotChartRenderer.tsx"],
+    ["echart-candlestick", "CandlestickChartRenderer.tsx"],
+    ["echart-funnel", "FunnelChartRenderer.tsx"],
+    ["echart-sankey", "SankeyChartRenderer.tsx"],
+    ["echart-graph", "GraphChartRenderer.tsx"],
+    ["echart-tree", "TreeChartRenderer.tsx"],
+    ["echart-themeriver", "ThemeRiverChartRenderer.tsx"],
+    ["echart-parallel", "ParallelChartRenderer.tsx"],
+    ["echart-map", "MapChartRenderer.tsx"],
+    ["echart-lines", "LinesChartRenderer.tsx"],
+    ["echart-effectscatter", "EffectScatterChartRenderer.tsx"],
+    ["echart-pictorialbar", "PictorialBarChartRenderer.tsx"],
+  ];
+  for (const pair of RENDERER_OF) {
+    const type = pair[0];
+    const rendererFile = pair[1];
+    test(`${type}：两端同批齐备（空态机件 + 数据键压制 + 编辑区 overlay）`, () => {
+      const rt = runtimeOf(type, { dataMode: "api", apiUrl: "/api/metrics" });
+      expect(rt).toContain("apiEmptyState = apiSt != null");
+      expect(rt).toContain("if (apiEmptyState)");
+      const src = readFileSync(new URL(`../../editor/renderers/echarts/${rendererFile}`, import.meta.url), "utf8");
+      // 编辑区侧接入形态两种皆可：B 批起统一走 useChartApiView（内部即 resolveChartApiOverlay），A 批两个渲染器仍是手写
+      expect(src.indexOf("resolveChartApiOverlay") >= 0 || src.indexOf("useChartApiView") >= 0,
+        rendererFile + " 未接 API 空态").toBe(true);
+    });
+  }
 
   test("bar + api：注入判定/叠加层/示例压制/取数钩子", () => {
     const rt = runtimeOf("echart-bar", { dataMode: "api", apiUrl: "/api/metrics" });
@@ -93,8 +154,8 @@ describe("API 空态：发布端注入门控与接线", () => {
     expect(rt).toContain('apiHasData = true; apiDataRaw = data; apiLoading = false;');
     expect(rt).toContain('apiLoading = true; apiError = ""; apiHttpStatus = ""; render();');
     expect(rt).toContain('apiError = apiHttpStatus !== "" ? ("HTTP " + apiHttpStatus) : "";');
-    // HTTP 状态捕获写在共享骨架的 !res.ok 分支（statusVar 生效）
-    expect(rt).toContain('apiHttpStatus = res.status + ": " + (res.statusText || "");');
+    // HTTP 状态捕获写在共享骨架的 !ok 分支（降级路径 statusVar 生效；http 路径由 catch 解析 HTTP 状态码）
+    expect(rt).toContain('apiHttpStatus = __r.status + ": " + (__r.statusText || "");');
     // 站点静态模式守卫与编辑区 blocked 同判据
     expect(rt).toContain('(window.__WC_SITE_MODE || "auto") === "static"');
   });
@@ -112,10 +173,28 @@ describe("API 空态：发布端注入门控与接线", () => {
     expect(rt).not.toContain("apiHttpStatus");
   });
 
-  test("pie（B 批未接清单）+ api：同样零注入 —— 不与编辑区（无 overlay）制造新分裂", () => {
+  // 2026-10-29 B 批第一批落地：饼/散点/雷达已接 overlay + 进清单 + 分支补压制（三处同批，缺一即分裂）。
+  // 未接清单的类型（热力/箱线/自定义…）仍须零注入，见下一条。
+  test("pie + api：已进清单 → 注入判定并压制示例扇区数据", () => {
     const rt = runtimeOf("echart-pie", { dataMode: "api", apiUrl: "/api/metrics" });
+    expect(rt).toContain("function resolveChartApiState");
+    expect(rt).toContain("if (apiEmptyState) { dataP = []; }");
+  });
+
+  test("清单外类型（自定义图表）+ api：零注入 —— 不给没接 overlay 的渲染器制造新分裂", () => {
+    const rt = runtimeOf("echart-custom", { dataMode: "api", apiUrl: "/api/metrics" });
     expect(rt).not.toContain("resolveChartApiState");
     expect(rt).not.toContain("apiEmptyState");
+  });
+
+  test("空态压制按类型数据键生成（通用压制，不再每分支各写一份）", () => {
+    const rt = runtimeOf("echart-funnel", { dataMode: "api", apiUrl: "/api/f" });
+    // 2026-10-29 漏斗数据契约收敛：categories/values 与 data 同属可清空数据键，
+    // 表扩键后通用压制必须带上新键（漏一个 = 空态时示例兜底从新键溜进画面）。
+    expect(rt).toContain('if (apiEmptyState) { var ekD = ["data","categories","values"]');
+    expect(rt).toContain("cfg[ekD[eki]] = (ekv instanceof Array) ? []");
+    // 静态模式产物里连这个变量都不该出现（零字节纪律）
+    expect(runtimeOf("echart-funnel", { dataMode: "static" })).not.toContain("apiEmptyState");
   });
 
   test("api 意图但地址为空（isApi=false）：仍注入（编辑区该场景显示「请配置接口获取动态数据」）", () => {

@@ -6,3 +6,5 @@ export { ConnectionPicker } from './components/ConnectionPicker';
 export type { ConnectionPickerResult } from './components/ConnectionPicker';
 export { TerminalContextMenu } from './components/TerminalContextMenu';
 export { FindBar } from './components/FindBar';
+export { initialConn, reduceConn } from './connectionStatus';
+export type { ConnStatus, ConnSnapshot, ConnEvent } from './connectionStatus';

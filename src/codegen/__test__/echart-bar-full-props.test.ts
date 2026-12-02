@@ -268,7 +268,11 @@ describe("柱状图属性栏全量化：诚实性（新 key 真进产物）", ()
     // 编辑端 useEchartOptions：同款门控（两端必须同口径，否则预览/发布分裂）
     expect(SRC.useCommon).toContain('const tpRaw = titlePosition || "";');
     expect(SRC.useCommon).toContain('const titleVPos: "top" | "bottom" = tpRaw.indexOf("bottom") === 0 ? "bottom" : "top";');
-    expect(SRC.useCommon).toContain('if (showTitle !== false && titleText && legendVPos === titleVPos) {');
+    // 2026-10-30：推挤门控从 useEchartOptions 内联迁进导出的 buildCommonLegend（为了让契约锁跑真管线）。
+    // 锁随之改为两段：① 门控本体在 buildCommonLegend 里仍然存在且判据一字未改；
+    // ② useEchartOptions 确实把 titleVPos 传了进去 —— 少任何一段，「同边不推挤」的异形都会被抓到。
+    expect(SRC.useCommon).toContain('if (cfg.showTitle !== false && cfg.title && legendVPos === cfg.titleVPos) {');
+    expect(SRC.useCommon).toContain('{ legendPosition, legendColor, legendFontSize, showTitle, title: titleText, titleVPos },');
     expect(SRC.useCommon).toContain('legend.right = 0;');
     // 图例多系列自动开（未显式关闭时）——两端同口径（2026-10-28 联动断裂修复）
     expect(SRC.useCommon).toContain("showLegend === true || (multiSeriesValues && showLegend !== false)");

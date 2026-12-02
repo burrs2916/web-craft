@@ -1,0 +1,3608 @@
+{
+  "id": "scene_rev_agent-reverse-1794387447297",
+  "name": "Biosphere — Projects by burrs2916",
+  "status": "draft",
+  "tags": [
+    "reverse-import"
+  ],
+  "views": [
+    {
+      "id": "view_en",
+      "name": "Biosphere — Projects by burrs2916",
+      "path": "/en",
+      "components": [
+        {
+          "id": "rev_en_n2",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1670,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n2",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 1670
+              }
+            }
+          },
+          "children": [
+            "rev_en_n5"
+          ]
+        },
+        {
+          "id": "rev_en_n5",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 1670,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n5",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 1670
+              }
+            }
+          },
+          "children": [
+            "rev_en_n6",
+            "rev_en_n7",
+            "rev_en_n8"
+          ],
+          "parentId": "rev_en_n2"
+        },
+        {
+          "id": "rev_en_n6",
+          "type": "container",
+          "name": "header:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 74,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 3,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n6",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 74
+              }
+            }
+          },
+          "children": [
+            "rev_en_n9"
+          ],
+          "parentId": "rev_en_n5"
+        },
+        {
+          "id": "rev_en_n9",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 116,
+            "y": 0,
+            "width": 1200,
+            "height": 73,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 4,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n9",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 116,
+                "y": 0,
+                "width": 1200,
+                "height": 73
+              }
+            }
+          },
+          "children": [
+            "rev_en_n13",
+            "rev_en_n14",
+            "rev_en_n15"
+          ],
+          "parentId": "rev_en_n6"
+        },
+        {
+          "id": "rev_en_n13",
+          "type": "container",
+          "name": "list:Biosphere",
+          "transform": {
+            "x": 32,
+            "y": 17,
+            "width": 161,
+            "height": 40,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 5,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n13",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > a:nth-child(1)",
+              "sourceRect": {
+                "x": 148,
+                "y": 16.5,
+                "width": 161.1,
+                "height": 40
+              }
+            }
+          },
+          "parentId": "rev_en_n9"
+        },
+        {
+          "id": "rev_en_n14",
+          "type": "container",
+          "name": "nav:Home Projects Ab",
+          "transform": {
+            "x": 472,
+            "y": 24,
+            "width": 214,
+            "height": 25,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 6,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n14",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > nav:nth-child(2)",
+              "sourceRect": {
+                "x": 588.1,
+                "y": 24,
+                "width": 213.7,
+                "height": 25
+              }
+            }
+          },
+          "parentId": "rev_en_n9"
+        },
+        {
+          "id": "rev_en_n15",
+          "type": "container",
+          "name": "section:⭐ GitHub",
+          "transform": {
+            "x": 965,
+            "y": 16,
+            "width": 203,
+            "height": 41,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 7,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n15",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > div:nth-child(3)",
+              "sourceRect": {
+                "x": 1080.7,
+                "y": 16,
+                "width": 203.3,
+                "height": 41
+              }
+            }
+          },
+          "parentId": "rev_en_n9"
+        },
+        {
+          "id": "rev_en_n7",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 0,
+            "y": 74,
+            "width": 1432,
+            "height": 1508,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 8,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n7",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2)",
+              "sourceRect": {
+                "x": 0,
+                "y": 74,
+                "width": 1432,
+                "height": 1508
+              }
+            }
+          },
+          "children": [
+            "rev_en_n10",
+            "rev_en_n11"
+          ],
+          "parentId": "rev_en_n5"
+        },
+        {
+          "id": "rev_en_n10",
+          "type": "container",
+          "name": "hero:🚀 Personal Proj",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 787,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 9,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n10",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 74,
+                "width": 1432,
+                "height": 787
+              }
+            }
+          },
+          "children": [
+            "rev_en_n16"
+          ],
+          "parentId": "rev_en_n7"
+        },
+        {
+          "id": "rev_en_n16",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 286,
+            "y": 144,
+            "width": 860,
+            "height": 499,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 10,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n16",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 286,
+                "y": 218,
+                "width": 860,
+                "height": 499
+              }
+            }
+          },
+          "children": [
+            "rev_en_n26",
+            "rev_en_n30"
+          ],
+          "parentId": "rev_en_n10"
+        },
+        {
+          "id": "rev_en_n26",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 307,
+            "y": 0,
+            "width": 245,
+            "height": 48,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 11,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n26",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 593.4,
+                "y": 218,
+                "width": 245.3,
+                "height": 48
+              }
+            }
+          },
+          "parentId": "rev_en_n16"
+        },
+        {
+          "id": "rev_en_n30",
+          "type": "container",
+          "name": "cta:Browse Projects ",
+          "transform": {
+            "x": 0,
+            "y": 432,
+            "width": 860,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 12,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n30",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5)",
+              "sourceRect": {
+                "x": 286,
+                "y": 650,
+                "width": 860,
+                "height": 67
+              }
+            }
+          },
+          "children": [
+            "rev_en_n37",
+            "rev_en_n38"
+          ],
+          "parentId": "rev_en_n16"
+        },
+        {
+          "id": "rev_en_n37",
+          "type": "container",
+          "name": "section:Browse Projects ",
+          "transform": {
+            "x": 214,
+            "y": 0,
+            "width": 230,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 13,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n37",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(1)",
+              "sourceRect": {
+                "x": 499.6,
+                "y": 650,
+                "width": 230.2,
+                "height": 67
+              }
+            }
+          },
+          "parentId": "rev_en_n30"
+        },
+        {
+          "id": "rev_en_n38",
+          "type": "container",
+          "name": "section:About Me 🔍",
+          "transform": {
+            "x": 468,
+            "y": 0,
+            "width": 179,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 14,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n38",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(2)",
+              "sourceRect": {
+                "x": 753.8,
+                "y": 650,
+                "width": 178.5,
+                "height": 67
+              }
+            }
+          },
+          "parentId": "rev_en_n30"
+        },
+        {
+          "id": "rev_en_n11",
+          "type": "container",
+          "name": "section:Why I Build Good",
+          "transform": {
+            "x": 0,
+            "y": 787,
+            "width": 1432,
+            "height": 721,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 15,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n11",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2)",
+              "sourceRect": {
+                "x": 0,
+                "y": 861,
+                "width": 1432,
+                "height": 721
+              }
+            }
+          },
+          "children": [
+            "rev_en_n17"
+          ],
+          "parentId": "rev_en_n7"
+        },
+        {
+          "id": "rev_en_n17",
+          "type": "container",
+          "name": "section:Why I Build Good",
+          "transform": {
+            "x": 216,
+            "y": 96,
+            "width": 1000,
+            "height": 529,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 16,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n17",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 216,
+                "y": 957,
+                "width": 1000,
+                "height": 529
+              }
+            }
+          },
+          "children": [
+            "rev_en_n33"
+          ],
+          "parentId": "rev_en_n11"
+        },
+        {
+          "id": "rev_en_n33",
+          "type": "container",
+          "name": "section:🎯 Focused One t",
+          "transform": {
+            "x": 0,
+            "y": 226,
+            "width": 1000,
+            "height": 303,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 17,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n33",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1) > div:nth-child(3)",
+              "sourceRect": {
+                "x": 216,
+                "y": 1183,
+                "width": 1000,
+                "height": 303
+              }
+            }
+          },
+          "parentId": "rev_en_n17"
+        },
+        {
+          "id": "rev_en_n8",
+          "type": "container",
+          "name": "footer:© 2026 Biosphere",
+          "transform": {
+            "x": 0,
+            "y": 1582,
+            "width": 1432,
+            "height": 88,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_en",
+          "zIndex": 18,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 16,
+            "paddingY": 16,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "en#n8",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > footer:nth-child(3)",
+              "sourceRect": {
+                "x": 0,
+                "y": 1582,
+                "width": 1432,
+                "height": 88
+              }
+            }
+          },
+          "parentId": "rev_en_n5"
+        }
+      ],
+      "layers": [
+        {
+          "id": "layer_en",
+          "name": "复刻导入",
+          "type": "layer",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "parentId": null,
+          "children": [
+            "rev_en_n2"
+          ],
+          "order": 0,
+          "expanded": true,
+          "isDefault": true,
+          "metadata": {
+            "reverseJobId": "agent-reverse-1794387447297"
+          }
+        }
+      ],
+      "canvasConfig": {
+        "width": 1440,
+        "height": 1671,
+        "minHeight": 768,
+        "background": {
+          "type": "solid",
+          "color": "#100e12",
+          "gradient": {
+            "direction": "to-bottom",
+            "colors": [
+              "#1a1a2e",
+              "#16213e"
+            ]
+          },
+          "imageUrl": "",
+          "imageFit": "cover",
+          "videoUrl": "",
+          "videoAutoplay": true,
+          "videoMuted": true,
+          "videoLoop": true
+        },
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "fontFamily": "'-apple-system'",
+        "maxWidth": null,
+        "metadata": {
+          "title": "Biosphere — Projects by burrs2916",
+          "description": "A growing collection of apps I design and build — developer tools, productivity apps, and creative experiments.",
+          "keywords": [],
+          "favicon": "http://127.0.0.1:65245/favicon.svg"
+        },
+        "fitMode": "width-fill"
+      }
+    },
+    {
+      "id": "view_home",
+      "name": "Biosphere — Projects by burrs2916",
+      "path": "/en",
+      "components": [
+        {
+          "id": "rev_home_n2",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 1670,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 1,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n2",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 1670
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n5"
+          ]
+        },
+        {
+          "id": "rev_home_n5",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 1670,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 2,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n5",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 1670
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n6",
+            "rev_home_n7",
+            "rev_home_n8"
+          ],
+          "parentId": "rev_home_n2"
+        },
+        {
+          "id": "rev_home_n6",
+          "type": "container",
+          "name": "header:Biosphere Home P",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 74,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 3,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(15, 12, 6, 0.95)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n6",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 0,
+                "width": 1432,
+                "height": 74
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n9"
+          ],
+          "parentId": "rev_home_n5"
+        },
+        {
+          "id": "rev_home_n9",
+          "type": "container",
+          "name": "section:Biosphere Home P",
+          "transform": {
+            "x": 116,
+            "y": 0,
+            "width": 1200,
+            "height": 73,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 4,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n9",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 116,
+                "y": 0,
+                "width": 1200,
+                "height": 73
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n13",
+            "rev_home_n14",
+            "rev_home_n15"
+          ],
+          "parentId": "rev_home_n6"
+        },
+        {
+          "id": "rev_home_n13",
+          "type": "container",
+          "name": "list:Biosphere",
+          "transform": {
+            "x": 32,
+            "y": 17,
+            "width": 161,
+            "height": 40,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 5,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n13",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > a:nth-child(1)",
+              "sourceRect": {
+                "x": 148,
+                "y": 16.5,
+                "width": 161.1,
+                "height": 40
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n19",
+            "rev_home_n20"
+          ],
+          "parentId": "rev_home_n9"
+        },
+        {
+          "id": "rev_home_n19",
+          "type": "image",
+          "name": "list:body > div:nth-child(1) ",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 40,
+            "height": 40,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 6,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "source": "/logo.svg",
+            "alt": "Biosphere",
+            "caption": "",
+            "fit": "cover",
+            "objectPosition": "center center",
+            "lazyLoading": false,
+            "emptyText": "未设置图片",
+            "emptyBg": "",
+            "emptyColor": "",
+            "link": "",
+            "linkTarget": "_self",
+            "dataSourceId": "",
+            "dataMode": "static",
+            "apiUrl": "",
+            "apiMethod": "GET",
+            "apiInterval": 0,
+            "apiDataPath": "",
+            "authEnabled": false,
+            "apiSrcField": "",
+            "bgColor": "#f5f5f7",
+            "borderWidth": 0,
+            "borderColor": "#d0d0d8",
+            "borderStyle": "solid",
+            "borderRadius": 2,
+            "boxShadow": "0 2px 12px rgba(0,0,0,0.08)",
+            "opacity": 1,
+            "hoverScale": 1.02,
+            "hoverDuration": 0.3,
+            "captionColor": "rgba(255,255,255,0.92)",
+            "captionBg": "rgba(0,0,0,0.40)",
+            "captionFontSize": 13
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n19",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > a:nth-child(1) > img:nth-child(1)",
+              "sourceRect": {
+                "x": 148,
+                "y": 16.5,
+                "width": 40,
+                "height": 40
+              },
+              "confidence": 0.85,
+              "requestedType": "image"
+            }
+          },
+          "parentId": "rev_home_n13"
+        },
+        {
+          "id": "rev_home_n20",
+          "type": "text",
+          "name": "list:Biosphere",
+          "transform": {
+            "x": 48,
+            "y": 1,
+            "width": 113,
+            "height": 38,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 7,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Biosphere",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 24,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(229, 231, 235)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.6,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n20",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > a:nth-child(1) > span:nth-child(2)",
+              "sourceRect": {
+                "x": 196,
+                "y": 17.5,
+                "width": 113.1,
+                "height": 38
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n13"
+        },
+        {
+          "id": "rev_home_n14",
+          "type": "navbar-horizontal",
+          "name": "nav:Home Projects Ab",
+          "transform": {
+            "x": 472,
+            "y": 24,
+            "width": 214,
+            "height": 25,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 8,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "horizontalAlign": "center",
+            "itemTextAlign": "center",
+            "menuItems": "[{\"label\":\"Home\",\"linkType\":\"page\",\"href\":\"view_home\"},{\"label\":\"Projects\",\"linkType\":\"url\",\"href\":\"/en/projects\"},{\"label\":\"About\",\"linkType\":\"url\",\"href\":\"/en/about\"}]",
+            "menuColor": "#9ca3af",
+            "menuFontSize": 14,
+            "menuFontWeight": "normal",
+            "menuActiveColor": "#FF9800",
+            "menuActiveWeight": "600",
+            "activeKey": "0",
+            "menuGap": 24,
+            "itemIconSize": 16,
+            "itemPaddingX": 16,
+            "itemPaddingY": 8,
+            "itemRadius": 6,
+            "itemMinWidth": 0,
+            "itemBgEnabled": false,
+            "itemActiveBg": "rgba(255,152,0,0.15)",
+            "indicatorEnabled": true,
+            "indicatorColor": "",
+            "indicatorWidth": 2,
+            "dividerEnabled": false,
+            "dividerColor": "rgba(255,255,255,0.1)",
+            "dividerWidth": 1,
+            "backgroundColor": "rgba(20,20,40,0.95)",
+            "backgroundOpacity": 100,
+            "blurEnabled": false,
+            "blurAmount": 12,
+            "paddingX": 16,
+            "paddingY": 0,
+            "borderEnabled": false,
+            "borderColor": "rgba(255,255,255,0.1)",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 2,
+            "shadowBlur": 8,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "visible"
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n14",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > nav:nth-child(2)",
+              "sourceRect": {
+                "x": 588.1,
+                "y": 24,
+                "width": 213.7,
+                "height": 25
+              },
+              "confidence": 0.75,
+              "requestedType": "navbar-horizontal"
+            }
+          },
+          "parentId": "rev_home_n9"
+        },
+        {
+          "id": "rev_home_n15",
+          "type": "container",
+          "name": "section:⭐ GitHub",
+          "transform": {
+            "x": 965,
+            "y": 16,
+            "width": 203,
+            "height": 41,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 9,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n15",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > div:nth-child(3)",
+              "sourceRect": {
+                "x": 1080.7,
+                "y": 16,
+                "width": 203.3,
+                "height": 41
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n24",
+            "rev_home_n34"
+          ],
+          "parentId": "rev_home_n9"
+        },
+        {
+          "id": "rev_home_n24",
+          "type": "link-button",
+          "name": "list:⭐ GitHub",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 106,
+            "height": 41,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 10,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "text": "⭐ GitHub",
+            "link": "https://github.com/burrs2916",
+            "linkTarget": "_self",
+            "variant": "primary",
+            "customBg": "",
+            "customColor": "",
+            "gradientEnabled": false,
+            "gradientFrom": "#fbbf24",
+            "gradientTo": "#ef9f27",
+            "gradientDirection": "135deg",
+            "radius": 12,
+            "paddingX": 28,
+            "paddingY": 14,
+            "fontSize": 16,
+            "fontWeight": "600",
+            "borderColor": "rgba(255,255,255,0.28)",
+            "borderWidth": 1,
+            "hoverEffect": "liftGlow",
+            "textAlign": "center"
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n24",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > div:nth-child(3) > a:nth-child(1)",
+              "sourceRect": {
+                "x": 1080.7,
+                "y": 16,
+                "width": 106.3,
+                "height": 41
+              },
+              "confidence": 0.85,
+              "requestedType": "link-button"
+            }
+          },
+          "parentId": "rev_home_n15"
+        },
+        {
+          "id": "rev_home_n34",
+          "type": "form-select",
+          "name": "select:body > div:nth-child(1) ",
+          "transform": {
+            "x": 122,
+            "y": 10,
+            "width": 81,
+            "height": 22,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 11,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "label": "城市",
+            "items": [
+              "English",
+              "中文"
+            ],
+            "placeholder": "",
+            "selectedIndex": 0,
+            "labelPlacement": "inside",
+            "helperText": "",
+            "clearable": false,
+            "required": false,
+            "disabled": false,
+            "bgColor": "#ffffff",
+            "textColor": "#333333",
+            "borderColor": "#d0d0d8",
+            "borderWidth": 1,
+            "focusBorderColor": "#1976d2",
+            "borderRadius": 4,
+            "fontSize": 14,
+            "fontWeight": "normal",
+            "labelColor": "",
+            "labelFontSize": 0,
+            "labelBgColor": "",
+            "labelRadius": 4,
+            "labelGap": 4
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n34",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > header:nth-child(1) > div:nth-child(1) > div:nth-child(3) > div:nth-child(2) > select:nth-child(1)",
+              "sourceRect": {
+                "x": 1203,
+                "y": 26,
+                "width": 81,
+                "height": 22
+              },
+              "confidence": 0.85,
+              "requestedType": "form-select"
+            }
+          },
+          "parentId": "rev_home_n15"
+        },
+        {
+          "id": "rev_home_n7",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 0,
+            "y": 74,
+            "width": 1432,
+            "height": 1508,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 12,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n7",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2)",
+              "sourceRect": {
+                "x": 0,
+                "y": 74,
+                "width": 1432,
+                "height": 1508
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n10",
+            "rev_home_n11"
+          ],
+          "parentId": "rev_home_n5"
+        },
+        {
+          "id": "rev_home_n10",
+          "type": "container",
+          "name": "hero:🚀 Personal Proj",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1432,
+            "height": 787,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 13,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n10",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1)",
+              "sourceRect": {
+                "x": 0,
+                "y": 74,
+                "width": 1432,
+                "height": 787
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n16"
+          ],
+          "parentId": "rev_home_n7"
+        },
+        {
+          "id": "rev_home_n16",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 286,
+            "y": 144,
+            "width": 860,
+            "height": 499,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 14,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n16",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 286,
+                "y": 218,
+                "width": 860,
+                "height": 499
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n26",
+            "rev_home_n27",
+            "rev_home_n28",
+            "rev_home_n29",
+            "rev_home_n30"
+          ],
+          "parentId": "rev_home_n10"
+        },
+        {
+          "id": "rev_home_n26",
+          "type": "container",
+          "name": "section:🚀 Personal Proj",
+          "transform": {
+            "x": 307,
+            "y": 0,
+            "width": 245,
+            "height": 48,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 15,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(239, 159, 39, 0.1)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n26",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 593.4,
+                "y": 218,
+                "width": 245.3,
+                "height": 48
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n35",
+            "rev_home_n36"
+          ],
+          "parentId": "rev_home_n16"
+        },
+        {
+          "id": "rev_home_n35",
+          "type": "text",
+          "name": "text:🚀",
+          "transform": {
+            "x": 17,
+            "y": 9,
+            "width": 25,
+            "height": 30,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 16,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "🚀",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 19,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(251, 191, 36)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.62,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n35",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(1) > span:nth-child(1)",
+              "sourceRect": {
+                "x": 610.4,
+                "y": 227,
+                "width": 25,
+                "height": 30
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n26"
+        },
+        {
+          "id": "rev_home_n36",
+          "type": "text",
+          "name": "text:Personal Project",
+          "transform": {
+            "x": 50,
+            "y": 13,
+            "width": 178,
+            "height": 23,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 17,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Personal Project Collection",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 14,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(251, 191, 36)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.64,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n36",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(1) > span:nth-child(2)",
+              "sourceRect": {
+                "x": 643.4,
+                "y": 230.5,
+                "width": 178.3,
+                "height": 23
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n26"
+        },
+        {
+          "id": "rev_home_n27",
+          "type": "text",
+          "name": "text:Biosphere",
+          "transform": {
+            "x": 0,
+            "y": 80,
+            "width": 860,
+            "height": 105,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 18,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Biosphere",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 88,
+            "fontWeight": "bold",
+            "fontStyle": "normal",
+            "color": "rgb(229, 231, 235)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.2,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n27",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > h1:nth-child(2)",
+              "sourceRect": {
+                "x": 286,
+                "y": 298,
+                "width": 860,
+                "height": 105
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n16"
+        },
+        {
+          "id": "rev_home_n28",
+          "type": "text",
+          "name": "text:Projects by burr",
+          "transform": {
+            "x": 0,
+            "y": 201,
+            "width": 860,
+            "height": 51,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 19,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Projects by burrs2916",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 32,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(229, 231, 235)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.6,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n28",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > p:nth-child(3)",
+              "sourceRect": {
+                "x": 286,
+                "y": 419,
+                "width": 860,
+                "height": 51
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n16"
+        },
+        {
+          "id": "rev_home_n29",
+          "type": "text",
+          "name": "text:A growing collec",
+          "transform": {
+            "x": 90,
+            "y": 276,
+            "width": 680,
+            "height": 108,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 20,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "A growing collection of apps I design and build — developer tools, productivity apps, and creative experiments. Made with care, for people like me.",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 20,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(156, 163, 175)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.8,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n29",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > p:nth-child(4)",
+              "sourceRect": {
+                "x": 376,
+                "y": 494,
+                "width": 680,
+                "height": 108
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n16"
+        },
+        {
+          "id": "rev_home_n30",
+          "type": "container",
+          "name": "cta:Browse Projects ",
+          "transform": {
+            "x": 0,
+            "y": 432,
+            "width": 860,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 21,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n30",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5)",
+              "sourceRect": {
+                "x": 286,
+                "y": 650,
+                "width": 860,
+                "height": 67
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n37",
+            "rev_home_n38"
+          ],
+          "parentId": "rev_home_n16"
+        },
+        {
+          "id": "rev_home_n37",
+          "type": "container",
+          "name": "section:Browse Projects ",
+          "transform": {
+            "x": 214,
+            "y": 0,
+            "width": 230,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 22,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n37",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(1)",
+              "sourceRect": {
+                "x": 499.6,
+                "y": 650,
+                "width": 230.2,
+                "height": 67
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n44"
+          ],
+          "parentId": "rev_home_n30"
+        },
+        {
+          "id": "rev_home_n44",
+          "type": "text",
+          "name": "text:📦",
+          "transform": {
+            "x": 32,
+            "y": 17,
+            "width": 25,
+            "height": 33,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 23,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "📦",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 21,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(26, 20, 6)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.59,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n44",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(1) > span:nth-child(1)",
+              "sourceRect": {
+                "x": 531.6,
+                "y": 667,
+                "width": 25,
+                "height": 33
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n37"
+        },
+        {
+          "id": "rev_home_n38",
+          "type": "container",
+          "name": "section:About Me 🔍",
+          "transform": {
+            "x": 468,
+            "y": 0,
+            "width": 179,
+            "height": 67,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 24,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(239, 159, 39, 0.1)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n38",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(2)",
+              "sourceRect": {
+                "x": 753.8,
+                "y": 650,
+                "width": 178.5,
+                "height": 67
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n45"
+          ],
+          "parentId": "rev_home_n30"
+        },
+        {
+          "id": "rev_home_n45",
+          "type": "text",
+          "name": "text:🔍",
+          "transform": {
+            "x": 33,
+            "y": 17,
+            "width": 25,
+            "height": 33,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 25,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "🔍",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 21,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(251, 191, 36)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.59,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n45",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(1) > div:nth-child(1) > div:nth-child(5) > a:nth-child(2) > span:nth-child(1)",
+              "sourceRect": {
+                "x": 786.8,
+                "y": 667,
+                "width": 25,
+                "height": 33
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n38"
+        },
+        {
+          "id": "rev_home_n11",
+          "type": "container",
+          "name": "section:Why I Build Good",
+          "transform": {
+            "x": 0,
+            "y": 787,
+            "width": 1432,
+            "height": 721,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 26,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(15, 15, 30, 0.5)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n11",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2)",
+              "sourceRect": {
+                "x": 0,
+                "y": 861,
+                "width": 1432,
+                "height": 721
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n17"
+          ],
+          "parentId": "rev_home_n7"
+        },
+        {
+          "id": "rev_home_n17",
+          "type": "container",
+          "name": "section:Why I Build Good",
+          "transform": {
+            "x": 216,
+            "y": 96,
+            "width": 1000,
+            "height": 529,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 27,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n17",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 216,
+                "y": 957,
+                "width": 1000,
+                "height": 529
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n31",
+            "rev_home_n32",
+            "rev_home_n33"
+          ],
+          "parentId": "rev_home_n11"
+        },
+        {
+          "id": "rev_home_n31",
+          "type": "text",
+          "name": "text:Why I Build",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 70,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 28,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Why I Build",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 44,
+            "fontWeight": "bold",
+            "fontStyle": "normal",
+            "color": "rgb(229, 231, 235)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.6,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n31",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1) > h2:nth-child(1)",
+              "sourceRect": {
+                "x": 216,
+                "y": 957,
+                "width": 1000,
+                "height": 70
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n17"
+        },
+        {
+          "id": "rev_home_n32",
+          "type": "text",
+          "name": "text:Good software sh",
+          "transform": {
+            "x": 140,
+            "y": 90,
+            "width": 720,
+            "height": 72,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 29,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "Good software should remove friction, not add it. Every tool I ship starts from a real annoyance I hit myself — then I fix it for everyone.",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 20,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(156, 163, 175)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.8,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n32",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1) > p:nth-child(2)",
+              "sourceRect": {
+                "x": 356,
+                "y": 1047,
+                "width": 720,
+                "height": 72
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n17"
+        },
+        {
+          "id": "rev_home_n33",
+          "type": "container",
+          "name": "section:🎯 Focused One t",
+          "transform": {
+            "x": 0,
+            "y": 226,
+            "width": 1000,
+            "height": 303,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 30,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(255,255,255,0.05)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n33",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1) > div:nth-child(3)",
+              "sourceRect": {
+                "x": 216,
+                "y": 1183,
+                "width": 1000,
+                "height": 303
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n39"
+          ],
+          "parentId": "rev_home_n17"
+        },
+        {
+          "id": "rev_home_n39",
+          "type": "list",
+          "name": "feature-grid:🎯 Focused One t",
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "width": 312,
+            "height": 303,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 31,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "items": [
+              {
+                "text": "🎯",
+                "subtext": "Focused · One tool, one job, done right. No feature bloat, no decision fatigue.",
+                "icon": "",
+                "avatarUrl": "",
+                "badge": ""
+              },
+              {
+                "text": "⚡",
+                "subtext": "Effortless · Fast and natural like a built-in app — no lag, no awkward web-only feel.",
+                "icon": "",
+                "avatarUrl": "",
+                "badge": ""
+              },
+              {
+                "text": "🔒",
+                "subtext": "Privacy-first · Processing stays on your device. No forced accounts, no data sent to the cloud.",
+                "icon": "",
+                "avatarUrl": "",
+                "badge": ""
+              }
+            ],
+            "layout": "vertical",
+            "showDivider": false,
+            "showIcon": false,
+            "itemHeight": 48,
+            "textColor": "rgba(255,255,255,0.85)",
+            "textFontSize": 14,
+            "textFontWeight": "normal",
+            "subtextColor": "rgba(255,255,255,0.45)",
+            "subtextFontSize": 12,
+            "dividerColor": "rgba(255,255,255,0.08)",
+            "bgColor": "transparent",
+            "itemBgColor": "transparent",
+            "itemHoverColor": "rgba(255,255,255,0.04)",
+            "badgeColor": "#FF9800",
+            "badgeBgColor": "rgba(255,152,0,0.15)",
+            "borderEnabled": false,
+            "borderColor": "rgba(255,255,255,0.1)",
+            "borderWidth": 1,
+            "borderRadius": 6,
+            "paddingX": 0,
+            "paddingY": 0,
+            "gap": 0,
+            "iconSize": 20,
+            "avatarSize": 36
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n39",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > main:nth-child(2) > section:nth-child(2) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 216,
+                "y": 1183,
+                "width": 312,
+                "height": 303
+              },
+              "confidence": 0.55,
+              "requestedType": "list"
+            }
+          },
+          "parentId": "rev_home_n33"
+        },
+        {
+          "id": "rev_home_n8",
+          "type": "container",
+          "name": "footer:© 2026 Biosphere",
+          "transform": {
+            "x": 0,
+            "y": 1582,
+            "width": 1432,
+            "height": 88,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 32,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "backgroundEnabled": true,
+            "backgroundColor": "rgba(15, 12, 6, 0.95)",
+            "backgroundOpacity": 100,
+            "borderEnabled": false,
+            "borderColor": "#3a3a5c",
+            "borderWidth": 1,
+            "borderStyle": "solid",
+            "borderRadius": 8,
+            "paddingX": 0,
+            "paddingY": 0,
+            "shadowEnabled": false,
+            "shadowOffsetX": 0,
+            "shadowOffsetY": 4,
+            "shadowBlur": 12,
+            "shadowSpread": 0,
+            "shadowColor": "rgba(0,0,0,0.3)",
+            "overflow": "hidden",
+            "showLabel": false,
+            "labelText": "容器",
+            "scaleFit": true
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n8",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > footer:nth-child(3)",
+              "sourceRect": {
+                "x": 0,
+                "y": 1582,
+                "width": 1432,
+                "height": 88
+              },
+              "confidence": 0.55,
+              "requestedType": "container"
+            }
+          },
+          "children": [
+            "rev_home_n18"
+          ],
+          "parentId": "rev_home_n5"
+        },
+        {
+          "id": "rev_home_n18",
+          "type": "text",
+          "name": "text:© 2026 Biosphere",
+          "transform": {
+            "x": 116,
+            "y": 33,
+            "width": 1200,
+            "height": 23,
+            "rotation": 0,
+            "scale": {
+              "x": 1,
+              "y": 1
+            }
+          },
+          "layerId": "layer_home",
+          "zIndex": 33,
+          "locked": false,
+          "visible": true,
+          "config": {
+            "content": "© 2026 Biosphere. Built by burrs2916.",
+            "autoFit": true,
+            "fontFamily": "inherit",
+            "fontSize": 14,
+            "fontWeight": "normal",
+            "fontStyle": "normal",
+            "color": "rgb(107, 114, 128)",
+            "textAlign": "left",
+            "verticalAlign": "top",
+            "lineHeight": 1.64,
+            "letterSpacing": 0,
+            "gradientEnabled": false,
+            "gradientFrom": "#2196F3",
+            "gradientTo": "#FF9800",
+            "gradientDirection": "to-right",
+            "textDecoration": "none",
+            "textShadowEnabled": false,
+            "textShadowColor": "rgba(0,0,0,0.5)",
+            "textShadowBlur": 4,
+            "textShadowOffsetX": 1,
+            "textShadowOffsetY": 1,
+            "backgroundEnabled": false,
+            "backgroundColor": "#1a1a2e",
+            "backgroundOpacity": 80,
+            "borderEnabled": false,
+            "borderColor": "#ffffff",
+            "borderWidth": 1,
+            "borderRadius": 4,
+            "padding": 8,
+            "cursor": "default",
+            "hoverEffect": "none",
+            "animation": "none",
+            "animationDuration": 500,
+            "loopAnimation": "none",
+            "loopAnimationDuration": 2000,
+            "overflow": "hidden",
+            "marqueeDirection": "left",
+            "marqueeSpeed": 5000
+          },
+          "metadata": {
+            "provenance": {
+              "jobId": "agent-reverse-1794387447297",
+              "blockId": "home#n18",
+              "sourcePageUrl": "http://127.0.0.1:65245/en",
+              "sourceSelector": "body > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > footer:nth-child(3) > div:nth-child(1) > div:nth-child(1)",
+              "sourceRect": {
+                "x": 116,
+                "y": 1615,
+                "width": 1200,
+                "height": 23
+              },
+              "confidence": 0.85,
+              "requestedType": "text"
+            }
+          },
+          "parentId": "rev_home_n8"
+        }
+      ],
+      "layers": [
+        {
+          "id": "layer_home",
+          "name": "复刻导入",
+          "type": "layer",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "parentId": null,
+          "children": [
+            "rev_home_n2"
+          ],
+          "order": 0,
+          "expanded": true,
+          "isDefault": true,
+          "metadata": {
+            "reverseJobId": "agent-reverse-1794387447297"
+          }
+        }
+      ],
+      "canvasConfig": {
+        "width": 1440,
+        "height": 1671,
+        "minHeight": 768,
+        "background": {
+          "type": "solid",
+          "color": "#100e12",
+          "gradient": {
+            "direction": "to-bottom",
+            "colors": [
+              "#1a1a2e",
+              "#16213e"
+            ]
+          },
+          "imageUrl": "",
+          "imageFit": "cover",
+          "videoUrl": "",
+          "videoAutoplay": true,
+          "videoMuted": true,
+          "videoLoop": true
+        },
+        "padding": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        },
+        "fontFamily": "'-apple-system'",
+        "maxWidth": null,
+        "metadata": {
+          "title": "Biosphere — Projects by burrs2916",
+          "description": "A growing collection of apps I design and build — developer tools, productivity apps, and creative experiments.",
+          "keywords": [],
+          "favicon": "http://127.0.0.1:65245/favicon.svg"
+        },
+        "fitMode": "width-fill"
+      }
+    }
+  ],
+  "activeViewId": "view_home",
+  "apiConfig": {
+    "baseUrl": "",
+    "authEnabled": false,
+    "defaultHeaders": {},
+    "timeout": 10000,
+    "siteMode": "auto",
+    "loadingFeedback": {
+      "enabled": true,
+      "color": "#0D9488",
+      "size": 36,
+      "speed": 1,
+      "strokeWidth": 4,
+      "masked": true
+    }
+  },
+  "metadata": {
+    "reverse": {
+      "jobId": "agent-reverse-1794387447297",
+      "source": {
+        "kind": "local-dir",
+        "entryUrl": "http://127.0.0.1:65245/en",
+        "localPath": "/Users/liwenchao/BiosPherePro/biosphere-static/.svelte-kit/cloudflare",
+        "capturedAt": 1794387572,
+        "viewports": [
+          1440
+        ],
+        "generator": "webcraft-reverse-pipeline-v1"
+      },
+      "siteMap": {
+        "pages": [
+          {
+            "url": "http://127.0.0.1:65245/en",
+            "viewSlug": "en",
+            "title": "Biosphere — Projects by burrs2916",
+            "isEntry": false,
+            "reachedVia": "link",
+            "status": "captured"
+          },
+          {
+            "url": "http://127.0.0.1:65245/en",
+            "viewSlug": "home",
+            "title": "Biosphere — Projects by burrs2916",
+            "isEntry": true,
+            "reachedVia": "entry",
+            "status": "captured"
+          },
+          {
+            "url": "http://127.0.0.1:65245/en/projects",
+            "viewSlug": "en-projects",
+            "isEntry": false,
+            "reachedVia": "link",
+            "status": "skipped",
+            "issue": "同源链接未采集（续采候选）"
+          },
+          {
+            "url": "http://127.0.0.1:65245/en/about",
+            "viewSlug": "en-about",
+            "isEntry": false,
+            "reachedVia": "link",
+            "status": "skipped",
+            "issue": "同源链接未采集（续采候选）"
+          }
+        ],
+        "entryIndex": 1
+      },
+      "materializedBy": "webcraft-reverse-mapper-v1"
+    }
+  },
+  "createdAt": 1794387572,
+  "updatedAt": 1794387572,
+  "theme": {
+    "scheme": "dark",
+    "brand": {
+      "primary": "#1a1406",
+      "primaryHover": "#3b2e0e",
+      "primaryActive": "#544113",
+      "onPrimary": "#ffffff",
+      "secondary": "#4c3a11",
+      "accent": "#654d17",
+      "link": "#1a1406"
+    },
+    "surface": {
+      "background": "#100e12",
+      "surface": "#161316",
+      "surfaceAlt": "#100c06",
+      "border": "#3c290d",
+      "borderStrong": "#664616"
+    },
+    "text": {
+      "heading": "#e5e7eb",
+      "body": "#fbbf24",
+      "muted": "#9ca3af",
+      "inverse": "#11141c"
+    },
+    "shape": {
+      "radiusSm": 4,
+      "radiusMd": 8,
+      "radiusLg": 16,
+      "radiusPill": 999,
+      "shadow1": "0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.10)",
+      "shadow2": "0 4px 12px rgba(16, 24, 40, 0.08), 0 2px 4px rgba(16, 24, 40, 0.06)",
+      "shadow3": "0 12px 32px rgba(16, 24, 40, 0.12), 0 4px 8px rgba(16, 24, 40, 0.08)",
+      "space": [
+        8,
+        16,
+        24,
+        32,
+        40,
+        48,
+        112,
+        128,
+        144,
+        160
+      ]
+    },
+    "type": {
+      "fontSans": "'-apple-system'",
+      "fontDisplay": "'-apple-system'",
+      "fontSize": {
+        "xs": 11,
+        "sm": 15,
+        "base": 20,
+        "lg": 27,
+        "xl": 36,
+        "2xl": 47,
+        "3xl": 63,
+        "4xl": 84,
+        "5xl": 112
+      },
+      "lineHeightTight": 1.25,
+      "lineHeightNormal": 1.6,
+      "lineHeightRelaxed": 1.8
+    }
+  }
+}

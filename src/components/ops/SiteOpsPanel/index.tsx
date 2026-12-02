@@ -46,7 +46,7 @@ import type { SiteOpsPanelProps } from './types';
 
 export type { SiteOpsPanelProps } from './types';
 
-export function SiteOpsPanel({ connectionId, connections, siteName, domain, remotePath, initialTab }: SiteOpsPanelProps) {
+export function SiteOpsPanel({ connectionId, connections, siteName, domain, siteId, remotePath, initialTab }: SiteOpsPanelProps) {
   const { t, i18n } = useTranslation('ops');
 
   const [tab, setTab] = useState<OpsTab>(initialTab || 'env');
@@ -398,6 +398,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, remo
             <FileOpsPanel
               connectionId={connectionId}
               siteDomain={domain}
+              siteId={siteId}
               deployPath={remotePath || '/opt/webcraft'}
               onOpenScripts={() => setShowScriptLibrary(true)}
             />
@@ -418,11 +419,17 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, remo
 
         {tab === 'history' && (
           <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-            <Tabs value={historyKind} onChange={(_, v: 'tasks' | 'scripts') => setHistoryKind(v)} sx={{ minHeight: 44 }}>
+            <Tabs
+              value={historyKind}
+              onChange={(_, v: 'tasks' | 'scripts') => setHistoryKind(v)}
+              sx={{ minHeight: 44, borderBottom: '1px solid', borderColor: 'divider', flexShrink: 0 }}
+            >
               <Tab icon={<ListChecksIcon size={15} />} iconPosition="start" label={t('history.tabTasks')} value="tasks" sx={{ minHeight: 44 }} />
               <Tab icon={<TerminalWindowIcon size={15} />} iconPosition="start" label={t('history.tabScripts')} value="scripts" sx={{ minHeight: 44 }} />
             </Tabs>
-            <Box sx={{ flex: 1, minHeight: 0, mt: 1.5 }}>
+            {/* display:flex 是必须的：下方 RunHistory/ScriptRunHistory 的 flex:1/height:100%
+                高度约束依赖本容器是 flex column —— 缺了它内容撑高后被外层裁掉（窗口小则"下面被遮住"） */}
+            <Box sx={{ flex: 1, minHeight: 0, mt: 1.5, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               {historyKind === 'tasks' ? (
                 <RunHistory
                   key={historyTaskId}

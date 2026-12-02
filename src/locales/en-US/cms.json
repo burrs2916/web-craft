@@ -11,7 +11,7 @@
     "action_delete": "Delete",
     "action_save": "Save",
     "action_browse": "Browse",
-    "action_contents": "Manage",
+    "action_contents": "Deploy",
     "action_ops": "Operations",
     "archived_section": "Archived",
     "stat_draft": "Drafts",

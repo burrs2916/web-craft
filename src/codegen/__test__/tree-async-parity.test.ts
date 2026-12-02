@@ -34,7 +34,7 @@ describe("异步懒加载树 tree-async 契约（2026-10-07）", () => {
   test("② 展开时才请求（懒加载核心）", () => {
     const html = render({});
     expect(html, "应有 loadInto 请求函数").toContain("function loadInto");
-    expect(html, "应使用 fetch").toContain("fetch(");
+    expect(html, "应使用 fetch").toContain("__wc_http.request");
     // 请求发生在展开分支内
     expect(html, "展开时应触发加载").toContain("loadInto(lbl)");
   });

@@ -90,6 +90,10 @@ pub fn save_model(service: State<'_, Arc<AgentService>>, model: ModelDto) -> Res
         context_window: model.context_window,
         max_tokens: model.max_tokens,
         enabled: model.enabled,
+        // 刀 98：保存即健康账作废（repo save 整行替换、不写这三列）—— DTO 传入值刻意丢弃。
+        health_status: String::new(),
+        health_error: String::new(),
+        health_at: 0,
         created_at: model.created_at,
         updated_at: model.updated_at,
     })

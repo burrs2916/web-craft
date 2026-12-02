@@ -7,8 +7,21 @@ vi.mock("../../store/websiteAuthStore", () => ({
   getWebsiteAuthState: () => ({ isAuthenticated: false, buildAuthHeaders: () => ({}) }),
 }));
 vi.mock("../../store/editorStore", () => ({
-  useEditorStore: { getState: () => ({ apiConfig: { baseUrl: "" } }) },
+  useEditorStore: { getState: () => editorStoreState() },
 }));
+
+// 编辑器 store 形状可按用例覆写（默认显式 dynamic —— 既有用例不关心站点性质，
+// 显式声明不走推断，不受场景内容影响）
+let editorStoreState: () => Record<string, unknown> = () => ({
+  apiConfig: { baseUrl: "", siteMode: "dynamic" },
+  components: [],
+  dataSources: [],
+  views: [],
+  globalComponents: [],
+});
+function setEditorStoreState(state: Record<string, unknown>) {
+  editorStoreState = () => state;
+}
 
 import { EventBindingEngine } from "../events/EventBindingEngine";
 import {
@@ -212,6 +225,57 @@ describe("P0-3：编辑态动作委托链（callApi 不再落 default 被写进 
     expect(api.status).toBe("error");
     expect(api.message).toContain("url");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("callApi × 静态站：不发请求，降级告警与发布产物同口径（三端同步锁）", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, headers: { get: () => "" }, json: async () => ({}) }));
+    vi.stubGlobal("fetch", fetchMock);
+    setEditorStoreState({
+      apiConfig: { baseUrl: "", siteMode: "static" },
+      components: [],
+      dataSources: [],
+      views: [],
+      globalComponents: [],
+    });
+    const { engine, handlers } = makeEngine();
+    engine.registerBinding(
+      binding({ actions: [{ targetComponentId: "c2", targetAction: "callApi", params: { url: "/api/x" } }] }),
+    );
+    handlers.get("c1:onClick")!({});
+    // 站点性质闸门在 callApi 的异步分支内（authStore/editorStore 动态 import 之后）
+    await vi.waitFor(() => {
+      expect(getExecutions().some((e) => e.kind === "api")).toBe(true);
+    });
+    const api = getExecutions().find((e) => e.kind === "api")!;
+    // 与产物 events.ts 降级告警同一句式（parity 锚点）
+    expect(api.message).toContain("callApi skipped: siteMode=static");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("callApi × auto 推断：场景含 API 数据源 → 推断 dynamic，照常发请求（不误伤）", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({ ok: 1 }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    setEditorStoreState({
+      apiConfig: { baseUrl: "" },
+      components: [{ id: "m1", type: "metric", config: { dataMode: "api", dataSourceId: "ds1" } }],
+      dataSources: [{ id: "ds1", dataMode: "api", apiPath: "/x" }],
+      views: [],
+      globalComponents: [],
+    });
+    const { engine, handlers } = makeEngine();
+    engine.registerBinding(
+      binding({ actions: [{ targetComponentId: "c2", targetAction: "callApi", params: { url: "/api/x" } }] }),
+    );
+    handlers.get("c1:onClick")!({});
+    await vi.waitFor(() => {
+      expect(getExecutions().some((e) => e.kind === "api" && e.status === "ok")).toBe(true);
+    });
+    expect(fetchMock).toHaveBeenCalled();
   });
 
   test("executeScript 抛错：记 action error（脚本错误不再只进 console）", () => {

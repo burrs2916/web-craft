@@ -9,6 +9,7 @@ import type { SceneDSL, SceneView } from "../types/scene";
 import type { CanvasConfig } from "../types/canvasConfig";
 import type { BackgroundStyle } from "./types";
 import { componentWrapperStyle, canvasBackgroundToStyle, escapeHTML, REJECTION_GUARD_SCRIPT, joinScripts } from "./layout";
+import { buildSceneThemeCSS } from "./shared/webstyles";
 import { initBuiltinCodegens, getCodegen } from "./components";
 import { normalizeCanvasConfig } from "../types/canvasConfig";
 import { assembleVueHTML, assembleReactHTML, assembleAngularHTML } from "./frameworks";
@@ -16,7 +17,9 @@ import { generateEventsScript } from "./scaffold/events";
 import { generateDataScript } from "./scaffold/data";
 import { generateGlobalConfigScript } from "./scaffold/globalConfig";
 import { buildViewportFitScript } from "./viewport";
+import { viewFileMap, viewHtmlFile } from "../shared/viewFile";
 import { ECHARTS_ASSET_PATH } from "./echartsAsset";
+import { resolveComponentConfig } from "../editor/data/resolveComponentConfig";
 
 let initialized = false;
 
@@ -46,26 +49,50 @@ export function generateHTML(
 ): GeneratedPage[] {
   ensureInit();
 
-  const views = scene.views ?? [];
-  if (views.length === 0) {
+  // 入口/活动视图恒为产物首页（index.html）：视图数组顺序来自 slug 字母序或用户建站顺序，
+  // 未必把入口页放首位，但 viewFile.ts 的契约是「首位恒 index.html」，且 activeViewId 即入口页
+  // （反推导入 = 源站入口；普通建站 = 用户设定的首页）。把活动视图移到数组首位，文件名与
+  // __WC_NAV_MAP 同源一致。仅当活动视图存在且不在首位时才重排，其余情况逐字节零变化。
+  const ordered = orderViewsForOutput(scene);
+  if (ordered.length === 0) {
     return [generateEmptyPage(scene)];
   }
 
-  return views.map((view, index) => {
-    const filename = index === 0 ? "index.html" : slugify(view.name) + ".html";
-    return generateViewPage(scene, view, filename, options);
+  // 关键：构造 views 已重排的 orderedScene 供**全链路**消费 —— 页面文件名、__WC_NAV_MAP、
+  // 以及 navbar/sidebar/link-button/treeRuntime 经 ctx.scene.views 派生的 viewPageHref
+  // 全部取同一份顺序，避免「首页文件名改成 index.html 了、菜单还烘旧 href」的断链（同源/一把尺）。
+  // active 已在首位（含无 activeViewId）时 ordered 就是原数组引用、orderedScene 就是原 scene，
+  // 全链路逐字节零变化（存量产物零回归）。
+  const orderedScene: SceneDSL = ordered === (scene.views ?? []) ? scene : { ...scene, views: ordered };
+
+  return ordered.map((view, index) => {
+    // 文件名单源（S3）：无 path 时与旧 slugify 逐字节一致；有 path 时按站内路径派生 slug
+    const filename = viewHtmlFile(view, index);
+    return generateViewPage(orderedScene, view, filename, options);
   });
+}
+
+/**
+ * 把入口/活动视图移到数组首位，使其发布文件名为 index.html（viewFile.ts 契约：首位恒 index.html）。
+ * 仅当 activeViewId 指向非空且不在首位的视图时才重排；无 activeViewId / 已是首位 / 找不到 → 原样返回。
+ */
+function orderViewsForOutput(scene: SceneDSL): SceneView[] {
+  const views = scene.views ?? [];
+  const activeId = scene.activeViewId;
+  if (!activeId || views.length === 0) return views;
+  const idx = views.findIndex((v) => v.id === activeId);
+  if (idx <= 0) return views;
+  const out = views.slice();
+  const [active] = out.splice(idx, 1);
+  out.unshift(active);
+  return out;
 }
 
 /**
  * 构建 viewId → 发布文件名映射（与 generateHTML 的文件名规则一致，供导航动作运行时查表）
  */
-function buildViewFileMap(scene: SceneDSL): Record<string, string> {
-  const map: Record<string, string> = {};
-  (scene.views ?? []).forEach((v, i) => {
-    map[v.id] = i === 0 ? "index.html" : slugify(v.name) + ".html";
-  });
-  return map;
+function buildViewFileMap(views: SceneView[]): Record<string, string> {
+  return viewFileMap(views);
 }
 
 /**
@@ -120,22 +147,57 @@ function generateViewPage(
     globalDataSources: Object.fromEntries((scene.dataSources ?? []).map((d) => [d.id, d])),
   };
 
+  // 站点主题令牌（S2，账本第二十六轮）：scene.theme 存在时 :root{--wc-*} 落页面样式最前；
+  // 无主题/残破主题 = 空串 = 零注入，老场景产物字节零变（孪生锁：__test__/scene-theme.test.ts）。
+  const themeCss = buildSceneThemeCSS(scene.theme);
+  if (themeCss) ctx.pageStyles.push(themeCss);
+
   const bgStyle = canvasBackgroundToStyle(canvasConfig.background);
   const bodyContent = generateBody(components, ctx, canvasConfig, bgStyle);
 
   // 生成事件脚本（预览模式下内联到页面）
+  // Tier C（2026-11-14 · 双导航仲裁）：声明式 link 是跳转唯一真源。
+  // 源组件已带 link+linkType（属性面板声明式跳转，发布端渲染 <a href>）时，其
+  // onClick→navigate/switchView/navigateToScene 单动作事件绑定被去重丢弃，
+  // 避免 <a href> 与事件监听器通道双触发 —— 与 event_actions_doc.navigationGuidance
+  // / 编辑器事件面板双导航告警 / component_schema.navigation 三处同口径。
+  // 序列步（actions[]）是显式复合行为，保留不动；无冲突场景零漂移（过滤是恒等操作）。
+  const declarativeNavIds = new Set(
+    components
+      .filter((c) => {
+        const cfg = (c.config ?? {}) as Record<string, unknown>;
+        return (
+          typeof cfg.link === "string" && cfg.link.trim() !== "" &&
+          typeof cfg.linkType === "string" && cfg.linkType.trim() !== ""
+        );
+      })
+      .map((c) => c.id),
+  );
+  const NAV_ACTIONS = new Set(["navigate", "switchView", "navigateToScene"]);
+  const navConflict = (
+    b: { sourceComponentId?: string; triggerSource?: string; targetAction?: string; actions?: Array<{ targetAction?: string }> },
+    sourceIdOverride?: string,
+  ): boolean => {
+    const src = sourceIdOverride ?? String(b.sourceComponentId ?? "");
+    if (!declarativeNavIds.has(src)) return false;
+    if ((b.triggerSource ?? "interaction") !== "interaction") return false;
+    if (b.actions && b.actions.length > 0) return false;
+    return NAV_ACTIONS.has(String(b.targetAction ?? ""));
+  };
   const eventResult = generateEventsScript([
-    ...components.filter(c => c.visible !== false).flatMap(c => c.events ?? []).filter(e => e.enabled !== false),
-    ...((view.eventBindings ?? []).filter(e => e.enabled !== false)),
-  ]);
+    ...components.filter(c => c.visible !== false).flatMap(c =>
+      (c.events ?? []).filter(e => e.enabled !== false && !navConflict(e, c.id))),
+    ...((view.eventBindings ?? []).filter(e => e.enabled !== false && !navConflict(e))),
+  ], { siteMode: scene.apiConfig?.siteMode, dataSources: scene.dataSources });
   if (eventResult.hasEvents) {
     ctx.pageScripts.push(eventResult.inlineScript);
   }
 
-  // 页面适配（全端唯一逻辑，viewport.ts contain 模式）：画布完整可见居中、无滚动条，
-  // body 背景同画布（外露区域视觉延伸）。预览与发布行为一致（2026-10-26 用户定案）。
+  // 页面适配（全端唯一逻辑，viewport.ts）：缺省 contain（2026-10-26 定案）；
+  // 场景显式 fitMode='width-fill'（反推导入的文档流长页，S1/决策1A）时按宽铺满 + 纵向滚动。
+  // 预览与发布行为一致。
   ctx.pageScripts.push(
-    buildViewportFitScript(canvasConfig.background.type !== "video" ? bgStyle.css : ""),
+    buildViewportFitScript(canvasConfig.background.type !== "video" ? bgStyle.css : "", canvasConfig.fitMode),
   );
 
   // 生成数据层脚本（预览模式下内联到页面）
@@ -150,7 +212,7 @@ function generateViewPage(
   // ── 导航映射（A1b）：switchView/navigateToScene/openDialog 运行时查表跳转 ──
   // 产物为单场景静态站：views 映射覆盖同场景内切视图；scenes 映射仅含当前场景首页，
   // 跨场景导航（目标场景不在本产物内）由运行时诚实降级 warn。
-  const viewFiles = buildViewFileMap(scene);
+  const viewFiles = buildViewFileMap(scene.views ?? []);
   const firstViewFile = Object.keys(viewFiles).length > 0 ? viewFiles[Object.keys(viewFiles)[0]] : "index.html";
   const sceneHome = (scene.activeViewId && viewFiles[scene.activeViewId]) || firstViewFile;
   headScripts += `\n  <script>window.__WC_NAV_MAP=${JSON.stringify({
@@ -216,6 +278,15 @@ function generateBody(
 ): string {
   const layers = ctx.view.layers ?? [];
 
+  // Width-fill long pages: the editor's growable design-canvas height must NOT
+  // dictate the browser document height. Emit a zero CSS floor and let the one
+  // shared viewport-fit script derive the real page height from scrollHeight
+  // and the viewport. `contain` keeps the exact historical `height` min-height
+  // string so every existing scene stays byte-identical.
+  const pageMinHeight = canvasConfig.fitMode === "width-fill"
+    ? "min-height: 0"
+    : `min-height: ${canvasConfig.height}px`;
+
   // 仅渲染顶级组件（无 parentId），子组件由父组件的 codegen 函数通过 ctx.childrenByParent 自行渲染
   const visibleComponents = components.filter((c) => c.visible !== false && !c.parentId);
 
@@ -250,7 +321,7 @@ function generateBody(
     const innerStyles = [
       "position: relative",
       `width: ${canvasConfig.width}px`,
-      `min-height: ${canvasConfig.height}px`,
+      pageMinHeight,
       `padding: ${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`,
     ];
 
@@ -259,7 +330,7 @@ function generateBody(
       if (bgCss) {
         const isVideoBg = canvasConfig.background.type === "video" && canvasConfig.background.videoUrl;
         if (isVideoBg) {
-          return `  <div class="page" data-design-width="${canvasConfig.width}" data-design-height="${canvasConfig.height}" style="${["position: relative", "overflow: hidden", `width: ${canvasConfig.width}px`, `min-height: ${canvasConfig.height}px`].join("; ")}">
+          return `  <div class="page" data-design-width="${canvasConfig.width}" data-design-height="${canvasConfig.height}" style="${["position: relative", "overflow: hidden", `width: ${canvasConfig.width}px`, pageMinHeight].join("; ")}">
     ${bgStyle.html ?? ""}
     <div style="${innerStyles.join("; ")}; position: relative; z-index: 1">
     ${layerDivs.join("\n    ")}
@@ -286,7 +357,7 @@ function generateBody(
   const innerStyles = [
     "position: relative",
     `width: ${canvasConfig.width}px`,
-    `min-height: ${canvasConfig.height}px`,
+    pageMinHeight,
     `padding: ${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`,
     "margin: 0 auto",
   ];
@@ -296,7 +367,7 @@ function generateBody(
     if (bgCss) {
       const isVideoBg = canvasConfig.background.type === "video" && canvasConfig.background.videoUrl;
       if (isVideoBg) {
-        return `  <div class="page" data-design-width="${canvasConfig.width}" data-design-height="${canvasConfig.height}" style="${["position: relative", "overflow: hidden", `width: ${canvasConfig.width}px`, `min-height: ${canvasConfig.height}px`].join("; ")}">
+        return `  <div class="page" data-design-width="${canvasConfig.width}" data-design-height="${canvasConfig.height}" style="${["position: relative", "overflow: hidden", `width: ${canvasConfig.width}px`, pageMinHeight].join("; ")}">
     ${bgStyle.html ?? ""}
     <div style="${innerStyles.join("; ")}; position: relative; z-index: 1">
     ${componentHTML}
@@ -344,10 +415,14 @@ function withEffectiveConfig(
   component: SceneComponent,
   ctx: CodegenContext,
 ): SceneComponent {
-  const raw = (component.config ?? {}) as Record<string, unknown>;
+  // Read-side single source: panel/canvas/Agent API all resolve the same way.
+  // If the editor registry has not been populated in this process, the resolver
+  // degrades to a raw clone, keeping standalone codegen byte-compatible.
+  const resolved = resolveComponentConfig(component.type, component.config ?? {});
+  const raw = resolved;
   const sourceId = String(raw.dataSourceId ?? "");
   const gs = sourceId ? ctx.globalDataSources?.[sourceId] : undefined;
-  if (!gs) return component;
+  if (!gs) return { ...component, config: raw };
 
   return {
     ...component,
@@ -378,18 +453,40 @@ function withEffectiveConfig(
 export function generateChildHTML(
   component: SceneComponent,
   ctx: CodegenContext,
+  /** 父容器要叠加的额外包装样式（如 z-index，用于叠在整卡覆盖链接之上）。省略 = 历史产物逐字不变。 */
+  extraWrapperStyle?: string,
 ): string {
   const codegenFn = getCodegen(component.type);
   const effective = withEffectiveConfig(component, ctx);
 
   if (!codegenFn) {
-    return `<div style="${componentWrapperStyle(component)}" data-component-id="${component.id}" data-component-type="${component.type}"></div>`;
+    return `<div style="${componentWrapperStyle(component, extraWrapperStyle)}" data-component-id="${component.id}" data-component-type="${component.type}"></div>`;
   }
 
   const innerHTML = codegenFn(effective, ctx);
-  const wrapperStyle = componentWrapperStyle(component);
+  const wrapperStyle = componentWrapperStyle(component, extraWrapperStyle);
 
   return `<div style="${wrapperStyle}" data-component-id="${component.id}" data-component-type="${component.type}">${innerHTML}</div>`;
+}
+
+/**
+ * 生成子组件的 HTML（流式版，路线 C）。
+ *
+ * 与 generateChildHTML 的唯一区别：**不套绝对定位包装**。子件作为 grid/flex 的
+ * 流式单元渲染（width:100%; height:100% 填满栅格单元），由父容器的 CSS grid 决定位置。
+ * 用于 layout:"grid" 容器——子件不再按采集像素绝对定位，而是随宽自动换列。
+ */
+export function generateFlowChildHTML(
+  component: SceneComponent,
+  ctx: CodegenContext,
+): string {
+  const codegenFn = getCodegen(component.type);
+  const effective = withEffectiveConfig(component, ctx);
+
+  const innerHTML = codegenFn ? codegenFn(effective, ctx) : "";
+  const dataAttrs = `data-component-id="${component.id}" data-component-type="${component.type}"`;
+
+  return `<div style="width: 100%; height: 100%; box-sizing: border-box; pointer-events: auto" ${dataAttrs}>${innerHTML}</div>`;
 }
 
 /**
@@ -512,12 +609,7 @@ function minifyHTML(html: string): string {
 }
 
 /**
- * 视图名称 → URL 友好的文件名
+ * 视图名称 → URL 友好的文件名：实现已上收 `src/shared/viewFile.ts`（S3 单一事实源）。
+ * 此处原有第一份私有 slugify（与 editor/utils/menuItems.ts 第二份、scaffold 第三份并存），
+ * 三套规则对同一视图给出不同名字 → 中文页名的站内链接断链。禁止在这里再抄一份。
  */
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "page";
-}

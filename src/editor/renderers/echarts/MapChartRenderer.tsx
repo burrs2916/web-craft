@@ -4,7 +4,10 @@ import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
 import { useEchartOptions } from "./useEchartOptions";
 import type { ComponentRendererProps } from "../../../types/editor";
-import { useChartData } from "./useChartData";
+import { useChartApiView, ChartApiFrame } from "./chartApiEmptyState";
+import { applySeriesLabel } from "./chartLabelConfig";
+import { CHART_API_DATA_KEYS } from "../../chart/chartApiState";
+import { CHART_LABEL_CONTENTS } from "../../chart/chartCommonFields";
 
 /** 地图已注册缓存（模块级，避免重复请求） */
 const mapRegistry = new Map<string, Promise<boolean> | boolean>();
@@ -56,18 +59,39 @@ function useRegisteredMap(mapName: string): boolean {
 
 /** 地图 */
 export function MapChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config).config;
+  const { config: apiView, overlay, status } = useChartApiView(config, {
+    dataKeys: CHART_API_DATA_KEYS["echart-map"],
+  });
+  config = apiView;
   const isDark = (config.theme as string) !== "light";
   const mapName = (config.mapName as string) || "china";
   const mapReady = useRegisteredMap(mapName);
-  const data = (config.data as { name: string; value: number }[]) || [
+  // 数据优先级（与发布端 echart-map 分支逐行同构，饼图同门控）：
+  // categories+values（区域名/数值成对编辑器 / 接口映射）> 历史 data [{name,value}] > 内置示例。
+  // 空态时 useChartApiView 已按 CHART_API_DATA_KEYS 把三键清空 → 不再回落示例。
+  const MAP_SAMPLE = [
     { name: "北京", value: 200 }, { name: "上海", value: 180 },
     { name: "广东", value: 150 }, { name: "四川", value: 120 },
     { name: "浙江", value: 100 },
   ];
+  const cats = Array.isArray(config.categories) ? (config.categories as unknown[]) : [];
+  const vals = Array.isArray(config.values) ? (config.values as unknown[]) : [];
+  const legacyData = Array.isArray(config.data) ? (config.data as { name: string; value: number }[]) : null;
+  let data: { name: string; value: number }[];
+  if (cats.length > 0) {
+    data = cats.map((n, i) => ({ name: String(n ?? ""), value: Number(vals[i]) || 0 }));
+  } else if (legacyData && legacyData.length > 0) data = legacyData;
+  else if (config.data != null || config.categories != null) data = []; // 显式清空/空态：不回落示例
+  else data = MAP_SAMPLE;
   const roam = (config.roam as boolean) ?? true;
   const visualMapMin = (config.visualMapMin as number) ?? 0;
   const visualMapMax = (config.visualMapMax as number) ?? 200;
+  // 2026-10-29 地图专属项（与发布端 echart-map 分支逐 key 同构，缺省 = 原行为）
+  const showVisualMap = (config.visualMapShow as boolean) ?? true;
+  const visualMapColors = String(config.visualMapColors || "").split(",").map((s) => s.trim()).filter((s) => s !== "");
+  const areaColor = (config.areaColor as string) || (isDark ? "rgba(0,193,222,0.06)" : "#eee");
+  const areaBorderColor = (config.areaBorderColor as string) || (isDark ? "rgba(0,193,222,0.3)" : "#999");
+  const emphasisColor = (config.emphasisColor as string) || "rgba(0,193,222,0.2)";
 
   const scale = calcFontScale(width, height);
   const fs = chartFontSizes(scale);
@@ -76,8 +100,9 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
   const baseOption: Record<string, unknown> = {
     visualMap: {
       min: visualMapMin, max: visualMapMax,
-      left: 10, bottom: 20, text: ["高", "低"], calculable: true,
-      inRange: { color: ["#50a3ba", "#eac736", "#d94e5d"] },
+      left: 10, bottom: 20, text: ["高", "低"],
+      calculable: (config.visualMapCalculable as boolean) ?? true,
+      inRange: { color: visualMapColors.length ? visualMapColors : ["#50a3ba", "#eac736", "#d94e5d"] },
       textStyle: { color: isDark ? "rgba(255,255,255,0.6)" : "#666", fontSize: fs.subtitle },
     },
     series: [{
@@ -85,18 +110,27 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
       map: mapName,
       roam,
       data,
+      // 标签缺省不显示（原行为）；字号沿用本图响应式缺省，颜色缺省交给地图主题 ——
+      // 这里不写死缺省色，凭空加一项会把老实例的区域名颜色改掉。显隐/颜色/字号由 applySeriesLabel 施加
       label: { show: false, fontSize: fs.label },
       itemStyle: {
-        areaColor: isDark ? "rgba(0,193,222,0.06)" : "#eee",
-        borderColor: isDark ? "rgba(0,193,222,0.3)" : "#999",
+        areaColor,
+        borderColor: areaBorderColor,
         ...(isDark ? { shadowColor: "rgba(0,193,222,0.15)", shadowBlur: 6 } : {}),
       },
       emphasis: {
-        itemStyle: { areaColor: "rgba(0,193,222,0.2)" },
+        itemStyle: { areaColor: emphasisColor },
         label: { show: true, color: "#fff", fontSize: fs.label },
       },
     }],
   };
+  if (!showVisualMap) delete baseOption.visualMap;
+
+  // 数值标签（2026-10-30）：区域名的显隐 / 颜色 / 字号；不给位置档位（区域标签由 ECharts 按几何中心落点）
+  // 同日第二批补「标签内容」档：ECharts 地图缺省就写区域名（SSR 实测）→ 第一档 = 区域名 = 原画面
+  applySeriesLabel(config as Record<string, unknown>, baseOption.series, {
+    contents: CHART_LABEL_CONTENTS.mapRegion.map((c) => c.value),
+  });
 
   const option = useEchartOptions(config, baseOption, scale);
 
@@ -109,8 +143,10 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
   }
 
   return (
+    <ChartApiFrame overlay={overlay} status={status}>
     <Box sx={CHART_BOX_SX}>
       <ReactEChartsCore echarts={echarts} option={option} theme={isDark ? "industrial-dark" : undefined} notMerge lazyUpdate opts={{ devicePixelRatio: dpr }} style={{ width: "100%", height: "100%" }} />
-    </Box>
+      </Box>
+    </ChartApiFrame>
   );
 }

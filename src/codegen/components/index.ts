@@ -73,6 +73,18 @@ import { treeIconCodegen, treeBadgeCodegen, treeRichCodegen } from "./tree-visua
 import { iconCodegen } from "./icon";
 import { iconListCodegen } from "./iconList";
 import { iconButtonCodegen } from "./iconButton";
+import { linkButtonCodegen } from "./linkButton";
+import { heroBandCodegen } from "./heroBand";
+import { sectionBandCodegen } from "./sectionBand";
+import { featureCardsCodegen } from "./featureCards";
+import { siteFooterCodegen } from "./siteFooter";
+import { statBandCodegen } from "./statBand";
+import { logoMarqueeCodegen } from "./logoMarquee";
+import { testimonialWallCodegen } from "./testimonialWall";
+import { articleListCardCodegen } from "./articleListCard";
+import { galleryGridCodegen } from "./galleryGrid";
+import { checkListCodegen } from "./checkList";
+import { floatButtonCodegen } from "./floatButton";
 import {
   loginFormCodegen,
   authGuardCodegen,
@@ -166,6 +178,29 @@ export function initBuiltinCodegens(): void {
   registerCodegen("divider", dividerCodegen);
   registerCodegen("divider-vertical", dividerCodegen);
   registerCodegen("tag", tagCodegen);
+  // 刀 107：链接按钮（外观与画布共用 linkButtonShared，三处同构）
+  registerCodegen("link-button", linkButtonCodegen);
+  // 刀 B（r224）：主视觉段 + 通栏版式段（版式与画布共用 sectionBandShared，三处同构）
+  registerCodegen("hero-band", heroBandCodegen);
+  registerCodegen("section-band", sectionBandCodegen);
+  // 刀 C（r225）：内容卡网格（外观与画布共用 featureCardsShared、悬停复用 linkButtonHoverCss，三处同构）
+  registerCodegen("feature-cards", featureCardsCodegen);
+  // 刀 E（r229）：站点页脚（外观与画布共用 siteFooterShared、版式复用 resolveBandLook，三处同构）
+  registerCodegen("site-footer", siteFooterCodegen);
+  // 刀 F（r230）：数据统计带（外观与画布共用 statBandShared、版式复用 band 族单源，三处同构）
+  registerCodegen("stat-band", statBandCodegen);
+  // 刀 G（r231）：品牌跑马灯（外观与画布共用 logoMarqueeShared；词表首枚动画件 = items>0 必出 @keyframes，三处同构）
+  registerCodegen("logo-marquee", logoMarqueeCodegen);
+  // 刀 H（r232）：客户证言墙（外观与画布共用 testimonialWallShared、版式复用 band 族单源；零可点零样式表，三处同构）
+  registerCodegen("testimonial-wall", testimonialWallCodegen);
+  // 刀 I（r233）：文章列表卡（版式与画布共用 featureCardsShared、条目裁决 articleListShared；整卡可点链接契约同名，三处同构）
+  registerCodegen("article-list-card", articleListCardCodegen);
+  // 刀 J（r234）：图片画廊网格（版式与画布共用 band 族单源、条目裁决 galleryGridShared；图格可点链接契约同名 + alt/figure 诚实出码，三处同构）
+  registerCodegen("gallery-grid", galleryGridCodegen);
+  // 刀 K（r235）：特性清单（版式与画布共用 band 族单源、条目裁决 checkListShared；ul/li 语义出码、字形=text 原文直出、零链接零样式表，三处同构）
+  registerCodegen("check-list", checkListCodegen);
+  // 刀 L（r236）：悬浮按钮（钮面复用 resolveLinkButtonLook、面形/阴影/缩放 floatButtonShared 单源；有链 <a> 无链 <span>、hover 类规则、零 <script> 零 fixed，三处同构）
+  registerCodegen("float-button", floatButtonCodegen);
   registerCodegen("progress", progressCodegen);
   registerCodegen("switch", switchCodegen);
   registerCodegen("alert", alertCodegen);
@@ -205,6 +240,7 @@ export function initBuiltinCodegens(): void {
   registerCodegen("auth-api-key-config", apiKeyConfigCodegen);
   // ─── ECharts 图表组件（27 个类型共用运行时） ───
   registerCodegen("echart-bar", echartsCodegen);
+  registerCodegen("echart-line", echartsCodegen);
   registerCodegen("echart-line-stacked", echartsCodegen);
   registerCodegen("echart-line-polar", echartsCodegen);
   registerCodegen("echart-line-dataset", echartsCodegen);

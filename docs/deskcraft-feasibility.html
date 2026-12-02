@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可行性分析 · 桌面应用可视化编辑器（Tauri 2 复用 WebCraft 架构）</title>
+<style>
+  :root{
+    --ink:#12161c; --ink-2:#2c3542; --muted:#5b6472; --faint:#8a929e;
+    --line:#e3e6eb; --line-strong:#ccd2da;
+    --bg:#fbfbfc; --surface:#ffffff; --surface-2:#f6f7f9;
+    --teal:#0f766e; --teal-bg:#e6f4f1;
+    --amber:#b45309; --amber-bg:#fdf3e3;
+    --blue:#1d4ed8; --blue-bg:#eef2ff;
+    --red:#b91c1c; --red-bg:#fdecec;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:15.5px; line-height:1.78; letter-spacing:.01em;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:0 28px 96px}
+  header.hero{padding:56px 0 28px; border-bottom:1px solid var(--line)}
+  .kicker{font-size:12.5px; letter-spacing:.16em; color:var(--teal); font-weight:600; text-transform:uppercase}
+  h1{font-size:34px; line-height:1.32; margin:12px 0 14px; letter-spacing:-.01em; font-weight:700}
+  .sub{font-size:16px; color:var(--muted); max-width:760px}
+  .meta{margin-top:22px; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--faint)}
+  .meta b{color:var(--ink-2); font-weight:600}
+
+  .verdict{margin:32px 0 0; background:var(--surface); border:1px solid var(--line-strong); border-left:4px solid var(--teal); border-radius:4px; padding:22px 26px}
+  .verdict h2{margin:0 0 8px; font-size:15px; letter-spacing:.04em; color:var(--teal)}
+  .verdict p{margin:0 0 10px; font-size:16px}
+  .verdict p:last-child{margin-bottom:0}
+  .score{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:3px; margin:20px 0 0}
+  .score div{background:var(--surface); padding:14px 16px}
+  .score span{display:block; font-size:12.5px; color:var(--faint); margin-bottom:4px}
+  .score strong{font-size:17px; font-weight:700}
+  .s-high{color:var(--teal)} .s-mid{color:var(--amber)} .s-new{color:var(--blue)}
+
+  nav.toc{margin:34px 0 0; padding:16px 20px; background:var(--surface-2); border:1px solid var(--line); border-radius:4px; font-size:14px}
+  nav.toc ol{margin:0; padding-left:20px; columns:2; column-gap:36px}
+  nav.toc li{margin:2px 0}
+  nav.toc a{color:var(--ink-2); text-decoration:none; border-bottom:1px solid transparent}
+  nav.toc a:hover{border-bottom-color:var(--teal); color:var(--teal)}
+
+  section{margin-top:52px; scroll-margin-top:20px}
+  h2{font-size:23px; line-height:1.4; margin:0 0 6px; font-weight:700; letter-spacing:-.005em}
+  h2 .num{color:var(--faint); font-weight:600; margin-right:10px; font-size:19px}
+  .lead{color:var(--muted); margin:0 0 20px; font-size:15px}
+  h3{font-size:16.5px; margin:30px 0 8px; font-weight:700; color:var(--ink)}
+  h4{font-size:14.5px; margin:20px 0 6px; font-weight:700; color:var(--ink-2)}
+  p{margin:0 0 14px}
+  strong{font-weight:700}
+  em{font-style:normal; background:linear-gradient(transparent 62%, #d9f0eb 62%); padding:0 1px}
+  code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.6px; background:var(--surface-2); border:1px solid var(--line); border-radius:3px; padding:1px 5px; color:var(--ink-2)}
+  ul,ol{margin:0 0 14px; padding-left:22px}
+  li{margin:5px 0}
+  li::marker{color:var(--faint)}
+
+  .table-wrap{overflow-x:auto; margin:16px 0 8px; border:1px solid var(--line); border-radius:4px; background:var(--surface)}
+  table{border-collapse:collapse; width:100%; font-size:13.6px; line-height:1.62}
+  th,td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{background:var(--surface-2); font-weight:600; color:var(--ink-2); font-size:13px; white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.n{white-space:nowrap; color:var(--muted)}
+  .tag{display:inline-block; font-size:11.5px; line-height:1.6; padding:0 7px; border-radius:3px; border:1px solid; white-space:nowrap}
+  .t-keep{color:var(--teal); background:var(--teal-bg); border-color:#bfe3dc}
+  .t-mod{color:var(--amber); background:var(--amber-bg); border-color:#f0d9b5}
+  .t-new{color:var(--blue); background:var(--blue-bg); border-color:#cfd8fb}
+  .t-no{color:var(--red); background:var(--red-bg); border-color:#f3cccc}
+
+  figure{margin:22px 0 10px}
+  figure svg{display:block; width:100%; height:auto; background:var(--surface); border:1px solid var(--line); border-radius:4px}
+  figcaption{font-size:12.8px; color:var(--faint); margin-top:8px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:18px 20px}
+  .card h4{margin-top:0}
+  .card p:last-child, .card ul:last-child{margin-bottom:0}
+  .card.warn{border-left:3px solid var(--amber)}
+  .card.risk{border-left:3px solid var(--red)}
+  .card.good{border-left:3px solid var(--teal)}
+
+  .callout{background:var(--surface-2); border:1px solid var(--line); border-radius:4px; padding:16px 20px; margin:18px 0; font-size:14.4px}
+  .callout b{color:var(--teal)}
+
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 18px}
+  .pill{font-size:12.8px; color:var(--ink-2); background:var(--surface); border:1px solid var(--line-strong); border-radius:999px; padding:3px 12px}
+
+  ol.roadmap{list-style:none; padding:0; margin:18px 0 0; border-left:2px solid var(--line-strong); margin-left:8px}
+  ol.roadmap li{position:relative; padding:0 0 20px 26px; margin:0}
+  ol.roadmap li::before{content:""; position:absolute; left:-7px; top:9px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--teal)}
+  ol.roadmap li.new::before{border-color:var(--blue)}
+  ol.roadmap .t{font-weight:700; font-size:14.6px}
+  ol.roadmap .w{font-size:12.6px; color:var(--faint); margin-left:10px; font-weight:400}
+  ol.roadmap .d{font-size:14px; color:var(--ink-2); margin-top:3px}
+
+  footer{margin-top:64px; padding-top:22px; border-top:1px solid var(--line); font-size:12.8px; color:var(--faint)}
+  footer code{font-size:12px}
+
+  @media (max-width:760px){
+    .wrap{padding:0 18px 64px}
+    h1{font-size:26px}
+    .score{grid-template-columns:1fr}
+    nav.toc ol{columns:1}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">Feasibility Study · 2026-11-06</div>
+  <h1>把「组件—画布—视图联动」搬到桌面：<br>Tauri 2 可视化应用编辑器的可行性分析</h1>
+  <p class="sub">结论先行：这件事在架构层成立，且真正的复用红利不在"又一个画布"，而在渲染介质相同——编辑区、预览、成品都跑在同一套 WebView 与同一份组件实现上。代价集中在两处结构性换骨：布局模型和产物链路。</p>
+  <div class="meta">
+    <span>分析对象：<b>web-craft</b>（33.5 万行前端 / 6.45 万行 Rust）</span>
+    <span>技术底座：<b>Tauri 2.12.3</b>（2026-10-10）</span>
+    <span>全程只读，未改动任何代码</span>
+  </div>
+</nav>
+
+  <div class="verdict">
+    <h2>可行性判定（分层）</h2>
+    <p><b>可行，但不是"换个壳"。</b>"网页内容 → 桌面应用"的跨度不是品类平移，是模型扩容：CSS 页面之外多出一整套窗口、菜单、托盘、权限、构建与分发的实体层。这一层今天在代码里不存在。</p>
+    <div class="score">
+      <div><span>UI 编辑器层（组件 / 画布 / 交互）</span><strong class="s-high">高度可行 · 复用 75–85%</strong></div>
+      <div><span>原生能力层（窗口 / 菜单 / 托盘 / 文件 / 系统）</span><strong class="s-mid">中等可行 · 声明式覆盖约 80%</strong></div>
+      <div><span>构建分发层（打包 / 签名 / 更新）</span><strong class="s-new">新增 · 非复用项</strong></div>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <ol>
+      <li><a href="#s1">产品定义与一个必须先定下来的分叉</a></li>
+      <li><a href="#s2">三个同构点：为什么这套架构能搬</a></li>
+      <li><a href="#s3">复用度矩阵</a></li>
+      <li><a href="#s4">桌面 ≠ 网页：七条差异及其代价</a></li>
+      <li><a href="#s5">目标架构</a></li>
+      <li><a href="#s6">三端同源：把最贵的成本中心消掉</a></li>
+      <li><a href="#s7">产物形态三选一</a></li>
+      <li><a href="#s8">Tauri 2 能力逐项核验</a></li>
+      <li><a href="#s9">七个会踩的坑</a></li>
+      <li><a href="#s10">路线图与工作量</a></li>
+      <li><a href="#s11">Go / No-Go 的前置假设</a></li>
+      <li><a href="#s12">证据索引</a></li>
+    </ol>
+  </nav>
+</div>
+
+<div class="wrap">
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <h2><span class="num">01</span>产品定义与一个必须先定下来的分叉</h2>
+  <p class="lead">先把要做的东西说准，后面的架构判断才有落点。</p>
+
+  <p>从你的描述里，我读到的是这样一件事：<strong>做一个 Tauri 2 桌面程序，它本身是一个可视化编辑器，用来"画"出另一个桌面程序</strong>。用户拖组件、摆窗口、连视图，工具产出一个能装、能跑的桌面应用；而"画"的过程复用 WebCraft 已经磨出来的那套东西——组件注册表、绝对坐标画布、属性面板、图层树、动作面、AI 驱动。</p>
+
+  <p>这个定义下，你现有的资产几乎全部对口，因为<em>桌面应用的界面同样是 WebView 里的 HTML/CSS</em>。这是整件事能成立的第一性理由，不是巧合。</p>
+
+  <h3>但有一处必须先定：产物到底是什么</h3>
+  <p>"生成桌面应用"有三种互不兼容的实现形态，选错会把工作量翻倍，也会决定用户门槛：</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>形态</th><th>产物</th><th>用户门槛</th><th>你的成本</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>A · 源码生成器</b><br><span class="tag t-mod">像 WebCraft 生成静态站</span></td>
+        <td>一整套 Tauri 工程（<code>src-tauri/</code> + 前端 + 配置），用户拿到源码自己 <code>tauri build</code></td>
+        <td><b>高</b>：必须装 Rust 工具链、Node、平台构建依赖</td>
+        <td>模板爆炸：框架 × 平台 × 插件组合；产物与工具版本长期同步</td>
+      </tr>
+      <tr>
+        <td><b>B · 运行时解释壳</b><br><span class="tag t-keep">低代码平台主流做法</span></td>
+        <td>固定的 Tauri 壳 + 一份 DSL 配置包（JSON + 资源），壳启动时按 DSL 渲染 UI、注册菜单/托盘/命令</td>
+        <td><b>低</b>：下载安装包即用，零工具链</td>
+        <td>引擎一套；原生能力受壳预置面约束；需要自己造命令总线与 ACL 编译</td>
+      </tr>
+      <tr>
+        <td><b>C · 混合（B 为主 + A 作出口）</b></td>
+        <td>默认出 B 的成品包；进阶用户可"导出工程源码"接 A</td>
+        <td>低门槛起步，天花板可突破</td>
+        <td>两套后端并存 → 一致性维护变成三端</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="callout">
+    <b>我的判断：选 B 起步，A 作为第二阶段的"出口"而不是并行开发。</b>理由不是省工具链（那只是表层），而是 B 能让你把 WebCraft 现在最贵的成本中心——编辑区与产物必须逐像素同构——直接消掉。第 6 节展开。
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <h2><span class="num">02</span>三个同构点：为什么这套架构能搬</h2>
+  <p class="lead">复用不是"感觉相似"，而是三处可以逐项对照的机制同构。</p>
+
+  <h3>同构点一：渲染介质相同</h3>
+  <p>WebCraft 的编辑区是浏览器里跑 React 组件，产物是 WebView 里跑的 HTML。而 Tauri 桌面应用的界面也是 WebView 里跑的 HTML。<strong>三者是同一个渲染引擎家族</strong>——你现有的 169 个组件（<code>component-api.json</code>）绝大多数是 DOM + CSS，在桌面端一模一样。表格、图表、表单、导航、卡片、树、媒体，这些不需要重写。</p>
+  <p>唯一需要重新审视的是"平台级 CSS 差异"：Windows 是 WebView2（Chromium 内核），macOS 是 WKWebView，Linux 是 WebKitGTK。同一份 CSS 在三者上不保证一致（字体回退、滚动条、<code>backdrop-filter</code>、透明窗口混合）。这是新问题，但它是<em>测试问题</em>，不是架构问题。</p>
+
+  <h3>同构点二：组件契约天然是桌面可用的</h3>
+  <p><code>src/types/editor.ts:279</code> 的 <code>ComponentDefinition</code> 已经把你需要的一切都表达了：类型、图标、类目、<code>defaultSize/minSize</code>、<code>defaultConfig</code>、<code>configSchema</code>、<code>renderer</code> 描述符、<code>events/actions</code>、<code>dataSchema</code>、<code>permissions</code>、<code>defaultChildren</code>、<code>requiresInteraction</code>、<code>dataConfigMixin</code>。</p>
+  <p>把它平移到桌面端，只需要多两类字段：<strong>能力声明</strong>（这个组件要哪些原生权限：<code>fs:default</code>、<code>dialog:allow-open</code>、<code>notification:default</code>）和<strong>宿主约束</strong>（能放在窗口壳层还是内容区）。属性面板的 48 种字段类型（<code>ConfigField.type</code>，含 <code>pane-editor</code>、<code>menu-items</code>、<code>tab-editor</code>、<code>table-editor</code>、<code>keyValueMapping</code>）已经覆盖了菜单项、分页面板、表格编辑器这些"非视觉对象"的编辑形态——这正是桌面端菜单栏、托盘菜单、快捷键表需要的编辑控件。</p>
+
+  <h3>同构点三：视图联动已经跑通，缺的只是"宿主"概念</h3>
+  <p>现在 <code>SceneDSL.views[]</code> 是"一个视图一块画布 + 各自的 <code>canvasConfig</code>/<code>viewport</code>/<code>eventBindings</code>"，<code>generateHTML</code> 按视图一页一输出（<code>src/codegen/engine.ts:45-61</code>）。桌面端把"页面"换成"窗口"和"路由"，结构不变：</p>
+  <ul>
+    <li><b>视图 ↔ 画布</b>：切视图即切画布，已有。</li>
+    <li><b>画布 ↔ 预览窗口</b>：现在预览是本地 HTTP 服务（<code>preview_service.rs</code>，<code>127.0.0.1:随机端口</code>）+ 独立 <code>preview-*</code> 窗口。桌面端的预览就是"用运行时壳开一个真窗口"，比网页更容易——因为壳本来就是你自己的进程。</li>
+    <li><b>视图 ↔ 导航</b>：<code>window.__WC_NAV_MAP</code> 这套 viewId → 文件名映射（<code>engine.ts:161</code>）换成 viewId → 路由 / 窗口标签，语义完全对应。</li>
+  </ul>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <h2><span class="num">03</span>复用度矩阵</h2>
+  <p class="lead">按模块拆开算，别用"整体能复用什么"这种模糊说法。规模取自现有仓库实测。</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>模块</th><th class="n">现有规模</th><th class="n">可复用度</th><th>直接搬什么</th><th>必须改什么</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>组件注册表 + 属性面板</b><br><code>registryCore.ts</code> · <code>panel-field-render</code></td>
+        <td class="n">约 1.5 万行</td>
+        <td class="n"><span class="tag t-keep">90%</span></td>
+        <td>组件定义结构、48 种字段渲染器、显式 <code>dataConfigMixin</code> 制、默认子组件模板</td>
+        <td>类目重排（桌面类目）；新增 <code>capability</code> / <code>host-slot</code> 字段类型</td>
+      </tr>
+      <tr>
+        <td><b>画布交互</b><br><code>EditorCanvas</code> · <code>hitTest</code> · Moveable 选区</td>
+        <td class="n">编辑区约 14.8 万行中的核心 3 万</td>
+        <td class="n"><span class="tag t-mod">70%</span></td>
+        <td>选区、拖拽、吸附对齐、缩放平移、图层树、撤销栈、快捷键</td>
+        <td><b>布局模型换骨</b>：绝对像素 → 锚点/停靠/流式混合（见 4.1）</td>
+      </tr>
+      <tr>
+        <td><b>场景状态</b><br>Zustand + immer</td>
+        <td class="n">1.1 万行</td>
+        <td class="n"><span class="tag t-mod">75%</span></td>
+        <td>状态骨架、撤销/重做、checkpoint</td>
+        <td>顶层实体从 <code>Scene</code> 扩到 <code>App</code>：窗口、菜单、托盘、快捷键、能力</td>
+      </tr>
+      <tr>
+        <td><b>动作面 + AI 闸门</b><br><code>canvasops</code>（51 个动作）</td>
+        <td class="n">1.1 万行</td>
+        <td class="n"><span class="tag t-keep">85%</span></td>
+        <td>动作契约、越界键丢弃、审核通道、MCP 桥（<code>mcp-stdio-bridge.mjs</code>）</td>
+        <td>补桌面动作：开窗口、写菜单、注册快捷键、改能力声明</td>
+      </tr>
+      <tr>
+        <td><b>代码生成</b><br><code>codegen</code>（169 组件 toString）</td>
+        <td class="n">7.8 万行 / 315 文件</td>
+        <td class="n"><span class="tag t-mod">35%</span></td>
+        <td>组件样式值与结构知识、<code>panel-honesty-scan</code> 的比对思想、组件 fixture</td>
+        <td>B 路线下不再是主路径（改为运行时渲染）；A 路线下要重写成工程生成器</td>
+      </tr>
+      <tr>
+        <td><b>Rust 后端</b><br>命令层 / 26 个 service / infra</td>
+        <td class="n">6.45 万行 / 252 文件</td>
+        <td class="n"><span class="tag t-mod">60%</span></td>
+        <td>命令层薄壳约定、SQLite 迁移、日志、加密凭据、许可（14 天试用 + Pro）</td>
+        <td>SSH/SFTP/站点发布/反推全部不适用；新增工具链编排、子进程管理、构建队列</td>
+      </tr>
+      <tr>
+        <td><b>反推管线</b><br><code>src/reverse</code> + <code>local_serve</code></td>
+        <td class="n">1.1 万行</td>
+        <td class="n"><span class="tag t-no">15%</span></td>
+        <td>管线方法论（确定性编排、LEDGER 可重放、<code>deps.now</code> 注入）、<code>xcap</code> 截图</td>
+        <td>目标从网页 DOM 变成原生窗口像素，保真度上限很低。<b>v1 不做。</b></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>整体迁移工作量大致相当于现有代码的 <strong>55–65%</strong>：也就是你要写的东西是"半个 WebCraft"，不是"一个 WebCraft 的边角"。</p>
+
+  <div class="callout">
+    <b>三个不建议复用的部分，别心疼：</b>SSH/SFTP 发布链路（桌面端没有等价物）、站点 SEO 与站点地图体系、反推工作站。<b>三个必须优先复用的部分：</b>组件注册表契约、画布交互内核、<code>canvasops</code> 动作面。这三块是"可迁移资产"，其余更像"网站特有的外壳"。
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <h2><span class="num">04</span>桌面 ≠ 网页：七条差异及其代价</h2>
+  <p class="lead">这七条里，第 1、2、3 条是结构性代价，其余是可控成本。</p>
+
+  <h3>4.1 布局模型必须换骨：绝对像素在可缩放的窗口里会破</h3>
+  <p>WebCraft 现在用"设计尺寸画布（默认 1920×1080）+ 绝对定位 + 等比 contain 缩放"来保证视觉稳定（<code>CanvasConfig.fitMode</code>，<code>canvasConfig.ts:38-43</code>）。这个手法在网页里成立，因为在编辑器里看到的比例就是最终比例。</p>
+  <p>桌面应用不成立：用户会把窗口从 480px 拉到 4K，也会最大化。绝对像素布局在这种尺寸变化下必然破版。真实桌面 UI 的布局语汇是<strong>锚点（anchor）+ 停靠（dock）+ 流式容器</strong>，WinForms/WPF/Qt 都是这么解决的。</p>
+  <p><strong>代价</strong>：画布数据模型、命中测试、拖拽吸附、以及产物渲染都要支持锚点语义；等比缩放只能保留在"缩略预览"里。这是全案里最容易被低估的一块，也是最不应该用"先缩放糊过去"糊的一块——糊过去之后，你做出的应用一放大就露馅。</p>
+
+  <h3>4.2 顶层实体从"页面"扩到"应用"</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>维度</th><th>网页（现状）</th><th>桌面应用（需要）</th></tr></thead>
+    <tbody>
+      <tr><td>导航载体</td><td>URL 路由 / 多页 HTML</td><td>窗口（多实例）× 路由（窗内切换）二维</td></tr>
+      <tr><td>外壳</td><td>无（浏览器提供）</td><td>标题栏、菜单栏、状态栏、托盘——都是<b>可编辑对象</b></td></tr>
+      <tr><td>尺寸</td><td>视口，用户不改</td><td>窗口可拖拽缩放、可最大化、可多显示器</td></tr>
+      <tr><td>生命周期</td><td>页面加载即开始</td><td>常驻后台、托盘驻留、开机自启、单实例唤醒</td></tr>
+      <tr><td>系统交互</td><td>受限（浏览器沙箱）</td><td>文件系统、剪贴板、通知、快捷键、Shell、串口</td></tr>
+      <tr><td>数据</td><td>HTTP API / 内联静态</td><td>HTTP + 本地 SQLite + 本地文件 + 凭据库</td></tr>
+      <tr><td>交付</td><td>静态文件上传</td><td>安装包 + 签名 + 公证 + 更新通道</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><strong>代价</strong>：DSL 顶层要新增一整层（<code>AppDSL</code>：<code>windows[] / menus / tray / shortcuts / capabilities / commands / data / assets</code>），并新增"非视觉对象编辑器"（菜单树、托盘项、快捷键表、权限清单）。好消息是这些编辑器的控件形态在属性面板里已经有原型（<code>menu-items</code>、<code>pane-editor</code>、<code>tab-editor</code>、<code>keyValueMapping</code>）。</p>
+
+  <h3>4.3 权限是编译期还是运行期，决定产物形态能不能成立</h3>
+  <p>Tauri 2 的 ACL 默认由 <code>capabilities/*.json</code> 在构建时固化，自定义命令必须在 <code>generate_handler!</code> 里编译期登记。这是 B 路线（运行时壳）的硬天花板：用户 DSL 里声明的能力，壳不认识就调不到。</p>
+  <p>但 Tauri 2 留了后门，我在本机 <code>tauri-2.11.1</code> 源码里确认过：</p>
+  <ul>
+    <li><code>dynamic-acl</code> 特性默认开启，<code>Manager::add_capability</code> 允许<strong>运行时注入 capability</strong>（<code>src/lib.rs:813</code>）；</li>
+    <li><code>CapabilityBuilder</code> 可在运行时构造 capability（<code>src/ipc/capability_builder.rs:27</code>）。</li>
+  </ul>
+  <p><strong>结论</strong>：B 路线不必"每次加能力就重编译壳"，而是"壳预置一批命令实现 → DSL 声明 → 启动时编译成运行时 capability → 越界拒绝"。代价是你得自己造一层<strong>命令总线</strong>（单入口 <code>app_invoke(action, params)</code> + 内部注册表 + 权限裁决），而不是散着写 <code>#[tauri::command]</code>。这层总线正好可以复用 WebCraft 现成的权限五档模型（<code>plugins/ai_agent/permission.rs</code>）。</p>
+
+  <h3>4.4 三平台 WebView 不一致</h3>
+  <p>WebCraft 只在自己窗口里跑一套 WebView，用户看到的是"一份"；一旦产物分发到别人机器上，"三平台同源"成为新命题。建议：Windows 优先（WebView2 最接近 Chromium，你的组件库基于 Chromium 调过），macOS 次之，Linux 最后；建立平台矩阵用例（字体回退、滚动条、IME、透明混合、<code>backdrop-filter</code>）。</p>
+
+  <h3>4.5 构建与分发是运营成本，不是开发任务</h3>
+  <p>Windows 代码签名证书（OV/EV）、macOS 公证（notarytool）、SmartScreen 信誉、更新清单服务器——这些会<strong>持续</strong>吃时间，不是开发完就结束。v1 建议只做"本地打包 + 手动分发"，把 updater 推到阶段三。</p>
+
+  <h3>4.6 能力覆盖率有天花板</h3>
+  <p>能做声明式的：窗口、多窗口、菜单、托盘、快捷键、对话框、通知、剪贴板、文件读写、SQLite、HTTP、单实例、开机自启、窗口状态。必须留代码的：自定义算法、协议解析、性能敏感路径、sidecar 外部二进制（打包期就要存在）、任何需要真实 Rust 类型的逻辑。</p>
+  <p><strong>所以"把 Tauri 的各种功能都可视化"这句话要打个折</strong>：可视化能覆盖约八成常用能力，剩下两成必须给用户一条"写一段 Rust 插件"的逃生舱，否则产品会在第一个真实需求处撞墙。</p>
+
+  <h3>4.7 场景定位决定组件重心</h3>
+  <p>纯 UI 拖拽的桌面应用，竞争力弱于网页——用户会问"这为什么不做成网页"。桌面端的不可替代性来自本地能力：批量文件处理、离线数据、托盘常驻、串口/设备、内部工具、快捷启动。因此组件库重心应偏向<em>表格 / 表单 / 文件浏览 / 日志 / 进度 / 图表 + 托盘 / 通知 / 快捷键 / 文件系统 / SQLite</em>，而不是营销页组件。现有类目分布正好帮得上：<code>ccat_layout</code> 23、<code>ccat_basic</code> 23、<code>ccat_decoration</code> 22、<code>ccat_form</code> 17、<code>ccat_tree</code> 14、<code>ccat_auth</code> 8——前五类可直接用，<code>ccat_auth</code> 与 <code>ccat_decoration</code> 的优先级在桌面端明显下降。</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <h2><span class="num">05</span>目标架构</h2>
+  <p class="lead">四层两个出口：编辑器产出 DSL，运行时把 DSL 变成界面，壳把界面变成原生能力，打包器把三者变成安装包。</p>
+
+  <figure>
+    <svg viewBox="0 0 1040 620" role="img" aria-label="目标架构图">
+      <defs>
+        <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#8a929e"/>
+        </marker>
+        <marker id="arwT" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/>
+        </marker>
+      </defs>
+      <style>
+        .bx{fill:#ffffff;stroke:#ccd2da;stroke-width:1}
+        .bx-k{fill:#e6f4f1;stroke:#0f766e;stroke-width:1}
+        .bx-m{fill:#fdf3e3;stroke:#b45309;stroke-width:1}
+        .bx-n{fill:#eef2ff;stroke:#1d4ed8;stroke-width:1}
+        .lt{font-family:"PingFang SC","Noto Sans SC",sans-serif;font-size:12.5px;fill:#12161c}
+        .lt-s{font-family:"PingFang SC","Noto Sans SC",sans-serif;font-size:11px;fill:#5b6472}
+        .lt-t{font-family:"PingFang SC","Noto Sans SC",sans-serif;font-size:12px;font-weight:700;fill:#2c3542}
+        .ln{stroke:#8a929e;stroke-width:1.2;fill:none}
+        .ln-t{stroke:#0f766e;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+        .band{font-family:"PingFang SC","Noto Sans SC",sans-serif;font-size:12px;font-weight:700;fill:#8a929e;letter-spacing:.08em}
+      </style>
+
+      <!-- band labels -->
+      <text class="band" x="16" y="34"> STUDIO · 编辑器
+      </text>
+      <text class="band" x="16" y="196"> CORE · 内核
+      </text>
+      <text class="band" x="16" y="352"> RUNTIME · 运行时
+      </text>
+      <text class="band" x="16" y="500"> SHELL · Rust 壳
+      </text>
+
+      <!-- Studio row -->
+      <rect class="bx-k" x="120" y="16" width="176" height="58" rx="3"/>
+      <text class="lt" x="132" y="40">画布</text><text class="lt-s" x="132" y="58">锚点/停靠 + 选区 + 吸附</text>
+
+      <rect class="bx-k" x="310" y="16" width="176" height="58" rx="3"/>
+      <text class="lt" x="322" y="40">属性面板</text><text class="lt-s" x="322" y="58">48 种字段 + 能力字段</text>
+
+      <rect class="bx-m" x="500" y="16" width="176" height="58" rx="3"/>
+      <text class="lt" x="512" y="40">外壳编辑器</text><text class="lt-s" x="512" y="58">菜单 / 托盘 / 快捷键</text>
+
+      <rect class="bx-m" x="690" y="16" width="176" height="58" rx="3"/>
+      <text class="lt" x="702" y="40">窗口管理器</text><text class="lt-s" x="702" y="58">窗口树 / 尺寸 / 装饰</text>
+
+      <rect class="bx-k" x="880" y="16" width="144" height="58" rx="3"/>
+      <text class="lt" x="892" y="40">AI 动作面</text><text class="lt-s" x="892" y="58">MCP / 51 动作</text>
+
+      <!-- Core row -->
+      <rect class="bx-k" x="120" y="176" width="176" height="62" rx="3"/>
+      <text class="lt" x="132" y="201">组件注册表</text><text class="lt-s" x="132" y="219">ComponentDefinition</text>
+
+      <rect class="bx-n" x="310" y="176" width="176" height="62" rx="3"/>
+      <text class="lt" x="322" y="201">AppDSL Schema</text><text class="lt-s" x="322" y="219">App/窗口/视图/能力</text>
+
+      <rect class="bx-k" x="500" y="176" width="176" height="62" rx="3"/>
+      <text class="lt" x="512" y="201">交互内核</text><text class="lt-s" x="512" y="219">命中/撤销/图层</text>
+
+      <rect class="bx-k" x="690" y="176" width="176" height="62" rx="3"/>
+      <text class="lt" x="702" y="201">闸门 + 审核</text><text class="lt-s" x="702" y="219">越界键丢弃 / 五档</text>
+
+      <rect class="bx-n" x="880" y="176" width="144" height="62" rx="3"/>
+      <text class="lt" x="892" y="201">DSL 迁移器</text><text class="lt-s" x="892" y="219">schemaVersion N-1</text>
+
+      <!-- Runtime row -->
+      <rect class="bx-n" x="120" y="332" width="200" height="62" rx="3"/>
+      <text class="lt" x="132" y="357">DSL Loader</text><text class="lt-s" x="132" y="375">校验 / 默认值 / 迁移</text>
+
+      <rect class="bx-k" x="336" y="332" width="206" height="62" rx="3"/>
+      <text class="lt" x="348" y="357">Renderer（与编辑器同源）</text><text class="lt-s" x="348" y="375">同一份组件实现</text>
+
+      <rect class="bx-m" x="558" y="332" width="206" height="62" rx="3"/>
+      <text class="lt" x="570" y="357">Capability Bus</text><text class="lt-s" x="570" y="375">app_invoke 单入口</text>
+
+      <rect class="bx-n" x="780" y="332" width="244" height="62" rx="3"/>
+      <text class="lt" x="792" y="357">Shell Bridge</text><text class="lt-s" x="792" y="375">窗口 / 菜单 / 事件通道</text>
+
+      <!-- Shell row -->
+      <rect class="bx-m" x="120" y="480" width="196" height="62" rx="3"/>
+      <text class="lt" x="132" y="505">命令总线注册表</text><text class="lt-s" x="132" y="523">预置能力 → 分发</text>
+
+      <rect class="bx-m" x="332" y="480" width="196" height="62" rx="3"/>
+      <text class="lt" x="344" y="505">ACL 编译</text><text class="lt-s" x="344" y="523">CapabilityBuilder 运行时</text>
+
+      <rect class="bx-n" x="544" y="480" width="196" height="62" rx="3"/>
+      <text class="lt" x="556" y="505">窗口 / 菜单 / 托盘</text><text class="lt-s" x="556" y="523">tauri::menu · tray-icon</text>
+
+      <rect class="bx-m" x="756" y="480" width="268" height="62" rx="3"/>
+      <text class="lt" x="768" y="505">存储 · 日志 · 更新 · 打包</text><text class="lt-s" x="768" y="523">SQLite / log / updater / bundler</text>
+
+      <!-- outputs -->
+      <rect class="bx-m" x="120" y="572" width="904" height="34" rx="3" stroke-dasharray="0"/>
+      <text class="lt" x="136" y="594">产物 = 壳（固定）× DSL 包（用户）× 资源 → 安装包（NSIS / MSI / DMG / AppImage）　｜　可选出口：导出工程源码</text>
+
+      <!-- vertical flow -->
+      <path class="ln" d="M208,74 L208,176" marker-end="url(#arw)"/>
+      <path class="ln" d="M398,74 L398,176" marker-end="url(#arw)"/>
+      <path class="ln" d="M588,74 L588,176" marker-end="url(#arw)"/>
+      <path class="ln" d="M778,74 L778,176" marker-end="url(#arw)"/>
+
+      <path class="ln" d="M588,238 L588,332" marker-end="url(#arw)"/>
+      <text class="lt-s" x="596" y="292">DSL 落盘 / 热更</text>
+
+      <path class="ln" d="M439,394 L439,480" marker-end="url(#arw)"/>
+      <text class="lt-s" x="447" y="440">IPC：只走总线</text>
+
+      <path class="ln-t" d="M780,238 C820,290 900,300 902,332" marker-end="url(#arwT)"/>
+      <text class="lt-s" x="806" y="300">版本升级</text>
+
+      <!-- preview loop -->
+      <path class="ln-t" d="M952,394 C990,440 1000,470 1000,480" marker-end="url(#arwT)"/>
+      <text class="lt-s" x="930" y="452">开真窗口预览</text>
+    </svg>
+    <figcaption>青色＝优先复用资产；琥珀＝需改造；蓝色＝新增。虚线为版本与预览回路。</figcaption>
+  </figure>
+
+  <h3>5.1 "组件—画布—视图联动"在桌面端的具体落法</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>联动</th><th>现有实现</th><th>桌面端做法</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>组件 ↔ 画布</b></td>
+        <td>拖入即建 <code>SceneComponent</code>，<code>transform</code> 存绝对 x/y/w/h</td>
+        <td>增加锚点/停靠语义：<code>transform</code> 补 <code>anchor{left,right,top,bottom}</code> 与 <code>dock</code>；窗口壳层（标题栏/菜单栏/状态栏）作为三个固定插槽，组件可入不可浮</td>
+      </tr>
+      <tr>
+        <td><b>画布 ↔ 视图</b></td>
+        <td>每 view 一块画布 + 独立 <code>canvasConfig</code></td>
+        <td>每 view 绑定 <code>host</code>：<code>window:main</code> / <code>window:secondary</code> / <code>route:/settings</code>；窗口视图带窗口属性（尺寸、最小尺寸、装饰、置顶、透明）</td>
+      </tr>
+      <tr>
+        <td><b>画布 ↔ 预览</b></td>
+        <td>本地 HTTP 服务 + <code>preview-*</code> 窗口</td>
+        <td>预览进程直接用运行时壳启动，加载同一 DSL；改配置走事件通道增量下发，不重建页面</td>
+      </tr>
+      <tr>
+        <td><b>视图 ↔ 导航</b></td>
+        <td><code>__WC_NAV_MAP</code> viewId → 文件名</td>
+        <td>viewId → 路由 / 窗口标签；<code>switchView</code> 与 <code>openWindow</code> 成为同一组动作的两个分支</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <h2><span class="num">06</span>三端同源：把最贵的成本中心消掉</h2>
+  <p class="lead">这一节是整份分析里最重要的判断，也是选 B 路线的真正理由。</p>
+
+  <p>WebCraft 现在的架构成本，集中在一件事：<strong>同一份组件必须在"编辑区渲染"和"生成 HTML 字符串"两处一致</strong>。为了守住这条，项目里有一整套重装备——<code>toString()</code> 内联不变量、<code>panel-honesty-scan</code> 逐字段换值比对加白名单、tsc → vitest → build 三关守护。这套东西很硬，但它是在用"字符串比对"对抗"两个实现"的漂移。</p>
+
+  <p>桌面端如果还走 A（生成源码），这套成本不但要继承，还要放大：因为多了"源码 → 编译 → 运行"这一环，你比对的对象从"HTML 字符串"变成"编译产物"，反馈周期从秒级变成分钟级。</p>
+
+  <p>走 B（运行时解释）则出现一个结构性简化：<strong>编辑器和成品共用同一个渲染器</strong>。编辑器里渲染的是 <code>&lt;Component/&gt;</code>，运行时渲染的也是同一个 <code>&lt;Component/&gt;</code>，只是前者多套一层选框、后者多绑一层能力。</p>
+
+  <ul>
+    <li><b>两端同源变成一端</b>：不存在"编辑区 vs 产物"的漂移，因为产物不是另一份代码，是同一份渲染器读不同数据。</li>
+    <li><b>预览即产物</b>：<code>preview-*</code> 窗口里跑的就是用户最终拿到的运行时+DSL，所见即所得这句话从"视觉近似"变成"同一进程"。</li>
+    <li><b>验证方式升级</b>：从"字符串逐字段换值"改为"行为契约 fixture"——同一组 DSL 用例在编辑器和运行时都跑一遍，断言 DOM 结构与交互结果，比字符串比对更稳、更少白名单。</li>
+    <li><b>组件改动的成本从 O(2) 降到 O(1)</b>：新增一个组件只写一份渲染实现 + 一份配置 schema，不用再写第二个 toString 生成器。</li>
+  </ul>
+
+  <div class="callout">
+    <b>代价也要说清楚：</b>一旦某天要加"导出源码"（A 出口），同源就从"一端"变成"两端"，成本回来。所以 A 只能是产品成熟后的可选增值能力，不能和 B 一起做。这也是我在第 1 节把 C 标"先 B 后 A"的原因。
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <h2><span class="num">07</span>产物形态三选一：对比与推荐</h2>
+  <p class="lead">同一组维度打分，避免"各有优劣"式的空话。</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>维度</th><th>A · 源码生成</th><th>B · 运行时壳（推荐）</th><th>C · 混合</th></tr></thead>
+    <tbody>
+      <tr><td>用户门槛</td><td><span class="tag t-no">高</span> 需 Rust/Node 工具链</td><td><span class="tag t-keep">低</span> 装包即用</td><td><span class="tag t-keep">低</span> 默认低，出口高</td></tr>
+      <tr><td>原生能力上限</td><td><span class="tag t-keep">无上限</span></td><td><span class="tag t-mod">受壳预置 + ACL</span></td><td><span class="tag t-keep">可突破</span></td></tr>
+      <tr><td>一致性成本</td><td><span class="tag t-no">最高</span>（两实现 + 编译链）</td><td><span class="tag t-keep">最低</span>（一份渲染器）</td><td><span class="tag t-mod">中高</span>（三端）</td></tr>
+      <tr><td>首批开发量</td><td><span class="tag t-mod">中</span>（模板矩阵重）</td><td><span class="tag t-mod">中</span>（壳 + 总线 + ACL）</td><td><span class="tag t-no">高</span></td></tr>
+      <tr><td>升级与修复触达</td><td>不触达（用户持有源码）</td><td><span class="tag t-keep">统一触达</span>（壳升级全体受益）</td><td>分叉</td></tr>
+      <tr><td>产物可移植/可脱钩</td><td><span class="tag t-keep">强</span></td><td><span class="tag t-mod">弱</span>（依赖壳）</td><td>强（走了出口就自由）</td></tr>
+      <tr><td>变现结构</td><td>一次性工具授权</td><td>工具授权 + 壳版本分层</td><td>两者皆可</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p><strong>推荐路径</strong>：B 做主体，把"导出工程源码"设计成一个明确的出口（含锁定提示与代价说明），阶段三再实现。这样既守住"装包即用"的低门槛，又给专业用户留了不封顶的路径——这也正好对上你现有的商业模式（试用 + 一次性 Pro 解锁），因为"导出源码"天然是 Pro 的能力位。</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <h2><span class="num">08</span>Tauri 2 能力逐项核验</h2>
+  <p class="lead">底座是 <code>tauri 2.12.3</code>（2026-10-10），官方插件 29 个，最低 Rust 1.90。逐项判断能否被 DSL 声明。</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>能力</th><th>可视化方式</th><th>结论</th><th>关键约束</th></tr></thead>
+    <tbody>
+      <tr><td>窗口 / 多窗口</td><td>窗口树 + 尺寸/装饰/置顶属性</td><td><span class="tag t-keep">可声明</span></td><td><code>core:window:allow-create</code>；capability 支持 <code>preview-*</code> 式通配 label（你已用）</td></tr>
+      <tr><td>无边框自绘标题栏</td><td>壳层插槽 + 拖拽区</td><td><span class="tag t-keep">可声明</span></td><td><code>decorations:false</code> + <code>startDragging</code>；三平台按钮序不同</td></tr>
+      <tr><td>应用菜单栏</td><td>菜单树编辑器</td><td><span class="tag t-keep">可声明</span></td><td>运行时 <code>tauri::menu</code>；macOS 菜单在系统栏，语义与 Windows 不同</td></tr>
+      <tr><td>托盘 / 托盘菜单</td><td>托盘项编辑器 + 事件绑定</td><td><span class="tag t-keep">可声明</span></td><td>图标需随包分发；macOS 模板图标需单色</td></tr>
+      <tr><td>全局快捷键</td><td>快捷键表 + 冲突检测</td><td><span class="tag t-keep">可声明</span></td><td><code>global-shortcut</code> 插件；Wayland 下受限</td></tr>
+      <tr><td>对话框 / 通知 / 剪贴板</td><td>动作节点</td><td><span class="tag t-keep">可声明</span></td><td>已有插件；macOS 通知需签名应用</td></tr>
+      <tr><td>文件系统读写</td><td>路径 + scope 编辑器</td><td><span class="tag t-mod">可声明，需 scope</span></td><td>fs scope 必须显式收窄，默认放开全盘是安全事故</td></tr>
+      <tr><td>SQLite</td><td>表/字段建模 + 查询节点</td><td><span class="tag t-keep">可声明</span></td><td>你已有 <code>rusqlite</code> 经验；迁移需 DSL 版本联动</td></tr>
+      <tr><td>HTTP / SSE</td><td>数据源（沿用 <code>SceneDataSource</code>）</td><td><span class="tag t-keep">可声明</span></td><td>优先走 Rust 侧 <code>reqwest</code>，避免 WebView 跨域与体积问题</td></tr>
+      <tr><td>单实例 / 开机自启 / 窗口状态</td><td>应用设置面板</td><td><span class="tag t-keep">可声明</span></td><td>三个官方插件直接对应</td></tr>
+      <tr><td>自动更新</td><td>更新通道配置</td><td><span class="tag t-mod">可配置</span></td><td>需签名 + 更新服务器；v1 不做</td></tr>
+      <tr><td>Sidecar / 外部二进制</td><td>—</td><td><span class="tag t-no">不可可视化</span></td><td>必须在打包期就存在，无法运行时生成</td></tr>
+      <tr><td>自定义 Rust 业务逻辑</td><td>—</td><td><span class="tag t-no">不可可视化</span></td><td>需插件逃生舱：用户写一段 Rust，编译进壳或走 dylib</td></tr>
+      <tr><td>平台签名 / 公证</td><td>—</td><td><span class="tag t-no">运营动作</span></td><td>证书与 Apple 账号，不可声明</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>覆盖结论：<strong>常用能力的约八成可以彻底声明化</strong>；剩下两成（sidecar、自定义逻辑、签名公证）必须显式承认"这不在可视化范围内"，并给出逃生舱，否则用户第一次碰壁就会判定产品不成熟。</p>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+  <h2><span class="num">09</span>七个会踩的坑</h2>
+  <p class="lead">每条都给规避动作，不是只列风险。</p>
+
+  <div class="grid2">
+    <div class="card risk">
+      <h4>1 · 同源从两端变三端</h4>
+      <p>如果同时做运行时和源码导出，一致性成本翻倍，且验证手段要从字符串比对升级到行为契约。</p>
+      <p><b>规避</b>：B 先行，A 延后；用同一组 DSL fixture 在"编辑器渲染 / 运行时渲染"双跑，断言 DOM 而非字符串。</p>
+    </div>
+    <div class="card risk">
+      <h4>2 · 权限天花板与越权</h4>
+      <p>DSL 能声明能力，也就意味着 DSL 能申请越权能力。一个"由用户画出来的应用"如果默认放开 <code>fs</code> 全盘，等于生产事故。</p>
+      <p><b>规避</b>：运行时 ACL（<code>add_capability</code>）+ 命令总线白名单 + 产物侧权限面板，复用现有五档模型；默认最小 scope。</p>
+    </div>
+    <div class="card risk">
+      <h4>3 · 布局模型换骨被低估</h4>
+      <p>绝对像素 + 等比缩放在可缩放窗口里必破。这是全案最容易被"先糊过去"的一块。</p>
+      <p><b>规避</b>：第一周就把 3 个代表性组件改成锚点语义，用 480 / 1024 / 2560 三档实测，再决定是否全面铺开。</p>
+    </div>
+    <div class="card risk">
+      <h4>4 · DSL 没有版本号（现成的教训）</h4>
+      <p>现有 <code>SceneDSL</code> 没有 <code>schemaVersion</code>，组件 <code>version</code> 只进 API 契约、不参与升级。桌面端壳要读历史 DSL，这会是致命债务。</p>
+      <p><b>规避</b>：<code>AppDSL</code> 第一天带 <code>schemaVersion</code> + 迁移器 + "壳兼容 N-1"策略，写入 CI 断言。</p>
+    </div>
+    <div class="card warn">
+      <h4>5 · 三平台 WebView 差异</h4>
+      <p>同一份 CSS 在 WebView2 / WKWebView / WebKitGTK 上不一致，字体回退与滚动条最先暴露。</p>
+      <p><b>规避</b>：平台矩阵用例；Windows 优先；组件库标注"平台已验"，未验的不承诺。</p>
+    </div>
+    <div class="card warn">
+      <h4>6 · 构建分发是持续开销</h4>
+      <p>签名证书、macOS 公证、SmartScreen 信誉、更新服务器会长期吃时间。</p>
+      <p><b>规避</b>：v1 只做本地打包 + 手动分发；updater 延后；先把"能装能跑"打通，再谈"能自动更新"。</p>
+    </div>
+    <div class="card warn">
+      <h4>7 · 组件模板爆炸</h4>
+      <p>169 个组件 × 桌面能力 × 三平台，若每个组合都要单独维护，维护成本会指数化。</p>
+      <p><b>规避</b>：单一定义源（一份组件实现 + 一份 schema + 一份能力声明），其余全部由生成器派生。</p>
+    </div>
+    <div class="card good">
+      <h4>顺手可拿的红利</h4>
+      <p>AI 动作面已成型：51 个 <code>canvas_ops</code> + MCP 桥 + 五档审核。桌面端只需扩动作，不必从零做"AI 生成应用"。</p>
+      <p>这是同类产品里最稀缺的差异化资产——<b>别人有画布，你有让 AI 安全操作画布的闸门</b>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <h2><span class="num">10</span>路线图与工作量</h2>
+  <p class="lead">按单人开发口径估算，已扣除可复用部分。数字是工程判断，不是承诺。</p>
+
+  <ol class="roadmap">
+    <li>
+      <div class="t">M0 · 验证冲刺<span class="w">1–2 周</span></div>
+      <div class="d">三个假设各做一次真实跑通（见第 11 节）。产出一份"能/不能"结论，不写产品代码。</div>
+    </li>
+    <li>
+      <div class="t">M1 · 内核抽取 + AppDSL<span class="w">4–6 周</span></div>
+      <div class="d">把组件注册表、交互内核、动作面抽成可复用内核；定 <code>AppDSL</code>（窗口/视图/菜单/托盘/快捷键/能力/数据）与 schema 版本策略。</div>
+    </li>
+    <li>
+      <div class="t">M2 · 运行时壳 + 预览联动<span class="w">6–8 周</span></div>
+      <div class="d">壳内实现 DSL Loader、同源 Renderer、命令总线、运行时 ACL；编辑器用"开真窗口"做预览，打通配置改动 → 增量重绘。</div>
+    </li>
+    <li>
+      <div class="t">M3 · 原生能力与权限面板<span class="w">4–6 周</span></div>
+      <div class="d">落地 8 项能力（窗口/菜单/托盘/快捷键/对话框/通知/文件/存储）；做权限清单编辑器与越界拒绝用例。</div>
+    </li>
+    <li>
+      <div class="t">M4 · 打包分发<span class="w">3–4 周</span></div>
+      <div class="d">壳 + DSL + 资源合成安装包（NSIS/MSI/DMG/AppImage），签名流程说明，灰度安装验证。</div>
+    </li>
+    <li class="new">
+      <div class="t">M5 · 一公里加宽<span class="w">6–10 周</span></div>
+      <div class="d">多窗口编排、托盘常驻、SQLite 建模、导出工程源码（A 出口）、模板市场、updater。</div>
+    </li>
+  </ol>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>里程碑</th><th class="n">累计（单人）</th><th>交付判据</th></tr></thead>
+    <tbody>
+      <tr><td>可用 MVP（M0–M4）</td><td class="n">4–6 个月</td><td>能画出单窗口应用 → 预览一致 → 打出可安装包并在他机运行</td></tr>
+      <tr><td>1.0（+M5 核心项）</td><td class="n">7–9 个月</td><td>多窗口 + 托盘 + 权限面板 + 源码导出任一组合可用</td></tr>
+      <tr><td>若要三平台同质</td><td class="n">+1–2 个月</td><td>macOS / Linux 平台矩阵用例通过</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>这个估算的前提是"复用现有资产"。若改为抽核重建（不从 fork 起步），M1 前要多 6–8 周做解耦，但能甩掉现有 188 个未提交改动与 <code>editor ↔ codegen</code> 目录环带来的历史包袱。</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <h2><span class="num">11</span>Go / No-Go 的前置假设</h2>
+  <p class="lead">三条假设在两周内可以证伪。任何一条失败，方向都要调整，而不是硬推。</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>H1 · 组件能在"不生成字符串"的路径下复用</h4>
+      <p>抽 3 个有代表性的组件（一个表单、一个图表、一个容器），验证同一份实现既能进编辑画布、也能进运行时渲染，且不依赖 codegen 的 toString 产物。</p>
+      <p><b>失败意味着</b>：现有 169 个组件与 codegen 耦合过深，B 路线的"O(1) 成本"不成立，退回 A 或重写组件层。</p>
+    </div>
+    <div class="card">
+      <h4>H2 · 运行时 ACL + 命令总线可被 DSL 驱动</h4>
+      <p>壳预置 3 个能力，用 <code>add_capability</code> 在启动时按 DSL 注入，跑通"授权可用 / 未授权被拒"两条用例。</p>
+      <p><b>失败意味着</b>：B 路线必须"每次加能力重编译壳"，低门槛优势消失，产品退化为 A 的包装器。</p>
+    </div>
+    <div class="card">
+      <h4>H3 · 布局换骨的成本可接受</h4>
+      <p>把 3 个组件从绝对定位改成锚点语义，在 480 / 1024 / 2560 三档窗口尺寸下不破版，记录改动行数与返工量。</p>
+      <p><b>失败意味着</b>：放弃自由画布，改为"预设布局模板 + 槽位填充"（更像 Webflow 的 Section 体系），产品形态随之收紧。</p>
+    </div>
+    <div class="card good">
+      <h4>先做的一件小事（与代码无关）</h4>
+      <p>把现有仓库的 188 个未提交改动分批提交并至少推送一次远端。不管新项目从 fork 还是抽核起步，这条"唯一副本"的风险都不该带进下一程。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+  <h2><span class="num">12</span>证据索引</h2>
+  <p class="lead">本报告中每条架构判断的落点，便于复核。</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>判断</th><th>证据</th></tr></thead>
+    <tbody>
+      <tr><td>组件契约字段已覆盖桌面所需</td><td><code>src/types/editor.ts:279-321</code>（<code>ComponentDefinition</code>）、<code>:238-269</code>（<code>SceneComponent</code>）、<code>:40-47</code>（<code>Transform</code>）</td></tr>
+      <tr><td>48 种属性字段类型含非视觉对象编辑器</td><td><code>src/types/editor.ts:326</code>（<code>ConfigField.type</code> 联合类型）</td></tr>
+      <tr><td>画布等比缩放兜底布局</td><td><code>src/types/canvasConfig.ts:38-43</code>（<code>fitMode: contain | width-fill</code>）</td></tr>
+      <tr><td>视图即页面、按视图一页一输出</td><td><code>src/codegen/engine.ts:32-61</code>；导航映射 <code>:155-165</code></td></tr>
+      <tr><td>DSL 顶层结构（无 schema 版本）</td><td><code>src/types/scene.ts:129-172</code></td></tr>
+      <tr><td>预览为本地服务 + 独立窗口</td><td><code>src-tauri/src/app/preview_service.rs:1-90</code>；窗口通配 <code>capabilities/default.json:5</code></td></tr>
+      <tr><td>运行时注入 ACL 可用</td><td>本机 <code>tauri-2.11.1/src/lib.rs:813</code>（<code>Manager::add_capability</code>）、<code>src/ipc/capability_builder.rs:27</code>；<code>dynamic-acl</code> 默认开启（<code>src/lib.rs:40</code>）</td></tr>
+      <tr><td>Tauri 底座版本与插件面</td><td>官方 Releases：<a href="https://tauri.app/release/">tauri.app/release</a>（核心 2.12.3 / 2026-10-10）；官方插件清单与支持表：<a href="https://tauri.app/plugin/">tauri.app/plugin</a>（最近更新 2026-11-05）</td></tr>
+      <tr><td>组件类目分布</td><td>仓库内统计：<code>ccat_layout</code> 23 · <code>ccat_basic</code> 23 · <code>ccat_decoration</code> 22 · <code>ccat_form</code> 17 · <code>ccat_tree</code> 14 · <code>ccat_auth</code> 8 · 其余 12</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<footer>
+  <p>本报告为可行性分析，未修改仓库内任何代码或配置。分析基线：<code>web-craft 0.6.2</code>，分支 <code>feat/echart-bar-multiseries-color</code>。工作量数字为单人工程判断，用于判断量级与排序，不构成排期承诺。</p>
+</footer>
+
+</div>
+</body>
+</html>

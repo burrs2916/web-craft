@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
+import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
 
 /**
  * auth-user-profile 组件 → HTML
@@ -12,6 +13,8 @@ import { escapeHTML } from "../../layout";
  */
 export const userProfileCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
+  // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
   const showAvatar = Boolean(c.showAvatar ?? true);
   const showName = Boolean(c.showName ?? true);
   const showRole = Boolean(c.showRole ?? false);
@@ -41,6 +44,13 @@ export const userProfileCodegen: ComponentCodegenFn = (component, ctx) => {
   const layoutStyle = layout === "vertical"
     ? "flex-direction:column;align-items:center;text-align:center"
     : "flex-direction:row;align-items:center";
+
+  // 静态站：只渲染占位（未登录态）+ 说明条，不注入读取/监听脚本（用户数据来自后端认证体系）
+  if (staticSite) {
+    return `<div id="${wrapperId}" style="width:100%;height:100%;display:flex;${layoutStyle};background:${bgColor};color:${textColor};padding:8px;box-sizing:border-box">` +
+      `<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:${fontSize}px;color:${textColor}">${escapeHTML(placeholderName)}</span>` +
+      `<span style="font-size:${Math.max(fontSize - 3, 10)}px;color:#f44336">${STATIC_SITE_AUTH_DEGRADE_TEXT}</span></div></div>`;
+  }
 
   let html = `<div id="${wrapperId}" style="width:100%;height:100%;display:flex;${layoutStyle};background:${bgColor};color:${textColor};padding:8px;box-sizing:border-box">`;
 

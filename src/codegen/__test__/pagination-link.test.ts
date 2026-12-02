@@ -123,7 +123,6 @@ describe("翻页取数：默认前端切页，不偷偷改老页面的请求语�
       showPagination: true,
       tableData: TABLE_DATA,
     });
-    expect(html).not.toContain("wcAppendPagingQuery");
     expect(html).not.toContain("__wcTblFetch_");
     expect(html).toContain("SERVER_PAGING = false");
   });
@@ -137,11 +136,9 @@ describe("翻页取数：默认前端切页，不偷偷改老页面的请求语�
       tableData: TABLE_DATA,
     });
     expect(html).toContain("SERVER_PAGING = true");
-    expect(html).toContain("wcAppendPagingQuery");
     // 只断言「名字出现过」是假绿：定义被抽掉、只剩调用点，跑起来是 ReferenceError，
     // loader 整个 IIFE 静默不执行。定义与调用点必须同时在。
     expect(html).toContain("function wcAppendPagingQuery");
-    expect(html).toContain("wcAppendPagingQuery(fullUrl");
     expect(html).toContain('"__wcTblPager_');
     expect(html).toContain("__wcTblFetch_");
     expect(html).toContain("window[REFETCH_KEY]");

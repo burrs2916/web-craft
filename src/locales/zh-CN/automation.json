@@ -28,7 +28,9 @@
     "delay": "等待",
     "deploy": "部署站点",
     "directionUpload": "上传",
-    "directionDownload": "下载"
+    "directionDownload": "下载",
+    "agent_task": "AI 助手执行",
+    "http": "HTTP 请求"
   },
   "condition": {
     "none": "默认（成功时）",
@@ -41,13 +43,16 @@
     "success": "成功",
     "failed": "失败",
     "cancelled": "已取消",
-    "skipped": "跳过"
+    "skipped": "跳过",
+    "interrupted": "已中断"
   },
   "stepStatus": {
     "running": "运行中",
     "success": "成功",
     "failed": "失败",
-    "skipped": "跳过"
+    "skipped": "跳过",
+    "reused": "检查点继承",
+    "interrupted": "已中断"
   },
   "editor": {
     "newTitle": "新建任务",
@@ -84,6 +89,32 @@
     "expectStderr": "预期错误输出包含",
     "expectExitCode": "预期退出码",
     "conditionHint": "「失败时」步骤仅在之前的步骤失败时执行；「始终」无论成败都执行；默认跟随成功路径。",
+    "dataFlow": "步骤间数据流（连续性）",
+    "dataFlowHint": "步骤成功后自动注入内置产物 stdout / stderr / exit_code，具名产物在其上叠加；下游步骤的命令、路径与 URL 字段可用双花括号变量引用（点击变量 chip 复制完整引用）；输入引用可声明别名缩短写法。",
+    "outputs": "输出产物（下游可引用）",
+    "addOutput": "添加产物",
+    "outputName": "产物名",
+    "outputSource": "来源通道",
+    "outputPath": "JSON 点分路径（空=整份输出）",
+    "outputLenient": "抽取失败跳过",
+    "inputs": "输入引用（上游产物）",
+    "addInput": "添加输入",
+    "inputFromStep": "来源步骤",
+    "inputKey": "产物键",
+    "inputAs": "别名（可选）",
+    "inputAsHint": "留空则按完整步骤键引用",
+    "noUpstream": "暂无上游步骤：先添加并保存前序步骤，再来配置输入引用",
+    "varCopyHint": "点击复制完整引用",
+    "varCopied": "已复制",
+    "dataFlowChip": "数据流 产物{{out}}·引用{{in}}",
+    "requireOutputName": "输出产物需要填写名称",
+    "badOutputName": "产物名不能包含空白、点号或花括号",
+    "reservedOutputName": "产物名不能与内置键 stdout / stderr / exit_code 同名（会造成遮蔽歧义）",
+    "dupOutputName": "产物名不能重复",
+    "requireInputFrom": "输入引用需要选择来源步骤",
+    "requireInputKey": "输入引用需要填写产物键",
+    "badInputAlias": "别名不能包含空白、点号或花括号",
+    "inputFromUnknown": "输入引用的来源步骤不存在（可能已删除或调整顺序），请重新选择",
     "save": "保存",
     "confirm": "确定",
     "requireName": "请填写任务名称",
@@ -110,7 +141,22 @@
     "scheduleDailyHint": "0=00:00，90=01:30，1410=23:30",
     "scheduleHourlyMinute": "每小时第几分钟（0-59）",
     "scheduleHourlyHint": "例如 30 表示每小时 :30 分触发",
-    "scheduleHint": "调度器每 30 秒轮询一次；「应用启动时运行」会在桌面启动后自动触发一次，周期调度按此规则持续运行以保证连续性。"
+    "scheduleHint": "调度器每 30 秒轮询一次；「应用启动时运行」会在桌面启动后自动触发一次，周期调度按此规则持续运行以保证连续性。",
+    "agent": "AI 助手",
+    "agentHint": "选择内置助手（在 AI 助手中配置模型与工具）",
+    "agentNoModel": "未配置模型",
+    "agentAutoPermission": "权限自动",
+    "agentConfirmPermission": "权限需确认（无人值守慎用）",
+    "agentInstruction": "给 AI 助手的指令",
+    "agentInstructionHint": "例如：对站点自有页跑复刻推进：先 job_list，按 resumeQueue 继续未完成的作业，做完 ledger_write",
+    "agentTaskHint": "复用聊天窗口同一执行内核：指令支持 {{步骤产物}} 变量；AI 的最终回复进 stdout，可用「输出产物」抽给下游；每次执行自动生成一条可回看的审计会话。复刻类任务把作业 ID 填在上方「关联复刻作业」，运行结论会回写作业 LEDGER。",
+    "agentTimeoutSecs": "AI 超时（秒，默认 1800）",
+    "requireAgent": "请选择要执行的 AI 助手",
+    "requireInstruction": "请填写给 AI 助手的指令",
+    "reverseJob": "关联复刻作业 ID（可选）",
+    "reverseJobPlaceholder": "例如 site-a-import",
+    "reverseJobHint": "关联后双向对账：每次运行开工前机制性注入该作业的 LEDGER+磁盘产物摘要（AI 步骤第一动作被锁定为 ledger_read，不重采不重算），收尾结论回写 LEDGER LOG（.webcraft/reverse/<作业ID>/）——AI 助手与自动化任务共用同一条连续性链",
+    "reverseJobNoOptions": "未发现复刻作业：可先在「我的网站」设置工作目录或开始采集，也可直接输入 jobId"
   },
   "history": {
     "empty": "暂无运行记录，运行一个任务后将在此展示结果",
@@ -119,7 +165,8 @@
     "triggerType": {
       "manual": "手动",
       "schedule": "定时",
-      "startup": "启动"
+      "startup": "启动",
+      "resume": "续跑"
     },
     "duration": "耗时",
     "cancel": "取消运行",
@@ -162,7 +209,19 @@
       "7d": "近 7 天"
     },
     "viewAllOutput": "查看全部",
-    "collapseOutput": "收起"
+    "collapseOutput": "收起",
+    "resume": "从检查点续跑",
+    "resumeHint": "跳过已成功步骤、继承其产物，从断点继续执行",
+    "resumeStarted": "已从检查点开始续跑",
+    "resumeFail": "续跑失败",
+    "clearHistory": "清空历史",
+    "clearConfirmTitle": "清空运行历史",
+    "clearConfirmText": "将删除全部运行记录（含输出详情），此操作不可恢复。确定继续吗？",
+    "cleared": "已清空 {{count}} 条记录",
+    "clearFail": "清空失败",
+    "cancelBtn": "取消",
+    "clearOldBtn": "仅清理 30 天前的记录",
+    "clearHint": "应用每次启动会自动清理 90 天前的记录（每任务保留最近 200 条）；这里也可以手动清理。"
   },
   "stat": {
     "totalRuns": "总运行次数",

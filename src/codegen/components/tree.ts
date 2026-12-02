@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import {
   collectBranchKeys,
   collectKeysByLevel,
@@ -480,6 +481,7 @@ bind();
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody,
   });

@@ -127,6 +127,10 @@ export interface AuxiliaryConfig {
   showLegend?: boolean;
   /** 图例位置（二维：垂直 上/下 × 水平 左/中/右，共 6 档；老值 top/bottom/left/right 自动降级） */
   legendPosition?: string;
+  /** 图例文字颜色（2026-10-30 全家族通用：非空才覆盖缺省色） */
+  legendColor?: string;
+  /** 图例字号（同上，非空才覆盖响应式缺省字号） */
+  legendFontSize?: number | string;
   /** 提示框显示 */
   showTooltip?: boolean;
   /** 提示框触发方式 */
@@ -136,6 +140,8 @@ export interface AuxiliaryConfig {
   dataZoomType?: "slider" | "inside";
   /** 工具箱 */
   showToolbox?: boolean;
+  /** 背景色（2026-10-29 两端同形：面板「主题与动效 → 背景色」发布端 applyCommonOptions 早已消费，编辑区补齐） */
+  backgroundColor?: string;
   /** 动画 */
   animation?: boolean;
   /** 动画时长 ms（2026-10-29 面板补齐：非空生效，与柱状图 animationDuration 同门控） */

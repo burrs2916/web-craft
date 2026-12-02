@@ -1,14 +1,17 @@
 use crate::app::connection_service::ConnectionService;
 use crate::core::types::{ConnectionConfig, SshConnectionInfo};
+use crate::infra::logging::debug_log;
 use crate::infra::storage::database::Database;
 use tauri::State;
-use std::sync::Arc;
-use std::net::TcpStream;
+use uuid::Uuid;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use std::io::{Read, Write};
-use std::process::{Command, Stdio};
+use std::net::TcpStream;
 use std::thread;
 use std::sync::mpsc;
+use crate::app::ssh_common;
+
 
 #[tauri::command]
 pub fn list_connections(db: State<'_, Arc<Database>>) -> Result<Vec<ConnectionConfig>, String> {
@@ -31,28 +34,17 @@ pub fn delete_connection(
     ConnectionService::delete_connection(&db, &id).map_err(|e| e.to_string())
 }
 
-/// 读取某连接持久化的远程桌面安装档位（"none" | "minimal" | "full"）。
-/// 未设置 / 非法时返回 null，前端回退默认 full。
+/// Test an SSH connection.
+///
+/// This command waits on a channel with a 15s budget, and on Windows the
+/// password branch additionally drives a ConPTY session. Tauri runs
+/// *synchronous* commands on the main (event-loop) thread, so a blocking wait
+/// here froze the whole app for up to 15 seconds — the window showed "not
+/// responding" exactly when the user clicked "测试连接". The blocking wait
+/// therefore runs on a worker thread via `spawn_blocking`; the UI thread stays
+/// responsive and the frontend keeps showing a spinner.
 #[tauri::command]
-pub fn get_rd_install_flavor(
-    connection_id: String,
-    db: State<'_, Arc<Database>>,
-) -> Result<Option<String>, String> {
-    ConnectionService::get_rd_install_flavor(&db, &connection_id).map_err(|e| e.to_string())
-}
-
-/// 把用户在安装向导里选择的远程桌面档位写回该连接（持久化到 config_json）。
-#[tauri::command]
-pub fn set_rd_install_flavor(
-    connection_id: String,
-    flavor: String,
-    db: State<'_, Arc<Database>>,
-) -> Result<(), String> {
-    ConnectionService::set_rd_install_flavor(&db, &connection_id, &flavor).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-pub fn test_connection(ssh: SshConnectionInfo) -> Result<String, String> {
+pub async fn test_connection(ssh: SshConnectionInfo) -> Result<String, String> {
     tracing::info!(
         "[TEST-CONN] test_connection ENTER auth_method={:?} host={} port={} user={}",
         ssh.auth_method, ssh.host, ssh.port, ssh.username
@@ -71,22 +63,111 @@ pub fn test_connection(ssh: SshConnectionInfo) -> Result<String, String> {
         let _ = tx.send(result);
     });
     let start = Instant::now();
-    match rx.recv_timeout(Duration::from_secs(15)) {
-        Ok(r) => {
+    match tokio::task::spawn_blocking(move || rx.recv_timeout(Duration::from_secs(15))).await {
+        Ok(Ok(r)) => {
             tracing::info!(
                 "[TEST-CONN] test_connection RETURN (inner ok={}) elapsed={:?}",
                 r.is_ok(),
                 start.elapsed()
             );
+            debug_log::term(
+                if r.is_ok() { "INFO" } else { "ERROR" },
+                "conn",
+                "result",
+                &format!(
+                    "ok={} elapsed={:?} err={:?}",
+                    r.is_ok(),
+                    start.elapsed(),
+                    r.as_ref().err()
+                ),
+            );
             r
         }
-        Err(_) => {
+        Ok(Err(_)) => {
             tracing::warn!(
                 "[TEST-CONN] test_connection HARD-TIMEOUT elapsed={:?} -> returning timeout error (frontend must NOT freeze)",
                 start.elapsed()
             );
+            debug_log::term(
+                "ERROR",
+                "conn",
+                "result-timeout",
+                &format!("elapsed={:?} timeoutMs=15000", start.elapsed()),
+            );
             Err("测试连接超时（主机不可达或网络不通），请检查网络后重试".to_string())
         }
+        Err(e) => {
+            // The blocking worker itself panicked — surface it instead of
+            // leaving the invoke pending forever.
+            tracing::error!("[TEST-CONN] test_connection wait task failed: {}", e);
+            debug_log::term(
+                "ERROR",
+                "conn",
+                "result-task-error",
+                &format!("err={}", e),
+            );
+            Err(format!("测试连接任务异常: {}", e))
+        }
+    }
+}
+
+/// 密码模式：ssh 非零退出时，按「是否见过密码提示 + 会话记录」归类精准文案，
+/// 避免把「密码错」和「主机不可达」混成一句误导性的「主机不可达」。
+///
+/// - 见过密码提示（且已喂）→ 失败发生在认证层：区分 `Permission denied`
+///   （密码错 / 账户禁止密码登录）与其余（账户锁定、PAM 拒绝等）。
+/// - 从未见过密码提示 → 失败发生在认证之前（主机不可达 / 端口未监听 /
+///   防火墙拦截 / DNS 解析失败），此时绝不说是「密码不正确」。
+fn classify_password_auth_failure(ssh: &SshConnectionInfo, saw_prompt: bool, diag: &str) -> String {
+    if saw_prompt {
+        if diag.to_lowercase().contains("permission denied") {
+            format!(
+                "✗ SSH 密码认证失败（密码不正确，或该账户被禁止密码登录）：{}@{}:{}",
+                ssh.username, ssh.host, ssh.port
+            )
+        } else {
+            format!(
+                "✗ SSH 密码认证失败（服务器拒绝该凭证）：{}@{}:{}",
+                ssh.username, ssh.host, ssh.port
+            )
+        }
+    } else {
+        format!(
+            "✗ SSH 连接失败（主机不可达、端口未监听，或被防火墙拦截）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        )
+    }
+}
+
+/// 密钥模式：ssh 非零退出时，按 stderr 归类精准文案。OpenSSH 关键错误为英文固定串
+/// （与客户端 locale 无关，且本路径已固定 `LC_MESSAGES=C`），故直接子串匹配；
+/// 命中失败则回退到「密钥不正确、主机不可达或被拒绝」通用文案（与旧行为一致，不退化）。
+fn classify_key_auth_failure(ssh: &SshConnectionInfo, stderr: &str) -> String {
+    let stderr = stderr.to_lowercase();
+    if stderr.contains("permission denied") {
+        format!(
+            "✗ SSH 密钥认证失败（密钥不正确，或该账户不允许密钥登录）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        )
+    } else if stderr.contains("connection refused")
+        || stderr.contains("connection timed out")
+        || stderr.contains("no route to host")
+        || stderr.contains("connection closed")
+    {
+        format!(
+            "✗ SSH 连接失败（主机不可达、端口未监听，或被防火墙拦截）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        )
+    } else if stderr.starts_with("进程") || stderr.starts_with("连接") {
+        format!(
+            "✗ SSH 密钥认证失败（无法启动 SSH 或握手超时）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        )
+    } else {
+        format!(
+            "✗ SSH 密钥认证失败（密钥不正确、主机不可达或被拒绝）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        )
     }
 }
 
@@ -95,268 +176,73 @@ fn run_test_connection(ssh: SshConnectionInfo) -> Result<String, String> {
         "[TEST-CONN] run_test_connection ENTER auth_method={:?}",
         ssh.auth_method
     );
-    // 密钥模式：BatchMode=yes 跑一次真实握手+认证（零外部依赖，仅系统自带 ssh）
-    if ssh.auth_method == "private_key" {
-        let mut args: Vec<String> = vec![
-            "-o".to_string(),
-            "StrictHostKeyChecking=accept-new".to_string(),
-            "-o".to_string(),
-            "BatchMode=yes".to_string(),
-            "-o".to_string(),
-            "ConnectTimeout=5".to_string(),
-        ];
-        if ssh.port != 22 {
-            args.push("-p".to_string());
-            args.push(ssh.port.to_string());
-        }
-        if let Some(key) = &ssh.private_key_path {
-            args.push("-i".to_string());
-            args.push(key.clone());
-        }
-        args.push(format!("{}@{}", ssh.username, ssh.host));
-        args.push("true".to_string());
-
-        let ssh_bin = crate::core::platform::resolve_ssh_binary()
-            .map_err(|e| format!("无法定位 ssh 程序: {}", e))?;
-        return match run_command_with_timeout(&ssh_bin, &args, Duration::from_secs(8)) {
-            Ok(true) => Ok(format!(
-                "✓ SSH 密钥认证成功：{}@{}:{}",
-                ssh.username, ssh.host, ssh.port
-            )),
-            Ok(false) => Err(format!(
-                "✗ SSH 认证失败（密钥不正确、主机不可达或被拒绝）{}@{}:{}",
-                ssh.username, ssh.host, ssh.port
-            )),
-            Err(e) => Err(e),
-        };
-    }
-
-    // 密码模式：用 pty 起 ssh 会话，Rust 线程匹配密码提示自动喂密码
-    // （sshpass 的零依赖实现，仅系统 ssh + portable-pty，跨平台零额外安装）
-    if ssh.auth_method == "password" {
-        tracing::info!("[TEST-CONN] branch=password (has_pw={})", ssh.password.is_some());
-        return match &ssh.password {
-            Some(pw) => match test_ssh_password(&ssh, pw, false) {
-                Ok(true) => Ok(format!(
-                    "✓ SSH 密码认证成功：{}@{}:{}",
-                    ssh.username, ssh.host, ssh.port
-                )),
-                Ok(false) => Err(format!(
-                    "✗ SSH 密码认证失败（密码不正确或主机不可达）{}@{}:{}",
-                    ssh.username, ssh.host, ssh.port
-                )),
-                Err(e) => Err(e),
-            },
-            None => tcp_only_test(&ssh),
-        };
-    }
-
-    // 其它（如 none / local）：退化为 TCP 端口探测
-    tracing::info!("[TEST-CONN] branch=fallback -> tcp_only_test");
-    tcp_only_test(&ssh)
-}
-
-/// 用 pty + expect 实现 sshpass 等效逻辑：起 `ssh user@host true` 会话，
-/// 监控 pty 输出，匹配到密码提示时自动把密码写回。零外部依赖（仅系统 ssh + portable-pty）。
-/// `retried` 为 true 表示已因 host key 变更自动清理并重试过一次。
-fn test_ssh_password(
-    ssh: &SshConnectionInfo,
-    pw: &str,
-    retried: bool,
-) -> std::result::Result<bool, String> {
-    tracing::info!("[TEST-CONN] test_ssh_password: spawning pty ssh session...");
-    let pty = match crate::domain::terminal::pty::Pty::spawn_ssh_command_session(ssh, "true") {
-        Ok(p) => Arc::new(p),
-        Err(e) => {
-            tracing::error!("[TEST-CONN] test_ssh_password: spawn_ssh_command_session FAILED: {}", e);
-            return Err(format!("无法建立测试会话: {}", e));
-        }
-    };
-    tracing::info!("[TEST-CONN] test_ssh_password: pty spawned ok, getting reader/writer");
-    let reader = pty.reader();
-    let writer = pty.writer_clone();
-    let pw_owned = pw.to_string();
-
-    // 退出检测线程：用 try_wait（底层 waitpid(WNOHANG)，绝不阻塞）轮询退出码，
-    // 避免 portable-pty 的 wait() 在 PTY 仍被 feeder 持有时会因等待 EOF/回收而挂死
-    // （实测：macOS 上 pty.wait() 对不可达/挂起主机 15s+ 不返回，导致测试卡死）。
-    let pty_wait = pty.clone();
-    let (tx, rx) = mpsc::channel();
-    let (hk_tx, hk_rx) = mpsc::channel::<bool>();
-    let hk_tx_feeder = hk_tx.clone();
-    drop(hk_tx);
-    thread::spawn(move || {
-        let start = Instant::now();
-        let overall = Duration::from_secs(12);
-        let mut code: Option<i32> = None;
-        while start.elapsed() < overall {
-            match pty_wait.try_wait() {
-                Ok(Some(c)) => {
-                    code = Some(c);
-                    break;
-                }
-                Ok(None) => {
-                    thread::sleep(Duration::from_millis(250));
-                }
-                Err(e) => {
-                    tracing::warn!("[TEST-CONN] test_ssh_password: try_wait error: {}", e);
-                    break;
-                }
-            }
-        }
-        if code.is_none() {
-            let _ = pty_wait.kill();
-            tracing::warn!(
-                "[TEST-CONN] test_ssh_password: try_wait loop ended without exit ({}s) -> killed, treat as timeout",
-                overall.as_secs()
-            );
-        } else {
-            tracing::info!(
-                "[TEST-CONN] test_ssh_password: try_wait got exit code={:?}",
-                code
-            );
-        }
-        let _ = tx.send(code);
-    });
-
-    // 监控输出并自动喂密码的线程
-    tracing::info!("[TEST-CONN] test_ssh_password: spawning feeder thread");
-    let feeder = thread::spawn(move || {
-        let mut buf = [0u8; 4096];
-        let mut trailing = String::with_capacity(256);
-        let mut hostkey_buf = String::with_capacity(1024);
-        let mut filled = false;
-        let mut guard = match reader.lock() {
-            Ok(g) => g,
-            Err(_) => return,
-        };
-        let deadline = Instant::now() + Duration::from_secs(8);
-        while Instant::now() < deadline {
-            match guard.read(&mut buf) {
-                Ok(0) => break,
-                Ok(n) => {
-                    let output = String::from_utf8_lossy(&buf[..n]).to_string();
-                    // 累积全部输出用于 host key 变更检测（host key 报错发生在握手阶段、
-                    // 不弹密码提示，若只靠 trailing 256 字可能被截断，故用独立缓冲）。
-                    hostkey_buf.push_str(&output);
-                    if hostkey_buf.len() > 4096 {
-                        hostkey_buf = hostkey_buf[hostkey_buf.len() - 4096..].to_string();
-                    }
-                    let hk_lower = hostkey_buf.to_lowercase();
-                    if hk_lower.contains("host key verification failed")
-                        || hk_lower.contains("remote host identification has changed")
-                    {
-                        let _ = hk_tx_feeder.send(true);
-                        break;
-                    }
-                    if !filled {
-                        trailing.push_str(&output);
-                        if trailing.len() > 256 {
-                            trailing = trailing[trailing.len() - 256..].to_string();
-                        }
-                        let needs = crate::domain::terminal::pty::is_password_prompt(&trailing);
-                        if needs {
-                            let bytes = format!("{}\n", pw_owned).into_bytes();
-                            if let Ok(mut w) = writer.lock() {
-                                let _ = w.write_all(&bytes);
-                                let _ = w.flush();
-                            }
-                            filled = true;
-                            trailing.clear();
-                        }
-                    }
-                }
-                Err(_) => break,
-            }
-        }
-        // 兜底：未检测到 host key 变更，通知主线程（false 不影响退出码判断）。
-        let _ = hk_tx_feeder.send(false);
-    });
-
-    let mut result = match rx.recv_timeout(Duration::from_secs(13)) {
-        Ok(Some(0)) => {
-            tracing::info!("[TEST-CONN] test_ssh_password: auth OK (exit 0)");
-            Ok(true)
-        }
-        Ok(Some(code)) => {
-            tracing::info!("[TEST-CONN] test_ssh_password: auth FAILED (exit {})", code);
-            Ok(false)
-        }
-        Ok(None) => {
-            let _ = pty.kill();
-            tracing::warn!("[TEST-CONN] test_ssh_password: process still running after 12s -> killed as connection/auth timeout");
-            Err("SSH 连接超时（主机不可达、网络不通，或认证长时间无响应）".to_string())
-        }
-        Err(_) => {
-            let _ = pty.kill();
-            tracing::warn!("[TEST-CONN] test_ssh_password: recv_timeout(13s) hit -> 认证超时");
-            Err("SSH 认证超时（握手/网络过慢，或密码提示未出现）".to_string())
-        }
-    };
-    // host key 变更优先于退出码判断：ssh 在握手阶段直接报错退出，不会弹密码提示，
-    // 否则会被误判为「密码不正确或主机不可达」，误导用户（典型场景：云服务器重置系统后 host key 变了）。
-    if let Ok(true) = hk_rx.try_recv() {
-        if !retried {
-            // 自动清除旧 key 并整体重试一次（等价于用户手动 ssh-keygen -R 后重连）
-            let _ = crate::core::platform::clear_known_host(&ssh.host, ssh.port);
-            return test_ssh_password(ssh, pw, true);
-        }
-        result = Err(format!(
-            "✗ SSH 主机密钥校验失败（远程主机密钥已变更，很可能系统已重置）。已自动清除旧密钥并重试，但仍失败：{}@{}:{}",
-            ssh.username, ssh.host, ssh.port
-        ));
-    }
-    // 绝不无限等待 feeder 线程：ssh 已被 kill 或自行退出后读端会返回 EOF，
-    // 但为绝对避免 join 阻塞导致命令线程卡死，这里 detach（丢弃 JoinHandle），
-    // feeder 线程会在读端返回后自行结束。
-    drop(feeder);
-    result
-}
-
-/// 带超时的命令执行：成功返回退出码是否为 0
-fn run_command_with_timeout(
-    bin: &str,
-    args: &[String],
-    timeout: Duration,
-) -> std::result::Result<bool, String> {
-    tracing::info!(
-        "[TEST-CONN] run_command_with_timeout: spawning {} with {} args, timeout={:?}",
-        bin,
-        args.len(),
-        timeout
+    debug_log::term(
+        "INFO",
+        "conn",
+        "enter",
+        &format!(
+            "auth_method={:?} host={} port={} user={}",
+            ssh.auth_method, ssh.host, ssh.port, ssh.username
+        ),
     );
-    let mut child = Command::new(bin)
-        .args(args)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .stdin(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("无法启动进程 {}: {}", bin, e))?;
-
-    let (tx, rx) = mpsc::channel();
-    thread::spawn(move || {
-        let _ = tx.send(child.wait());
-    });
-
-    match rx.recv_timeout(timeout) {
-        Ok(Ok(status)) => {
-            tracing::info!(
-                "[TEST-CONN] run_command_with_timeout: {} exited success={}",
-                bin,
-                status.success()
-            );
-            Ok(status.success())
-        }
+    // 非密码 / 密钥（none / local 等）：只做 TCP 端口探测，明确告知未验证身份。
+    if ssh.auth_method != "private_key" && ssh.auth_method != "password" {
+        return tcp_only_test(&ssh);
+    }
+    // 密码 / 密钥统一走共享的 russh 握手+认证（与 SFTP / 终端同源），
+    // 不再 spawn 系统 ssh.exe + portable-pty。错误已由 ssh_common 按
+    // 连接级 / 认证级精确归类，这里再映射到 UI 本地化的 `✗ SSH …` 文案。
+    let auth_label = if ssh.auth_method == "private_key" { "密钥" } else { "密码" };
+    let s = ssh.clone();
+    match ssh_common::wait_on(async move { ssh_common::establish(&s).await }) {
+        Ok(Ok(_handle)) => Ok(format!(
+            "✓ SSH {}认证成功：{}@{}:{}",
+            auth_label, ssh.username, ssh.host, ssh.port
+        )),
         Ok(Err(e)) => {
-            tracing::warn!("[TEST-CONN] run_command_with_timeout: {} error: {}", bin, e);
-            Err(format!("进程 {} 错误: {}", bin, e))
+            let msg = map_establish_error(&ssh, &e);
+            debug_log::term(
+                "ERROR",
+                "conn",
+                "auth-failed",
+                &format!("auth={} msg={}", ssh.auth_method, msg),
+            );
+            Err(msg)
         }
-        Err(_) => {
-            tracing::warn!("[TEST-CONN] run_command_with_timeout: {} TIMEOUT after {:?}", bin, timeout);
-            Err(format!("连接 {} 超时（握手/认证过慢）", bin))
-        }
+        Err(e) => Err(format!("SSH 测试连接内部错误：{}", e)),
     }
 }
+
+/// 把 `ssh_common::establish` 已归类的错误字符串映射到测试连接的 `✗ SSH …` 文案，
+/// 复用既有 `classify_*` 辅助与 backendError.ts 的本地化规则，保持行为一致。
+fn map_establish_error(ssh: &SshConnectionInfo, e: &str) -> String {
+    // host key 变更：保留专属可操作文案（backendError 规则 `^✗ SSH 主机密钥校验失败`）。
+    if e.contains("主机密钥") {
+        return format!(
+            "✗ SSH 主机密钥校验失败（远程主机密钥已变更，很可能系统已重置）：{}@{}:{}",
+            ssh.username, ssh.host, ssh.port
+        );
+    }
+    // 其余按「认证级」vs「连接级」区分：ssh_common 已给出精确的中文归类，
+    // 这里只决定落到哪一个 `✗ SSH …` 前缀，避免把「密码错」说成「主机不可达」。
+    let is_auth = e.contains("认证失败")
+        || e.contains("Permission denied")
+        || e.contains("被拒绝")
+        || e.contains("未通过")
+        || e.contains("未保存密码")
+        || e.contains("私钥");
+    if is_auth {
+        if ssh.auth_method == "private_key" {
+            classify_key_auth_failure(ssh, e)
+        } else {
+            classify_password_auth_failure(ssh, true, e)
+        }
+    } else {
+        classify_password_auth_failure(ssh, false, e)
+    }
+}
+
+
 
 /// 退化方案：仅做 TCP 端口探测，并明确告知用户未验证身份
 ///
@@ -379,6 +265,12 @@ fn tcp_only_test(ssh: &SshConnectionInfo) -> Result<String, String> {
     match rx.recv_timeout(Duration::from_secs(6)) {
         Ok(Ok(())) => {
             tracing::info!("[TEST-CONN] tcp_only_test: port reachable (no identity verification)");
+            debug_log::term(
+                "INFO",
+                "conn",
+                "tcp-reachable",
+                &format!("host={} port={} note=no-auth", ssh.host, ssh.port),
+            );
             Err(format!(
                 "端口 {}:{} 可达，但未提供密码，无法验证身份。请在连接配置中填写密码，或改用密钥登录。",
                 ssh.host, ssh.port
@@ -399,5 +291,173 @@ fn tcp_only_test(ssh: &SshConnectionInfo) -> Result<String, String> {
                 ssh.host, ssh.port
             ))
         }
+    }
+}
+
+/// 一次性凭据暂存：打开 SFTP / 远程桌面子窗口时，前端把含密码/密钥的
+/// `SshConnectionInfo` 暂存于此（按随机 token 索引），URL 里只传 token，
+/// 不再把明文密码写进 URL query（避免进 devtools / 浏览器历史 / 潜在日志）。
+///
+/// 子窗口用 token 一次性取回后即删除；并带 5 分钟 TTL 兜底清理（防止异常路径下
+/// 残留）。token 是一次性随机数，即便被截获也仅在被合法窗口消费前短暂可用。
+///
+/// 安全约定：本结构内的密码绝不写入任何日志（见 crate 级「密码绝不入日志」铁律）。
+pub struct CredentialStash {
+    inner: Mutex<HashMap<String, (SshConnectionInfo, Instant)>>,
+}
+
+impl Default for CredentialStash {
+    fn default() -> Self {
+        Self {
+            inner: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
+impl CredentialStash {
+    /// 暂存凭据并返回一次性 token。
+    fn stash(&self, ssh: SshConnectionInfo) -> String {
+        let token = Uuid::new_v4().to_string();
+        self.inner
+            .lock()
+            .expect("credential stash poisoned")
+            .insert(token.clone(), (ssh, Instant::now()));
+        token
+    }
+
+    /// 一次性取回凭据：取回后即从暂存中删除；不存在（已消费 / 不存在 / 已过期）返回 None。
+    fn take(&self, token: &str) -> Option<SshConnectionInfo> {
+        let mut g = self.inner.lock().expect("credential stash poisoned");
+        let now = Instant::now();
+        g.retain(|_, (_, t)| now.duration_since(*t) < Duration::from_secs(300));
+        g.remove(token).map(|(s, _)| s)
+    }
+}
+
+/// 把前端传来的含密码/密钥的 SSH 凭据暂存到进程内，返回一次性 token。
+/// 调用方（打开子窗口）应只把 token 写进 URL，绝不写密码。
+#[tauri::command]
+pub fn stash_sftp_credentials(
+    ssh: SshConnectionInfo,
+    stash: State<'_, CredentialStash>,
+) -> Result<String, String> {
+    Ok(stash.stash(ssh))
+}
+
+/// 子窗口凭一次性 token 取回完整 SSH 凭据。取回即销毁；token 无效 / 已过期返回明确错误。
+#[tauri::command]
+pub fn take_stashed_credentials(
+    token: String,
+    stash: State<'_, CredentialStash>,
+) -> Result<SshConnectionInfo, String> {
+    stash.take(&token).ok_or_else(|| {
+        "凭据已失效或不存在，请重新打开文件传输 / 远程桌面窗口".to_string()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn sample_ssh() -> SshConnectionInfo {
+        SshConnectionInfo {
+            host: "10.0.0.5".to_string(),
+            port: 22,
+            username: "ubuntu".to_string(),
+            auth_method: "password".to_string(),
+            private_key_path: None,
+            password: None,
+        }
+    }
+
+    // --- 密码模式：绝不把「密码错」说成「主机不可达」 ---
+
+    #[test]
+    fn password_wrong_password_is_not_host_unreachable() {
+        let msg = classify_password_auth_failure(
+            &sample_ssh(),
+            true,
+            "Permission denied, please try again.",
+        );
+        assert!(msg.contains("密码不正确"), "msg={}", msg);
+        assert!(!msg.contains("主机不可达"), "msg={}", msg);
+    }
+
+    #[test]
+    fn password_auth_rejected_without_permission_denied() {
+        let msg = classify_password_auth_failure(
+            &sample_ssh(),
+            true,
+            "Account locked due to 3 failed logins.",
+        );
+        assert!(msg.contains("服务器拒绝该凭证"), "msg={}", msg);
+        assert!(!msg.contains("主机不可达"), "msg={}", msg);
+    }
+
+    #[test]
+    fn password_no_prompt_means_connection_level_failure() {
+        let msg = classify_password_auth_failure(&sample_ssh(), false, "ssh: connect to host ... Connection refused");
+        assert!(msg.contains("连接失败（主机不可达"), "msg={}", msg);
+        assert!(!msg.contains("密码不正确"), "msg={}", msg);
+    }
+
+    // --- 密钥模式：同样区分「密钥错」与「主机不可达」 ---
+
+    #[test]
+    fn key_wrong_key_is_not_host_unreachable() {
+        let msg = classify_key_auth_failure(
+            &sample_ssh(),
+            "Permission denied (publickey,password).",
+        );
+        assert!(msg.contains("密钥不正确"), "msg={}", msg);
+        assert!(!msg.contains("主机不可达"), "msg={}", msg);
+    }
+
+    #[test]
+    fn key_connection_refused_is_host_unreachable() {
+        let msg = classify_key_auth_failure(
+            &sample_ssh(),
+            "ssh: connect to host 10.0.0.5 port 22: Connection refused",
+        );
+        assert!(msg.contains("连接失败（主机不可达"), "msg={}", msg);
+    }
+
+    #[test]
+    fn key_connection_timed_out_is_host_unreachable() {
+        let msg = classify_key_auth_failure(&sample_ssh(), "Connection timed out");
+        assert!(msg.contains("连接失败（主机不可达"), "msg={}", msg);
+    }
+
+    #[test]
+    fn key_unknown_stderr_falls_back_to_generic() {
+        let msg = classify_key_auth_failure(&sample_ssh(), "some opaque libssh error");
+        assert!(msg.contains("密钥不正确、主机不可达或被拒绝"), "msg={}", msg);
+    }
+
+    // --- 一次性凭据暂存：token 单次可用、二次失效、未知 token 返回 None ---
+
+    #[test]
+    fn credential_stash_is_single_use_and_rejects_unknown_token() {
+        let stash = CredentialStash::default();
+        let ssh = SshConnectionInfo {
+            host: "10.0.0.9".to_string(),
+            port: 22,
+            username: "u".to_string(),
+            auth_method: "password".to_string(),
+            private_key_path: None,
+            password: Some("secret".to_string()),
+        };
+        let token = stash.stash(ssh);
+        let got = stash
+            .take(&token)
+            .expect("first take must return the stashed credentials");
+        assert_eq!(got.password.as_deref(), Some("secret"));
+
+        // 取回后销毁：二次取回必须失败。
+        assert!(
+            stash.take(&token).is_none(),
+            "token must be single-use"
+        );
+        // 未知 token 必须返回 None（上层据此报「凭据已失效」）。
+        assert!(stash.take("does-not-exist").is_none());
     }
 }

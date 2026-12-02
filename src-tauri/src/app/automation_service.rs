@@ -27,9 +27,10 @@ use crate::app::deploy_service::{DeployProgress, DeployService};
 use crate::app::remote_exec_service::{RemoteExecRequest, RemoteExecResult, RemoteExecService};
 use crate::app::sftp_service::SftpService;
 use crate::core::automation::{
-    now_ms, run_cancelled_status, run_failed_status, run_run_status, run_success_status,
-    step_skipped_status, truncate_io, AutomationTask, RetryConfig, StepCondition, StepType,
-    TaskRun, TaskRunDailyStat, TaskRunStats, TaskRunStep, TaskStep,
+    now_ms, parse_checkpoint, run_cancelled_status, run_failed_status, run_interrupted_status,
+    run_run_status, run_success_status, step_reused_status, step_skipped_status, truncate_io,
+    write_checkpoint, AutomationTask, RetryConfig, RunCheckpoint, StepCondition, StepType, TaskRun,
+    TaskRunDailyStat, TaskRunStats, TaskRunStep, TaskStep,
 };
 use crate::core::error::{Error, Result};
 use crate::core::types::SshConnectionInfo;
@@ -43,7 +44,8 @@ const DEFAULT_STEP_TIMEOUT: u64 = 60;
 
 mod builtin;
 mod runner;
-mod util;
+pub(crate) mod util;
+mod vars;
 
 /// Result of one physical attempt of a step.
 struct AttemptOutcome {
@@ -169,9 +171,20 @@ impl AutomationService {
         TaskRunRepo::prune(&self.db, keep_days, per_task_keep)
     }
 
+    /// 启动自愈（账本 §7.1 P5-1）：进程崩溃/强退时停在 running 的运行置 interrupted，
+    /// 检查点保留，历史页可「从检查点续跑」。返回处理条数。
+    pub fn reset_running_runs(&self) -> Result<usize> {
+        TaskRunRepo::reset_running_to_interrupted(&self.db)
+    }
+
     /// 删除一条历史运行记录及其步骤。
     pub fn delete_run(&self, run_id: &str) -> Result<usize> {
         TaskRunRepo::delete_run(&self.db, run_id)
+    }
+
+    /// 批量清空历史运行：`task_id` 为 None 时清空全部，否则只清该任务的历史。
+    pub fn clear_runs(&self, task_id: Option<&str>) -> Result<usize> {
+        TaskRunRepo::clear_runs(&self.db, task_id)
     }
 
     /// 基于已有 run 的配置重新跑一次（trigger=manual）。返回新 run_id。

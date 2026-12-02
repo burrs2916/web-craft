@@ -5,15 +5,27 @@ import { collectCustomIconIds } from "../codegen/iconPipeline";
 import type { GeneratedPage, CodegenFramework } from "../codegen/types";
 import type { ProjectFile } from "../codegen/scaffold/types";
 import type { SceneDSL } from "../types/scene";
+import {
+  cleanOutputDirArgs,
+  resolveSceneFramework,
+  type CodegenChain,
+} from "./frameworkPreference";
+import { resolveProjectDirName } from "../codegen/scaffold/utils";
 import { withEchartsAsset } from "../codegen/echartsAsset";
 import { iconsApi } from "./tauri";
+import {
+  parseWriteConflict,
+  formatWriteConflictMessage,
+  PublishConflictError,
+  type WriteConflictDto,
+} from "./codegenGuard";
 import logger from "../utils/logger";
 
 /**
  * 代码生成服务 — 预览、发布、构建和部署的业务编排层
  *
  * 预览：生成完整多文件工程 + CDN HTML（index.html 可即时预览，工程文件供查看编辑）
- * 发布：完整工程脚手架 → 写入 {localWorkDir}/{framework}/（专业、可维护、可部署）
+ * 发布：完整工程脚手架 → 写入 {localWorkDir}/{projectDirName}/（目录名=英文工程名，专业、可维护、可部署）
  * 构建：在 scaffold 目录运行 npm install + build → 产出 dist/（static-html 直接复制）
  * 部署：将 dist/ 上传到远端服务器（蓝绿部署 + Nginx 代理）
  *
@@ -77,7 +89,7 @@ function buildFormDebugJson(scene: SceneDSL): string {
  * 预取场景引用的自定义图标（custom-{id} → data URL）
  * 批量接口只返回小图标，大图标按需单独取；非 Tauri 环境返回空表
  */
-async function resolveSceneIcons(scene: SceneDSL): Promise<Record<string, string>> {
+export async function resolveSceneIcons(scene: SceneDSL): Promise<Record<string, string>> {
   const ids = collectCustomIconIds(scene);
   if (ids.length === 0) return {};
   const out: Record<string, string> = {};
@@ -115,56 +127,122 @@ function getLocalWorkDir(scene: SceneDSL): string | null {
 }
 
 /**
- * 所有支持的框架列表（用于跨框架清理）
+ * 生成成功后原子更新 workdir 级"活动模板"标记（第二十三轮）。
+ *
+ * 四个模板产物按 {workDir}/{framework}/ 隔离共存，但"当前用哪个"此前只有
+ * scene.metadata.codegenFramework（场景级、藏 metadata、Agent 读不到）。
+ * 标记写入后 project.json / preview_open 回包 / 部署 dist 解析都能读到全局事实。
+ *
+ * generation 权威关系（2026-11-28）：`.webcraft-manifest.json`（产物目录内，
+ * clean_output_dir 每轮递增）是权威计数器，标记写入时 Rust 侧读取并沿用其值，
+ * 避免两套计数器在同一动作链里各自 +1 漂移。outputDir 必须传本轮真实产物目录。
+ *
+ * 非致命：标记失败只记 warn，绝不阻断产物生成（元数据不该拖垮产物本身）。
+ * 只在有 localWorkDir 时写（app_data 沙箱预览无 workDir，不落标记）。
  */
-const ALL_FRAMEWORKS: CodegenFramework[] = ["static-html", "vue", "react", "angular"];
-
-/**
- * 清理其他框架的输出目录（仅在 localWorkDir 模式下执行）
- * 切换框架预览/发布时，旧框架目录不再残留
- */
-async function cleanOtherFrameworkDirs(
+async function markActiveFramework(
   scene: SceneDSL,
-  currentFramework: CodegenFramework,
+  framework: CodegenFramework,
+  chain: CodegenChain,
+  outputDir?: string,
 ): Promise<void> {
   const workDir = getLocalWorkDir(scene);
-  if (!workDir) return; // fallback 模式不清理（各场景独立目录）
+  if (!workDir) return;
+  try {
+    await invoke("mark_active_framework", {
+      workDir,
+      framework,
+      sceneId: scene.id,
+      chain,
+      outputDir: outputDir ?? null,
+    });
+  } catch (err) {
+    logger.warn("CodegenService", "mark_active_framework failed (non-fatal)", { error: err, workDir, framework });
+  }
+}
 
-  const others = ALL_FRAMEWORKS.filter((fw) => fw !== currentFramework);
-  await Promise.all(
-    others.map(async (fw) => {
-      const dir = `${workDir}/${fw}`;
-      try {
-        await invoke("clean_output_dir", { dir });
-      } catch {
-        // 目录不存在或清理失败均忽略（非致命）
-      }
-    }),
-  );
+/** 所有支持的框架列表（单一真源在 services/frameworkPreference.ts） */
+
+/**
+ * Clean the output directory with ownership facts attached.
+ *
+ * The Rust manifest records sceneId / chain / generation / baseHash so a write
+ * belonging to a different scene or framework cannot silently wipe another
+ * chain's artifacts. On mismatch Rust returns WC_WRITE_CONFLICT with a
+ * structured report; publishScene feeds it into the existing diff-confirm
+ * dialog and retries with allowOwnerChange=true only after explicit approval.
+ * `clean_output_dir` is the single choke point — every chain calls it before
+ * writing any file.
+ */
+async function prepareOutputDir(
+  scene: SceneDSL,
+  dir: string,
+  framework: CodegenFramework,
+  chain: CodegenChain,
+  allowOwnerChange: boolean,
+  force: boolean = false,
+): Promise<void> {
+  try {
+    await invoke("clean_output_dir", cleanOutputDirArgs(scene, dir, framework, chain, allowOwnerChange, force));
+  } catch (err) {
+    // Ownership mismatch is reported with the same wire shape as a foreign-file
+    // conflict, so the existing diff-confirm dialog can present it unchanged.
+    const conflict = parseWriteConflict(err);
+    if (conflict) throw new PublishConflictError([conflict]);
+    throw err;
+  }
+}
+
+/**
+ * 历史产物目录迁移（2026-11-23 目录=英文工程名）：
+ * 旧约定产物在 {workDir}/{framework}/（如 web_test/react/），新约定改为
+ * {workDir}/{projectDirName}/（如 web_test/burrs-web/）。预览/发布前
+ * best-effort mv 整目录改名（保留用户产物内容），目标已存在 / 旧目录不存在
+ * / IO 失败均为正常状态，绝不阻断主流程。
+ */
+async function migrateLegacyProductDir(
+  scene: SceneDSL,
+  framework: CodegenFramework,
+): Promise<void> {
+  const workDir = getLocalWorkDir(scene);
+  if (!workDir) return;
+  const dirName = resolveProjectDirName(scene);
+  if (dirName === framework) return; // 目录名恰好等于模板名，无需迁移
+  const legacyDir = `${workDir}/${framework}`;
+  const targetDir = `${workDir}/${dirName}`;
+  try {
+    await invoke("rename_scene_workdir", { oldPath: legacyDir, newPath: targetDir });
+    logger.info("CodegenService", "legacy product dir migrated to project-name dir", {
+      legacyDir,
+      targetDir,
+    });
+  } catch {
+    // 旧目录不存在 / 目标已存在：正常状态，静默继续
+  }
 }
 
 /**
  * 计算预览输出目录
- * - 有 localWorkDir：{localWorkDir}/{framework}/  （绝对路径，Rust 端直接使用）
- * - 无 localWorkDir：web-craft-preview/{sceneId}/{framework}  （相对路径，Rust 端拼接到 app_data_dir）
+ * - 有 localWorkDir：{localWorkDir}/{projectDirName}/  （目录名=英文工程名，绝对路径）
+ * - 无 localWorkDir：web-craft-preview/{sceneId}/{framework}  （app_data 沙箱内部路径，用户不可见）
  */
 function resolvePreviewDir(scene: SceneDSL, framework: CodegenFramework): string {
   const workDir = getLocalWorkDir(scene);
   if (workDir) {
-    return `${workDir}/${framework}`;
+    return `${workDir}/${resolveProjectDirName(scene)}`;
   }
   return `${PREVIEW_FALLBACK_DIR}/${scene.id}/${framework}`;
 }
 
 /**
- * 计算发布输出目录
- * - 有 localWorkDir：{localWorkDir}/{framework}/  （绝对路径）
- * - 无 localWorkDir：web-craft-preview/{sceneId}/{framework}  （相对路径，Rust 端拼接到 app_data_dir）
+ * 计算发布输出目录（与预览同口径）
+ * - 有 localWorkDir：{localWorkDir}/{projectDirName}/  （目录名=英文工程名，绝对路径）
+ * - 无 localWorkDir：web-craft-preview/{sceneId}/{framework}  （app_data 沙箱内部路径）
  */
 function resolvePublishDir(scene: SceneDSL, framework: CodegenFramework): string {
   const workDir = getLocalWorkDir(scene);
   if (workDir) {
-    return `${workDir}/${framework}`;
+    return `${workDir}/${resolveProjectDirName(scene)}`;
   }
   return `${PREVIEW_FALLBACK_DIR}/${scene.id}/${framework}`;
 }
@@ -184,22 +262,39 @@ function resolvePublishDir(scene: SceneDSL, framework: CodegenFramework): string
  */
 export async function previewScene(
   scene: SceneDSL,
-  options?: { viewId?: string; framework?: CodegenFramework; includeDebug?: boolean },
+  options?: {
+    viewId?: string;
+    framework?: CodegenFramework;
+    includeDebug?: boolean;
+    chain?: CodegenChain;
+    allowOwnerChange?: boolean;
+    /**
+     * 测试态强势清空 foreign 目录（默认 false）。仅 Agent API preview_open
+     * 显式 {force:true} 时透传；编辑器手动预览永远不带，保持写保护。
+     */
+    force?: boolean;
+  },
 ): Promise<{ pages: GeneratedPage[]; previewUrl: string }> {
-  const framework = options?.framework ?? "static-html";
+  // Single source of truth: explicit per-call override > scene.metadata > default.
+  const framework = resolveSceneFramework(scene, options?.framework);
+  const chain = options?.chain ?? "editor";
   const outputDir = resolvePreviewDir(scene, framework);
+  // legacy 框架目录 → 英文工程名目录迁移（best-effort，绝不阻断）
+  await migrateLegacyProductDir(scene, framework);
   logger.info("CodegenService", "previewScene start", {
     sceneId: scene.id,
     framework,
+    chain,
     outputDir,
     viewCount: scene.views?.length ?? 0,
   });
 
-  // 1. 清空输出目录，确保不残留旧文件
-  await invoke("clean_output_dir", { dir: outputDir });
+  // 1. 清空输出目录，确保不残留旧文件（manifest 化清理，他人目录会被 Rust 侧拒绝）
+  //    force=true 仅来自 Agent API 测试态显式授权，编辑器预览永远 false。
+  await prepareOutputDir(scene, outputDir, framework, chain, options?.allowOwnerChange === true, options?.force === true);
 
-  // 1b. 清理其他框架的残留目录（切框架时自动清理旧框架）
-  await cleanOtherFrameworkDirs(scene, framework);
+  // 1b. 2026-11-23：产物目录 = {workDir}/{英文工程名}/，一个场景只有一个产物
+  //     目录，"其他框架目录"的概念已退役；本场景目录以外的任何东西都不碰。
 
   // 2. 预取自定义图标（custom-{id} → data URL）
   const iconData = await resolveSceneIcons(scene);
@@ -214,12 +309,25 @@ export async function previewScene(
   const scaffoldFilesFull = withEchartsAsset(scaffoldFiles);
 
   // 4. 写入工程文件到框架根目录（与 publish 路径一致，确保 buildProject 可直接使用）
-  for (const file of scaffoldFilesFull) {
-    await invoke("write_preview_file", {
-      dir: outputDir,
-      filename: file.path,
-      content: file.content,
-    });
+  // localWorkDir 模式下 outputDir 在用户目录内：同名他人文件会被 Rust 门禁拒绝
+  // （app_data 沙箱预览不受影响），这里翻译成人话，绝不静默覆盖用户文件。
+  try {
+    for (const file of scaffoldFilesFull) {
+      await invoke("write_preview_file", {
+        dir: outputDir,
+        filename: file.path,
+        content: file.content,
+      });
+    }
+  } catch (err) {
+    const conflict = parseWriteConflict(err);
+    if (conflict) {
+      throw new Error(
+        `预览被拦截：${formatWriteConflictMessage(conflict)}\n` +
+          `或把场景的工作目录指向专用输出子目录后重试。`,
+      );
+    }
+    throw err;
   }
   logger.info("CodegenService", "previewScene scaffold files written", {
     fileCount: scaffoldFilesFull.length,
@@ -239,11 +347,13 @@ export async function previewScene(
   // viewId 模式：跳转到指定视图（合并后通过 URL hash 实现）
   if (options?.viewId) {
     const previewUrl = await writePreviewFiles([combinedPage], outputDir);
+    await markActiveFramework(scene, framework, chain, outputDir);
     try { await invoke("open_in_finder", { dir: outputDir }); } catch {}
     return { pages: [combinedPage], previewUrl };
   }
 
   const previewUrl = await writePreviewFiles([combinedPage], outputDir);
+  await markActiveFramework(scene, framework, chain, outputDir);
 
   // 预览目录也包含完整工程结构，打开 Finder 让用户可见
   try {
@@ -267,26 +377,41 @@ export async function previewScene(
  * @param framework 模板框架（vue/react/angular/static-html）
  * @param outputDir 可选的自定义输出目录，覆盖默认计算逻辑
  * @param includeDebug 可选：附带 _wc_debug_form.json 自检诊断文件（默认不带，排查组件缺失时手动开启）
+ * @param overwriteConfirmed 可选：用户已在 diff 确认弹窗批准「保留原件并覆盖」。
+ *   缺省 false —— 写入前先跑冲突预检，撞到非本工具文件抛 PublishConflictError，
+ *   且抛错时尚未清理/写入任何字节（取消等价于没点过发布，刀 2d 契约）。
  */
 export async function publishScene(
   scene: SceneDSL,
-  options?: { framework?: CodegenFramework; outputDir?: string; includeDebug?: boolean },
+  options?: {
+    framework?: CodegenFramework;
+    outputDir?: string;
+    includeDebug?: boolean;
+    overwriteConfirmed?: boolean;
+    chain?: CodegenChain;
+    /** 测试态强势清空 foreign 目录（默认 false，仅 Agent 显式授权）。 */
+    force?: boolean;
+  },
 ): Promise<{ files: ProjectFile[]; outputDir: string }> {
-  const framework = options?.framework ?? "static-html";
+  // Single source of truth: explicit per-call override > scene.metadata > default.
+  const framework = resolveSceneFramework(scene, options?.framework);
+  const chain = options?.chain ?? "editor";
+  const confirmed = options?.overwriteConfirmed === true;
   const dir = options?.outputDir ?? resolvePublishDir(scene, framework);
+  // legacy 框架目录 → 英文工程名目录迁移（仅默认目录模式；自定义 outputDir 不动用户路径）
+  if (!options?.outputDir) {
+    await migrateLegacyProductDir(scene, framework);
+  }
   logger.info("CodegenService", "publishScene start", {
     sceneId: scene.id,
     framework,
+    chain,
     outputDir: dir,
+    overwriteConfirmed: confirmed,
   });
 
-  // 清空输出目录，确保不残留旧文件
-  await invoke("clean_output_dir", { dir });
-
-  // 清理其他框架的残留目录（切框架发布时自动清理旧框架）
-  await cleanOtherFrameworkDirs(scene, framework);
-
-  // 预取自定义图标并注入生成管线
+  // 1. 纯生成（不落盘、不清理）：预检必须发生在任何磁盘动作之前。
+  //    生成对目录现状无依赖（纯函数 + 只读图标库），先清后清结果一致。
   const iconData = await resolveSceneIcons(scene);
   const files = generateProjectScaffold(scene, framework, iconData);
   // 自检诊断文件：仅在显式开启时附带（排查组件缺失用），正常发布产物保持干净
@@ -298,7 +423,37 @@ export async function publishScene(
   }
   // echarts 组件场景：补写本地库文件（不再依赖 CDN）
   const filesFull = withEchartsAsset(files);
-  await writeProjectFiles(filesFull, dir);
+
+  // 2. 写前预检（刀 2d）：一次性列出全部「同名但非本工具生成」的冲突文件，
+  //    交给 UI 弹 diff 确认。归属裁决与真实写入同一套 Rust 规则（decide_write），
+  //    前端不建第二套判断；app_data 沙箱目录 Rust 侧天然零冲突。
+  if (!confirmed) {
+    const conflicts = await checkPublishConflicts(filesFull, dir, {
+      sceneId: scene.id,
+      framework,
+      chain,
+    });
+    if (conflicts.length > 0) {
+      logger.warn("CodegenService", "publish blocked by pre-write conflict check", {
+        conflictCount: conflicts.length,
+        rels: conflicts.map((c) => c.rel),
+        dir,
+      });
+      throw new PublishConflictError(conflicts);
+    }
+  }
+
+  // 3. 预检通过（或用户已确认）→ 清理 + 写入。
+  //    清空输出目录，确保不残留旧文件（manifest 化清理，他人目录会被 Rust 侧拒绝）
+  await prepareOutputDir(scene, dir, framework, chain, confirmed, options?.force === true);
+
+  // 2026-11-23 目录=英文工程名后不再清理"其他框架目录"：一个场景只有一个产物
+  // 目录，跨框架清理在该布局下只会误删同场景的历史产物（2026-11-23 实测把
+  // legacy react/ 目录清空）；跨场景目录本就被 Rust 归属锁保护。
+
+  // 用户确认过的冲突：allowOverwrite 触 Rust 侧「.orig 首备优先 + 覆盖写」
+  await writeProjectFiles(filesFull, dir, confirmed);
+  await markActiveFramework(scene, framework, chain, dir);
 
   // 生成完成后自动在文件管理器中打开目录，让用户立即可见
   try {
@@ -319,7 +474,7 @@ export function generateSceneHTML(
   preview: boolean = false,
 ): GeneratedPage[] {
   return generateHTML(scene, {
-    framework: "static-html",
+    framework: resolveSceneFramework(scene),
     preview,
   });
 }
@@ -331,7 +486,7 @@ export function generateSceneHTML(
  * 每个视图的 body 内容包裹在 <div data-view-id="xxx"> 中，
  * 菜单链接用 data-view-link="viewId" 触发 JS 切换。
  */
-function combinePreviewPages(pages: GeneratedPage[]): GeneratedPage {
+export function combinePreviewPages(pages: GeneratedPage[]): GeneratedPage {
   if (pages.length <= 1) {
     return { ...pages[0], filename: "preview.html" };
   }
@@ -353,7 +508,14 @@ function combinePreviewPages(pages: GeneratedPage[]): GeneratedPage {
   });
 
   // 视图切换脚本（rejection guard 已在各框架模板 <head> 最早注入，这里不需要再重复）
-  const switcherScript = `<script>(function(){function init(){var views=document.querySelectorAll('[data-view-id]');function switchTo(targetId){views.forEach(function(v){v.style.display=v.getAttribute('data-view-id')===targetId?'':'none'})}document.addEventListener('click',function(e){var link=e.target.closest('[data-view-link]');if(!link)return;e.preventDefault();var targetId=link.getAttribute('data-view-link');switchTo(targetId);history.replaceState(null,'','#'+targetId)});window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(h)switchTo(h)});var initialHash=location.hash.slice(1);if(initialHash)switchTo(initialHash)}if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init)})()</script>`;
+  // ⚠️ 2026-11-20 修复「编辑区有 footer / 预览只有首页有」：
+  // 非首页视图 div 初始 display:none → viewport fit 的隐藏守卫（viewport.ts:76）跳过，
+  // 该页 .page 高度从未按内容撑开、贴底页脚占位也从未累加。切页原先只改 display，
+  // 是 style 属性变更（非 childList/subtree、非 resize）→ fit 不重跑 → footer 塌陷不可见。
+  // 统一修法：切页完成后派发 resize，复用 fit 已挂的 resize→schedule→rAF 链路重算当前页。
+  // 这是通用修复 —— 一切依赖"内容自适应高度"的组件（footer/长内容/图表）切页后都会重算，
+  // 不再只针对某一个组件打补丁。dispatch 同步、fit 经 rAF 延迟到下一帧，那时 display 已切换完毕。
+  const switcherScript = `<script>(function(){function init(){var views=document.querySelectorAll('[data-view-id]');function switchTo(targetId){views.forEach(function(v){v.style.display=v.getAttribute('data-view-id')===targetId?'':'none'});try{window.dispatchEvent(new Event('resize'))}catch(e){}}document.addEventListener('click',function(e){var link=e.target.closest('[data-view-link]');if(!link)return;e.preventDefault();var targetId=link.getAttribute('data-view-link');switchTo(targetId);history.replaceState(null,'','#'+targetId)});window.addEventListener('hashchange',function(){var h=location.hash.slice(1);if(h)switchTo(h)});var initialHash=location.hash.slice(1);if(initialHash)switchTo(initialHash)}if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init)})()</script>`;
 
   // 用 lastIndexOf 精确替换 body 内容，避免正则非贪婪匹配被脚本字符串误导
   const bodyOpenMatch = firstPage.html.match(/<body[^>]*>/i);
@@ -415,6 +577,7 @@ async function writePreviewFiles(
 async function writeProjectFiles(
   files: ProjectFile[],
   dir: string,
+  allowOverwrite = false,
 ): Promise<void> {
   try {
     for (const file of files) {
@@ -422,14 +585,64 @@ async function writeProjectFiles(
         dir,
         filename: file.path,
         content: file.content,
+        allowOverwrite,
       });
     }
     logger.info("CodegenService", "writeProjectFiles done", { fileCount: files.length, dir });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    // 覆盖写冲突（adopted 写回保护）：转成结构化错误交给 diff 确认弹窗（刀 2d）。
+    // 走到这里说明预检后被确认写入、或竞态窗口里新出现的同名他人文件；
+    // 单文件冲突同样带完整 diff 报告，guard 确认后整段重试（幂等重放）。
+    const conflict = parseWriteConflict(err);
+    if (conflict) {
+      logger.warn("CodegenService", "write blocked by foreign-file guard", {
+        rel: conflict.rel,
+        dir,
+      });
+      throw new PublishConflictError([conflict]);
+    }
     logger.error("CodegenService", "writeProjectFiles failed", { error: msg, dir });
     throw new Error(`Failed to write project files: ${msg}`);
   }
+}
+
+/**
+ * 发布预检 —— 写入前列出「会覆盖非本工具文件」的冲突清单（纯读，不落任何文件）。
+ * adopted 接管项目发布前的 diff 确认弹窗（M4-B 向导批）以此为数据源。
+ */
+/** 仅生成（不落盘）：给"先给用户看冲突清单、再决定写不写"的调用方用（刀 89 工作台孪生出口）。 */
+export async function previewPublishFiles(
+  scene: SceneDSL,
+  options?: { framework?: CodegenFramework },
+): Promise<ProjectFile[]> {
+  const iconData = await resolveSceneIcons(scene);
+  return generateProjectScaffold(scene, resolveSceneFramework(scene, options?.framework), iconData);
+}
+
+/** Ownership facts forwarded to the Rust pre-write check (pure read, no disk writes). */
+export interface OutputOwnerHint {
+  sceneId: string;
+  framework: CodegenFramework;
+  chain: CodegenChain;
+}
+
+export async function checkPublishConflicts(
+  files: ProjectFile[],
+  dir: string,
+  owner?: OutputOwnerHint,
+): Promise<WriteConflictDto[]> {
+  const raw = await invoke<unknown[]>("check_write_conflicts", {
+    dir,
+    files: files.map((f) => ({ filename: f.path, content: f.content })),
+    ...(owner
+      ? { sceneId: owner.sceneId, framework: owner.framework, chain: owner.chain }
+      : {}),
+  });
+  return raw.filter(
+    (c): c is WriteConflictDto =>
+      typeof c === "object" && c !== null && typeof (c as WriteConflictDto).rel === "string",
+  );
 }
 
 // ── Node.js 环境检查 ────────────────────────────────────────
@@ -485,8 +698,9 @@ export async function buildProject(
     throw new Error("场景未绑定 localWorkDir，无法构建");
   }
 
-  const projectDir = `${workDir}/${framework}`;
-  const distDir = `${workDir}/${framework}/dist`;
+  const projectDirName = resolveProjectDirName(scene);
+  const projectDir = `${workDir}/${projectDirName}`;
+  const distDir = `${workDir}/${projectDirName}/dist`;
 
   logger.info("CodegenService", "buildProject start", { projectDir, framework, distDir });
 
@@ -536,16 +750,18 @@ export interface FullPipelineResult {
  * @param scene 场景
  * @param framework 框架
  * @param onProgress 进度回调（含 build 和 deploy 阶段）
+ * @param options 可选：overwriteConfirmed —— 用户已在 diff 确认弹窗批准覆盖（刀 2d）
  * @returns 全链路结果
  */
 export async function publishBuildAndDeploy(
   scene: SceneDSL,
   framework: CodegenFramework,
   onProgress?: (phase: "publish" | "build" | "deploy", progress: { step: string; message: string; percent: number }) => void,
+  options?: { overwriteConfirmed?: boolean },
 ): Promise<FullPipelineResult> {
   // Phase 1: 发布（生成脚手架）
   onProgress?.("publish", { step: "publish", message: "生成工程脚手架", percent: 5 });
-  const publishResult = await publishScene(scene, { framework });
+  const publishResult = await publishScene(scene, { framework, overwriteConfirmed: options?.overwriteConfirmed });
   onProgress?.("publish", { step: "publish-done", message: "脚手架生成完成", percent: 10 });
 
   // Phase 2: 构建

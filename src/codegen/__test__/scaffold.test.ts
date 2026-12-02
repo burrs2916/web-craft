@@ -658,6 +658,29 @@ describe("layer-aware codegen", () => {
     expect(pageCss!.content).toContain("opacity: 0.8");
   });
 
+  test("React multi-layer page keeps useEffect INSIDE the component (no module-scope hook)", () => {
+    // Regression: a layered view with hooks used to emit useEffect at module
+    // scope, above `export default function`. React then ran it with a null
+    // dispatcher → "Cannot read properties of null (reading 'useEffect')" and
+    // the published page crashed to a blank screen.
+    initBuiltinCodegens();
+    const layeredWithEvents: SceneDSL = {
+      ...testSceneWithLayers,
+      views: [{ ...testSceneWithLayers.views![0], eventBindings: testBindings }],
+    };
+    const files = generateProjectScaffold(layeredWithEvents, "react");
+    const pageFile = files.find((f) => f.path === "src/pages/Home.tsx");
+    expect(pageFile).toBeDefined();
+    const content = pageFile!.content;
+    const fnIndex = content.indexOf("export default function Home()");
+    const hookIndex = content.indexOf("useEffect(");
+    expect(fnIndex).toBeGreaterThan(-1);
+    expect(hookIndex).toBeGreaterThan(-1);
+    expect(hookIndex).toBeGreaterThan(fnIndex);
+    // And nothing calls a hook before the component declaration.
+    expect(content.slice(0, fnIndex)).not.toContain("useEffect(");
+  });
+
   test("Vue scaffold generates layer sub-components when layers > 1", () => {
     initBuiltinCodegens();
     const files = generateProjectScaffold(testSceneWithLayers, "vue");
@@ -762,7 +785,8 @@ describe("layer-aware codegen", () => {
     const vueFiles = generateProjectScaffold(testScene, "vue");
     expect(vueFiles.find((f) => f.path === ".env")?.content).toContain("VITE_API_BASE_URL");
     expect(vueFiles.find((f) => f.path === "src/api/http.ts")?.content).toContain("window.__wc_http");
-    expect(vueFiles.find((f) => f.path === "src/api/index.ts")?.content).toContain("userApi");
+    expect(vueFiles.find((f) => f.path === "src/api/index.ts")?.content).toContain("三层分离");
+    expect(vueFiles.find((f) => f.path === "src/api/index.ts")?.content).toContain("import http from './http'");
     // resolveUrl 只豁免绝对 URL：/api/* 也必须拼基地址，否则 base 对业务接口永不生效
     expect(vueFiles.find((f) => f.path === "src/api/http.ts")?.content).not.toContain("startsWith('/api/')");
     // .env 的 token 变量必须被 http 客户端消费（不能是死配置）
@@ -824,5 +848,111 @@ describe("layer-aware codegen", () => {
     expect(staticIndex!.content).toContain('<div class="page page-home" data-design-width="800" data-design-height="600">');
     expect(staticIndex!.content).not.toContain('page-home" data-design-width="800" data-design-height="600" style=');
     expect(staticFiles.find((f) => f.path === "assets/css/pages/home.css")?.content).toContain(".page-home");
+  });
+});
+
+// ── 页面 <title> 元数据消费：视图级 metadata.title 直用，缺省走既有拼装（字节零变化）──
+describe("page title metadata", () => {
+  const makeTitleScene = (opts: { sceneName: string; viewTitle?: string }) =>
+    ({
+      ...testScene,
+      name: opts.sceneName,
+      views: [
+        {
+          ...testScene.views![0],
+          canvasConfig: {
+            ...DEFAULT_CANVAS_CONFIG,
+            width: 800,
+            height: 600,
+            metadata: { ...DEFAULT_CANVAS_CONFIG.metadata, title: opts.viewTitle ?? "" },
+          },
+        },
+      ],
+    }) as SceneDSL;
+
+  test("static-html: view metadata.title wins verbatim", () => {
+    initBuiltinCodegens();
+    const files = generateProjectScaffold(makeTitleScene({ sceneName: "腾讯云端已经部署", viewTitle: "博斯" }), "static-html");
+    const index = files.find((f) => f.path === "index.html")!;
+    expect(index.content).toContain("<title>博斯</title>");
+    expect(index.content).not.toContain("web-craft-project");
+  });
+
+  test("static-html: no metadata.title keeps legacy `${name} - ${projectName}` assembly byte-identical", () => {
+    initBuiltinCodegens();
+    // 中文名场景被 npm 清洗成兜底包名 —— 既有行为不得变化
+    const cn = generateProjectScaffold(makeTitleScene({ sceneName: "腾讯云端已经部署" }), "static-html");
+    expect(cn.find((f) => f.path === "index.html")!.content).toContain("<title>Home - web-craft-project</title>");
+    // ASCII 场景名正常派生
+    const ascii = generateProjectScaffold(makeTitleScene({ sceneName: "Test Site" }), "static-html");
+    expect(ascii.find((f) => f.path === "index.html")!.content).toContain("<title>Home - test-site</title>");
+  });
+
+  test("SPA index.html: views[0].title wins, fallback projectName unchanged", () => {
+    initBuiltinCodegens();
+    const withTitle = generateProjectScaffold(makeTitleScene({ sceneName: "Test Site", viewTitle: "博斯" }), "react");
+    expect(withTitle.find((f) => f.path === "index.html")!.content).toContain("<title>博斯</title>");
+    const noTitle = generateProjectScaffold(makeTitleScene({ sceneName: "Test Site" }), "react");
+    expect(noTitle.find((f) => f.path === "index.html")!.content).toContain("<title>test-site</title>");
+  });
+
+  test("vue/angular index.html consume views[0].title too", () => {
+    initBuiltinCodegens();
+    const scene = makeTitleScene({ sceneName: "Test Site", viewTitle: "博斯" });
+    expect(generateProjectScaffold(scene, "vue").find((f) => f.path === "index.html")!.content).toContain("<title>博斯</title>");
+    expect(generateProjectScaffold(scene, "angular").find((f) => f.path === "src/index.html")!.content).toContain("<title>博斯</title>");
+  });
+});
+
+// ── Svelte 模板（第三十三轮四模板）─────────────────────────────
+describe("svelte scaffold", () => {
+  test("generates a runnable Svelte 4 + Vite project", () => {
+    initBuiltinCodegens();
+    const files = generateProjectScaffold(testScene, "svelte");
+    const pkg = JSON.parse(files.find((f) => f.path === "package.json")!.content);
+    expect(pkg.dependencies.svelte).toMatch(/^~?\^?4\./);
+    expect(pkg.devDependencies["@sveltejs/vite-plugin-svelte"]).toBeDefined();
+    expect(pkg.scripts.build).toBe("vite build");
+
+    expect(files.find((f) => f.path === "vite.config.js")!.content).toContain("svelte()");
+    expect(files.find((f) => f.path === "src/main.js")!.content).toContain("new App({");
+    const app = files.find((f) => f.path === "src/App.svelte")!;
+    expect(app.content).toContain("import Home from './pages/Home.svelte';");
+    expect(app.content).toContain("'home': Home");
+    const page = files.find((f) => f.path === "src/pages/Home.svelte")!;
+    expect(page.content).toContain("{@html componentHTML}");
+    expect(page.content).toContain('data-design-width="800"');
+    expect(files.find((f) => f.path === "src/styles/pages/Home.css")!.content).toContain(".page-home");
+    // title 消费 views[0].title（与 react/vue/angular 同口径）
+    expect(files.find((f) => f.path === "index.html")!.content).toContain("<title>test-site</title>");
+  });
+
+  test("layer-aware views emit per-layer svelte components", () => {
+    initBuiltinCodegens();
+    const files = generateProjectScaffold(testSceneWithLayers, "svelte");
+    expect(files.find((f) => f.path === "src/pages/Home/layers/Header.svelte")!).toBeDefined();
+    expect(files.find((f) => f.path === "src/pages/Home/layers/Content.svelte")!).toBeDefined();
+    const page = files.find((f) => f.path === "src/pages/Home.svelte")!;
+    expect(page.content).toContain("<Header />");
+    expect(page.content).toContain("<Content />");
+    expect(page.content).not.toContain("{@html componentHTML}");
+  });
+
+  test("template string escaping keeps backticks and ${} out of the generated script", () => {
+    initBuiltinCodegens();
+    const dirtyScene: SceneDSL = {
+      ...testScene,
+      views: [{
+        ...testScene.views![0],
+        components: [{
+          ...testScene.views![0].components[0],
+          config: { ...testScene.views![0].components[0].config, content: "a`b${c}d" },
+        }],
+      }],
+    };
+    const files = generateProjectScaffold(dirtyScene, "svelte");
+    const page = files.find((f) => f.path === "src/pages/Home.svelte")!;
+    expect(page.content).toContain("\\`");
+    expect(page.content).toContain("\\${");
   });
 });

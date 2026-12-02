@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
 
@@ -323,6 +324,7 @@ export const timelineCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcTl_${uid}"]) window["__wcTl_${uid}"](data);`,
     });

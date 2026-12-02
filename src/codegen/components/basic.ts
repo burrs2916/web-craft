@@ -3,6 +3,7 @@ import { escapeHTML } from "../layout";
 import { shapeSpec } from "../../editor/data/decorationShape";
 import { renderDecorSpec, decorUid } from "./decoration";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { buildMetricIconSvg } from "../../editor/utils/metricIcons";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
@@ -285,6 +286,7 @@ export const metricCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcMtr_${uid}"]) window["__wcMtr_${uid}"](data);`,
       onFetchStart: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("加载中…");`,

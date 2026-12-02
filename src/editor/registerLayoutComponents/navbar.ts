@@ -34,6 +34,11 @@ export function registerNavbarHorizontal(): void {
       indicatorEnabled: true,
       indicatorColor: "",
       indicatorWidth: 2,
+      indicatorGradientEnabled: false,
+      indicatorGradient: "linear-gradient(90deg, #fcd34d, #ef9f27)",
+      // NOTE: `activeMode` is intentionally NOT defaulted here. Menu components
+      // with page links must infer "route" at render time; pinning "static"
+      // would freeze every page on the first item.
       dividerEnabled: false,
       dividerColor: "rgba(255,255,255,0.1)",
       dividerWidth: 1,
@@ -83,11 +88,19 @@ export function registerNavbarHorizontal(): void {
       { key: "menuFontSize", label: "菜单字号", type: "number", min: 10, max: 40, group: "菜单" },
       { key: "menuFontWeight", label: "菜单字重", type: "select", options: [
         { label: "正常", value: "normal" },
+        { label: "中等", value: "500" },
+        { label: "半粗", value: "600" },
         { label: "加粗", value: "bold" },
       ], group: "菜单" },
       { key: "menuActiveWeight", label: "高亮字重", type: "select", options: [
         { label: "正常", value: "normal" },
+        { label: "中等", value: "500" },
+        { label: "半粗", value: "600" },
         { label: "加粗", value: "bold" },
+      ], group: "菜单" },
+      { key: "activeMode", label: "高亮模式", type: "select", options: [
+        { label: "静态", value: "static" },
+        { label: "按路由", value: "route" },
       ], group: "菜单" },
       { key: "menuGap", label: "菜单项间距", type: "number", min: 0, max: 80, group: "菜单" },
       { key: "itemIconSize", label: "图标大小", type: "number", min: 12, max: 32, group: "菜单项" },
@@ -104,6 +117,10 @@ export function registerNavbarHorizontal(): void {
         hidden: (c) => !c.indicatorEnabled || Boolean(c.itemBgEnabled) },
       { key: "indicatorWidth", label: "下划线粗细", type: "number", min: 1, max: 10, group: "下划线",
         hidden: (c) => !c.indicatorEnabled || Boolean(c.itemBgEnabled) },
+      { key: "indicatorGradientEnabled", label: "渐变下划线", type: "toggle", group: "下划线",
+        hidden: (c) => !c.indicatorEnabled || Boolean(c.itemBgEnabled) },
+      { key: "indicatorGradient", label: "下划线渐变", type: "text", group: "下划线",
+        hidden: (c) => !c.indicatorEnabled || Boolean(c.itemBgEnabled) || !c.indicatorGradientEnabled },
       { key: "dividerEnabled", label: "分割线", type: "toggle", group: "分割线" },
       { key: "dividerColor", label: "分割线颜色", type: "color", group: "分割线",
         hidden: (c) => !c.dividerEnabled },
@@ -219,10 +236,14 @@ export function registerSidebarMenu(): void {
       { key: "menuFontSize", label: "菜单字号", type: "number", min: 10, max: 40, group: "菜单" },
       { key: "menuFontWeight", label: "菜单字重", type: "select", options: [
         { label: "正常", value: "normal" },
+        { label: "中等", value: "500" },
+        { label: "半粗", value: "600" },
         { label: "加粗", value: "bold" },
       ], group: "菜单" },
       { key: "menuActiveWeight", label: "高亮字重", type: "select", options: [
         { label: "正常", value: "normal" },
+        { label: "中等", value: "500" },
+        { label: "半粗", value: "600" },
         { label: "加粗", value: "bold" },
       ], group: "菜单" },
       { key: "menuGap", label: "菜单项间距", type: "number", min: 0, max: 80, group: "菜单" },

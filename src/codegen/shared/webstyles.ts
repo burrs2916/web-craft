@@ -2,65 +2,20 @@
  * 共享样式架构 · 生成器
  *
  * 让四种发布模板（static-html / vue / react / angular）产出遵循"CSS/JS/HTML 分离"的
- * 统一样式：全局 reset + 设计 token（CSS 变量），页面级画布样式抽成独立 .css 类，
- * 而非内联在组件模板里。
+ * 统一样式：页面级画布样式抽成独立 .css 类，而非内联在组件模板里。
  *
  * 架构分层（与编辑器四大工具映射）：
- *   画布 canvas  → :root 设计 token + 全局 reset（--wc-canvas-width/height/background）
+ *   画布 canvas  → 站点主题令牌（:root --wc-*，单一词表在 src/shared/themeVars.ts）
  *   视图 view     → .page/.page-{name} 页面画布样式类
  *   图层/组件     → 由各组件自己的 html + 事件/数据模块承载（引擎 codegen 生成）
+ *
+ * S2 定案（第十六轮）：原 buildGlobalCSSTokens / buildGlobalResetCSS 为零调用方
+ * 死代码（其 --wc-canvas-* 四变量全 codegen 零消费者），已按账本要求删除，
+ * 主题令牌唯一入口 = buildSceneThemeCSS（复用 shared 词表），不留第三份副本。
  */
 
-/** 全局设计 token + reset：画布维度 → CSS 变量 */
-export function buildGlobalCSSTokens(opts: {
-  width: number;
-  height: number;
-  fontFamily: string;
-  background: string;
-}): string {
-  return [
-    `/* web-craft · 全局样式（CSS/JS/HTML 分离架构：样式统一在此层收敛） */`,
-    `:root {`,
-    `  /* 画布设计稿尺寸（canvasConfig） */`,
-    `  --wc-canvas-width: ${opts.width}px;`,
-    `  --wc-canvas-height: ${opts.height}px;`,
-    `  --wc-font-family: ${opts.fontFamily};`,
-    `  --wc-page-background: ${opts.background};`,
-    `}`,
-  ].join("\n");
-}
-
-/** 全局 reset：跨模板复用，统一视觉基线 */
-export function buildGlobalResetCSS(opts: {
-  fontFamily: string;
-  background: string;
-}): string {
-  return [
-    `* {`,
-    `  margin: 0;`,
-    `  padding: 0;`,
-    `  box-sizing: border-box;`,
-    `}`,
-    ``,
-    `html, body {`,
-    `  width: 100%;`,
-    `  min-height: 100%;`,
-    `}`,
-    ``,
-    `body {`,
-    `  font-family: ${opts.fontFamily};`,
-    `  background: ${opts.background};`,
-    `  -webkit-font-smoothing: antialiased;`,
-    `  -moz-osx-font-smoothing: grayscale;`,
-    `  overflow-x: hidden;`,
-    `}`,
-    ``,
-    `a {`,
-    `  color: inherit;`,
-    `  text-decoration: none;`,
-    `}`,
-  ].join("\n");
-}
+/** 站点主题 → `:root{--wc-*}` 块；无主题/残破主题 = 空串（调用方跳过注入，老产物零变） */
+export { buildSceneThemeCSS } from "../../shared/themeVars";
 
 /** 页面级画布样式：视图维度 → .page-{name} 类。返回独立 CSS 片段 */
 export function buildPageCSS(opts: {

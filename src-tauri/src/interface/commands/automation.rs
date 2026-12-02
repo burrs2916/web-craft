@@ -159,6 +159,30 @@ pub async fn automation_delete_run(
     run_db(move || auto.delete_run(&run_id)).await
 }
 
+/// 批量清空历史运行：`task_id` 为空时清空全部。
+#[tauri::command]
+pub async fn automation_clear_runs(
+    task_id: Option<String>,
+    auto: State<'_, Arc<AutomationService>>,
+) -> std::result::Result<usize, String> {
+    let auto = auto.inner().clone();
+    run_db(move || auto.clear_runs(task_id.as_deref())).await
+}
+
+/// 数据管理：清理 N 天前的旧任务运行记录（保留每任务最近 200 条）。
+#[tauri::command]
+pub async fn automation_prune_runs(
+    keep_days: i64,
+    auto: State<'_, Arc<AutomationService>>,
+) -> std::result::Result<usize, String> {
+    let auto = auto.inner().clone();
+    run_db(move || {
+        let (removed, _) = auto.prune_run_history(keep_days, 200)?;
+        Ok(removed)
+    })
+    .await
+}
+
 /// 基于已有 run 重新跑一次同任务。返回新 run_id。
 #[tauri::command]
 pub async fn automation_rerun(
@@ -167,4 +191,16 @@ pub async fn automation_rerun(
 ) -> std::result::Result<String, String> {
     let auto = auto.inner().clone();
     run_db(move || auto.rerun(&run_id)).await
+}
+
+/// 从检查点续跑一次中断/失败的运行（账本 §7.1 P5-3）：
+/// 已成功的步骤直接继承（reused 行），产物种回变量上下文，未完成步骤继续执行。
+/// 返回新 run_id（源 run 保留为历史，血缘记在 resumed_from）。
+#[tauri::command]
+pub async fn automation_resume_run(
+    run_id: String,
+    auto: State<'_, Arc<AutomationService>>,
+) -> std::result::Result<String, String> {
+    let auto = auto.inner().clone();
+    run_db(move || auto.resume_run(&run_id)).await
 }

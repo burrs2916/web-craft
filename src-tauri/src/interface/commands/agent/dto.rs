@@ -44,6 +44,14 @@ pub struct ModelDto {
     pub context_window: i64,
     pub max_tokens: i64,
     pub enabled: bool,
+    // 刀 98 · 健康账（'' = 未标/健康；'unreachable' = 访问中判死）。
+    // serde(default)：前端老构造点（新建模型等）不带这三字段也必须能反序列化 —— 保存通路本就丢弃它们。
+    #[serde(default)]
+    pub health_status: String,
+    #[serde(default)]
+    pub health_error: String,
+    #[serde(default)]
+    pub health_at: i64,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -64,6 +72,9 @@ pub struct AgentDto {
     pub permission_mode: String,
     pub always_allowed_tools: Vec<String>,
     pub fallback_model_id: Option<String>,
+    /// 刀 98 · 有序备用链（无上限）。落库归一化在 `AiAgentRepo::save`（旧列自动同步链首）。
+    #[serde(default)]
+    pub fallback_model_ids: Vec<String>,
     pub workspace_dir: String,
     pub created_at: i64,
     pub updated_at: i64,
@@ -130,6 +141,9 @@ pub(super) fn to_model_dto(m: &AiModelRow) -> ModelDto {
         context_window: m.context_window,
         max_tokens: m.max_tokens,
         enabled: m.enabled,
+        health_status: m.health_status.clone(),
+        health_error: m.health_error.clone(),
+        health_at: m.health_at,
         created_at: m.created_at,
         updated_at: m.updated_at,
     }
@@ -209,6 +223,7 @@ pub(super) fn to_agent_dto(a: &AiAgentRow) -> AgentDto {
         permission_mode: a.permission_mode.clone(),
         always_allowed_tools: a.always_allowed_tools.clone(),
         fallback_model_id: a.fallback_model_id.clone(),
+        fallback_model_ids: a.fallback_model_ids.clone(),
         workspace_dir: a.workspace_dir.clone(),
         created_at: a.created_at,
         updated_at: a.updated_at,

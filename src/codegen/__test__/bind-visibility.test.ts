@@ -83,9 +83,9 @@ describe("发布脚本：统一骨架收敛", () => {
   test("三组件脚本与 dataLoaderScript 同源（URL/默认头/认证布尔字面量）", () => {
     for (const type of ["skeleton", "spin", "empty-state"]) {
       const html = run(type, { ...API_CFG, bindAuthEnabled: true });
-      expect(html, `${type}`).toContain("function buildFetchUrl()");
-      expect(html, `${type}`).toContain("function buildFetchHeaders()");
-      expect(html, `${type}`).toContain("window.__WC_DEFAULT_HEADERS");
+      expect(html, `${type}`).toContain("window.__wc_http.request");
+      expect(html, `${type}`).toContain("auth: authEnabled");
+      // 默认头由 http.ts 内部读取 window.__WC_DEFAULT_HEADERS（dataLoaderScript 不再内联）
       expect(html, `${type}`).toContain("var authEnabled = true");
       expect(html, `${type}`).toContain("setInterval(doFetch, apiInterval * 1000)");
       // 认证态联动：登录/登出后立即重新探测
@@ -95,11 +95,11 @@ describe("发布脚本：统一骨架收敛", () => {
     }
   });
 
-  test("POST 探测：请求体按原文发送 + 自动补 Content-Type", () => {
+  test("POST 探测：请求体按原文发送 + Content-Type 由 http.ts 自动补", () => {
     const html = run("skeleton", { ...API_CFG, bindMethod: "POST", bindBody: '{"id":1}' });
     expect(html).toContain("var apiBodyRaw = ");
-    expect(html).toContain("body = apiBodyRaw");
-    expect(html).toContain('headers["Content-Type"] = "application/json"');
+    // 三层分离：dataLoaderScript 只传 data 给 http.ts，Content-Type 由 http.ts buildHeaders 统一处理
+    expect(html).toContain("data: (apiBodyRaw && apiMethod !== \"GET\" && apiMethod !== \"HEAD\") ? apiBodyRaw : undefined");
   });
 
   test("loaded 模式：接口成功返回即隐藏", () => {
@@ -191,8 +191,9 @@ describe("数据感知族：认证接入三态", () => {
     }
   });
 
-  test("运行时按站点全局解析（null 时读 window.__WC_AUTH_ENABLED）", () => {
+  test("运行时按站点全局解析（null → undefined，http.ts 内部回退 window.__WC_AUTH_ENABLED）", () => {
     const html = run("spin", API_CFG);
-    expect(html).toContain("authEnabled === null ? (window.__WC_AUTH_ENABLED || false) : authEnabled === true");
+    // 三层分离：dataLoaderScript 只传 authEnabled 三态字面量，http.ts buildHeaders 内部读全局
+    expect(html).toContain("auth: authEnabled === null ? undefined : authEnabled");
   });
 });

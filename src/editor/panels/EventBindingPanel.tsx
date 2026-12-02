@@ -2,57 +2,117 @@ import { useState, useMemo, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
+import Alert from "@mui/material/Alert";
+import Chip from "@mui/material/Chip";
 import AddIcon from "@mui/icons-material/Add";
 import BoltIcon from "@mui/icons-material/Bolt";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useEditorStore } from "../../store/editorStore";
-import type { EventBinding } from "../../types/editor";
+import type { EventBinding, EventTriggerSource } from "../../types/editor";
+import { DEFAULT_EVENT_BY_SOURCE } from "../../types/editor";
 import { EventBindingListItem } from "./EventBindingListItem";
 import { EventBindingEditor } from "./EventBindingEditor";
+import { EventDefinitionSection } from "./EventDefinitionSection";
 
 interface EventBindingPanelProps {
-  componentId: string;
+  /** 当前选中组件 id；不传时展示全局事件图谱 */
+  componentId?: string;
   /** 需要高亮定位的事件绑定 id（来自 API 面板跳转），消费后回调清除 */
   highlightBindingId?: string | null;
   onHighlightConsumed?: () => void;
+  /** 跳转到 API Tab 并选中指定组件（callApi 字段 → 该组件接口配置） */
+  onNavigateToApi?: (compId: string) => void;
 }
+
+export const TRIGGER_SOURCE_LABELS: Record<EventTriggerSource, { label: string; icon: string; color: string }> = {
+  interaction: { label: "用户交互", icon: "🖱️", color: "primary" },
+  data: { label: "数据变化", icon: "📊", color: "secondary" },
+  threshold: { label: "阈值越限", icon: "⚠️", color: "warning" },
+  timer: { label: "定时触发", icon: "⏱️", color: "info" },
+  state: { label: "状态切换", icon: "🔄", color: "success" },
+};
 
 /**
  * EventBindingPanel - 事件绑定面板
- * 显示当前组件相关的事件绑定列表，支持添加/编辑/删除
+ *
+ * 两种模式：
+ *   1. componentId 有值 → 组件级视图：此组件触发的事件 / 影响此组件的事件
+ *   2. componentId 未传 → 全局事件图谱：按触发源分组展示所有事件绑定
+ *
+ * 新增/编辑均为 inline 展开（embedded
+              onNavigateToApi={onNavigateToApi} EventBindingEditor），不弹 Dialog。
  */
 export function EventBindingPanel({
   componentId,
   highlightBindingId,
   onHighlightConsumed,
+  onNavigateToApi,
 }: EventBindingPanelProps) {
   const eventBindings = useEditorStore((s) => s.eventBindings);
   const addEventBinding = useEditorStore((s) => s.addEventBinding);
   const removeEventBinding = useEditorStore((s) => s.removeEventBinding);
   const updateEventBinding = useEditorStore((s) => s.updateEventBinding);
+  const components = useEditorStore((s) => s.components);
 
   const [editingBinding, setEditingBinding] = useState<EventBinding | null>(null);
   const [isAdding, setIsAdding] = useState(false);
 
-  // 当前组件作为 source 的绑定
+  // ========== 模式 1：组件级视图 ==========
+  const isComponentMode = Boolean(componentId);
+  const targetId = componentId ?? "";
+
   const sourceBindings = useMemo(
-    () => eventBindings.filter((b) => b.sourceComponentId === componentId),
-    [eventBindings, componentId]
+    () => eventBindings.filter((b) => b.sourceComponentId === targetId),
+    [eventBindings, targetId]
   );
 
-  // 当前组件作为 target 的绑定
   const targetBindings = useMemo(
     () =>
       eventBindings.filter(
-        (b) => b.targetComponentId === componentId && b.sourceComponentId !== componentId
+        (b) => b.targetComponentId === targetId && b.sourceComponentId !== targetId
       ),
-    [eventBindings, componentId]
+    [eventBindings, targetId]
   );
 
-  const handleAdd = () => {
+  // ========== 模式 2：全局事件图谱（按触发源分组） ==========
+  const globalGrouped = useMemo(() => {
+    if (isComponentMode) return null;
+    const groups: Record<EventTriggerSource, EventBinding[]> = {
+      interaction: [],
+      data: [],
+      threshold: [],
+      timer: [],
+      state: [],
+    };
+    for (const b of eventBindings) {
+      const src: EventTriggerSource = b.triggerSource ?? "interaction";
+      groups[src].push(b);
+    }
+    return groups;
+  }, [eventBindings, isComponentMode]);
+
+  // Tier B：声明式 link 与命令式 navigate 冲突检测（组件级）
+  const component = useMemo(
+    () => (isComponentMode ? components.find((c) => c.id === targetId) : undefined),
+    [isComponentMode, components, targetId]
+  );
+  const linkRaw = (component?.config?.link as string | undefined) ?? "";
+  const linkTypeRaw = (component?.config?.linkType as string | undefined) ?? "";
+  const hasDeclarativeNav = Boolean(linkRaw.trim()) && Boolean(linkTypeRaw.trim());
+  const hasNavBinding = sourceBindings.some((b) =>
+    ["navigate", "switchView", "navigateToScene"].includes(String(b.targetAction)),
+  );
+
+  // ========== inline 编辑操作 ==========
+
+  /** 按指定触发源快捷新增（pre-filled triggerSource + 默认 sourceEvent） */
+  const handleAddWithSource = (src: EventTriggerSource) => {
+    setEditingBinding(null);
     const newBinding: EventBinding = {
       id: `eb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      sourceComponentId: componentId,
-      sourceEvent: "onClick",
+      sourceComponentId: targetId,
+      triggerSource: src,
+      sourceEvent: DEFAULT_EVENT_BY_SOURCE[src],
       targetComponentId: "",
       targetAction: "",
     };
@@ -60,7 +120,12 @@ export function EventBindingPanel({
     setIsAdding(true);
   };
 
+  const handleAdd = () => {
+    handleAddWithSource("interaction");
+  };
+
   const handleEdit = (binding: EventBinding) => {
+    setEditingBinding(null);
     setEditingBinding(binding);
     setIsAdding(false);
   };
@@ -82,18 +147,162 @@ export function EventBindingPanel({
 
   const handleDelete = (id: string) => {
     removeEventBinding(id);
+    if (editingBinding?.id === id) {
+      setEditingBinding(null);
+      setIsAdding(false);
+    }
   };
 
-  // 高亮定位后自动清除（短暂高亮提示后恢复常态）
   useEffect(() => {
     if (!highlightBindingId) return;
     const t = setTimeout(() => onHighlightConsumed?.(), 2200);
     return () => clearTimeout(t);
   }, [highlightBindingId, onHighlightConsumed]);
 
+  const isEditing = (b: EventBinding) => !isAdding && editingBinding?.id === b.id;
+  const isAddingInline = () => isAdding && editingBinding !== null;
+
+  // ========== 全局事件图谱 ==========
+  if (!isComponentMode && globalGrouped) {
+    return (
+      <Box sx={{ p: 1.5, overflow: "auto", height: "100%" }}>
+        {/* 站点级事件定义（先定义、再绑定）—— 全局/组件级都常驻在顶部 */}
+        <EventDefinitionSection />
+        <Alert
+          severity="info"
+          icon={<InfoOutlinedIcon sx={{ fontSize: 16 }} />}
+          sx={{ mb: 1.5, fontSize: "0.72rem", "& .MuiAlert-message": { py: 0.35 } }}
+        >
+          当前未选中组件 — 展示整个场景的事件图谱（{eventBindings.length} 条绑定）。
+          选组件后自动切换到该组件的事件。
+        </Alert>
+
+        {/* 新增 inline form（用户点了某分组的"+"后在这里展开） */}
+        {isAddingInline() && editingBinding && (
+          <Box sx={{ mb: 2 }}>
+            <EventBindingEditor
+              binding={editingBinding}
+              onSave={handleSave}
+              onCancel={handleCancel}
+              embedded
+              onNavigateToApi={onNavigateToApi}
+            />
+          </Box>
+        )}
+
+        {/* 5 个触发源分组（全部展示，空的带引导） */}
+        {(Object.keys(globalGrouped) as EventTriggerSource[]).map((src) => {
+          const items = globalGrouped[src];
+          const meta = TRIGGER_SOURCE_LABELS[src];
+          const isEmpty = items.length === 0;
+          const isAddingThisSource = isAddingInline() && editingBinding?.triggerSource === src;
+          return (
+            <Box key={src} sx={{ mb: 2 }}>
+              {/* 分组标题 + 统计 chip + 快捷 "+" */}
+              <Box sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                mb: 0.75,
+              }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                  <Typography variant="subtitle2" sx={{ fontSize: 12.5, fontWeight: 600 }}>
+                    {meta.icon} {meta.label}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={items.length}
+                    sx={{ fontSize: 10, height: 18, bgcolor: "action.hover", color: "text.secondary" }}
+                  />
+                </Box>
+                <Button
+                  size="small"
+                  startIcon={<AddIcon sx={{ fontSize: 12 }} />}
+                  onClick={() => handleAddWithSource(src)}
+                  disabled={isAddingInline()}
+                  sx={{ fontSize: 10, textTransform: "none", minWidth: "auto", height: 22 }}
+                >
+                  添加
+                </Button>
+              </Box>
+
+              {/* 空分组引导（可点击快捷创建） */}
+              {isEmpty && !isAddingThisSource && (
+                <Box sx={{
+                  py: 1.25,
+                  pl: 1.5,
+                  borderRadius: 1,
+                  border: 1,
+                  borderStyle: "dashed",
+                  borderColor: "divider",
+                  color: "text.secondary",
+                  cursor: "pointer",
+                  "&:hover": { borderColor: "action.active", color: "text.primary" },
+                }} onClick={() => handleAddWithSource(src)}>
+                  <Typography variant="caption" sx={{ fontSize: 11 }}>
+                    {meta.icon} 点击添加第一个{meta.label}事件
+                  </Typography>
+                </Box>
+              )}
+
+              {/* 分组内绑定列表 */}
+              {!isEmpty && (
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, pl: 0.5 }}>
+                  {items.map((binding) => (
+                    isEditing(binding) ? (
+                      <EventBindingEditor
+                        key={`edit-${binding.id}`}
+                        binding={binding}
+                        onSave={handleSave}
+                        onCancel={handleCancel}
+                        embedded
+              onNavigateToApi={onNavigateToApi}
+                      />
+                    ) : (
+                      <EventBindingListItem
+                        key={binding.id}
+                        binding={binding}
+                        isSource={true}
+                        highlighted={highlightBindingId === binding.id}
+                        onEdit={() => handleEdit(binding)}
+                        onDelete={() => handleDelete(binding.id)}
+                        sourceComponentName={
+                          binding.sourceComponentId
+                            ? components.find((c) => c.id === binding.sourceComponentId)?.name ?? "(未知)"
+                            : meta.label
+                        }
+                      />
+                    )
+                  ))}
+                </Box>
+              )}
+            </Box>
+          );
+        })}
+      </Box>
+    );
+  }
+
+  // ────────────── 组件级视图 ──────────────
   return (
-    <Box sx={{ p: 1.5 }}>
-      {/* 源事件绑定 */}
+    <Box sx={{ p: 1.5, overflow: "auto", height: "100%" }}>
+      {/* 站点级事件定义（先定义、再绑定）—— 全局/组件级都常驻在顶部 */}
+      <EventDefinitionSection />
+      {hasDeclarativeNav && (
+        <Alert severity="info" sx={{ mb: 1.5, fontSize: "0.75rem", "& .MuiAlert-message": { py: 0.25 } }}>
+          该组件已在「属性」面板通过「跳转链接」声明式跳转（点击 →
+          {linkTypeRaw === "page" ? "切换视图" : linkTypeRaw === "anchor" ? "滚动到锚点" : "打开外部链接"}
+          ），无需再绑 onClick→navigate 事件。
+        </Alert>
+      )}
+      {hasDeclarativeNav && hasNavBinding && (
+        <Alert severity="warning" sx={{ mb: 1.5, fontSize: "0.75rem", "& .MuiAlert-message": { py: 0.25 } }}>
+          检测到「声明式跳转」与「onClick→navigate/switchView 事件」并存，点击会双触发。
+          建议：纯跳转保留属性面板的「跳转链接」，删除此处重复的事件绑定。
+        </Alert>
+      )}
+
+      {/* 源事件绑定标题 + 新增按钮 */}
       <Box
         sx={{
           display: "flex",
@@ -103,32 +312,55 @@ export function EventBindingPanel({
         }}
       >
         <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600 }}>
-          触发事件
+          此组件触发的事件
         </Typography>
         <Button
           size="small"
           startIcon={<AddIcon sx={{ fontSize: 14 }} />}
           onClick={handleAdd}
+          disabled={isAddingInline()}
           sx={{ fontSize: 11, textTransform: "none", minWidth: "auto" }}
         >
           添加
         </Button>
       </Box>
 
+      {/* 新增 inline form */}
+      {isAddingInline() && editingBinding && (
+        <EventBindingEditor
+          binding={editingBinding}
+          onSave={handleSave}
+          onCancel={handleCancel}
+          embedded
+              onNavigateToApi={onNavigateToApi}
+        />
+      )}
+
       {sourceBindings.length > 0 ? (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, mb: 2 }}>
           {sourceBindings.map((binding) => (
-            <EventBindingListItem
-              key={binding.id}
-              binding={binding}
-              isSource={true}
-              highlighted={highlightBindingId === binding.id}
-              onEdit={() => handleEdit(binding)}
-              onDelete={() => handleDelete(binding.id)}
-            />
+            isEditing(binding) ? (
+              <EventBindingEditor
+                key={`edit-${binding.id}`}
+                binding={binding}
+                onSave={handleSave}
+                onCancel={handleCancel}
+                embedded
+              onNavigateToApi={onNavigateToApi}
+              />
+            ) : (
+              <EventBindingListItem
+                key={binding.id}
+                binding={binding}
+                isSource={true}
+                highlighted={highlightBindingId === binding.id}
+                onEdit={() => handleEdit(binding)}
+                onDelete={() => handleDelete(binding.id)}
+              />
+            )
           ))}
         </Box>
-      ) : (
+      ) : !isAddingInline() ? (
         <Box
           sx={{
             py: 2,
@@ -151,39 +383,38 @@ export function EventBindingPanel({
             点击"添加"配置组件的交互行为
           </Typography>
         </Box>
-      )}
+      ) : null}
 
-      {/* 目标事件绑定（只读） */}
+      {/* 目标事件绑定 */}
       {targetBindings.length > 0 && (
         <>
-          <Typography
-            variant="subtitle2"
-            sx={{ fontSize: 13, fontWeight: 600, mb: 1 }}
-          >
-            被引用
+          <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600, mb: 1 }}>
+            影响此组件的事件
           </Typography>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
             {targetBindings.map((binding) => (
-              <EventBindingListItem
-                key={binding.id}
-                binding={binding}
-                isSource={false}
-                highlighted={highlightBindingId === binding.id}
-                onEdit={() => handleEdit(binding)}
-                onDelete={() => handleDelete(binding.id)}
-              />
+              isEditing(binding) ? (
+                <EventBindingEditor
+                  key={`edit-${binding.id}`}
+                  binding={binding}
+                  onSave={handleSave}
+                  onCancel={handleCancel}
+                  embedded
+              onNavigateToApi={onNavigateToApi}
+                />
+              ) : (
+                <EventBindingListItem
+                  key={binding.id}
+                  binding={binding}
+                  isSource={false}
+                  highlighted={highlightBindingId === binding.id}
+                  onEdit={() => handleEdit(binding)}
+                  onDelete={() => handleDelete(binding.id)}
+                />
+              )
             ))}
           </Box>
         </>
-      )}
-
-      {/* 编辑对话框 */}
-      {editingBinding && (
-        <EventBindingEditor
-          binding={editingBinding}
-          onSave={handleSave}
-          onCancel={handleCancel}
-        />
       )}
     </Box>
   );

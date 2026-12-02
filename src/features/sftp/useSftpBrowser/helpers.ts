@@ -6,6 +6,110 @@ export const SHOW_HIDDEN_KEY = 'sftp.showHidden';
 export const SORT_KEY = 'sftp.sort';
 /** Three or four octal digits — the only thing `chmod` accepts. */
 export const OCTAL_MODE = /^[0-7]{3,4}$/;
+export const FAVORITES_KEY = 'sftp.favorites';
+
+/** One pinned directory. Host-scoped so different servers never mix lists. */
+export interface FavoriteDir {
+  host: string;
+  user: string;
+  path: string;
+}
+
+export function readFavorites(): FavoriteDir[] {
+  try {
+    const raw = readPref(FAVORITES_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (x): x is FavoriteDir =>
+        !!x &&
+        typeof x === 'object' &&
+        typeof (x as FavoriteDir).host === 'string' &&
+        typeof (x as FavoriteDir).user === 'string' &&
+        typeof (x as FavoriteDir).path === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+// 点击/双击文本文件直接打开编辑器，保存后自动回传远端；二进制或超大的文件
+// 维持原来的「下载到本地」行为。预检在打开前做——双击 zip 不该弹出编辑器。
+
+/** 与后端 `read_local_text_file` 的上限一致，超限直接走下载。 */
+const EDIT_MAX_BYTES = 8 * 1024 * 1024;
+
+/** 明确的二进制扩展名（小写、不含点）。命中即不支持在线编辑。 */
+const BINARY_EXTENSIONS = new Set([
+  'zip', 'gz', 'bz2', 'xz', 'zst', 'tar', 'tgz', 'tbz', 'rar', '7z',
+  'png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'ico', 'icns', 'tiff',
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+  'deb', 'rpm', 'apk', 'appimage', 'dmg', 'pkg', 'msi', 'exe',
+  'dll', 'so', 'dylib', 'bin', 'o', 'a', 'class', 'jar', 'war', 'pyc', 'wasm',
+  'iso', 'img', 'vhd', 'sqlite', 'sqlite3', 'db',
+  'mp3', 'flac', 'ogg', 'wav', 'm4a',
+  'mp4', 'mkv', 'avi', 'mov', 'webm', 'flv',
+  'woff', 'woff2', 'ttf', 'otf', 'eot',
+  'psd', 'ai', 'sketch',
+]);
+
+/** 无扩展名/点开头/明确文本扩展名 → 可编辑；其余按二进制处理。 */
+export function isEditableName(name: string, size: number): boolean {
+  if (size > EDIT_MAX_BYTES) return false;
+  const idx = name.lastIndexOf('.');
+  // `.bashrc`、`Dockerfile`、`LICENSE` 这类没有「扩展名」的都当文本。
+  if (idx <= 0) return true;
+  return !BINARY_EXTENSIONS.has(name.slice(idx + 1).toLowerCase());
+}
+
+/** Why a connect/listing attempt failed, in terms a user can act on. */
+export type SftpErrorCategory = 'unreachable' | 'auth' | 'timeout' | 'hostkey' | 'unknown';
+/** Where the session is on its way from "window opened" to "browsing files". */
+export type SftpConnState = 'connecting' | 'ready' | 'failed';
+
+/**
+ * Bucket a backend failure into one of a few actionable categories. Order
+ * matters: "SSH 连接建立失败：Connection timed out" is a host problem, not a
+ * clock problem, so the unreachable patterns are tested before the timeout ones.
+ */
+export function classifySftpError(msg: string): SftpErrorCategory {
+  if (/主机密钥|host key/i.test(msg)) return 'hostkey';
+  if (/密码|认证|Permission denied|publickey/i.test(msg)) return 'auth';
+  if (/连接建立失败|refused|无法解析|No route|网络|resolve/i.test(msg)) return 'unreachable';
+  if (/无响应|超时|timed? ?out/i.test(msg)) return 'timeout';
+  return 'unknown';
+}
+
+/**
+ * Connection-class failures worth one automatic retry. Permanent rejections
+ * (auth, host key) must not pay a second full connect just to hear the same
+ * answer — those settle immediately and show the failure card.
+ */
+export function isTransientFailure(msg: string): boolean {
+  const cat = classifySftpError(msg);
+  return cat === 'unreachable' || cat === 'timeout' || cat === 'unknown';
+}
+
+/** Payload of the `sftp-remote-changed` broadcast (upload / edit save). */
+export interface RemoteChangedPayload {
+  host: string;
+  port: number;
+  username: string;
+  /** Destination directory; `.` means the remote login directory. */
+  dir: string;
+}
+
+/**
+ * True when `dir` is the viewed directory itself or nested inside it. Uploading
+ * into a child bumps the child row's mtime in the parent listing, so a parent
+ * view counts as "affected" too; an unrelated directory must not be refreshed.
+ */
+export function viewCoversDir(viewed: string | null, dir: string): boolean {
+  if (!viewed) return false;
+  if (dir === viewed) return true;
+  const prefix = viewed.endsWith('/') ? viewed : `${viewed}/`;
+  return dir.startsWith(prefix);
+}
 
 /** Notification sink type (structurally matches `useNotify().notify`). */
 export type NotifyFn = (message: string, severity?: 'success' | 'error' | 'warning' | 'info') => void;

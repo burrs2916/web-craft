@@ -67,7 +67,7 @@ describe("listCodegen 数据源回归", () => {
     expect(html).toContain(">香蕉<");
     // 静态图标走编译期 material path SVG（star）
     expect(html).toContain('aria-hidden="true"');
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
     expect(html).not.toContain("doFetch");
   });
 
@@ -127,7 +127,7 @@ describe("listCodegen 数据源回归", () => {
     ]);
     const html = listCodegen(scene.views![0]!.components[0]!, makeCtx(scene));
     // 统一取数骨架（URL 拼接 / 认证 / dataPath / 轮询全部由 dataLoaderScript 提供）
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain("setInterval(doFetch, apiInterval * 1000)");
     // 运行时 mount 暴露给 loader 回调（数据到达后重建列表项）

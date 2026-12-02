@@ -343,7 +343,8 @@ impl AgentTool for PluginManagerTool {
                 success: false,
                 result: format!("Unknown action '{}'. Available: list, get, create, update, delete, toggle, list_tools, test, refine", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
     }
 }

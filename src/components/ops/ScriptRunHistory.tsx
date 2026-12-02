@@ -7,16 +7,24 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogActions from '@mui/material/DialogActions';
 import Divider from '@mui/material/Divider';
 import Tooltip from '@mui/material/Tooltip';
-import { CheckCircleIcon, XCircleIcon, ArrowClockwiseIcon, CaretDownIcon, CaretRightIcon } from '@phosphor-icons/react';
+import Snackbar from '@mui/material/Snackbar';
+import { CheckCircleIcon, XCircleIcon, ArrowClockwiseIcon, CaretDownIcon, CaretRightIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import type { OpsScriptRun } from '../../proto/ops';
-import { opsScriptRuns } from '../../core/services/ops.service';
+import { opsClearScriptRuns, opsDeleteScriptRun, opsPruneScriptRuns, opsScriptRuns } from '../../core/services/ops.service';
 
 /**
  * 脚本执行历史（审计留痕）：读取 ops_script_runs 表，倒序展示每次运行的
  * 状态、目标、耗时与可展开的渲染命令 + 结构化输出。
+ * 支持单条删除与一键清空。
  */
 export function ScriptRunHistory() {
   const { t } = useTranslation('ops');
@@ -24,6 +32,8 @@ export function ScriptRunHistory() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [toast, setToast] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,10 +51,57 @@ export function ScriptRunHistory() {
     void load();
   }, [load]);
 
+  /** 一键清空全部历史 */
+  const handleClear = async () => {
+    setConfirmClear(false);
+    try {
+      const n = await opsClearScriptRuns();
+      setToast(t('history.cleared', { count: n }));
+      setExpanded(null);
+      await load();
+    } catch (e) {
+      setError(`${t('history.clearFail')}: ${String(e)}`);
+    }
+  };
+
+  /** 数据管理：只清理 30 天前的旧记录 */
+  const handlePruneOld = async () => {
+    setConfirmClear(false);
+    try {
+      const n = await opsPruneScriptRuns(30);
+      setToast(t('history.cleared', { count: n }));
+      await load();
+    } catch (e) {
+      setError(`${t('history.clearFail')}: ${String(e)}`);
+    }
+  };
+
+  /** 删除单条 */
+  const handleDelete = async (runId: string) => {
+    try {
+      await opsDeleteScriptRun(runId);
+      setRuns((prev) => prev.filter((r) => r.id !== runId));
+      setToast(t('history.cleared', { count: 1 }));
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
   return (
     <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
         {error && <Alert severity="error" sx={{ flex: 1 }}>{error}</Alert>}
+        {runs.length > 0 && (
+          <Button
+            size="small"
+            color="error"
+            startIcon={<TrashIcon size={14} />}
+            onClick={() => setConfirmClear(true)}
+            sx={{ fontSize: 12 }}
+          >
+            {t('history.clearHistory')}
+          </Button>
+        )}
         <Tooltip title={t('history.refresh')}>
           <IconButton size="small" onClick={() => void load()} disabled={loading}>
             <ArrowClockwiseIcon size={18} />
@@ -106,6 +163,15 @@ export function ScriptRunHistory() {
                   <Typography variant="caption" color="text.secondary">
                     {fmtDurationMs(run.durationMs)}
                   </Typography>
+                  <Tooltip title={t('delete')}>
+                    <IconButton
+                      size="small"
+                      onClick={(e) => { e.stopPropagation(); void handleDelete(run.id); }}
+                      sx={{ opacity: 0.35, '&:hover': { opacity: 1, color: 'error.main' } }}
+                    >
+                      <TrashIcon size={14} />
+                    </IconButton>
+                  </Tooltip>
                   {open ? <CaretDownIcon size={15} /> : <CaretRightIcon size={15} />}
                 </Box>
                 {open && (
@@ -141,6 +207,33 @@ export function ScriptRunHistory() {
           })}
         </Box>
       )}
+
+      {/* 清理历史确认：两档（按时间安全清理 / 全部清空）+ 保留策略说明 */}
+      <Dialog open={confirmClear} onClose={() => setConfirmClear(false)}>
+        <DialogTitle sx={{ fontSize: 16 }}>{t('history.clearConfirmTitle')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ fontSize: 13, mb: 1 }}>{t('history.clearConfirmText')}</DialogContentText>
+          <DialogContentText sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+            {t('history.clearHint')}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmClear(false)}>{t('cancel')}</Button>
+          <Button color="warning" onClick={() => void handlePruneOld()}>
+            {t('history.clearOldBtn')}
+          </Button>
+          <Button color="error" variant="contained" onClick={() => void handleClear()}>
+            {t('history.clearHistory')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={Boolean(toast)}
+        autoHideDuration={2500}
+        onClose={() => setToast('')}
+        message={toast}
+      />
     </Box>
   );
 }

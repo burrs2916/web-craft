@@ -10,6 +10,8 @@ import SearchIcon from "@mui/icons-material/Search";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import FullscreenRoundedIcon from "@mui/icons-material/FullscreenRounded";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
+import PsychologyRoundedIcon from "@mui/icons-material/PsychologyRounded";
+import { openReverseStudioWindow } from "../../core/services/window.service";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import CircleIcon from "@mui/icons-material/Circle";
@@ -176,6 +178,12 @@ export default function AppNavbar(props: AppNavbarProps) {
         <Box sx={{ flexGrow: 1 }} />
 
         <Box sx={{ display: { xs: "none", md: "flex" }, gap: 1 }}>
+          {/* 目录绑定独立入口：无参打开自动恢复上次登记的参考项目 / 输出目录。 */}
+          <Tooltip title="参考项目与工作目录（绑定只读源 + 输出目录，交给外部 AI 助手）">
+            <IconButton color="inherit" onClick={() => { void openReverseStudioWindow(); }}>
+              <PsychologyRoundedIcon />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="全屏">
             <IconButton color="inherit" onClick={handleFullscreen}>
               <FullscreenRoundedIcon />

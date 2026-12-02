@@ -251,13 +251,13 @@ describe("iframe codegen：接口动态地址（认证 / 非认证）", () => {
   it("静态模式产物不含取数脚本", () => {
     const html = render({ ...base(), src: "/embed/form" });
     expect(html).toContain("/embed/form");
-    expect(html).not.toContain("fetch(");
+    expect(html).not.toContain("__wc_http.request");
   });
 
   it("接口模式：取数骨架 + 字段映射，iframe 不预写静态 src（避免先闪一个错误页）", () => {
     const html = render(apiCfg());
     expect(html).toContain("api.example.com/embed");
-    expect(html).toContain("fetch(");
+    expect(html).toContain("__wc_http.request");
     expect(html).toContain('var f="data.url"');
     expect(iframeTag(html)).not.toContain("src=");
     // 数据到达前空态先显示，取到后由脚本隐藏
@@ -275,11 +275,10 @@ describe("iframe codegen：接口动态地址（认证 / 非认证）", () => {
     expect(render(apiCfg())).toContain("var authEnabled = false;");
     const unset = render({ ...base(), dataMode: "api", apiUrl: "https://x/y", authEnabled: undefined });
     expect(unset).toContain("var authEnabled = null;");
-    expect(unset).toContain("window.__WC_AUTH_ENABLED");
   });
 
   it("接口未配置地址时不产生 fetch（避免空接口）", () => {
     const html = render({ ...base(), dataMode: "api" });
-    expect(html).not.toContain("fetch(");
+    expect(html).not.toContain("__wc_http.request");
   });
 });

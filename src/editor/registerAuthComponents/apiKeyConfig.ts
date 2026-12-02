@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthApiKeyConfig(): void {
   // ─── API Key 配置 ───
@@ -13,6 +15,7 @@ export function registerAuthApiKeyConfig(): void {
     description: "API Key 输入组件，支持 header / query 两种注入方式，保存后联动认证体系",
     category: "ccat_auth",
     version: "2.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-api-key-config"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 300, height: 44 },
@@ -48,7 +51,7 @@ export function registerAuthApiKeyConfig(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/ApiKeyConfigRenderer").then(m => ({ default: m.ApiKeyConfigRenderer }))),
+    renderer: lazy(() => import("../renderers/ApiKeyConfigRenderer").then(m => ({ default: withStaticSiteAuthGate(m.ApiKeyConfigRenderer) }))),
     configSchema: [
       // ─── API Key 配置 ───
       { key: "headerName", label: "Header 名称", type: "text", placeholder: "X-API-Key", group: "API Key 配置" },

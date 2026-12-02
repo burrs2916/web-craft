@@ -70,6 +70,24 @@ export function automationDeleteRun(runId: string): Promise<number> {
   return invoke<number>('automation_delete_run', { runId });
 }
 
+/** 批量清空历史运行：taskId 为空时清空全部。返回删除条数。 */
+export function automationClearRuns(taskId?: string): Promise<number> {
+  return invoke<number>('automation_clear_runs', { taskId: taskId ?? null });
+}
+
+/** 数据管理：清理 N 天前的旧任务运行记录（保留每任务最近 200 条）。 */
+export function automationPruneRuns(keepDays: number): Promise<number> {
+  return invoke<number>('automation_prune_runs', { keepDays });
+}
+
 export function automationRerun(runId: string): Promise<string> {
   return invoke<string>('automation_rerun', { runId });
+}
+
+/**
+ * 从检查点续跑：已成功的步骤直接继承（reused 行），产物种回变量上下文，
+ * 未完成步骤继续执行。返回新 run_id（源 run 保留为历史）。
+ */
+export function automationResumeRun(runId: string): Promise<string> {
+  return invoke<string>('automation_resume_run', { runId });
 }

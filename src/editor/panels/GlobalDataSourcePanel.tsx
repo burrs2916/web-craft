@@ -426,6 +426,27 @@ function DataSourceEditor({
             onChange={(e) => updateDataSource(ds.id, { apiDataPath: e.target.value }, { silent: true })}
             fullWidth
           />
+          <Box>
+            <MapEditor
+              label="字段映射（响应字段 → 组件字段）"
+              keyPlaceholder="响应字段路径（如 user.name）"
+              valuePlaceholder="组件字段名（如 title）"
+              value={Object.fromEntries((ds.responseMapping ?? []).map((m) => [m.sourcePath, m.targetKey]))}
+              onChange={(next) => {
+                const mapping = Object.entries(next)
+                  .filter(([sp, tk]) => sp.trim() && tk.trim())
+                  .map(([sp, tk]) => ({ sourcePath: sp.trim(), targetKey: tk.trim() }));
+                updateDataSource(
+                  ds.id,
+                  { responseMapping: mapping.length > 0 ? mapping : undefined },
+                  { silent: true },
+                );
+              }}
+            />
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
+              第三方返回字段名与组件约定不一致时在这里做别名对齐；只追加别名不删原始数据，绑定组件自动生效
+            </Typography>
+          </Box>
           {ds.apiMethod === "POST" && (
             <Box>
               <MapEditor

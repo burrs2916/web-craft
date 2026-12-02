@@ -1,6 +1,8 @@
 import type { ComponentCodegenFn, CodegenContext } from "../types";
+import { resolveCardLink } from "./cardLinkCodegen";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
 import { resolveMediaStyle } from "../../editor/data/mediaStyle";
 import { readAuthEnabled } from "../../editor/data/authMode";
@@ -140,8 +142,9 @@ export const iframeCodegen: ComponentCodegenFn = (component, ctx: CodegenContext
 
   const extraCss = hoverZoomCss(uid, s.hoverScale, s.transitionCss);
 
-  const link = String(c.link ?? "").trim();
-  const linkTarget = String(c.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
+  // 外框链接：四键契约同 card/link-button（resolveCardLink 单源；page 解析真实视图文件，
+  // 预览态 data-view-link 切视图）；旧 config 无 linkType 按 url 归一，历史产物逐字节一致。
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
 
   // 接口模式：数据到达后写入 iframe src；空值回落空态
   const apiScript = isApi
@@ -156,6 +159,7 @@ export const iframeCodegen: ComponentCodegenFn = (component, ctx: CodegenContext
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var f=${JSON.stringify(String(eff.apiSrcField ?? c.apiSrcField ?? ""))};`,
@@ -171,8 +175,8 @@ export const iframeCodegen: ComponentCodegenFn = (component, ctx: CodegenContext
       })
     : "";
 
-  const body = link
-    ? `<a href="${escapeHTML(link)}" target="${linkTarget}"${linkTarget === "_blank" ? ' rel="noopener noreferrer"' : ""} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
+  const body = link.clickable
+    ? `<a href="${link.href}"${link.attrs} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
     : inner;
 
   // 自适应高度运行时：同源 iframe 用 ResizeObserver 跟随内容文档高度；

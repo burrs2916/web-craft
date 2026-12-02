@@ -4,8 +4,8 @@ import i18n from './i18n';
  * Front-end localization layer for backend (Rust) error messages.
  *
  * The Rust backend returns error text in two languages depending on the code
- * path: most paths return Chinese, a few (licensing / agent connection test /
- * remote-desktop tunnel) return English. This module maps the known, stable
+ * path: most paths return Chinese, a few (licensing / agent connection test)
+ * return English. This module maps the known, stable
  * backend error strings to localized messages via the existing i18next
  * pipeline, in BOTH directions:
  *   - Chinese raw  -> localized (Stage A, covers most paths)
@@ -38,10 +38,15 @@ const RULES: BackendErrorRule[] = [
   { re: /^无法连接到/, key: 'connection.connect_failed' },
   { re: /^端口 .* 可达，但未提供密码/, key: 'connection.tcp_no_sshpass' },
   // 测试连接：密钥 / 密码认证失败（返回 Err，英文 UI 会露中文）
-  // 注意：源码 connection.rs:107 实际文案为「✗ SSH 认证失败（密钥不正确…）」（密钥分支），
-  // 仅前缀「SSH 认证失败」稳定，故用宽松前缀匹配（不会误中「SSH 密码认证失败」）。
-  { re: /^✗ SSH 认证失败/, key: 'connection.ssh_key_auth_failed' },
+  // 密钥分支统一前缀「✗ SSH 密钥认证失败」；密码分支前缀「✗ SSH 密码认证失败」。
+  { re: /^✗ SSH 密钥认证失败/, key: 'connection.ssh_key_auth_failed' },
   { re: /^✗ SSH 密码认证失败/, key: 'connection.ssh_password_auth_failed' },
+  // 认证前的连接级失败（主机不可达 / 端口未监听 / 防火墙拦截），
+  // 与「认证失败」严格区分，避免误导用户去改密码/密钥。
+  { re: /^✗ SSH 连接失败/, key: 'connection.ssh_connection_failed_preauth' },
+  // 服务器要求二次验证码 / 加密私钥需要口令：不可自动满足，给出可操作提示。
+  { re: /服务器要求二次验证码/, key: 'connection.ssh_2fa_required' },
+  { re: /私钥已加密，需要口令/, key: 'connection.ssh_key_encrypted' },
   // 测试连接：host key 变更（云服务器重置系统后最常见）。专属可操作报错，
   // 避免被误判为「密码不正确或主机不可达」，误导用户。
   { re: /^✗ SSH 主机密钥校验失败/, key: 'connection.ssh_host_key_changed' },
@@ -75,7 +80,6 @@ const RULES: BackendErrorRule[] = [
  *
  * Sources:
  *   - src-tauri/src/interface/commands/licensing.rs (L51/L82/L89)
- *   - src-tauri/src/app/remote_desktop_service.rs (L475)
  *   - src-tauri/src/app/agent_service.rs (connection / model test)
  */
 const EN_RULES: BackendErrorRule[] = [
@@ -83,9 +87,6 @@ const EN_RULES: BackendErrorRule[] = [
   { re: /^In-app purchases are only available on the Windows Microsoft Store build\./, key: 'licensing_store_only' },
   { re: /^No active Pro entitlement found on this Microsoft account\./, key: 'licensing_no_entitlement' },
   { re: /^Restore Purchase is only available on the Windows Microsoft Store build\./, key: 'licensing_restore_store_only' },
-
-  // --- remote desktop tunnel (src-tauri/src/app/remote_desktop_service.rs) ---
-  { re: /^SSH tunnel failed to establish\./, key: 'remote_desktop_ssh_tunnel_failed' },
 
   // --- agent provider connection / model test (src-tauri/src/app/agent_service.rs) ---
   { re: /^Connection failed/, key: 'agent_connection_failed' },
@@ -113,15 +114,6 @@ const EN_RULES: BackendErrorRule[] = [
   // --- agent (src-tauri/src/app/agent_service.rs, interface/commands/agent.rs) ---
   { re: /^Agent not found/, key: 'agent_not_found' },
   { re: /^Model test failed/, key: 'agent_model_test_failed' },
-
-  // --- remote desktop tunnel (src-tauri/src/app/remote_desktop_service.rs) ---
-  { re: /^SSH connection failed/, key: 'remote_desktop_ssh_connection_failed' },
-  { re: /^Failed to bind WS port/, key: 'remote_desktop_bind_ws_port_failed' },
-  { re: /^WS handshake failed/, key: 'remote_desktop_ws_handshake_failed' },
-  { re: /^TCP connect to/, key: 'remote_desktop_tcp_connect_failed' },
-  { re: /^Failed to find available port/, key: 'remote_desktop_port_not_found' },
-  { re: /^openpty failed/, key: 'remote_desktop_openpty_failed' },
-  { re: /^SSH spawn failed/, key: 'remote_desktop_ssh_spawn_failed' },
 
   // --- icon service (src-tauri/src/app/icon_service.rs) ---
   { re: /^Failed to create icon directory/, key: 'icon_create_dir_failed' },

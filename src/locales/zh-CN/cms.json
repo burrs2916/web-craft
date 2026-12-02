@@ -11,7 +11,7 @@
     "action_delete": "删除",
     "action_save": "保存",
     "action_browse": "浏览",
-    "action_contents": "管理",
+    "action_contents": "部署",
     "action_ops": "运维",
     "archived_section": "已归档",
     "stat_draft": "草稿",

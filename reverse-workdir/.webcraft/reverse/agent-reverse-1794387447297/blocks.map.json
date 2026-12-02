@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "jobId": "agent-reverse-1794387447297",
+  "proposals": [
+    {
+      "blockId": "home#n2",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n5",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n6",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0,
+        "backgroundEnabled": true,
+        "backgroundColor": "rgba(15, 12, 6, 0.95)"
+      },
+      "confidence": 0.55,
+      "reason": "rule:header→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n9",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n13",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:list→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n19",
+      "componentType": "image",
+      "config": {
+        "source": "/logo.svg",
+        "alt": "Biosphere"
+      },
+      "confidence": 0.85,
+      "reason": "rule:list→image",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n20",
+      "componentType": "text",
+      "config": {
+        "content": "Biosphere",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 24,
+        "color": "rgb(229, 231, 235)",
+        "lineHeight": 1.6
+      },
+      "confidence": 0.85,
+      "reason": "rule:list→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n14",
+      "componentType": "navbar-horizontal",
+      "config": {
+        "menuItems": "[{\"label\":\"Home\",\"linkType\":\"page\",\"href\":\"view_home\"},{\"label\":\"Projects\",\"linkType\":\"url\",\"href\":\"/en/projects\"},{\"label\":\"About\",\"linkType\":\"url\",\"href\":\"/en/about\"}]",
+        "menuColor": "#9ca3af"
+      },
+      "confidence": 0.75,
+      "reason": "rule:nav→navbar-horizontal",
+      "unresolved": [
+        "nav-sameorigin-unmapped: 2 个同域链接未命中已抓取页面，按原 URL 兜底（站内路由需人工核对）"
+      ]
+    },
+    {
+      "blockId": "home#n15",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n24",
+      "componentType": "link-button",
+      "config": {
+        "text": "⭐ GitHub",
+        "link": "https://github.com/burrs2916",
+        "linkTarget": "_self",
+        "variant": "primary",
+        "hoverEffect": "liftGlow"
+      },
+      "confidence": 0.85,
+      "reason": "rule:list→link-button",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n34",
+      "componentType": "form-select",
+      "config": {
+        "items": [
+          "English",
+          "中文"
+        ]
+      },
+      "confidence": 0.85,
+      "reason": "rule:select→form-select",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n7",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n10",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:hero→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n16",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n26",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0,
+        "backgroundEnabled": true,
+        "backgroundColor": "rgba(239, 159, 39, 0.1)"
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n35",
+      "componentType": "text",
+      "config": {
+        "content": "🚀",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 19,
+        "color": "rgb(251, 191, 36)",
+        "lineHeight": 1.62
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n36",
+      "componentType": "text",
+      "config": {
+        "content": "Personal Project Collection",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 14,
+        "color": "rgb(251, 191, 36)",
+        "lineHeight": 1.64
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n27",
+      "componentType": "text",
+      "config": {
+        "content": "Biosphere",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontWeight": "bold",
+        "fontSize": 88,
+        "color": "rgb(229, 231, 235)",
+        "lineHeight": 1.2
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n28",
+      "componentType": "text",
+      "config": {
+        "content": "Projects by burrs2916",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 32,
+        "color": "rgb(229, 231, 235)",
+        "lineHeight": 1.6
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n29",
+      "componentType": "text",
+      "config": {
+        "content": "A growing collection of apps I design and build — developer tools, productivity apps, and creative experiments. Made with care, for people like me.",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 20,
+        "color": "rgb(156, 163, 175)",
+        "lineHeight": 1.8
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n30",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:cta→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n37",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n44",
+      "componentType": "text",
+      "config": {
+        "content": "📦",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 21,
+        "color": "rgb(26, 20, 6)",
+        "lineHeight": 1.59
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n38",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0,
+        "backgroundEnabled": true,
+        "backgroundColor": "rgba(239, 159, 39, 0.1)"
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n45",
+      "componentType": "text",
+      "config": {
+        "content": "🔍",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 21,
+        "color": "rgb(251, 191, 36)",
+        "lineHeight": 1.59
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n11",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0,
+        "backgroundEnabled": true,
+        "backgroundColor": "rgba(15, 15, 30, 0.5)"
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n17",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n31",
+      "componentType": "text",
+      "config": {
+        "content": "Why I Build",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontWeight": "bold",
+        "fontSize": 44,
+        "color": "rgb(229, 231, 235)",
+        "lineHeight": 1.6
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n32",
+      "componentType": "text",
+      "config": {
+        "content": "Good software should remove friction, not add it. Every tool I ship starts from a real annoyance I hit myself — then I fix it for everyone.",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 20,
+        "color": "rgb(156, 163, 175)",
+        "lineHeight": 1.8
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n33",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0
+      },
+      "confidence": 0.55,
+      "reason": "rule:section→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n39",
+      "componentType": "list",
+      "config": {
+        "items": [
+          {
+            "text": "🎯",
+            "subtext": "Focused · One tool, one job, done right. No feature bloat, no decision fatigue.",
+            "icon": "",
+            "avatarUrl": "",
+            "badge": ""
+          },
+          {
+            "text": "⚡",
+            "subtext": "Effortless · Fast and natural like a built-in app — no lag, no awkward web-only feel.",
+            "icon": "",
+            "avatarUrl": "",
+            "badge": ""
+          },
+          {
+            "text": "🔒",
+            "subtext": "Privacy-first · Processing stays on your device. No forced accounts, no data sent to the cloud.",
+            "icon": "",
+            "avatarUrl": "",
+            "badge": ""
+          }
+        ],
+        "showIcon": false,
+        "showDivider": false
+      },
+      "confidence": 0.55,
+      "reason": "rule:feature-grid→list",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n8",
+      "componentType": "container",
+      "config": {
+        "paddingX": 0,
+        "paddingY": 0,
+        "backgroundEnabled": true,
+        "backgroundColor": "rgba(15, 12, 6, 0.95)"
+      },
+      "confidence": 0.55,
+      "reason": "rule:footer→container",
+      "unresolved": []
+    },
+    {
+      "blockId": "home#n18",
+      "componentType": "text",
+      "config": {
+        "content": "© 2026 Biosphere. Built by burrs2916.",
+        "textAlign": "left",
+        "verticalAlign": "top",
+        "fontSize": 14,
+        "color": "rgb(107, 114, 128)",
+        "lineHeight": 1.64
+      },
+      "confidence": 0.85,
+      "reason": "rule:text→text",
+      "unresolved": []
+    }
+  ],
+  "source": "rules"
+}

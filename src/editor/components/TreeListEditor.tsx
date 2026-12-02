@@ -700,7 +700,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
     });
   }, [selectedNodePath]);
 
-  // 归一：老配置可能是 JSON 字符串 / 对象数组
+  // 归一：老配置可能是 JSON 字符串 / 对象数组 / 单个根对象（singleRoot）
   const nodes: TreeItem[] = useCallback(() => {
     let raw = value;
     if (typeof raw === "string") {
@@ -711,10 +711,29 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
       }
     }
     if (Array.isArray(raw)) return raw as TreeItem[];
+    // 只在 singleRoot 下承认「对象 = 一个根」：其它组件拿到对象仍是空列表（老行为不变）
+    if (cfg.singleRoot && raw && typeof raw === "object") return [raw as TreeItem];
     return [];
-  }, [value])();
+  }, [value, cfg.singleRoot])();
 
-  const emit = (next: TreeItem[]) => onChange(JSON.stringify(next));
+  /**
+   * 写回形态（2026-10-29 图表族去 JSON 化时补齐，缺省行为一字未改）：
+   *  - 缺省：JSON 字符串 —— 15 类树组件与它们的 codegen 解析器都吃串；
+   *  - `emitParsed`：真数组 —— 矩形树图/旭日图的渲染层把 config.data 直接当数组用，
+   *    写串会让编辑区拿到字符串、画布一片空白；
+   *  - `singleRoot`：单个根对象 —— 树图（echart-tree）两端都是「对象 → [对象]」消费的，
+   *    老配置也存的是对象，写数组等于改了数据结构。
+   * 读取侧三种形态都能解析（串 / 数组 / 对象），因此历史实例零迁移。
+   */
+  const emit = (next: TreeItem[]) => {
+    if (cfg.singleRoot) {
+      // 老配置本就是数组（多根）→ 继续写数组，别把用户的其它根吃掉
+      const wasArray = typeof value === "string" ? true : Array.isArray(value);
+      onChange(wasArray ? next : next[0] ?? {});
+      return;
+    }
+    onChange(cfg.emitParsed ? next : JSON.stringify(next));
+  };
 
   const toggle = (path: string) => {
     setExpanded((prev) => {

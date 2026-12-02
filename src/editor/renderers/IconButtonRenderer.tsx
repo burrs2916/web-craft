@@ -6,6 +6,8 @@ import { useBoxSize } from "../hooks/useBoxSize";
 import { resolveIcon } from "../plugins/IconResolver";
 import { fitFactor, scaleInnerBaseCss } from "../data/scaleFit";
 import { readAuthEnabled } from "../data/authMode";
+import { normalizeCardLink, cardLinkEditorProps } from "../data/cardLink";
+import { useEditorStore } from "../../store/editorStore";
 import {
   ICON_BUTTON_FIT,
   DEFAULT_ICON_NAME,
@@ -56,7 +58,15 @@ export function IconButtonRenderer({ config, mode, width, height }: ComponentRen
   const box = useBoxSize({ w: typeof width === "number" ? width : 0, h: typeof height === "number" ? height : 0 });
   const factor = scaleFit ? fitFactor(box.w, box.h, ICON_BUTTON_FIT) : 1;
 
-  const isLink = !!s.href && !s.disabled;
+  const switchView = useEditorStore((st) => st.switchView);
+  const cardLink = normalizeCardLink({
+    ...config,
+    link: String(config.link ?? s.href ?? ""),
+    linkTarget: s.linkTarget,
+  });
+  const linkProps = cardLinkEditorProps(cardLink, mode === "edit", switchView);
+  const { clickable: linkClickable, ...linkDomProps } = linkProps;
+  const isLink = linkClickable && !s.disabled;
 
   const content = (
     <>
@@ -78,12 +88,9 @@ export function IconButtonRenderer({ config, mode, width, height }: ComponentRen
         >
           <Box
             component={isLink ? "a" : "div"}
-            {...(isLink ? { href: s.href, target: s.linkTarget } : {})}
+            {...(isLink ? linkDomProps : {})}
             data-icon-button="1"
             data-disabled={s.disabled ? "1" : undefined}
-            onClick={(e: React.MouseEvent) => {
-              if (isLink) e.preventDefault();
-            }}
             sx={{
               ...iconButtonCss(s),
               // 底色是悬浮态的切换目标 —— 在 MUI sx 里它是**类规则**（不是 inline），

@@ -124,18 +124,31 @@ export function SiteOpsWindowPage() {
           <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
             {site?.name || siteName || t('title')}
           </Typography>
-          {activeConn && (
-            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 11 }}>
-              {(() => {
-                try {
-                  const s = JSON.parse(activeConn.config_json);
-                  return `${s.username || ''}@${s.host || ''}`;
-                } catch {
-                  return activeConn.name;
-                }
-              })()}
-            </Typography>
-          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            {/* 地址一览（来自「我的网站 → 绑定站点」的云端真源）：域名 / SSH / 远程路径 */}
+            {site?.domain && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 11 }}>
+                {site.domain}
+              </Typography>
+            )}
+            {activeConn && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 11 }}>
+                {(() => {
+                  try {
+                    const s = JSON.parse(activeConn.config_json);
+                    return `${s.username || ''}@${s.host || ''}`;
+                  } catch {
+                    return activeConn.name;
+                  }
+                })()}
+              </Typography>
+            )}
+            {siteRemotePath && (
+              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: 11 }}>
+                {siteRemotePath}
+              </Typography>
+            )}
+          </Box>
         </Box>
       </Box>
 
@@ -146,6 +159,7 @@ export function SiteOpsWindowPage() {
           connections={connections}
           siteName={site?.name || siteName}
           domain={site?.domain}
+          siteId={site?.id}
           remotePath={siteRemotePath}
           initialTab={initialTab || undefined}
         />

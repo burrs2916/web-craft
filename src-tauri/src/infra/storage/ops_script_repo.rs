@@ -270,6 +270,33 @@ impl OpsScriptRunRepo {
             [script_id],
         )?)
     }
+
+    /// 删除单条运行记录。返回删除行数（0 或 1）。
+    pub fn delete_run(db: &Database, id: &str) -> Result<usize> {
+        let conn = db.conn();
+        Ok(conn.execute("DELETE FROM ops_script_runs WHERE id = ?1", [id])?)
+    }
+
+    /// 清空脚本运行历史：`script_id` 为 None 时清空全部，否则只清该脚本。
+    pub fn clear_runs(db: &Database, script_id: Option<&str>) -> Result<usize> {
+        let conn = db.conn();
+        match script_id {
+            Some(id) => Ok(conn.execute(
+                "DELETE FROM ops_script_runs WHERE script_id = ?1",
+                [id],
+            )?),
+            None => Ok(conn.execute("DELETE FROM ops_script_runs", [])?),
+        }
+    }
+
+    /// 按时间清理旧记录：删除 `cutoff_ms`（epoch ms）之前的运行历史。
+    pub fn prune_before(db: &Database, cutoff_ms: i64) -> Result<usize> {
+        let conn = db.conn();
+        Ok(conn.execute(
+            "DELETE FROM ops_script_runs WHERE started_at < ?1",
+            [cutoff_ms],
+        )?)
+    }
 }
 
 fn now_ms() -> i64 {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
 import { open } from '@tauri-apps/plugin-dialog';
+import { emit } from '@tauri-apps/api/event';
 import type { SshConnectionInfo } from '../../../proto/connection';
 import {
   onSftpProgress,
@@ -19,9 +20,11 @@ import { basename, isNavigable, joinRemote, newTransferId, readPref, writePref }
 import {
   DOWNLOAD_DIR_KEY,
   isCancellation,
+  isTransientFailure,
   uniqueRemoteName,
   type NotifyFn,
   type QueuedTransfer,
+  type RemoteChangedPayload,
   type RetryPayload,
 } from './helpers';
 
@@ -31,7 +34,6 @@ export interface SftpTransfersDeps {
   sshRef: { current: SshConnectionInfo };
   pathRef: { current: string };
   entriesRef: { current: SftpEntry[] };
-  load: (target: string, record?: boolean) => Promise<boolean>;
   confirm: ConfirmState;
   setConfirm: Dispatch<SetStateAction<ConfirmState>>;
 }
@@ -43,12 +45,14 @@ export interface SftpTransfersDeps {
  * 连接/路径/目录引用、目录加载器与覆盖确认状态。
  */
 export function useSftpTransfers(deps: SftpTransfersDeps) {
-  const { t, notify, sshRef, pathRef, entriesRef, load, confirm, setConfirm } = deps;
+  const { t, notify, sshRef, pathRef, entriesRef, confirm, setConfirm } = deps;
 
   const [transfers, setTransfers] = useState<TransferItem[]>([]);
 
   /** Replay data per transfer id, dropped as soon as the row is dismissed. */
   const retryRef = useRef<Map<string, RetryPayload>>(new Map());
+  /** Transfer ids that already burned their one automatic retry. */
+  const autoRetriedRef = useRef<Set<string>>(new Set());
   /** Transfers waiting for the single slot, in the order the user asked for them. */
   const queueRef = useRef<QueuedTransfer[]>([]);
   /** Id of the transfer currently talking to the backend, if any. */
@@ -173,6 +177,60 @@ export function useSftpTransfers(deps: SftpTransfersDeps) {
     return cancelled ? '' : msg;
   }, []);
 
+  /**
+   * One attempt of a transfer, plus exactly one automatic retry: a dropped
+   * link on a slow connection is common enough that making the user click
+   * retry every time is friction. Cancellations and permanent failures (auth,
+   * host key) settle immediately; the retried row visibly returns to queued.
+   * Each id only ever retries once — a second failure is information, not a
+   * hint to loop.
+   */
+  const attemptTransfer = useCallback(
+    async (id: string, work: () => Promise<void>) => {
+      // `startedAt` is reset here rather than at queue time so the elapsed
+      // time reflects the transfer, not the wait.
+      setTransfers((prev) =>
+        prev.map((x) =>
+          x.id === id
+            ? { ...x, status: 'running', queuePos: undefined, startedAt: Date.now() }
+            : x,
+        ),
+      );
+      try {
+        await work();
+      } catch (e) {
+        const raw = e instanceof Error ? e.message : typeof e === 'string' ? e : String(e);
+        if (!isCancellation(raw) && isTransientFailure(raw) && !autoRetriedRef.current.has(id)) {
+          autoRetriedRef.current.add(id);
+          setTransfers((prev) =>
+            prev.map((x) =>
+              x.id === id
+                ? {
+                    ...x,
+                    status: 'queued',
+                    percent: 0,
+                    error: undefined,
+                    rate: undefined,
+                    eta: undefined,
+                  }
+                : x,
+            ),
+          );
+          // Re-enter the wait line; the pump picks it up once the current
+          // slot frees (this closure's `finally` in `pump`).
+          queueRef.current.push({ id, run: () => attemptTransfer(id, work) });
+          pumpRef.current();
+          return;
+        }
+        // Settle the row (status/error/retry) but stay silent: the transfer
+        // queue already shows the failure with a retry action, so a toast on
+        // top of it is pure duplication.
+        settleTransfer(id, e);
+      }
+    },
+    [settleTransfer],
+  );
+
   const runUpload = useCallback(
     (
       paths: string[],
@@ -195,39 +253,27 @@ export function useSftpTransfers(deps: SftpTransfersDeps) {
         retryable: true,
         resuming: resume,
       });
-      enqueueTransfer(id, async () => {
-        // `startedAt` is reset here rather than at queue time so the elapsed
-        // time reflects the transfer, not the wait.
-        setTransfers((prev) =>
-          prev.map((x) =>
-            x.id === id
-              ? { ...x, status: 'running', queuePos: undefined, startedAt: Date.now() }
-              : x,
-          ),
-        );
-        try {
+      enqueueTransfer(id, () =>
+        attemptTransfer(id, async () => {
           await sftpUpload(sshRef.current, paths, dir, id, remoteNames, resume);
           setTransfers((prev) =>
             prev.map((x) =>
               x.id === id ? { ...x, status: 'done', percent: 100, queuePos: undefined } : x,
             ),
           );
-          notify(
-            count === 1
-              ? t('uploaded', { name: basename(paths[0]) })
-              : t('uploaded_count', { count }),
-          );
-          // Refresh whatever the user is looking at: either the destination
-          // itself, or the parent whose folder row just grew.
-          await load(pathRef.current, false);
-        } catch (e) {
-          // A cancel the user asked for is not news; the row already says so.
-          const msg = settleTransfer(id, e);
-          if (msg) notify(msg, 'error');
-        }
-      });
+          // 实时反馈（代替成功 toast）：广播「远端目录已变化」。所有连着同一
+          // 台主机的传输窗口——包括本窗口——只要正看着目标目录（或其父目录）
+          // 就自动重列视图，新文件即刻出现在列表里。
+          void emit<RemoteChangedPayload>('sftp-remote-changed', {
+            host: sshRef.current.host,
+            port: sshRef.current.port,
+            username: sshRef.current.username,
+            dir,
+          });
+        }),
+      );
     },
-    [t, notify, load, openTransferRow, enqueueTransfer, settleTransfer],
+    [t, openTransferRow, enqueueTransfer, attemptTransfer],
   );
 
   /**
@@ -339,15 +385,8 @@ export function useSftpTransfers(deps: SftpTransfersDeps) {
         retryable: true,
         resuming: resume,
       });
-      enqueueTransfer(id, async () => {
-        setTransfers((prev) =>
-          prev.map((x) =>
-            x.id === id
-              ? { ...x, status: 'running', queuePos: undefined, startedAt: Date.now() }
-              : x,
-          ),
-        );
-        try {
+      enqueueTransfer(id, () =>
+        attemptTransfer(id, async () => {
           await sftpDownload(sshRef.current, items, dir, id, resume);
           setTransfers((prev) =>
             prev.map((x) =>
@@ -355,13 +394,10 @@ export function useSftpTransfers(deps: SftpTransfersDeps) {
             ),
           );
           notify(t('downloaded_to', { count, dir }));
-        } catch (e) {
-          const msg = settleTransfer(id, e);
-          if (msg) notify(msg, 'error');
-        }
-      });
+        }),
+      );
     },
-    [t, notify, openTransferRow, enqueueTransfer, settleTransfer],
+    [t, notify, openTransferRow, enqueueTransfer, attemptTransfer],
   );
 
   /**
@@ -419,6 +455,9 @@ export function useSftpTransfers(deps: SftpTransfersDeps) {
     (id: string, resume = false) => {
       const payload = retryRef.current.get(id);
       if (!payload) return;
+      // A manual retry earns a fresh automatic retry — the user has already
+      // judged the situation worth another attempt.
+      autoRetriedRef.current.delete(id);
       if (payload.kind === 'upload') {
         // Deliberately bypasses the overwrite prompt: a retry after a partial
         // upload would collide with its own leftovers every single time. The

@@ -39,7 +39,7 @@ export interface CodegenOptions {
  * - react: React 18 CDN 运行时
  * - angular: Angular CDN 运行时
  */
-export type CodegenFramework = "static-html" | "vue" | "react" | "angular";
+export type CodegenFramework = "static-html" | "vue" | "react" | "angular" | "svelte";
 
 /**
  * 组件 codegen 上下文 — 传递给每个组件生成函数

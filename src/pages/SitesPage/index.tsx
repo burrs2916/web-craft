@@ -20,6 +20,7 @@ import { SiteCard } from './SiteCard';
 import { CreateSiteDialog } from './CreateSiteDialog';
 import { EditSiteDialog } from './EditSiteDialog';
 import { DeleteSiteDialog } from './DeleteSiteDialog';
+import { SiteContentDialog } from './SiteContentDialog';
 
 /// CMS 站点管理（FR-S2）：站点列表 + 新建向导（FR-S1 单站点形态）。
 /// 数据来自 site_list 聚合视图；变更经 sites-changed 事件语义由操作后本地刷新承接。
@@ -38,6 +39,8 @@ export function SitesPage() {
   /// 编辑站点对话框
   const [editTarget, setEditTarget] = useState<SiteSummary | null>(null);
   const [editing, setEditing] = useState(false);
+  /// 网站内容管理弹窗（绑定 + 部署 + 预览的具体业务弹窗）
+  const [contentTarget, setContentTarget] = useState<SiteSummary | null>(null);
   /// 绑定服务器的连通状态：connectionId -> checking/ok/fail，页面层去重后探测
   const [connStatus, setConnStatus] = useState<Record<string, 'checking' | 'ok' | 'fail'>>({});
   /// 已部署站点的 /healthz 状态：siteId -> checking/ok/fail
@@ -175,24 +178,82 @@ export function SitesPage() {
   );
 
   return (
-    <Box sx={{ p: 3, width: '100%' }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3 }}>
-        <Box>
-          <Typography variant="h5" sx={{ mb: 0.5, fontWeight: 700 }}>
-            {t('sites.title')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t('sites.subtitle')}
-          </Typography>
+    <Box
+      sx={{
+        p: 3,
+        width: '100%',
+        height: '100%',
+        overflow: 'auto',
+        background: (theme) =>
+          theme.palette.mode === 'dark'
+            ? 'linear-gradient(180deg, rgba(56,189,248,0.10) 0px, transparent 260px)'
+            : 'linear-gradient(180deg, rgba(56,189,248,0.055) 0px, transparent 260px)',
+      }}
+    >
+      {/* 页面 Hero：品牌标识 + 主操作 */}
+      <Box
+        sx={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: 3,
+          border: '1px solid',
+          borderColor: 'divider',
+          bgcolor: 'background.paper',
+          p: { xs: 2, md: 2.5 },
+          mb: 3,
+          boxShadow: '0 8px 28px rgba(15,23,42,0.05)',
+        }}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            right: -70,
+            top: -90,
+            width: 240,
+            height: 240,
+            borderRadius: '50%',
+            background: (theme) =>
+              theme.palette.mode === 'dark'
+                ? 'radial-gradient(circle, rgba(56,189,248,0.22), transparent 68%)'
+                : 'radial-gradient(circle, rgba(56,189,248,0.14), transparent 68%)',
+            pointerEvents: 'none',
+          }}
+        />
+        <Box sx={{ position: 'relative', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
+            <Box
+              sx={{
+                width: 46,
+                height: 46,
+                borderRadius: 2,
+                display: 'grid',
+                placeItems: 'center',
+                color: '#fff',
+                background: 'linear-gradient(135deg, #38BDF8 0%, #6366F1 100%)',
+                boxShadow: '0 10px 24px rgba(56,189,248,0.28)',
+                flexShrink: 0,
+              }}
+            >
+              <GlobeHemisphereWestIcon size={26} weight="fill" />
+            </Box>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h5" sx={{ mb: 0.5, fontWeight: 700 }}>
+                {t('sites.title')}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t('sites.subtitle')}
+              </Typography>
+            </Box>
+          </Box>
+          <Button
+            variant="contained"
+            startIcon={<PlusIcon size={18} weight="bold" />}
+            onClick={() => setCreateOpen(true)}
+            sx={{ flexShrink: 0, borderRadius: 2, textTransform: 'none', fontWeight: 700, boxShadow: '0 6px 16px rgba(56,189,248,0.24)' }}
+          >
+            {t('sites.action_create')}
+          </Button>
         </Box>
-        <Button
-          variant="contained"
-          startIcon={<PlusIcon size={18} weight="bold" />}
-          onClick={() => setCreateOpen(true)}
-          sx={{ flexShrink: 0 }}
-        >
-          {t('sites.action_create')}
-        </Button>
       </Box>
 
       {error && (
@@ -252,6 +313,7 @@ export function SitesPage() {
                   });
                 }
               }}
+              onContents={(site) => setContentTarget(site)}
             />
           ))}
         </Box>
@@ -296,6 +358,14 @@ export function SitesPage() {
         deleting={deleting}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
+      />
+
+      {/* 网站内容管理弹窗（绑定 + 部署 + 预览） */}
+      <SiteContentDialog
+        open={contentTarget !== null}
+        site={contentTarget}
+        onClose={() => setContentTarget(null)}
+        onChanged={refresh}
       />
 
       <Snackbar

@@ -4,6 +4,32 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
+/// 多模态图片内容（视觉回读用）。
+/// `url` 统一存 `data:image/<fmt>;base64,<payload>` 形式；各 provider 在序列化时
+/// 按自身协议裁剪成所需形态（OpenAI 用整串 data URL；Ollama 取裸 base64；Anthropic 拆 media_type+data）。
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImageContent {
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<String>,
+}
+
+/// 把 `data:image/png;base64,xxxx` 拆成 (media_type, 裸 base64)。
+/// 已是裸 base64（无 data: 前缀）时 media_type=None、原样返回。供 Ollama/Anthropic 序列化复用。
+pub(crate) fn split_data_url(url: &str) -> (Option<String>, String) {
+    if let Some(rest) = url.strip_prefix("data:") {
+        if let Some((meta, data)) = rest.split_once(";base64,") {
+            let mt = if meta.starts_with("image/") {
+                Some(meta.to_string())
+            } else {
+                None
+            };
+            return (mt, data.to_string());
+        }
+    }
+    (None, url.to_string())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ChatMessage {
     pub role: String,
@@ -14,6 +40,10 @@ pub struct ChatMessage {
     pub tool_calls: Option<Vec<ToolCall>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_call_id: Option<String>,
+    /// 多模态图片（视觉回读）。`None` 或空向量 = 纯文本消息，**线缆零变化**（skip_serializing_if）。
+    /// 仅当轮用于视觉分析，历史压缩/持久化时按约定丢弃，不污染长上下文。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Vec<ImageContent>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,6 +88,15 @@ pub struct ChatOptions {
     /// 默认值为空字符串（表示不指定，使用模型默认行为）
     #[serde(default)]
     pub response_format: String,
+    /// 视觉回读闸门：目标模型能否消费图片。`true`（默认）= 允许把消息里的 `images` 送上线路；
+    /// `false` = 各 provider 在序列化时**丢弃**图片，退化为纯文本。这是防止"视觉模型才截的图
+    /// 被运行时回退到非视觉模型时仍被原样发出导致 API 报错"的最后一道闸（与工具层的 vision_enabled 双保险）。
+    #[serde(default = "default_supports_image")]
+    pub supports_image: bool,
+}
+
+fn default_supports_image() -> bool {
+    true
 }
 
 fn default_num_gpu() -> i64 { -1 }
@@ -80,6 +119,7 @@ impl Default for ChatOptions {
             top_k: default_top_k(),
             seed: default_seed(),
             response_format: String::new(),
+            supports_image: default_supports_image(),
         }
     }
 }

@@ -56,8 +56,8 @@ export function TabsRenderer({ config, componentId, mode }: ComponentRendererPro
 
   // —— 内容区样式 ——
   const contentBg = (config.contentBg as string) || "rgba(255,255,255,0.02)";
-  const contentBgEnabled = (config.contentBgEnabled as boolean) ?? true;
-  const contentBorderEnabled = (config.contentBorderEnabled as boolean) ?? true;
+  const contentBgEnabled = (config.contentBgEnabled as boolean) !== false;
+  const contentBorderEnabled = (config.contentBorderEnabled as boolean) !== false;
   const contentBorderColor = (config.contentBorderColor as string) || "rgba(255,255,255,0.1)";
   const contentBorderWidth = (config.contentBorderWidth as number) ?? 1;
   const contentPaddingX = (config.contentPaddingX as number) ?? 16;

@@ -24,6 +24,8 @@ import {
   markdownStyles,
   formatDuration,
   formatDurationShort,
+  isReadOnlyToolCall,
+  describeToolCall,
 } from './chatTypes';
 import { AgentStatusBar } from './AgentStatusBar';
 
@@ -256,40 +258,69 @@ function AssistantTurnGroup({
             )}
           </Box>
         )}
-        {showToolCalls && (
-          <Box sx={{ mb: 0.75 }}>
-            {parsedToolCalls.map((tc, idx) => {
-              const streamingMatch = streamingToolCalls.find((stc) => stc.toolName === tc.name);
-              const toolResult = toolMessages.find((tm) => {
-                const tcId = extractToolCallIdFromMsgId(tm.id, conversationId || '');
-                return tcId && tc.id && tcId === tc.id;
-              }) || toolMessages[idx];
-              const isSuccess = toolResult ? toolResult.isError !== 1 : null;
-              return (
-                <PersistentToolCallCard
-                  key={tc.id || idx}
-                  toolCall={tc}
-                  result={toolResult?.content || streamingMatch?.result || null}
-                  success={isSuccess ?? streamingMatch?.success ?? null}
-                  status={streamingMatch?.status || (toolResult ? 'done' : 'done')}
-                  isDark={isDark}
-                />
-              );
-            })}
-            {streamingToolCalls
-              .filter((stc) => !parsedToolCalls.some((ptc) => ptc.name === stc.toolName))
-              .map((stc) => (
-                <PersistentToolCallCard
-                  key={stc.id}
-                  toolCall={{ id: stc.id, name: stc.toolName, arguments: JSON.stringify(stc.arguments) }}
-                  result={stc.result}
-                  success={stc.success}
-                  status={stc.status}
-                  isDark={isDark}
-                />
-              ))}
-          </Box>
-        )}
+        {showToolCalls && (() => {
+          // 刀 80：读类（扫描/查看）聚合成一行、点开才见原卡；写类（砌砖动作）逐条保留。
+          // 分类失败/未知动作一律按写类处理 —— 宁可多显示，不可把动作藏进折叠里。
+          const parseArgs = (tc: ParsedToolCall) => {
+            try { return tc.arguments ? (JSON.parse(tc.arguments) as Record<string, unknown>) : null; } catch { return null; }
+          };
+          const renderPersisted = (tc: ParsedToolCall, idx: number) => {
+            const streamingMatch = streamingToolCalls.find((stc) => stc.toolName === tc.name);
+            const toolResult = toolMessages.find((tm) => {
+              const tcId = extractToolCallIdFromMsgId(tm.id, conversationId || '');
+              return tcId && tc.id && tcId === tc.id;
+            }) || toolMessages[idx];
+            const isSuccess = toolResult ? toolResult.isError !== 1 : null;
+            return (
+              <PersistentToolCallCard
+                key={tc.id || idx}
+                toolCall={tc}
+                result={toolResult?.content || streamingMatch?.result || null}
+                success={isSuccess ?? streamingMatch?.success ?? null}
+                status={streamingMatch?.status || (toolResult ? 'done' : 'done')}
+                isDark={isDark}
+              />
+            );
+          };
+          const renderStreaming = (stc: ToolCallDisplay) => (
+            <PersistentToolCallCard
+              key={stc.id}
+              toolCall={{ id: stc.id, name: stc.toolName, arguments: JSON.stringify(stc.arguments) }}
+              result={stc.result}
+              success={stc.success}
+              status={stc.status}
+              isDark={isDark}
+            />
+          );
+          const entries = parsedToolCalls
+            .map((tc, idx) => ({ tc, idx, read: isReadOnlyToolCall(tc.name, parseArgs(tc)) }))
+            .filter((e) => !e.read || !streamingToolCalls.some((stc) => stc.toolName === e.tc.name));
+          const acts = entries.filter((e) => !e.read);
+          const reads = entries.filter((e) => e.read);
+          const streamFresh = streamingToolCalls.filter((stc) => !parsedToolCalls.some((ptc) => ptc.name === stc.toolName));
+          const streamActs = streamFresh.filter((stc) => !isReadOnlyToolCall(stc.toolName, stc.arguments as Record<string, unknown>));
+          const streamReads = streamFresh.filter((stc) => isReadOnlyToolCall(stc.toolName, stc.arguments as Record<string, unknown>));
+          const streamCards = streamActs.map(renderStreaming);
+          const actCards = acts.map((e) => renderPersisted(e.tc, e.idx));
+          const readCardsAll = [...reads.map((e) => renderPersisted(e.tc, e.idx)), ...streamReads.map(renderStreaming)];
+          const readLabels = [...reads.map((e) => describeToolCall(e.tc.name, parseArgs(e.tc))), ...streamReads.map((stc) => describeToolCall(stc.toolName, stc.arguments as Record<string, unknown>))];
+          const actLabels = [...acts.map((e) => describeToolCall(e.tc.name, parseArgs(e.tc))), ...streamActs.map((stc) => describeToolCall(stc.toolName, stc.arguments as Record<string, unknown>))];
+          // 刀 86（2026-11-02 李先生终令）：工具的成败/警告/错误都是机器回执，一律不上台面 ——
+          // 台面只留两行字：AI 的叙述（消息正文）+ 这一行"干了什么"。全部原始卡片收进点开详情。
+          return (
+            <ToolProcessLine
+              actLabels={actLabels}
+              readLabels={readLabels}
+              streaming={isStreaming}
+              isDark={isDark}
+              detail={<Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
+                {actCards}
+                {streamCards}
+                {readCardsAll}
+              </Box>}
+            />
+          );
+        })()}
         {showToolResults && !showToolCalls && (
           <Box sx={{ mb: 0.75 }}>
             {toolMessages.map((tm, idx) => (
@@ -360,6 +391,47 @@ interface PersistentToolCallCardProps {
   status: 'running' | 'done' | 'denied' | 'streaming';
   isDark: boolean;
   durationMs?: number | null;
+}
+
+/**
+ * 刀 86：回合级"工作过程"一行 —— `⚙ 干了 3 件事、看了 4 处 · 最新：批量装配 ▾`。
+ * 成功/警告/错误都不上台面（机器回执只配待在展开详情里）；展开 = 完整卡片时间线一根不少。
+ */
+function ToolProcessLine({ actLabels, readLabels, streaming, isDark, detail }: {
+  actLabels: string[];
+  readLabels: string[];
+  streaming?: boolean;
+  isDark: boolean;
+  detail: React.ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const parts: string[] = [];
+  if (actLabels.length > 0) parts.push(`干了 ${actLabels.length} 件事`);
+  if (readLabels.length > 0) parts.push(`看了 ${readLabels.length} 处`);
+  const latest = [...actLabels, ...readLabels].slice(-1)[0];
+  return (
+    <Box sx={{ mb: 0.5 }}>
+      <Box
+        onClick={() => setExpanded((v) => !v)}
+        sx={{
+          display: 'flex', alignItems: 'center', gap: 0.75, px: 1.25, py: 0.55, cursor: 'pointer',
+          borderRadius: 1, border: '1px solid', borderColor: 'transparent',
+          fontSize: 11.5, color: 'text.secondary',
+          '&:hover': { borderColor: 'divider', bgcolor: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)' },
+        }}
+      >
+        <span style={{ fontSize: 11 }}>⚙</span>
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+          {parts.join(' · ') || '准备中'}
+          {latest ? ` · 最新：${latest}` : ''}
+        </Box>
+        <Box sx={{ flex: 1 }} />
+        {streaming && <Box component="span" sx={{ fontSize: 10, opacity: 0.7 }}>进行中…</Box>}
+        <Box component="span" sx={{ fontSize: 10, opacity: 0.5 }}>{expanded ? '▲' : '详情 ▼'}</Box>
+      </Box>
+      {expanded && <Box sx={{ mt: 0.5 }}>{detail}</Box>}
+    </Box>
+  );
 }
 
 function PersistentToolCallCard({ toolCall, result, success, status, isDark, durationMs }: PersistentToolCallCardProps) {

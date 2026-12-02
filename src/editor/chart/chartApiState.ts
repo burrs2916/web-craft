@@ -86,12 +86,61 @@ export const CHART_API_STATE_JS = `
 
 /**
  * 支持「API 空态」的图表类型 —— 唯一清单，两端同源：
- *   - 编辑区：这些渲染器调 resolveChartApiOverlay（A 批：柱状图/堆叠折线图）；
+ *   - 编辑区：这些渲染器调 resolveChartApiOverlay（A 批：柱状图/堆叠折线图；
+ *     2026-10-29 B 批第一批：饼图/散点图/雷达图）；
  *   - 发布端：codegen 仅对这些类型且组件 dataMode==="api" 时注入判定/叠加层代码
  *     （其余类型、静态模式产物零字节变化）。
- * 扩批（B 批饼图/云柱/热力/箱线/自定义等）时：编辑区渲染器接 overlay + 本表加类型，同一批落地。
+ * 扩批（B 批其余：云柱/热力/箱线/自定义等）时：编辑区渲染器接 overlay + 本表加类型
+ * + 该类型 codegen 分支补 apiEmptyState 压制，同一批落地，缺一即两端分裂。
  */
-export const CHART_API_STATE_TYPES = ["echart-bar", "echart-line-stacked"];
+/**
+ * 每个图表类型的「数据键」清单 —— 空态时这些键被清空，两端同一张表：
+ *   - 编辑区：useChartApiView(config, { dataKeys: CHART_API_DATA_KEYS[type] })
+ *   - 发布端：codegen 在 buildOption 入口按本表把 cfg 的这些数据键置空
+ * 表里没有的键 = 该类型没有可清空的数据入口（例：自定义图表读 option，无独立数据键）。
+ * 数组键 → []；数值键 → 0；字符串键 → ""；对象键 → 删除（渲染层拿不到示例回落值）。
+ */
+export const CHART_API_DATA_KEYS: Record<string, string[]> = {
+  "echart-bar": ["categories", "values"],
+  "echart-line": ["seriesData", "xAxisData"],
+  "echart-line-stacked": ["seriesData", "xAxisData"],
+  // 折线族其余三兄弟（2026-10-30 补齐）：它们与堆叠折线**共用同一个渲染器**，
+  // 编辑区那条 apiOverlay 清数据的分支本来就对它们生效（画布出空态提示），但发布端
+  // 因为类型不在本表内 → 不注入判定与压制，接口没数据时照旧画示例线/示例面积。
+  // 本表按各图真实存储键补齐后，两端同形；静态模式与非清单类型产物仍零字节变化。
+  "echart-line-polar": ["seriesData", "xAxisData"],
+  "echart-line-sparkline": ["seriesData", "xAxisData"],
+  // 数据集折线的本体数据是 datasetSource（一张带表头的二维表），不是 seriesData。
+  // 编辑区此前只清 seriesData/xAxisData → 画布空态提示下面仍画着示例表推出来的线，
+  // 现已与该键一起清（见 LineChartRenderer），发布端按本表归零同一个键。
+  "echart-line-dataset": ["datasetSource"],
+  "echart-pie": ["data"],
+  "echart-scatter": ["data"],
+  "echart-radar": ["indicator", "seriesData"],
+  "echart-gauge-basic": ["value"],
+  "echart-gauge-progress": ["value"],
+  "echart-gauge-percent": ["value"],
+  "echart-heatmap": ["xAxisData", "yAxisData", "data"],
+  "echart-treemap": ["data"],
+  "echart-sunburst": ["data"],
+  "echart-boxplot": ["categories", "data", "outliers"],
+  "echart-candlestick": ["xAxisData", "data"],
+  // 2026-10-29 数据契约收敛批：漏斗/地图/涟漪散点/象形柱接入柱状图同款图表契约
+  // （categories/values 成对可视化编辑 + 接口映射产出同键），空态压制必须连新键一起清，
+  // 否则接口无数据时示例兜底值仍会从新键溜进画面（两端同一张表）。
+  "echart-funnel": ["data", "categories", "values"],
+  "echart-sankey": ["nodes", "links"],
+  "echart-graph": ["nodes", "links", "categories"],
+  "echart-tree": ["data"],
+  "echart-themeriver": ["data"],
+  "echart-parallel": ["parallelAxis", "data"],
+  "echart-map": ["data", "categories", "values"],
+  "echart-lines": ["linesData", "pointsData"],
+  "echart-effectscatter": ["data", "categories", "values"],
+  "echart-pictorialbar": ["categories", "values"],
+};
+
+export const CHART_API_STATE_TYPES = Object.keys(CHART_API_DATA_KEYS);
 
 /**
  * 空态叠加层（发布端内联孪生；编辑区是 ChartApiOverlay 绝对定位盖在图表上，

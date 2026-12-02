@@ -38,6 +38,7 @@ export function registerFormSelect(): void {
       focusBorderColor: "#1976d2",
       borderRadius: 4,
       fontSize: 14,
+      contentPaddingX: 14,
       fontWeight: "normal",
       labelColor: "",
       labelFontSize: 0,
@@ -96,6 +97,8 @@ export function registerFormSelect(): void {
       { key: "focusBorderColor", label: "聚焦边框色", type: "color", group: "样式" },
       { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 40, group: "样式" },
       { key: "fontSize", label: "字号", type: "number", min: 10, max: 30, group: "样式" },
+      { key: "contentPaddingX", label: "内容左右内边距", type: "number", min: 0, max: 40, group: "样式",
+        help: "选中文字距框左侧的距离(px)，右侧会自动为箭头留位；窄框（如语言切换器）可设 0 避免文字被截断" },
       { key: "fontWeight", label: "文字字重", type: "select", group: "样式", options: [
         { label: "常规", value: "normal" },
         { label: "中等", value: "500" },

@@ -9,11 +9,10 @@
  * （唯一消费点在已停用的 DeviceMultiSelectField），于是全仓组件写下的帮助文案全是死数据，
  * 包括级联选择「选项数据」那三种写法的唯一说明。这里把它锁成契约。
  *
- * ⚠️ 2026-10-16 起「真的渲染」的边界收窄：**只有简单内联控件**（text/textarea 无 placeholder、
- * select、color）的 help 以 ⓘ 形态渲染；复合编辑器（map-editor / tree-editor /
- * cascader-options / list-editor 等）的 ⓘ 被用户判定「没有实际的作用、还会导致页面有问题」
- * 一律删除（help 文案仍留在 schema，判据与源码锁见 number-field-help-inline.test.ts）。
- * table-editor / json-data 的 help 由编辑器内部 caption 呈现，不在此列。
+ * ⚠️ 2026-11-16 起 help ⓘ **全量下线**：连最后保留的简单内联控件（text/textarea 无 placeholder、
+ * select、color）也不渲染图标，schema 里的 help 文案不再进入面板 DOM
+ * （判据与源码锁见 number-field-help-inline.test.ts）。表-editor / json-data / static-data
+ * 的 help 仍由编辑器内部 caption 呈现，是唯一保留的信息通道，不在此列。
  *
  * 实现注意：zustand v5 在 `renderToStaticMarkup` 下取的是 `getInitialState()`（SSR snapshot），
  * 所以必须 mock 掉 editorStore 才能注入「当前选中的组件」——这是唯一能在 node 环境渲染真实面板的方式。
@@ -93,38 +92,42 @@ beforeAll(async () => {
     });
     return renderToStaticMarkup(React.createElement(EditorPropertyPanelContent));
   };
+  _registry = componentRegistry as never;
   /* ⚠️ hookTimeout=120s：beforeAll 动态 import 拉起整个属性面板组件链
      （registerXxx + 全部 fields + TreeListEditor/ObjectListEditor），
      node 测试环境冷启动实测 16s+，默认 10s hook 超时会把整组用例判死。 */
 }, 120_000);
 
-describe("属性面板：field.help 必须真的渲染", () => {
-  test("级联选择：简单内联字段的帮助文案在 DOM；复合编辑器「选项数据」不再渲染 ⓘ（2026-10-16）", () => {
+/** 面板渲染用例里取 schema 用（beforeAll 已把注册器加载好） */
+let _registry: { get: (t: string) => { configSchema?: { type?: string; group?: string; key?: string }[] } | undefined } | null = null;
+function renderedRegistry() {
+  if (!_registry) throw new Error("registry 未就绪");
+  return _registry!;
+}
+
+describe("属性面板：field.help 已全量下线（2026-11-16），schema 文案不进面板 DOM", () => {
+  test("级联选择：原保留面的帮助文案也不在 DOM（复合编辑器「选项数据」同样不渲染）", () => {
     const html = renderSelected("form-cascader");
-    // 「选项数据」四个字来自 diagnose 的 detail 文案（留空时提示在用内置示例），与 ⓘ 无关
+    // 「选项数据」四个字来自 diagnose 的 detail 文案（留空时提示在用内置示例），与 help 无关
     expect(html).toContain("选项数据");
-    // 选项数据是 cascader-options 复合编辑器：ⓘ 只有 hover tooltip、没有实际作用，
-    // 还会压住页面控件（2026-10-16 用户实测，同 number/toggle 口径）→ 不再渲染
     expect(html).not.toContain("逐条编辑显示名与提交值");
-    // select（默认选中路径）与无 placeholder 的 text（路径分隔符）仍在保留面
-    expect(html).toContain("各级提交值用 / 分隔");
-    expect(html).toContain("既用于触发器上的路径显示");
+    // select（默认选中路径）与无 placeholder 的 text（路径分隔符）原是保留面，现也全清
+    expect(html).not.toContain("各级提交值用 / 分隔");
+    expect(html).not.toContain("既用于触发器上的路径显示");
   });
 
-  test("帮助渲染是通用能力，不是级联专属（评分组件同样可见）", () => {
+  test("help 文案不进 DOM 是通用能力，不是级联专属（评分组件同样不可见）", () => {
     const html = renderSelected("form-rate");
-    // helperText 是无 placeholder 的 text 字段（ⓘ 落在输入框缺口空位、不压控件，仍渲染）
-    expect(html).toContain("控件下方常驻说明文字，校验出错时让位");
+    expect(html).not.toContain("控件下方常驻说明文字，校验出错时让位");
   });
 
-  test("隐藏字段连帮助一起不渲染（不留「有说明没控件」的孤儿文案）", () => {
-    // separator 仅「显示完整路径」开启（或提交口径为路径）时可见
-    // ⚠️ 曾用 labelGap 做样例，但它是 number 类型 —— number 字段按用户判定不再渲染
-    // help ⓘ（见 number-field-help-inline.test.ts），显示态断言会假失败，故换 text 字段。
+  test("字段显示/隐藏都不渲染 help（不留任何说明文案孤儿）", () => {
+    // separator 仅「显示完整路径」开启（或提交口径为路径）时可见；但无论可见与否，
+    // help 文案都不再进 DOM（2026-11-16 全量下线），显示态不再成为断言依据。
     const hidden = renderSelected("form-cascader", { showPath: false, submitMode: "value" });
     expect(hidden).not.toContain("既用于触发器上的路径显示");
     const shown = renderSelected("form-cascader", { showPath: true });
-    expect(shown).toContain("既用于触发器上的路径显示");
+    expect(shown).not.toContain("既用于触发器上的路径显示");
   });
 });
 
@@ -604,5 +607,517 @@ describe("属性面板：日历图标是网格选择器，不是平铺下拉（2
       "utf8",
     );
     expect(DAY).toContain("options={CALENDAR_ICON_OPTIONS}");
+  });
+});
+
+describe("属性面板：直角坐标系家族按柱状图规格补齐（2026-10-29）", () => {
+  test("箱线图 / K 线图 / 象形柱：坐标系十项真渲染（此前整组缺失）", () => {
+    for (const type of ["echart-boxplot", "echart-candlestick", "echart-pictorialbar"]) {
+      const html = renderSelected(type);
+      for (const t of ["显示 X 轴（类目轴）", "X 轴名称", "类目标签旋转", "类目轴标签颜色",
+        "显示 Y 轴（数值轴）", "Y 轴名称", "数值轴最小值", "数值轴最大值",
+        "显示分隔线（数值轴网格）", "数值轴标签颜色", "X 轴（底部横轴 · 当前：类目）", "Y 轴（左侧纵轴 · 当前：数值）"]) {
+        expect(html, `${type} 面板缺「${t}」`).toContain(t);
+      }
+    }
+  });
+
+  test("热力图（双类目轴）：只给类目轴该有的，不出现数值轴量程假控件", () => {
+    const html = renderSelected("echart-heatmap");
+    expect(html).toContain("类目轴标签颜色（两轴同色）");
+    expect(html).toContain("显示分隔线（单元格网格）");
+    expect(html).not.toContain("数值轴最小值");
+    expect(html).not.toContain("数值轴标签颜色");
+  });
+
+  test("涟漪散点（双数值轴）：两轴各自量程与标签色，子节标题不再谎称类目轴", () => {
+    const html = renderSelected("echart-effectscatter");
+    expect(html).toContain("X 轴（底部横轴 · 当前：数值）");
+    expect(html).toContain("Y 轴（左侧纵轴 · 当前：数值）");
+    expect(html).toContain("X 轴最小值");
+    expect(html).toContain("Y 轴最大值");
+    expect(html).toContain("X 轴标签颜色");
+    expect(html).toContain("Y 轴标签颜色");
+    expect(html).not.toContain("类目轴标签颜色");
+  });
+
+  test("K 线图：缩放开关只剩一个（改键不再重复声明），且按形态出「缩放方式」", () => {
+    const html = renderSelected("echart-candlestick", { showDataZoom: true });
+    expect((html.match(/数据缩放/g) ?? []).length, "数据缩放开关重复 = 面板两个控件改同一个键").toBe(1);
+    expect(html).toContain("缩放方式");
+  });
+
+  test("图表特征项渲染 + 子项按开关显隐（K 线空心与均价线 / 箱线下半色 / 象形柱宽高）", () => {
+    const kOff = renderSelected("echart-candlestick");
+    expect(kOff).toContain("阳线空心（只描边不填充）");
+    expect(kOff).toContain("显示均价线");
+    expect(kOff).not.toContain("均价线颜色");
+    expect(renderSelected("echart-candlestick", { showAvgLine: true })).toContain("均价线颜色");
+    expect(renderSelected("echart-boxplot")).toContain("下半箱体填充色");
+    const pb = renderSelected("echart-pictorialbar");
+    expect(pb).toContain("图形宽度");
+    expect(pb).toContain("图形高度");
+    expect(pb).not.toContain("图形尺寸");
+  });
+
+  test("结构型图表去 JSON 化：桑基/关系/主题河流的数据由逐条编辑器承接", () => {
+    const sankey = renderSelected("echart-sankey");
+    expect(sankey).toContain("添加节点");
+    expect(sankey).toContain("添加链接");
+    const graph = renderSelected("echart-graph");
+    expect(graph).toContain("添加边");
+    expect(graph).toContain("添加分类");
+    expect(renderSelected("echart-themeriver")).toContain("添加数据点");
+    // 面板不再出现这三个组件数据区的裸 JSON 文本框（option 高级逃生舱除外）
+    for (const [type, label] of [["echart-sankey", "节点"], ["echart-themeriver", "主题数据"]] as const) {
+      const def = renderedRegistry().get(type);
+      const jsonKeys = (def?.configSchema ?? []).filter((f) => f.type === "json" && f.group === "数据").map((f) => String(f.key));
+      expect(jsonKeys, `${type} 数据区仍有裸 JSON 框：${label}`).toEqual([]);
+    }
+  });
+});
+
+describe("属性面板：图表族去 JSON 化收尾（矩阵编辑器 / 坐标系补组 / 数字键）2026-10-29", () => {
+  test("六个二维数据的图表由矩阵编辑器接管，面板看得到真实表头（不再是 json 文本框）", () => {
+    const heat = renderSelected("echart-heatmap");
+    expect(heat).toContain("数值网格");
+    expect(heat).toContain("加列（X 类目）");
+    expect(heat).toContain("加行（Y 类目）");
+    // 列头 / 行头就是两个类目键的内容 —— 用户看到的格子坐标与画布轴刻度同名
+    expect(heat).toContain("Mon");
+    expect(heat).toContain("Morn");
+
+    const box = renderSelected("echart-boxplot");
+    expect(box).toContain("分类与五数概括");
+    for (const h of ["最小值", "下四分位", "中位数", "上四分位", "最大值"]) expect(box, `箱线列头缺「${h}」`).toContain(h);
+
+    const k = renderSelected("echart-candlestick");
+    expect(k).toContain("日期与四价");
+    for (const h of ["开盘", "收盘", "最低", "最高"]) expect(k, `K 线列头缺「${h}」`).toContain(h);
+
+    // 平行坐标的列头 = 「维度定义」里的名称（columnsFrom 现取，改维度不用回来改列头）
+    const par = renderSelected("echart-parallel");
+    expect(par).toContain("多维数据");
+    expect(par).toContain("Net Weight");
+
+    const polar = renderSelected("echart-line-polar");
+    expect(polar).toContain("角度与数值");
+    expect(polar).toContain("系列名（图例里显示）");
+
+    const ds = renderSelected("echart-line-dataset");
+    expect(ds).toContain("数据表");
+    expect(ds).toContain("product");
+
+    // 这些组件的数据区没有任何裸 JSON 输入框（datasetTransform 已于 2026-10-30 结构化，
+    // Dataset 组现在整体在判据之内 —— 反向锁的组清单包含 Dataset 本身就把它管住了）
+    const problems: string[] = [];
+    for (const type of ["echart-heatmap", "echart-boxplot", "echart-candlestick", "echart-parallel", "echart-line-polar", "echart-line-dataset"]) {
+      const def = renderedRegistry().get(type);
+      const jsonKeys = (def?.configSchema ?? [])
+        .filter((f) => (f.type === "json" || f.type === "textarea") && ["数据", "基础", "Dataset"].includes(String(f.group)))
+        .map((f) => String(f.key));
+      if (jsonKeys.length) problems.push(`${type}: ${jsonKeys.join(",")}`);
+    }
+    expect(problems, "数据区仍在甩 JSON 给用户手写\n" + problems.join("\n")).toEqual([]);
+  });
+
+  test("数据集折线图补齐坐标系十项（此前它是直角坐标图里唯一没有该组的一个）", () => {
+    const html = renderSelected("echart-line-dataset");
+    for (const t of ["显示 X 轴（类目轴）", "X 轴名称", "类目标签旋转", "类目轴标签颜色",
+      "显示 Y 轴（数值轴）", "Y 轴名称", "数值轴最小值", "数值轴最大值",
+      "显示分隔线（数值轴网格）", "数值轴标签颜色"]) {
+      expect(html, `数据集折线面板缺「${t}」`).toContain(t);
+    }
+    expect(html).not.toContain("X 轴最小值"); // cat-value 形态不产出 X 轴量程（形态串门 = 假控件）
+    // 子节标题按形态自适应：dataset 就是「类目 X + 数值 Y」，示意图与标题必须说实话
+    expect(html).toContain("X 轴（底部横轴 · 当前：类目）");
+    expect(html).toContain("Y 轴（左侧纵轴 · 当前：数值）");
+  });
+
+  test("散点类目轴刻度标签：逐条编辑取代 JSON 数组，且只在轴切成类目时占面板", () => {
+    const off = renderSelected("echart-scatter", { xAxisType: "value", yAxisType: "log" });
+    expect(off).not.toContain("类目轴刻度标签");
+    const on = renderSelected("echart-scatter", { xAxisType: "category" });
+    expect(on).toContain("类目轴刻度标签");
+    expect(on).toContain("添加刻度");
+    const def = renderedRegistry().get("echart-scatter");
+    const f = (def?.configSchema ?? []).find((x) => String(x.key) === "xAxisData");
+    expect(String(f?.type), "xAxisData 必须已是逐条编辑器，而不是 json").toBe("list-editor");
+  });
+
+  test("圆心 / 环形范围改成数字框：旭日图与极坐标折线不再要求用户写数组", () => {
+    const sun = renderSelected("echart-sunburst");
+    for (const t of ["内圈半径", "外圈半径", "圆心横向", "圆心纵向"]) expect(sun, `旭日图缺「${t}」`).toContain(t);
+    const polar = renderSelected("echart-line-polar");
+    expect(polar).toContain("内圈半径(%)");
+    expect(polar).toContain("外圈半径(%)");
+    const gauges = ["echart-gauge-basic", "echart-gauge-progress", "echart-gauge-percent"];
+    for (const t of gauges) {
+      const g = renderSelected(t);
+      expect(g, `${t} 缺圆心数字框`).toContain("圆心横向(%)");
+    }
+    // 反向锁：历史数组键不得再作为面板字段暴露（留着就是「两个控件改同一件事、还互相覆盖」）
+    const problems: string[] = [];
+    for (const [type, legacyKeys] of [["echart-sunburst", ["radius", "center"]], ["echart-line-polar", ["polarRadius"]], ...gauges.map((t) => [t, ["center"]] as [string, string[]])] as Array<[string, string[]]>) {
+      const keys = (renderedRegistry().get(type)?.configSchema ?? []).map((f) => String(f.key));
+      for (const k of legacyKeys) if (keys.includes(k)) problems.push(`${type}.${k}`);
+    }
+    expect(problems, "历史数组键仍在面板上（应只作渲染层回落）：\n" + problems.join("\n")).toEqual([]);
+  });
+
+  test("层级三图（矩形树 / 旭日 / 树图）：树编辑器接管 data，面板里能看到真实层级节点", () => {
+    // ⚠ 字段标题由 TreeListEditor 自己出（统一叫「节点结构」），不吃 field.label —— 断言按真实文案
+    const tree = renderSelected("echart-tree");
+    for (const t of ["节点结构", "添加子节点", "数值（可选）"]) expect(tree, `树图面板缺「${t}」`).toContain(t);
+    expect(tree, "树图的单根对象没被解析成层级（应识别出 3 层）").toMatch(/3\s*层/);
+    // 旭日图的按钮文案按图形命名（内环 / 外环），不是通用「添加子节点」
+    const sun = renderSelected("echart-sunburst");
+    expect(sun).toContain("添加内环项");
+    expect(sun).toContain("添加外环项");
+    expect(sun, "旭日图层级没被解析出来（defaultConfig 是 2 层）").toMatch(/2\s*层/);
+    const tm = renderSelected("echart-treemap");
+    expect(tm).toContain("添加分类");
+    expect(tm, "矩形树图层级没被解析出来").toMatch(/2\s*层/);
+    for (const type of ["echart-treemap", "echart-sunburst", "echart-tree"]) {
+      const def = renderedRegistry().get(type);
+      const jsonKeys = (def?.configSchema ?? [])
+        .filter((f) => f.type === "json" && String(f.group) === "数据")
+        .map((f) => String(f.key));
+      expect(jsonKeys, `${type} 数据区仍是裸 JSON 框`).toEqual([]);
+    }
+  });
+});
+
+describe("属性面板：数值标签四项按图形特征全家族补齐（2026-10-30）", () => {
+  test("折线 / 漏斗 / 涟漪散点：显隐 + 位置 + 颜色 + 字号 四件都在面板上（此前只能写 JSON）", () => {
+    const line = renderSelected("echart-line-stacked", { showLabel: true });
+    for (const t of ["显示数值标签", "标签位置", "标签颜色", "标签字号"]) expect(line, `堆叠折线缺「${t}」`).toContain(t);
+    const funnel = renderSelected("echart-funnel", { showLabel: true });
+    expect(funnel, "漏斗图缺标签字号").toContain("标签字号");
+    // 档位文本在 select 的浮层里（静态 HTML 渲不出）→ 按 schema 真选项锁住本图专属档位
+    const fnPos = (renderedRegistry().get("echart-funnel")?.configSchema ?? [])
+      .find((f) => String(f.key) === "labelPosition") as { options?: Array<{ value: unknown }> } | undefined;
+    expect((fnPos?.options ?? []).map((o) => String(o.value)), "漏斗图专属的 leftRight 档位丢了")
+      .toContain("leftRight");
+    const es = renderSelected("echart-effectscatter", { showLabel: true });
+    expect(es, "涟漪散点缺标签位置（此前两端写死 right）").toContain("标签位置");
+  });
+
+  test("子项不占面板：默认关的图没打开时不出现，默认开的图关掉后不出现", () => {
+    // 默认不显示标签（折线 / 地图 / 主题河流）：不写 = 不显示 → 子项不该占面板
+    for (const t of ["echart-line-stacked", "echart-map", "echart-themeriver"]) {
+      const html = renderSelected(t, {});
+      expect(html, `${t} 未开标签却把子项摊在面板上`).not.toContain("标签字号");
+    }
+    // 默认显示标签（矩形树 / 树图 / 桑基 / 关系 / 漏斗 / 旭日）：出厂即显示 → 子项必须在，
+    // 且关掉后必须收起（否则用户会以为还能调一个已经不画的标签）
+    for (const t of ["echart-treemap", "echart-tree", "echart-sankey", "echart-graph", "echart-funnel", "echart-sunburst"]) {
+      const on = renderSelected(t, { showLabel: true });
+      expect(on, `${t} 开着标签却没有字号项`).toMatch(/(标签|文字|层名|块标签|节点标签)字号/);
+      const off = renderSelected(t, { showLabel: false });
+      expect(off, `${t} 关掉标签后子项仍占面板`).not.toMatch(/(标签|文字|层名|块标签|节点标签)字号/);
+    }
+  });
+
+  test("落点由几何决定的图不给位置档位（给了就是改了没反应的假控件）", () => {
+    // echart-map 的字号项文案是通用的「标签字号」，不是「区域名字号」：地图的标签内容现在有三档
+    //（区域名 / 区域数值 / 区域名 + 数值），再叫「区域名字号」就对后两档撒了谎。
+    const noPos: Record<string, string> = {
+      "echart-tree": "节点文字字号", "echart-themeriver": "主题名字号",
+      "echart-map": "标签字号", "echart-sunburst": "文字走向",
+    };
+    for (const [type, mustHave] of Object.entries(noPos)) {
+      const html = renderSelected(type, { showLabel: true });
+      expect(html, `${type} 缺「${mustHave}」`).toContain(mustHave);
+      expect(html, `${type} 出现了 labelPosition 档位`).not.toContain("标签位置");
+    }
+  });
+
+  test("多维数据项的图给「标签内容」档，单数值图形不给（不给 = 少一档读数，乱给 = 打了看不懂的数）", () => {
+    // 数据项是数组 / 名称+数值对的图形：裸开标签要么打出整组值、要么只打一个用户没想标的维度，
+    // 必须让他能选「标哪个」。数据项本来就是单个数值的图形（堆叠折线 / 漏斗 / 树 / 桑基 …）
+    // 给这一档 = 多一档没意义的选择，同样不许有。
+    const WITH_CONTENT: Record<string, string[]> = {
+      "echart-scatter": ["纵坐标数值", "横坐标数值"],
+      "echart-effectscatter": ["点位名称", "纵坐标数值", "横坐标数值"],
+      "echart-map": ["区域名", "区域数值", "区域名 + 数值"],
+      "echart-line-polar": ["数值（半径方向）", "角度"],
+      "echart-line-dataset": ["本列数值", "行名称"],
+    };
+    for (const [type, labels] of Object.entries(WITH_CONTENT)) {
+      const html = renderSelected(type, { showLabel: true });
+      expect(html, `${type} 缺「标签内容」选择器`).toContain("标签内容");
+      const field = (renderedRegistry().get(type)?.configSchema ?? [])
+        .find((f) => String(f.key) === "labelContent") as { options?: Array<{ label: string; value: unknown }> } | undefined;
+      const opts = field?.options ?? [];
+      expect(opts.map((o) => o.label), `${type} 标签内容档位文案与预期不符`).toEqual(labels);
+      // 第一档 = 只开开关时两端实际落的那一档，也是面板缺省显示项 → 文案不许是「名称」以外
+      // 与出厂画面矛盾的东西（涟漪散点出厂写点位名、地图出厂写区域名）
+      expect(opts.length, `${type} 标签内容没有选项`).toBeGreaterThan(0);
+    }
+    for (const type of ["echart-line-stacked", "echart-funnel", "echart-tree", "echart-sankey", "echart-themeriver"]) {
+      const schema = renderedRegistry().get(type)?.configSchema ?? [];
+      expect(schema.some((f) => String(f.key) === "labelContent"), `${type} 数据项是单数值，不该有「标签内容」档`).toBe(false);
+    }
+  });
+});
+
+describe("属性面板：数值标注（箱线 / K 线专属，markPoint 体系）2026-10-30", () => {
+  test("默认态：两张图都看得到「显示数值标注」开关，子项一个不占面板", () => {
+    for (const t of ["echart-boxplot", "echart-candlestick"]) {
+      const html = renderSelected(t);
+      expect(html, `${t} 面板缺「显示数值标注」开关`).toContain("显示数值标注");
+      // 标注 ≠ 标签：画面此时没有原生 label，也不该有标注子项
+      for (const sub of ["标注哪个数", "标注哪一价", "标注位置", "标注颜色", "标注字号"]) {
+        expect(html, `${t} 未开标注却出现「${sub}」`).not.toContain(sub);
+      }
+      // 也不许混进 label* 控件（ECharts 该形态无 label 通路，给了就是假控件）
+      expect(html, `${t} 出现了标签控件（该形态无 label 能力）`).not.toContain("标签字号");
+    }
+  });
+
+  test("打开开关：五项齐现；档位文案按图形特征各说各话", () => {
+    const box = renderSelected("echart-boxplot", { showAnnotation: true });
+    for (const s of ["标注哪个数", "标注位置", "标注颜色", "标注字号"]) {
+      expect(box, `箱线开标注后缺「${s}」`).toContain(s);
+    }
+    expect(box, "箱线不该出现 K 线措辞").not.toContain("标注哪一价");
+    const k = renderSelected("echart-candlestick", { showAnnotation: true });
+    expect(k, "K 线开标注后缺「标注哪一价」").toContain("标注哪一价");
+    expect(k).toContain("标注位置");
+    expect(k, "K 线不该出现箱线措辞").not.toContain("标注哪个数");
+    // 关掉后子项收起（画布此刻真的没有标注 —— 与两端「showAnnotation !== true 不加键」同语义）
+    expect(renderSelected("echart-boxplot", { showAnnotation: false }), "关掉标注子项仍占面板").not.toContain("标注哪个数");
+  });
+});
+
+describe("属性面板：数据转换步骤编辑器（数据集折线图 2026-10-30 去 JSON 化收尾）", () => {
+  test("出厂态：步骤卡片 + 两个添加入口；旧的「进阶写法」JSON 框措辞不再出现在面板", () => {
+    const html = renderSelected("echart-line-dataset");
+    expect(html, "缺「数据转换步骤」字段标题").toContain("数据转换步骤");
+    expect(html).toContain("过滤行");
+    expect(html).toContain("排序行");
+    expect(html).toContain("不转换 = 表格里的数据原样出图");
+    expect(html, "旧 JSON 框的措辞还挂着？").not.toContain("数据转换（进阶写法）");
+    // Dataset 组里已无任何 json/textarea 字段（数据区最后一箱正式关箱）
+    const schema = renderedRegistry().get("echart-line-dataset")?.configSchema ?? [];
+    const dirty = schema
+      .filter((f) => String(f.group) === "Dataset" && (String(f.type) === "json" || String(f.type) === "textarea"))
+      .map((f) => String(f.key));
+    expect(dirty, "Dataset 组仍有裸 JSON 输入框").toEqual([]);
+  });
+
+  test("已配步骤真实回显：过滤条件按列名显示、值原样进输入框；排序显示升降档", () => {
+    const html = renderSelected("echart-line-dataset", {
+      datasetTransform: [
+        { type: "filter", config: { dimension: "product", "<>": "Milk Tea" } },
+        { type: "sort", config: { dimension: "2016", order: "desc" } },
+      ],
+    });
+    expect(html, "过滤步骤没回显出条件列").toContain("「product」列");
+    expect(html, "比较值没进输入框").toContain('value="Milk Tea"');
+    expect(html, "不等于档位没显示").toContain("不等于");
+    expect(html, "排序步骤没显示降序档").toContain("从大到小");
+    expect(html, "数值列名没作为排序候选出现").toContain("「2016」列");
+  });
+
+  test("表达不了的历史条目：亮「已原样透传」徽章并说明后果，绝不静默丢弃", () => {
+    const html = renderSelected("echart-line-dataset", {
+      datasetTransform: [
+        { type: "filter", config: { dimension: "product", value: "Milk Tea" } },
+        { type: "lookup", config: { dimension: "x" } },
+      ],
+    });
+    expect(html).toContain("进阶写法 · 已原样透传");
+    expect(html, "透传条目类型没告诉用户").toContain("lookup");
+    expect(html).toContain("整体按旧方式");
+    // 表单步骤依旧可见（透传不禁用编辑器，只说明当前真实生效路径）
+    expect(html).toContain("过滤行");
+  });
+});
+
+describe("属性面板：基础折线图（echart-line，2026-10-30 新增成员）", () => {
+  test("出厂态：数据 / 坐标轴 / 系列与对比 / 视觉样式 / 通用组都在真实 DOM 里（不是只写在 schema）", () => {
+    const html = renderSelected("echart-line", {});
+    const must = [
+      "图表数据",                       // series-values 可视化编辑器（无裸 JSON）
+      "X 轴类型", "X 轴名称", "类目标签旋转", "Y 轴名称", "数值轴最小值",
+      "显示 X 轴", "显示 Y 轴", "类目轴标签颜色", "数值轴标签颜色", "显示分隔线（数值轴网格）",
+      "堆叠方式", "线条宽度", "线条类型", "线条颜色",
+      "显示数据点", "面积填充", "阶梯线", "空值连线",
+      "标题位置", "显示图例", "显示提示框", "数据缩放", "背景色", "开启动画",
+    ];
+    for (const t of must) expect(html, `基础折线图面板缺「${t}」`).toContain(t);
+  });
+
+  test("堆叠方式第一档就是「不堆叠」——本图出厂读趋势，不是读构成", () => {
+    const f = (renderedRegistry().get("echart-line")?.configSchema ?? [])
+      .find((x) => String(x.key) === "stack") as { options?: Array<{ value: unknown; label: unknown }> } | undefined;
+    const opts = (f?.options ?? []).map((o) => String(o.value));
+    expect(opts[0], "第一档必须是「不堆叠」，否则默认值与画面各说一套").toBe("");
+    expect(opts).toEqual(["", "total", "percent"]);
+  });
+
+  test("子项按父开关收放：面积透明度跟面积填充，点形状与点大小跟显示数据点", () => {
+    expect(renderSelected("echart-line", {}), "没开面积填充却摊出「面积透明度」= 改了不画的控件").not.toContain("面积透明度");
+    const filled = renderSelected("echart-line", { areaStyle: true });
+    expect(filled, "开了面积填充却没有「面积透明度」").toContain("面积透明度");
+    // 数据点出厂是显示的 → 点形状/点大小必须在；显式关掉后必须收起
+    const dots = renderSelected("echart-line", {});
+    expect(dots).toContain("点形状");
+    expect(dots).toContain("点大小");
+    const noDots = renderSelected("echart-line", { showSymbol: false });
+    expect(noDots, "关掉数据点后仍摊出点形状/点大小").not.toContain("点形状");
+    expect(noDots).not.toContain("点大小");
+  });
+
+  test("未开标签时子项不占面板；本图数据项是单数值，不许出现「标签内容」档", () => {
+    // 措辞撞车说明：坐标系组本身有「类目轴标签颜色 / 数值轴标签颜色」两项，
+    // 因此「标签颜色」的显隐不能在 DOM 文本里判（永远为真/永远为假都是假锁）——
+    // 那一项的 hidden 判据由 echart-line-basic.test.ts 按 schema 函数直接验。
+    const html = renderSelected("echart-line", {});
+    expect(html).toContain("显示数值标签");
+    expect(html, "未开标签却摊出「标签位置」").not.toContain("标签位置");
+    expect(html, "未开标签却摊出「标签字号」").not.toContain("标签字号");
+    const on = renderSelected("echart-line", { showLabel: true });
+    expect(on, "开了标签却没有「标签位置」").toContain("标签位置");
+    expect(on, "开了标签却没有「标签字号」").toContain("标签字号");
+    expect(on, "单数值数据项的图给了「标签内容」= 一档改了没反应").not.toContain("标签内容");
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   图表组 · 逐数据项配色（itemColors）在真实面板 DOM 里的样子（2026-10-30）
+   配套的行为/两端同构锁在 codegen/__test__/echart-item-colors.test.ts。
+   这里只管一件事：面板**看得见**这一列，且色块显示的是「这一项不选色时真正会拿到的颜色」。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+const countOf = (hay: string, needle: string) => hay.split(needle).length - 1;
+/**
+ * 只数色块自己那条提示。⚠ 必须带 `title="` 前缀：饼图「统一扇区颜色」的 help 文案里
+ * 也写着「留色 = 按工业色板逐扇区循环」，裸数「留色 = 」会把它也算进去（首轮实测多 1）。
+ */
+const swatchCount = (html: string) => countOf(html, 'title="留色 = ');
+
+describe("属性面板：图表逐数据项配色列（饼图 / 漏斗图）", () => {
+  test("饼图出厂 5 个扇区 → 5 个色块，未选色时块上写的是回落色本尊", () => {
+    const html = renderSelected("echart-pie", {});
+    expect(swatchCount(html), "每个未选色的数据行都该有一个色块").toBe(5);
+    // 回落表按位取（PIE_ITEM_COLORS）：第一块就是 #1089E7，不是猜的
+    expect(html).toContain('title="留色 = #1089E7"');
+    expect(html).toContain('title="留色 = #F57474"');
+  });
+
+  test("饼图「统一扇区颜色」有值时，色块跟着显示那个值（面板不许显示蓝、画面却是橙）", () => {
+    const html = renderSelected("echart-pie", { pieColor: "#FF8800" });
+    expect(countOf(html, 'title="留色 = #FF8800"'), "5 行都该显示全局色").toBe(5);
+    expect(html).not.toContain('title="留色 = #1089E7"');
+    // 色块 input 的 value 也必须是同一个颜色（用户看到的就是取色器里那一格）。
+    // ⚠ 计数必须锁「数据行色块」自身那条 title→input 相邻链：全面板裸数 value="#FF8800"
+    // 会把「统一扇区颜色」全局字段自己的两个镜像也数进来（color input + 同步文本框），
+    // 那是全局字段的正常渲染，不是数据行 —— 首轮实测就是被这 2 个多计数拖红。
+    const rowSwatches = html.match(/title="留色 = #FF8800"><input type="color" style="width:32px[^"]*" value="#FF8800"\/>/g) ?? [];
+    expect(rowSwatches.length, "5 行数据色块的取色器里那一格都该是全局色").toBe(5);
+  });
+
+  test("某一行选过色 → 该行色块显示所选色并改口径说明优先级", () => {
+    const html = renderSelected("echart-pie", { itemColors: ["#111111", "", "", "", ""] });
+    expect(html).toContain('value="#111111"');
+    expect(html).toContain("该项独立颜色（优先于全局色 / 调色板）");
+    // 其余 4 行没选 → 仍是回落说明
+    expect(swatchCount(html)).toBe(4);
+  });
+
+  test("漏斗图同样有这一列（阶段色 = 漏斗的读图习惯），回落取主题色板", () => {
+    const html = renderSelected("echart-funnel", {});
+    expect(swatchCount(html)).toBe(5);
+    expect(html).toContain('title="留色 = #00c1de"');
+  });
+
+  test("没声明 colors 列的图：一个色块都不许多出来（散点 / 象形柱 / 涟漪散点 / 地图）", () => {
+    for (const type of ["echart-scatter", "echart-pictorialbar", "echart-effectscatter", "echart-map"]) {
+      const html = renderSelected(type, {});
+      expect(swatchCount(html), `${type} 不该出现逐数据项色块`).toBe(0);
+      expect(html, `${type} 不该出现「该项独立颜色」提示`).not.toContain("该项独立颜色");
+    }
+  });
+
+  test("接口读取模式下这一列不占面板（数据由接口来，逐行色块无对应行可编辑）", () => {
+    const html = renderSelected("echart-pie", { dataMode: "api", apiUrl: "https://api.example.com/x" });
+    expect(swatchCount(html)).toBe(0);
+    // 静态编辑器整套退场（添加钮/列头都没了），不是只藏色块留半套假表格
+    expect(html).not.toContain("添加数据");
+    // ⚠ 「接口数据映射」入口**故意不在属性栏**：数据源组被面板整组过滤
+    // （判据唯一真源 shouldHidePropertyField，锁在 data-source-group-filter.test.ts，
+    // 产品决策：数据接入统一在 API 配置面板）。映射面板的真实挂载与形状差异化
+    // 由 chart-api-mapper-mount.test.ts 在接口配置面板侧逐图锁死。
+    expect(html).not.toContain("接口数据映射");
+  });
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   图表组 · 逐系列配色（seriesColors）在真实面板 DOM 里的样子（2026-10-30）
+   配套判据锁在 codegen/__test__/echart-series-colors.test.ts。
+   本组只锁用户报的那一件事：**色块显示的颜色必须等于画布/发布页真正会用到的那个色**。
+   旧实现把柱状图那套工业五色写死在 SeriesValuesEditor 里当缺省值，折线族实际却是
+   「不写颜色 → 吃 echarts init 自带调色板」→ 色块是蓝的、线是另一个颜色。
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** 逐系列色块：未选色时那条「不选色 = #xxxxxx」提示（与逐数据项的「留色 = 」刻意不同文案，两族各自可数） */
+const seriesSwatchCount = (html: string) => countOf(html, 'title="不选色 = ');
+
+describe("属性面板：图表逐系列配色色块（柱图 / 折线 / 堆叠折线 / 雷达）", () => {
+  test("基础折线图出厂两系列 → 两个色块，写的是折线族回落色（不再是柱图那套工业五色）", () => {
+    const html = renderSelected("echart-line", {});
+    expect(seriesSwatchCount(html), "每个未配色的系列都该有一个色块").toBe(2);
+    // 色块提示 + 取色器里那一格必须同值，且等于两端真正会画出的 LINE_SERIES_PALETTE[0..1]
+    expect(html).toContain('title="不选色 = #00c1de"');
+    expect(html).toContain('title="不选色 = #1089E7"');
+    const s0 = html.match(/title="不选色 = #00c1de"><input type="color" style="width:32px[^"]*" value="#00c1de"\/>/);
+    const s1 = html.match(/title="不选色 = #1089E7"><input type="color" style="width:32px[^"]*" value="#1089E7"\/>/);
+    expect(s0, "第 1 系列色块里那一格显示的不是回落色").toBeTruthy();
+    expect(s1, "第 2 系列色块里那一格显示的不是回落色").toBeTruthy();
+  });
+
+  test("折线「线条颜色」有值 → 未单独配色的系列色块跟着改口（面板说的「覆盖所有没单独配色的线」得是实话）", () => {
+    const html = renderSelected("echart-line", { lineColor: "#FF8800" });
+    expect(countOf(html, 'title="不选色 = #FF8800"'), "两系列都该显示全局线色").toBe(2);
+    expect(html).not.toContain('title="不选色 = #00c1de"');
+  });
+
+  test("某系列选过色 → 该块显示所选色并改口径说明优先级，其余系列仍是回落", () => {
+    const html = renderSelected("echart-line", { seriesColors: ["#111111", ""] });
+    expect(html).toContain('value="#111111"');
+    expect(html).toContain("该系列独立颜色（优先于全局色 / 调色板）");
+    expect(seriesSwatchCount(html)).toBe(1);
+    expect(html).toContain('title="不选色 = #1089E7"'); // 第 2 系列落色板第 2 位
+  });
+
+  test("柱状图出厂仍是工业五色（本轮修复没动它的既有观感）", () => {
+    const html = renderSelected("echart-bar", {});
+    expect(seriesSwatchCount(html), "柱图出厂单系列").toBe(1);
+    expect(html).toContain('title="不选色 = #1089E7"');
+  });
+
+  test("雷达图回落 = 两端写死的 THEME_COLORS（不是柱图那套五色）", () => {
+    const html = renderSelected("echart-radar", {});
+    expect(seriesSwatchCount(html)).toBe(2);
+    expect(html).toContain('title="不选色 = #00c1de"'); // THEME_COLORS[0]
+    expect(html).toContain('title="不选色 = #1089E7"'); // THEME_COLORS[1]
+  });
+
+  test("历史洞值 [null,#f00] 不冒充颜色：色块落回落色，并老实说明「不选色」", () => {
+    const html = renderSelected("echart-line", { seriesColors: [null, "#FF0000"] });
+    expect(html).toContain('title="不选色 = #00c1de"');
+    expect(html).not.toContain("null");
+    expect(html).toContain('value="#FF0000"');
+  });
+
+  test("没声明 colors 列的折线三兄弟不出色块（面板无入口 = 不该让人误以为能逐系列配色）", () => {
+    for (const type of ["echart-line-polar", "echart-line-sparkline", "echart-line-dataset"]) {
+      const html = renderSelected(type, {});
+      expect(seriesSwatchCount(html), `${type} 不该出现逐系列色块`).toBe(0);
+      expect(html, `${type} 不该出现「该系列独立颜色」提示`).not.toContain("该系列独立颜色");
+    }
   });
 });

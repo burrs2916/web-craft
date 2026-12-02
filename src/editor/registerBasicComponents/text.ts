@@ -1,4 +1,5 @@
 import { componentRegistry, lazy } from "../registryCore";
+import { DEFAULT_CARD_LINK, cardLinkFieldsWithGroup } from "../data/cardLink";
 
 export function registerText(): void {
   componentRegistry.register({
@@ -26,6 +27,8 @@ export function registerText(): void {
       gradientEnabled: false,
       gradientFrom: "#2196F3",
       gradientTo: "#FF9800",
+      /** 第三停点（中间色）：空 = 两色渐变（老行为逐字不变）；填值 = 三色渐变 */
+      gradientMid: "",
       gradientDirection: "to-right",
       textDecoration: "none",
       textShadowEnabled: false,
@@ -50,6 +53,11 @@ export function registerText(): void {
       overflow: "hidden",
       marqueeDirection: "left",
       marqueeSpeed: 5000,
+      // 声明式跳转（四键契约，与 card / link-button / icon / image 同词汇）：link 留空 = 不可点
+      ...DEFAULT_CARD_LINK,
+      // 场景变量直读：变量有值即覆盖文本内容（callApi onSuccessWriteVar 的展示侧终点）
+      bindVar: "",
+      bindVarPath: "",
     },
     capabilities: {
       resizable: true,
@@ -74,6 +82,8 @@ export function registerText(): void {
     },
     configSchema: [
       { key: "content", label: "文本内容", type: "textarea", group: "内容" },
+      { key: "segments", label: "多色片段", type: "json", group: "内容",
+        help: "可选；[{text,color,backgroundColor,borderRadius,paddingX,paddingY}]。填值后覆盖 content，每段独立 pill 样式；文字级动画（打字机/逐字/逐行/跑马灯/轮播）自动跳过。" },
       { key: "autoFit", label: "自适应大小", type: "toggle", group: "内容" },
       { key: "fontFamily", label: "字体", type: "select", editable: true, placeholder: "输入或选择字体", options: [
         { label: "默认（继承）", value: "inherit" },
@@ -140,6 +150,8 @@ export function registerText(): void {
       { key: "gradientEnabled", label: "渐变文字", type: "toggle", group: "颜色" },
       { key: "gradientFrom", label: "渐变起始色", type: "color", group: "颜色", hidden: (c) => !c.gradientEnabled },
       { key: "gradientTo", label: "渐变终止色", type: "color", group: "颜色", hidden: (c) => !c.gradientEnabled },
+      { key: "gradientMid", label: "渐变中间色", type: "color", group: "颜色", hidden: (c) => !c.gradientEnabled,
+        help: "留空 = 两色渐变（起始色→终止色）；填值 = 三色渐变（起始色→中间色→终止色）" },
       { key: "gradientDirection", label: "渐变方向", type: "select", options: [
         { label: "从左到右", value: "to-right" },
         { label: "从右到左", value: "to-left" },
@@ -166,7 +178,9 @@ export function registerText(): void {
       { key: "borderColor", label: "边框颜色", type: "color", group: "背景", hidden: (c) => !c.borderEnabled },
       { key: "borderWidth", label: "边框宽度", type: "number", min: 0, group: "背景", hidden: (c) => !c.borderEnabled },
       { key: "borderRadius", label: "圆角", type: "number", min: 0, group: "背景" },
-      { key: "padding", label: "内边距", type: "number", min: 0, group: "背景" },
+      { key: "padding", label: "内边距（四边）", type: "number", min: 0, group: "背景", help: "四边统一；分轴需求用下方左右/上下覆盖" },
+      { key: "paddingX", label: "左右内边距", type: "number", min: 0, group: "背景", help: "留空 = 沿用四边内边距；填值 = 覆盖左右" },
+      { key: "paddingY", label: "上下内边距", type: "number", min: 0, group: "背景", help: "留空 = 沿用四边内边距；填值 = 覆盖上下（源站上下/左右不等的胶囊文字块）" },
       { key: "cursor", label: "鼠标样式", type: "select", options: [
         { label: "默认", value: "default" },
         { label: "手型", value: "pointer" },
@@ -177,6 +191,12 @@ export function registerText(): void {
         { label: "发光", value: "glow" },
         { label: "高亮", value: "highlight" },
       ], group: "交互" },
+      // 声明式跳转：与 container / link-button / card / 导航栏同一套四键词汇
+      ...cardLinkFieldsWithGroup("交互"),
+      { key: "bindVar", label: "绑定场景变量", type: "text", group: "数据绑定",
+        help: "填场景变量名（如 callApi「成功写入场景变量」写的名字）：变量有值即覆盖文本内容，随变量广播实时刷新；留空 = 纯静态文本" },
+      { key: "bindVarPath", label: "变量取值路径", type: "text", group: "数据绑定", hidden: (c) => !String(c.bindVar ?? "").trim(),
+        help: "可选；变量是对象时按点号路径取值（如 data.value），留空 = 取整个变量值" },
       { key: "animation", label: "入场动画", type: "select", options: [
         { label: "无", value: "none" },
         { label: "淡入", value: "fadeIn" },

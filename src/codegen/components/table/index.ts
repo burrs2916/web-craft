@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { dataLoaderScript } from "../../dataLoader";
+import { normalizeResponseMapping } from "../../../shared/responseMapping";
 import {
   resolveTableData,
   getColumnDefs,
@@ -291,6 +292,7 @@ export const tableCodegen: ComponentCodegenFn = (component, ctx) => {
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody: `if (window["__wcTbl_${uid}"]) window["__wcTbl_${uid}"](data, json);`,
     paging: serverPaging

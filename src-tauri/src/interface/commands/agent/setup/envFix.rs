@@ -795,25 +795,21 @@ pub fn ensure_env_fix_assistant_agent(
         .as_millis() as i64;
 
     if let Some(mut existing) = service.get_agent_by_id(ENV_FIX_AGENT_ID)? {
-        // 动态绑定模型：
-        // 1. 如果显式传入 model_id，使用它
-        // 2. 否则检查当前绑定的模型是否仍然有效，无效则回退到第一个可用模型
+        // 模型绑定口径（2026-12 李先生）：模型由用户自己绑。已存在时：显式传入用传入值；
+        // 当前绑定仍有效则保持；绑定已失效（模型被删）清空而非静默换第一个 ——
+        // 换谁的模型是用户的决策，清空后前端发送闸门会提示重绑。
         let resolved_model = match &model_id {
             Some(m) if !m.is_empty() => Some(m.clone()),
             _ => {
-                // 检查当前 model_id 是否仍然有效
-                if let Some(current_model_id) = &existing.model_id {
-                    match service.get_model_by_id(current_model_id) {
-                        Ok(Some(_)) => Some(current_model_id.clone()), // 当前模型有效，保持不变
+                match existing.model_id.clone().filter(|id| !id.is_empty()) {
+                    Some(current) => match service.get_model_by_id(&current) {
+                        Ok(Some(_)) => Some(current),
                         _ => {
-                            // 当前模型已失效，回退到第一个可用模型
-                            tracing::warn!("[env_fix] current model {:?} not found, falling back to first available", current_model_id);
-                            service.list_models().ok().and_then(|list| list.first().map(|m| m.id.clone()))
+                            tracing::info!("[env_fix] bound model {} no longer exists, clearing for user to rebind", current);
+                            None
                         }
-                    }
-                } else {
-                    // 没有设置模型，使用第一个可用模型
-                    service.list_models().ok().and_then(|list| list.first().map(|m| m.id.clone()))
+                    },
+                    None => None,
                 }
             }
         };
@@ -830,6 +826,7 @@ pub fn ensure_env_fix_assistant_agent(
         existing.temperature = 0.2;
         existing.max_iterations = 100;
         existing.fallback_model_id = None;
+        existing.fallback_model_ids = vec![]; // 刀 98：重置即清空备用链
         existing.workspace_dir = crate::plugins::ai_agent::file_tool::get_default_workspace_dir(ENV_FIX_AGENT_ID)
             .to_string_lossy()
             .to_string();
@@ -838,10 +835,8 @@ pub fn ensure_env_fix_assistant_agent(
         return Ok(ENV_FIX_AGENT_ID.to_string());
     }
 
-    let resolved_model = match model_id {
-        Some(m) if !m.is_empty() => Some(m),
-        _ => service.list_models()?.first().map(|m| m.id.clone()),
-    };
+    // 新建：不静默替挑第一个模型（口径同上，未绑定时前端发送闸门提示）。
+    let resolved_model = model_id.filter(|m| !m.is_empty());
 
     let (agent_name, agent_desc) = if is_en {
         ("Environment Fix Assistant", "Dedicated assistant that reads the environment check report and fixes missing or broken services (Nginx, PostgreSQL, Redis, SSL, Rust build env) on the remote server via terminal_session.")
@@ -863,6 +858,7 @@ pub fn ensure_env_fix_assistant_agent(
         permission_mode: "auto".to_string(),
         always_allowed_tools: vec!["terminal_session".to_string(), "repair_kb".to_string()],
         fallback_model_id: None,
+        fallback_model_ids: vec![], // 刀 98：内置助手不预设备用链（用户自己加）
         workspace_dir: crate::plugins::ai_agent::file_tool::get_default_workspace_dir(ENV_FIX_AGENT_ID)
             .to_string_lossy()
             .to_string(),

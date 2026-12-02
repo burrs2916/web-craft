@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthLogoutButton(): void {
   // ─── 退出登录按钮 ───
@@ -13,6 +15,7 @@ export function registerAuthLogoutButton(): void {
     description: "清除认证状态并跳转，可选调用后端 logout API",
     category: "ccat_auth",
     version: "1.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-logout-button"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 120, height: 40 },
@@ -42,7 +45,7 @@ export function registerAuthLogoutButton(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/LogoutButtonRenderer").then(m => ({ default: m.LogoutButtonRenderer }))),
+    renderer: lazy(() => import("../renderers/LogoutButtonRenderer").then(m => ({ default: withStaticSiteAuthGate(m.LogoutButtonRenderer) }))),
     configSchema: [
       { key: "text", label: "按钮文字", type: "text" , group: "基本配置" },
       { key: "redirectUrl", label: "跳转地址", type: "text" , group: "基本配置" },

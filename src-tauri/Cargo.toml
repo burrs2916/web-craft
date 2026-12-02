@@ -16,6 +16,7 @@ path = "src/bin/deploy_cli.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+serde_json = "1"
 
 [dependencies]
 tauri = { version = "2", features = [] }
@@ -35,6 +36,10 @@ tokio-tungstenite = "0.24"
 futures = "0.3"
 bytes = "1"
 
+# 本地智能体端点（HTTP + MCP）：把已闸门的 canvas_ops 动作面透传给外部 AI 客户端。
+# 仅绑定 127.0.0.1，不引入额外网络依赖树（hyper/http/tower 均为其传递依赖且已在本地缓存）。
+axum = "0.8"
+
 rusqlite = { version = "0.37", features = ["bundled"] }
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
@@ -49,11 +54,28 @@ async-trait = "0.1"
 dirs-next = "2.0"
 hostname = "0.4"
 portable-pty = "0.8"
+# Native SSH terminal transport (russh PTY channel instead of a spawned ssh.exe).
+# `ring` avoids a cmake dependency on Windows; hmac/sha1 are required for hashed
+# known_hosts entries shared with the terminal host-key handler.
+russh = { version = "0.64", default-features = false, features = [
+    "ring",
+    "flate2",
+    "rsa",
+] }
+# Native SFTP transport — pure-Rust russh + russh-sftp, replacing the old
+# `portable-pty` + system `sftp.exe` lane that paid a handshake per operation
+# on Windows and lost command bytes to ConPTY repaints.
+russh-sftp = "2.3"
+hmac = "0.13"
+sha1 = "0.11"
 anyhow = "1"
 chrono = "0.4"
 tauri-plugin-dialog = "2.7.1"
 tauri-plugin-clipboard-manager = "2.3.2"
 tauri-plugin-notification = "2"
+# 视觉回读：原生跨平台截屏（macOS/Windows/Linux），返回 image 0.25 类型，零额外图像处理依赖。
+# 仅反推工作站 preview_screenshot 动作（视觉模型才截图）在运行时使用；编译期无副作用。
+xcap = "0.9"
 
 # SSG 静态站点生成（docs/ssg-engine-design.md §2）
 tera = "1"

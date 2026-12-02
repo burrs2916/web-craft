@@ -17,6 +17,7 @@ import type { CRSType } from "../../types/spatial";
 import type { ViewportProvider } from "../spatial/ViewportSyncService";
 import { useEditorStore } from "../../store/editorStore";
 import { useSceneStore } from "../../store/sceneStore";
+import { setCanvasActionInvoker } from "../../canvasops/invoker";
 import type * as THREE from "three";
 
 export interface SceneEditorCore {
@@ -307,6 +308,13 @@ export function SceneEditorProvider({ children, crs, mode = 'edit' }: { children
     };
     setGlobalSceneStateProvider(sceneStateProvider);
 
+    // 刀 50b：把"AI 即时直调一次组件动作"的接缝注册到本窗口的引擎实例上。
+    // 语义 = 事件触发用的同一条动作链（engine.invokeAction → runActionStep），
+    // 安全/拒执行名单裁决在 canvasops/invoker.ts 闸门，这里只交接执行者。
+    const disposeActionInvoker = setCanvasActionInvoker((componentId, action, params) => {
+      core.eventBindingEngine.invokeAction(componentId, action, params);
+    });
+
     const unsub = core.layerRegistry.onGlobalLayerEvent((event) => {
       switch (event.type) {
         case 'visibility-change':
@@ -330,6 +338,7 @@ export function SceneEditorProvider({ children, crs, mode = 'edit' }: { children
 
     return () => {
       unsub();
+      disposeActionInvoker();
       core.clock.destroy();
       core.layerRegistry.clear();
       core.eventDispatcher.destroy();

@@ -3,11 +3,20 @@
  *
  * 生成无需构建步骤的静态 HTML/CSS 工程：
  *   - index.html（首页）
- *   - pages/*.html（每个视图一个页面）
+ *   - <slug>.html（每个视图一个页面，**根级平铺**）
  *   - assets/css/style.css（全局样式）
  *   - assets/js/main.js（基础脚本）
  *
  * 无 package.json、无构建工具，直接用浏览器打开即可。
+ *
+ * ## 页面文件路径的单一真源（S3-B · 2026-11-16）
+ * 页面文件路径**必须**消费 `shared/viewFile.ts::viewHtmlFile(view, index)`，
+ * 与导航/整卡链接的生成端（`viewPageHref` → `resolveMenuLink` → codegen `<a href>`）
+ * 同一把尺。此前本文件自己拼 `pages/${fileName}.html`，而链接端烘的是根级
+ * `zh-projects.html` —— 链接指向的文件根本不存在，云端部署点击导航必 404
+ * （本地 preview.html 是 hash 切视图的单页，掩盖了断链）。
+ * 平铺后所有页面同目录，相对链接对每个宿主页一致成立，无需按宿主算前缀。
+ * 视图改名 / 改 path → viewHtmlFile 派生的文件名与链接同步联动（不写死）。
  */
 
 import type { ProjectFile, ScaffoldContext, ScaffoldGenerator } from "./types";
@@ -17,9 +26,10 @@ import { generateEventsScript } from "./events";
 import { generateDataScript } from "./data";
 import { generateProjectGlobalConfigScript } from "./globalConfig";
 import { buildViewportFitScript } from "../viewport";
-import { buildPageCSS, buildLayerCSS } from "../shared/webstyles";
+import { buildPageCSS, buildLayerCSS, buildSceneThemeCSS } from "../shared/webstyles";
 import { generateScaffoldResponsiveCSS } from "./responsive";
 import { buildStaticHttpClientSource } from "../shared/apiClient";
+import { viewHtmlFile } from "../../shared/viewFile";
 
 export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContext): ProjectFile[] => {
   const { scene } = ctx;
@@ -31,10 +41,13 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
   const files: ProjectFile[] = [];
 
   // ── 全局样式 ──────────────────────────────────────────
+  // 站点主题令牌（S2）：有主题时 :root{--wc-*} 置于全局样式最前；无主题零注入。
+  const themeCss = buildSceneThemeCSS(scene.theme);
   files.push({
     path: "assets/css/style.css",
     description: "全局样式",
     content: [
+      ...(themeCss ? [themeCss, ``] : []),
       `* {`,
       `  margin: 0;`,
       `  padding: 0;`,
@@ -78,7 +91,7 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
       `// ${projectName} - 静态站点脚本`,
       `// 由 web-craft 脚手架生成器自动生成`,
       ``,
-      buildViewportFitScript(canvas.background),
+      buildViewportFitScript(canvas.background, canvas.fitMode),
     ].join("\n"),
   });
 
@@ -92,21 +105,22 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
 
   // ── 每个视图一个 HTML 页面（含真实组件代码 + 事件脚本）──
   // 全站公共交互脚本收集（navbar/pane/anchor 等带 __wc*Init 标记，跨视图去重为一份）
+  // S3-B：filePath 由 viewHtmlFile 单一真源派生（与导航链接同尺，视图改名自动联动）；
+  // 平铺后所有页面同目录，CSS/JS 相对前缀全部一致，不再需要子页 `../` 升级。
   const allProjectScripts: string[] = [];
   for (const v of views) {
-    const isIndex = v.index === 0;
-    const filePath = isIndex ? "index.html" : `pages/${v.fileName}.html`;
-    const cssPath = isIndex ? "assets/css/style.css" : "../assets/css/style.css";
-    const pageCssPath = isIndex ? `assets/css/pages/${v.fileName}.css` : `../assets/css/pages/${v.fileName}.css`;
-    const jsPath = isIndex ? "assets/js/main.js" : "../assets/js/main.js";
-    const httpPath = isIndex ? "assets/js/http.js" : "../assets/js/http.js";
-    const sharedUiPath = isIndex ? "assets/js/shared-ui.js" : "../assets/js/shared-ui.js";
+    const filePath = viewHtmlFile(v, v.index);
+    const cssPath = "assets/css/style.css";
+    const pageCssPath = `assets/css/pages/${v.fileName}.css`;
+    const jsPath = "assets/js/main.js";
+    const httpPath = "assets/js/http.js";
+    const sharedUiPath = "assets/js/shared-ui.js";
 
     const sceneView = scene.views?.find((sv) => sv.id === v.id);
     const body = sceneView ? generateViewBody(sceneView, scene, ctx.iconData) : null;
     const componentHTML = body?.html ?? "";
     const componentStyles = body?.styles ?? [];
-    const eventResult = generateEventsScript(body?.events ?? []);
+    const eventResult = generateEventsScript(body?.events ?? [], { siteMode: scene.apiConfig?.siteMode, dataSources: scene.dataSources });
     const dataResult = sceneView ? generateDataScript(sceneView, scene) : { hasData: false, inlineScript: "", module: "", bindingCount: 0 };
 
     // ── 图层感知模式 ──
@@ -130,7 +144,7 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
     ].join("\n");
     // 页面专用样式文件（CSS/JS/HTML 分离）
     files.push({
-      path: isIndex ? `assets/css/pages/${v.fileName}.css` : `assets/css/pages/${v.fileName}.css`,
+      path: pageCssPath,
       description: `页面样式（CSS/JS/HTML 分离）: ${v.name}`,
       content: pageCss,
     });
@@ -158,10 +172,6 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
     // 外链 <script src>（echarts CDN 等）keepExternal 保留在页面 HTML 中直接执行。
     const { html: cleanedHTML, scripts: inlineScripts } = extractInlineScripts(pageContent, { keepExternal: true });
     pageContent = cleanedHTML;
-    // 子页在 pages/ 子目录：echarts 本地库的根相对路径要升一级（index 页保持 ./assets/）
-    if (!isIndex) {
-      pageContent = pageContent.replace(/src="\.\/assets\/echarts\.min\.js"/g, 'src="../assets/echarts.min.js"');
-    }
     const pageScripts = [...(body?.scripts ?? []), ...inlineScripts];
     allProjectScripts.push(...pageScripts);
     const { shared: pageSharedScripts, rest: pageRestScripts } = extractSharedScripts(pageScripts);
@@ -176,7 +186,10 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
         `    <meta charset="UTF-8" />`,
         `    <meta name="viewport" content="width=device-width, initial-scale=1.0" />`,
         `    <meta name="description" content="${escapeHtml(projectDesc)}" />`,
-        `    <title>${escapeHtml(v.name)} - ${escapeHtml(projectName)}</title>`,
+        `    <title>${escapeHtml(v.title || `${v.name} - ${projectName}`)}</title>`,
+        // favicon 与 engine 单页 assemble / react/vue/angular 模板同口径：
+        // 有视图级 favicon 才产 <link rel=icon>，data URI 原样内联（escapeHtml 不破坏 base64）。
+        ...(v.favicon ? [`    <link rel="icon" href="${escapeHtml(v.favicon)}" />`] : []),
         `    <link rel="stylesheet" href="${cssPath}" />`,
         `    <link rel="stylesheet" href="${pageCssPath}" />`,
         ...(globalConfigScript ? [globalConfigScript] : []),
@@ -270,8 +283,8 @@ export const generateStaticHtmlProject: ScaffoldGenerator = (ctx: ScaffoldContex
       `## 目录结构`,
       ``,
       `\`\`\``,
-      `index.html          # 首页`,
-      `pages/              # 子页面`,
+      `index.html            # 首页`,
+      `<slug>.html           # 子页面（根级平铺，与导航链接同一把尺派生）`,
       `assets/css/style.css  # 全局样式`,
       `assets/css/pages/*.css # 页面级独立样式（CSS/JS/HTML 分离）`,
       `assets/js/main.js     # 基础脚本（响应式缩放）`,

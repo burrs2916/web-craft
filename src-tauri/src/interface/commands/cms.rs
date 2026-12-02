@@ -4,7 +4,7 @@ use serde::Deserialize;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::app::cms_service::CmsService;
-use crate::app::remote_desktop_service::run_ssh_command_with_timeout;
+use crate::app::ssh_exec::run_ssh_command_with_timeout;
 use crate::core::types::{Content, ContentListFilter, ContentTag, ContentTagSummary, ContentVersion, DomainDnsStatus, Site, SiteDomain, SiteSummary};
 use crate::core::automation::now_ms;
 use crate::infra::storage::connection_repo::ConnectionRepo;

@@ -79,6 +79,15 @@ export type EventTriggerSource =
   | 'timer'          // 定时触发
   | 'state';        // 状态切换触发
 
+/** 触发源 → 默认 sourceEvent 映射（编辑器 UI 与 canvasops 写入侧共享） */
+export const DEFAULT_EVENT_BY_SOURCE: Record<EventTriggerSource, string> = {
+  interaction: "onClick",
+  data:        "onDataChange",
+  threshold:   "onThreshold",
+  timer:       "onTimer",
+  state:       "onStateChange",
+};
+
 /** 数据变化触发配置 */
 export interface DataTriggerConfig {
   /** 监听的数据源 ID（关联 dataSourceStore） */
@@ -129,6 +138,17 @@ export interface EventActionStep {
 
 export interface EventBinding {
   id: string;
+  /**
+   * 站点级事件定义引用（`SceneDSL.eventDefinitions[].id`）——「先定义、再绑定」的**绑定侧**。
+   *
+   * - 缺省 = 旧的内联绑定（targetComponentId/targetAction 等字段自带全部语义），照常工作；
+   * - 有值 = 本绑定引用网站内的一条事件定义，触发时以定义里的源事件/动作序列为准，
+   *   本实例只负责「哪个组件的哪次事件」这一侧。
+   *
+   * 归属：绑定属于**组件实例**（这条 EventBinding 所在的那个组件），定义属于**当前网站**；
+   * 同一网站内定义可被多个实例、多个视图复用，绝不跨网站共享。
+   */
+  definitionId?: string;
   sourceComponentId: string;
   sourceEvent: string;
   targetComponentId: string;
@@ -257,6 +277,15 @@ export interface SceneComponent {
 
   children?: string[];
   parentId?: string | null;
+
+  /**
+   * 组件级元信息（增量字段，S1 fitMode 同律：老场景缺省不落键，序列化字节零变化）。
+   * codegen 不消费本字段 —— 唯一现行写入方是反推管线（M4-B 物化）：
+   * `metadata.provenance = { jobId, blockId, sourcePageUrl, sourceSelector, sourceRect, confidence }`
+   * （blockId 为命名空间 `<viewSlug>#<id>`，repair 回流的输入键），
+   * 是"这块反推不对 → 回源节点修复"回流机制的锚点（账本第三节核心判断 3）。
+   */
+  metadata?: Record<string, unknown>;
 }
 
 export interface ComponentChildTemplate {
@@ -309,12 +338,26 @@ export interface ComponentDefinition {
    * 图表/图标等）本来就不需要它。
    */
   dataConfigMixin?: boolean;
+  /**
+   * 后端依赖声明（siteMode × 后端依赖组件闸门）。
+   *
+   * 未声明 = none（纯前端组件，任何站点模式都可用）。
+   * 声明后，该组件在 `siteMode=static` 的站点受到三重限制：
+   * 1. 组件面板置灰并拦截拖入；
+   * 2. Agent `component_add` 拒收（错误码 `WC_SITE_MODE_COMPONENT_BLOCKED`）；
+   * 3. 发布产物降级渲染（已存在的存量组件不丢内容）。
+   *
+   * - `auth`：登录态依赖后端认证接口（auth-guard / auth-login-form）；
+   * - `submit-endpoint`：提交动作依赖后端接收端点（form-container 配置了 submitUrl 时）；
+   * - `api-data`：数据渲染依赖后端接口。
+   */
+  backendRequirement?: "auth" | "submit-endpoint" | "api-data";
 }
 
 export interface ConfigField {
   key: string;
   label: string;
-  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "tree-editor" | "cascader-options" | "api-field-picker" | "api-columns-picker" | "tree-api-columns-picker" | "row-filters" | "form-fields" | "global-datasource" | "table-editor" | "button-action" | "date" | "calendar-day-editor" | "calendar-color-editor" | "calendar-grid-editor" | "calendar-basic-editor" | "category-values" | "series-values" | "chart-api-mapper";
+  type?: "number" | "text" | "select" | "color" | "toggle" | "slider" | "textarea" | "json" | "file" | "group" | "mapLibrary" | "datasource" | "datafield" | "deviceSelect" | "tagMultiSelect" | "dbTable" | "dbColumn" | "action" | "deviceMultiSelect" | "keyValueMapping" | "dataSourceInfo" | "menu-items" | "pane-editor" | "tab-editor" | "icon-picker" | "metric-icon-picker" | "json-data" | "map-editor" | "list-editor" | "tree-editor" | "cascader-options" | "api-field-picker" | "api-columns-picker" | "tree-api-columns-picker" | "row-filters" | "form-fields" | "global-datasource" | "table-editor" | "button-action" | "date" | "calendar-day-editor" | "calendar-color-editor" | "calendar-grid-editor" | "calendar-basic-editor" | "category-values" | "series-values" | "matrix-values" | "dataset-transform" | "chart-api-mapper";
   /** menu-items 专用：是否允许子级菜单（侧边栏 true，水平导航 false） */
   nested?: boolean;
   defaultValue?: unknown;
@@ -328,6 +371,12 @@ export interface ConfigField {
    */
   maxSelectable?: number;
   options?: { label: string; value: unknown }[];
+  /**
+   * list-editor 条目 select 字段专用：选项来源声明（不手抄选项）。
+   * - `apiDataSources`：本站 API Tab「接口定义」（scene.dataSources 中 dataMode=api 的条目），
+   *   首项固定为「（手填路径）」= 不引用；选中即存该定义 id，path/method 随定义活引用刷新。
+   */
+  optionsSource?: "apiDataSources";
   /**
    * 字段说明文字（显示在输入框下方）
    */
@@ -360,6 +409,11 @@ export interface ConfigField {
   editable?: boolean;
   /** 适用的图表类型列表（仅折线图等支持多类型的组件使用）。未指定则全部适用 */
   types?: string[];
+  /**
+   * chart-api-mapper 专用：本图表的接口映射形状（结构型图表按各自数据契约收敛后端返回）。
+   * 未指定 = "name-value"（类目-数值老路径）。形状与角色声明见 editor/chart/chartMappingShapes.ts。
+   */
+  mapShape?: string;
   hidden?: (config: Record<string, unknown>) => boolean;
   fields?: ConfigField[];
   mapType?: "cad" | "tile" | "blueprint" | "globe" | "heatmap";
@@ -377,8 +431,29 @@ export interface ConfigField {
    * category-values 专用：类目/数值两个 config key（2026-10-26，柱状图属性栏去 JSON 化）。
    * 存储结构不变（仍是两个平行数组），仅编辑 UI 成对化 —— 一次编辑同时写回两个 key。
    * 缺省 { labels: "categories", values: "values" }。
+   *
+   * `colors`（2026-10-30 新增，第三个平行数组）：**逐数据项配色**。
+   *  为什么柱状图规格里饼图/漏斗图缺这一项：柱状图/折线是「多系列」图，柱状图 2026-10-27
+   *  已经通过 series-values 的 `seriesKeys.colors` 拿到逐系列配色；饼图与漏斗图天生只有
+   *  **一个系列**，它们的「类别」落在 data 的每一项上 —— 于是逐系列配色这套能力在两张图上
+   *  完全落不到地，想给「成交」这一片扇区单独指定品牌色只能去写「自定义配置」JSON。
+   *  这一档把同一能力按各自的图形语义补齐：`colors` 指向一个与类目等长的颜色数组，
+   *  渲染端按 `data[i].itemStyle.color` 逐项施加（ECharts 原生通路，非自造机制）。
+   *  缺省不声明 = 面板不出现该列、config 不写该键、两端画面与产物字节零变化。
    */
-  pairKeys?: { labels: string; values: string };
+  pairKeys?: { labels: string; values: string; colors?: string };
+  /**
+   * category-values 的 colors 列专用：**色块缺省显示值**的回落调色板（纯展示用途，不入库）。
+   * 用户没给某一项选色时，色块显示的是「这一项实际会拿到的颜色」，所以必须与两端渲染回落
+   * 同一张表（源见 `editor/chart/chartPalettes.ts`，一致性由契约锁逐键核对）。
+   */
+  colorFallbacks?: readonly string[];
+  /**
+   * category-values 的 colors 列专用：先于调色板生效的**全局色 config key**（纯展示用途）。
+   * 例：饼图逐项色留空时实际吃 `pieColor`（统一扇区颜色），色块就该显示 pieColor 而不是色板色，
+   * 否则用户会看到「色块是蓝的、扇区是红的」。没有全局色的图（漏斗）不填此项。
+   */
+  colorGlobalKey?: string;
   /**
    * series-values 专用：多系列数据集的三个 config key（2026-10-27 柱状图多系列编辑器）。
    * 一次编辑写回三个 key：categories（共享类目）/ values（数值套数组 number[][]）/
@@ -386,6 +461,51 @@ export interface ConfigField {
    * 缺省 { categories: "categories", values: "values", names: "seriesName" }。
    */
   seriesKeys?: { categories: string; values: string; names: string; colors?: string };
+  /**
+   * matrix-values 专用：矩阵/网格数据编辑器的 config key（2026-10-29 图表族去 JSON 化）。
+   *
+   * 为什么还要第三种数据编辑器（category-values / series-values 都不够）：
+   * 图表里有一类数据的形状是「二维」的 —— 热力图是 X类目 × Y类目 的数值网格、箱线图是
+   * 分类 × 五数概括、K 线图是日期 × 开收低高。前两者只能编辑「一维成对」或「共享类目 ×
+   * 多系列一维数值」，套到这些图上就退化成「让用户手写 [[0,0,50],[0,1,30],…]」。
+   * 本类型按 shape 决定读写哪几个 key、每个 key 落什么形态，**存储结构仍由各图表既有键决定**，
+   * 因此渲染层与发布端零改动、历史实例零迁移。
+   */
+  matrixKeys?: {
+    /**
+     * - `rows`    一行 = values 键里的一个子数组（箱线 5 列 / K 线 4 列）→ 写 labels + values
+     * - `grid`    双类目轴数值网格（热力图）→ 写 cols + rowLabels + cells（[[x,y,值],…]）
+     * - `points`  多系列的坐标点集（极坐标折线）→ 写 names + values
+     * - `dataset` ECharts dataset.source（首行 = 表头、首列 = 名字）→ 只写 values
+     */
+    shape: "rows" | "grid" | "points" | "dataset";
+    /** rows/points 形态：类目或日期标签键（rows 用，如 categories / xAxisData） */
+    labels?: string;
+    /** rows/points 形态：行数组键（如 data / seriesData） */
+    values?: string;
+    /** points 形态：系列名键（如 seriesNames） */
+    names?: string;
+    /** grid 形态：列类目键（如 xAxisData） */
+    cols?: string;
+    /** grid 形态：行类目键（如 yAxisData） */
+    rowLabels?: string;
+    /** grid 形态：单元格键（如 data，形态 [[xIndex,yIndex,值],…]） */
+    cells?: string;
+    /**
+     * rows 形态：列头从**同级 config 键**动态取（平行坐标图的列 = parallelAxis 里的维度名）。
+     * 配了它就忽略 matrixColumns，列数随该键条目数走 —— 面板、维度定义、数据三处永远同步，
+     * 不会出现「维度改了 5 个、数据列头还写着 4 个」的假对应。
+     */
+    columnsFrom?: string;
+    /** columnsFrom 取列名时：每个条目里当列名的字段（默认 "name"） */
+    columnsNameKey?: string;
+  };
+  /** matrix-values 专用：列声明（rows = 每行的数值列；grid = 单元格数值列 1 列） */
+  matrixColumns?: Array<{ label: string; defaultValue?: number; help?: string }>;
+  /** matrix-values 专用：行/系列标签列的列头文案（默认「分类」） */
+  matrixLabelHeader?: string;
+  /** matrix-values 专用：grid 形态留空单元格时**不写入** cells（默认 true = 空格子不入数据，画面不出现 0 值格） */
+  matrixSkipEmpty?: boolean;
   /** category-values 专用：类目列列头文案（默认"分类"） */
   labelsLabel?: string;
   /** category-values 专用：数值列列头文案（默认"数值"） */
@@ -459,6 +579,20 @@ export interface ConfigField {
     labelKey?: string;
     /** 子节点数组字段 key（默认 "children"） */
     childrenKey?: string;
+    /**
+     * 写回形态（2026-10-29 图表层级数据去 JSON 化）：
+     *  - 缺省 false = 老行为，写回 **JSON 字符串**（15 类树组件与它们的 codegen 都吃串）；
+     *  - true = 写回**真数组**，给「渲染层直接把 config.data 当数组用」的图表组件
+     *    （矩形树图 / 旭日图）—— 否则编辑区拿到字符串会画不出任何东西。
+     * 读取侧两种形态都能解析，所以老配置零迁移。
+     */
+    emitParsed?: boolean;
+    /**
+     * 单根对象形态（树图 echart-tree）：该图表的 data 存的是**一个根对象**而不是数组。
+     * true = 读时把对象包成 [对象] 编辑、写时解包回对象（只剩一个根时），空列表写回 {}。
+     * 缺省 false = 数组形态（老行为）。
+     */
+    singleRoot?: boolean;
     /** "添加根节点" 按钮文案 */
     addRootLabel?: string;
     /** "添加子节点" 按钮文案 */
@@ -572,6 +706,32 @@ export interface HistoryEntry {
   layersAfter?: LayerNode[];
   canvasConfigBefore?: import("../store/editorStore").CanvasConfig;
   canvasConfigAfter?: import("../store/editorStore").CanvasConfig;
+  /**
+   * 2026-11（P1-2）：快照面补齐 —— 主题 / 全局 API 配置 / 全局数据源 / 事件绑定。
+   *
+   * 这四个面此前**不在快照里**，但对应动作（theme_set / api_set / datasource_* /
+   * event_*）**会调 pushHistory** ⇒ 栈里占了一格，Ctrl+Z 却什么也没恢复。
+   * 后果有两层：一是撤不掉（用户以为 Ctrl+Z 没生效），二是**空占一格**——
+   * 用户的第一次 Ctrl+Z 是空按，且 redo 栈被清空。
+   *
+   * 现在把它们纳入快照：撤得动，也不空占格。
+   * 字段一律可选 —— 旧快照（没有这些键）undo 时保持原样，不回退到"没有资产"的假态。
+   */
+  themeBefore?: import("./scene").SceneTheme | null;
+  themeAfter?: import("./scene").SceneTheme | null;
+  apiConfigBefore?: import("./scene").SceneApiConfig;
+  apiConfigAfter?: import("./scene").SceneApiConfig;
+  dataSourcesBefore?: import("./scene").SceneDataSource[];
+  dataSourcesAfter?: import("./scene").SceneDataSource[];
+  eventBindingsBefore?: EventBinding[];
+  eventBindingsAfter?: EventBinding[];
+  /**
+   * 站点级事件定义（「先定义、再绑定」的定义侧）。与上面四个资产面同理：
+   * event_definition_* 动作会 pushHistory，若快照不存它，Ctrl+Z 会空占一格且撤不掉。
+   * 字段可选 —— 旧快照没有这一面时 undo 保持原样，不回退成空定义表。
+   */
+  eventDefinitionsBefore?: import("./scene").SceneEventDefinition[];
+  eventDefinitionsAfter?: import("./scene").SceneEventDefinition[];
 }
 
 export function createDefaultTransform(override?: Partial<Transform>): Transform {

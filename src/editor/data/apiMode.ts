@@ -44,7 +44,7 @@ function str(v: unknown): string {
  * 为什么判据要能"带上源"：此前 table 两端都漏了这一层（发布端根本没调覆盖解析，
  * 编辑区 `TableRenderer` 的 `isApi` 用的又是未覆盖的 `config`），结果是绑定全局 api 源时
  * 两端都按静态渲染，用户在属性栏选了数据源、组件却纹丝不动 —— 正是"属性栏要与画布联动"
- * 这条诉求最典型的翻车现场。
+ * 该诉求对应的高频错误场景。
  */
 export function isApiActive(c: unknown, boundSource?: EffectiveSourceShape | null): boolean {
   const o = effectiveObject(c, boundSource);

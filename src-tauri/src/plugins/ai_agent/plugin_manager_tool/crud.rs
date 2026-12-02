@@ -9,7 +9,8 @@ impl PluginManagerTool {
                 success: true,
                 result: "No plugins found. You can create one using the 'create' action.".to_string(),
                 metadata: json!({ "results": [] }),
-            });
+            
+                images: None,});
         }
 
         let results: Vec<Value> = plugins.iter().map(|p| json!({
@@ -31,7 +32,8 @@ impl PluginManagerTool {
             success: true,
             result: format!("Plugins ({}):\n{}", results.len(), summary),
             metadata: json!({ "results": results }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_get(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -98,7 +100,8 @@ impl PluginManagerTool {
                 }).collect::<Vec<_>>(),
                 "triggerKeywords": plugin.trigger_keywords,
             }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_create(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -131,7 +134,8 @@ impl PluginManagerTool {
                     conflicts.join("\n")
                 ),
                 metadata: json!({ "conflicts": conflicts }),
-            });
+            
+                images: None,});
         }
 
         let now = std::time::SystemTime::now()
@@ -232,7 +236,8 @@ impl PluginManagerTool {
                 "nextStep": "test",
                 "testCommands": test_hints,
             }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_update(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -406,7 +411,8 @@ impl PluginManagerTool {
                 "version": existing.version,
                 "toolNames": new_tool_names,
             }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_delete(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -462,7 +468,8 @@ impl PluginManagerTool {
             success: true,
             result: format!("Deleted plugin '{}' (id: {}). Removed {} tool(s) from the current session.", name, plugin_id, deleted_tool_names.len()),
             metadata: json!({ "id": plugin_id, "deletedTools": deleted_tool_names }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_toggle(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -483,6 +490,7 @@ impl PluginManagerTool {
                 "enabled": enabled,
                 "name": plugin.map(|p| p.name).unwrap_or_default(),
             }),
-        })
+        
+            images: None,})
     }
 }

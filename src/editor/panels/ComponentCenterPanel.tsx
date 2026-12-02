@@ -10,6 +10,7 @@ import { resolveIcon } from "../plugins";
 import { useEditorStore } from "../../store/editorStore";
 import { ComponentGridCard } from "../../components/component";
 import { collectPluginTypes } from "../../utils/componentTree";
+import { isComponentBlockedBySiteMode, SITE_MODE_STATIC_BLOCK_TEXT } from "../data/backendRequirement";
 import WidgetsIcon from "@mui/icons-material/Widgets";
 import SearchIcon from "@mui/icons-material/Search";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
@@ -81,6 +82,9 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
   // 只显示已启用的组件，和组件管理页保持一致
   const enabledPlugins = useComponentStore((s) => s.enabledPlugins);
   const enabledPluginTypes = useMemo(() => new Set(enabledPlugins.map((p) => p.type)), [enabledPlugins]);
+
+  // siteMode=static 的站点：后端依赖组件置灰并拦截拖入
+  const siteMode = useEditorStore((s) => s.apiConfig?.siteMode);
 
   const allDefinitionsForCategory = React.useMemo(() => {
     if (!activeNode) return [];
@@ -159,8 +163,10 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
         <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 600 }}>
           组件库
         </Typography>
-        <Typography variant="caption" sx={{ fontSize: 9, color: "text.disabled", ml: "auto" }}>
-          {filteredDefinitions.length} 个组件
+        {/* 组件数紧跟标题（括号标注），字号与「组件库」一致（11px）保证同行基线对齐；
+            不右对齐——右上角是 PanelWrapper 悬浮收起按钮的地盘 */}
+        <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 700, color: "primary.main" }}>
+          ({filteredDefinitions.length})
         </Typography>
       </Box>
 
@@ -295,7 +301,13 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
             }}
           >
             {filteredDefinitions.map((def) => (
-              <ComponentGridCard key={def.type} definition={def} onDragStart={handleDragStart} />
+              <ComponentGridCard
+                key={def.type}
+                definition={def}
+                onDragStart={handleDragStart}
+                blocked={isComponentBlockedBySiteMode(def, siteMode)}
+                blockedHint={SITE_MODE_STATIC_BLOCK_TEXT}
+              />
             ))}
           </Box>
         ) : (

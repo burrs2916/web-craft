@@ -54,6 +54,14 @@ export function registerBreadcrumb(): void {
           { key: "href", label: "链接", type: "text", placeholder: "如 / 或 https://..." },
           { key: "icon", label: "图标", type: "icon-picker", defaultValue: "material:folder" },
           { key: "newTab", label: "新窗口打开", type: "toggle" },
+          // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
+          { key: "linkType", label: "链接类型", type: "select", defaultValue: "url", options: [
+            { label: "站内页面（切视图）", value: "page" },
+            { label: "外部链接", value: "url" },
+            { label: "锚点滚动", value: "anchor" },
+          ] },
+          { key: "sourceUrl", label: "源站 URL", type: "text", defaultValue: "", hidden: () => true,
+            help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
         ] },
       // —— 数据源（条目型专用字段组：静态=内容组条目，接口=API 响应驱动）——
       ...dataSourceSchemaFieldsNoStatic,

@@ -47,6 +47,13 @@ export interface ViewScaffold {
   id: string;
   /** 视图原始名称 */
   name: string;
+  /**
+   * 站点内 URL 路径（S3-B 参数化）：由 scene.views 原样传入，脚手架**不得**自己
+   * 从 name 猜文件名 —— 静态页文件路径必须消费 `shared/viewFile.ts::viewHtmlFile`
+   * （与导航链接 `viewPageHref` 同一把尺），视图改名 / 改 path 后链接与文件自动联动。
+   * 缺省（undefined / 空串 / 脏值）= viewHtmlFile 内部走 legacy 规则。
+   */
+  path?: string;
   /** PascalCase 组件名，如 "Home"、"About" */
   componentName: string;
   /** kebab-case 文件名，如 "home"、"about" */
@@ -63,6 +70,15 @@ export interface ViewScaffold {
   canvasBackground: string;
   /** 画布字体 */
   canvasFontFamily: string;
+  /** 视图级 favicon（canvasConfig.metadata.favicon）；无则留空，不产 <link rel=icon> */
+  favicon?: string;
+  /**
+   * 视图级页面标题（canvasConfig.metadata.title）。
+   * static-html 多页：非空时直接作为该页 <title>；SPA（react/vue/angular）：
+   * 入口 index.html 的 <title> 取 views[0].title，兜底 projectName。
+   * 空/未设 = 维持既有 `${name} - ${projectName}` 拼装，产物字节零变化。
+   */
+  title?: string;
 }
 
 /**

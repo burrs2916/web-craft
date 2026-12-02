@@ -9,7 +9,7 @@ let _configHistoryTimer: ReturnType<typeof setTimeout> | null = null;
 let _transformHistoryTimer: ReturnType<typeof setTimeout> | null = null;
 const TRANSFORM_HISTORY_DELAY = 400;
 
-export function createComponentActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "addComponent" | "removeComponent" | "updateComponent" | "updateComponentTransform" | "updateComponentConfig" | "batchUpdateComponent" | "applyRealtimeData" | "moveComponentToLayer" | "reorderComponent" | "duplicateComponent" | "getComponentsByLayer" | "getComponent"> {
+export function createComponentActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "addComponent" | "removeComponent" | "updateComponent" | "updateComponentTransform" | "updateComponentConfig" | "updateComponentConfigPatch" | "batchUpdateComponent" | "applyRealtimeData" | "moveComponentToLayer" | "reorderComponent" | "duplicateComponent" | "getComponentsByLayer" | "getComponent" | "reparentComponent"> {
   return {
   addComponent: (type, layerId, position, parentId) => {
     const definition = componentRegistry.get(type);
@@ -154,19 +154,52 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
     });
   },
 
-  updateComponentTransform: (id, transform) => {
-    const bp = get().activeBreakpoint;
+  reparentComponent: (payload) => {
+    const comp = get().components.find((c: SceneComponent) => c.id === payload.id);
+    if (!comp) return false;
+    const oldParentId = comp.parentId ?? null;
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      // 主体：parentId + layerId 继承新父 + 基线 x/y（调用方已按祖先链原点差换算好）
+      const c = draft.components.find((x: SceneComponent) => x.id === payload.id);
+      if (!c) return;
+      c.parentId = payload.parentId;
+      if (payload.parentId && payload.layerId) c.layerId = payload.layerId;
+      c.transform.x = payload.x;
+      c.transform.y = payload.y;
+      // 旧父 children 登记移除（双向并集口径：children 残留 = 幽灵边，画布/产物照旧认父子）
+      if (oldParentId) {
+        const op = draft.components.find((x: SceneComponent) => x.id === oldParentId);
+        if (op?.children) op.children = op.children.filter((id) => id !== payload.id);
+      }
+      // 新父 children 登记追加（去重防重复挂）
+      if (payload.parentId) {
+        const np = draft.components.find((x: SceneComponent) => x.id === payload.parentId);
+        if (np) {
+          np.children = (np.children ?? []).filter((id) => id !== payload.id);
+          np.children.push(payload.id);
+        }
+      }
+      useDirtyStore.getState().markDirty();
+    });
+    return true;
+  },
+
+  updateComponentTransform: (id, transform, bp) => {
+    // bp 省略 = 跟随当前活动断点（既有行为）；显式给 bp = 强制写那个基准
+    // （外部 Agent 要改桌面几何时，用户可能正停在 tablet 断点 —— 见 types.ts 的说明）。
+    const target = bp ?? get().activeBreakpoint;
     set((draft: EditorState) => {
       const comp = draft.components.find((c: SceneComponent) => c.id === id);
       if (comp) {
-        if (bp === "desktop") {
+        if (target === "desktop") {
           Object.assign(comp.transform, transform);
         } else {
           // tablet/mobile：写入 responsiveOverrides，只存覆盖值
           if (!comp.responsiveOverrides) comp.responsiveOverrides = {};
-          if (!comp.responsiveOverrides[bp]) comp.responsiveOverrides[bp] = {};
-          if (!comp.responsiveOverrides[bp]!.transform) comp.responsiveOverrides[bp]!.transform = {};
-          Object.assign(comp.responsiveOverrides[bp]!.transform!, transform);
+          if (!comp.responsiveOverrides[target]) comp.responsiveOverrides[target] = {};
+          if (!comp.responsiveOverrides[target]!.transform) comp.responsiveOverrides[target]!.transform = {};
+          Object.assign(comp.responsiveOverrides[target]!.transform!, transform);
         }
         useDirtyStore.getState().markDirty();
       }
@@ -187,6 +220,24 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
         comp.config = { ...comp.config, ...config };
         useDirtyStore.getState().markDirty();
       }
+    });
+    if (_configHistoryTimer) clearTimeout(_configHistoryTimer);
+    _configHistoryTimer = setTimeout(() => {
+      get().pushHistory("update");
+      _configHistoryTimer = null;
+    }, 300);
+  },
+
+  updateComponentConfigPatch: (id, patch) => {
+    set((draft: EditorState) => {
+      const comp = draft.components.find((c: SceneComponent) => c.id === id);
+      if (!comp) return;
+      const next: Record<string, unknown> = { ...comp.config };
+      // 先删后写：同一个键既在 remove 又在 set 时，以 set 为准（写是显式意图，删是兜底）
+      for (const k of patch.remove ?? []) delete next[k];
+      Object.assign(next, patch.set ?? {});
+      comp.config = next;
+      useDirtyStore.getState().markDirty();
     });
     if (_configHistoryTimer) clearTimeout(_configHistoryTimer);
     _configHistoryTimer = setTimeout(() => {
@@ -229,10 +280,27 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
     get().pushHistory("update");
     set((draft: EditorState) => {
       const comp = draft.components.find((c: SceneComponent) => c.id === id);
-      if (comp) {
-        comp.layerId = layerId;
-        useDirtyStore.getState().markDirty();
+      if (!comp) return;
+      // 连带整棵子树（2026-11 修）：子件随父渲染（useCanvasScene.ts:28 只把
+      // `!parentId` 的件当根渲染），父子**必须同层**。只改父件的 layerId 会留下
+      // 一颗雷：子件仍指向旧层，而 removeLayer 是按 layerId 连带删组件的
+      // （layers.ts:56-58）—— 日后删旧层会把子件一起删掉，父件的孩子凭空消失。
+      // 子树集合按 parentId 反查算，与执行器的 children 反查是两条独立实现。
+      const subtree = new Set<string>([id]);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const c of draft.components) {
+          if (c.parentId && subtree.has(c.parentId) && !subtree.has(c.id)) {
+            subtree.add(c.id);
+            grew = true;
+          }
+        }
       }
+      for (const c of draft.components) {
+        if (subtree.has(c.id)) c.layerId = layerId;
+      }
+      useDirtyStore.getState().markDirty();
     });
   },
 

@@ -39,6 +39,19 @@ pub(super) fn param(name: &str, label: &str) -> ScriptParam {
     }
 }
 
+/// 带缺省值的可选参数：调用方不传时渲染层自动补缺省（ops_service::render_script），
+/// 新增可选参数不炸旧调用点。
+pub(super) fn param_default(name: &str, label: &str, default: &str) -> ScriptParam {
+    ScriptParam {
+        name: name.to_string(),
+        label: label.to_string(),
+        kind: ParamKind::Text,
+        default_value: Some(default.to_string()),
+        options: vec![],
+        required: false,
+    }
+}
+
 pub(super) fn select_param(name: &str, label: &str, options: &[&str]) -> ScriptParam {
     ScriptParam {
         name: name.to_string(),

@@ -101,5 +101,127 @@ describe("auth codegen universalization", () => {
       }
     }
     expect(parsed).toBeGreaterThan(0);
+
+    // ─── URL 同步（三端一致）：认证脚本相对路径必须经 __wc_buildUrl 拼全局根地址，
+    // 与事件层 callApi / 数据层同一拼装函数 —— 否则引用「接口定义」的相对路径
+    // 会打到当前域名，发布产物行为分叉。
+    expect(html).toContain("function authUrl(p)");
+    expect(html).toContain("__wc_buildUrl");
+    expect(html).toContain("fetch(authUrl(apiUrl)");
+  });
+
+  test("sms/captcha 端点引用接口定义：地址随定义解析，手填回退；scene.dataSources 为引用真源", () => {
+    initBuiltinCodegens();
+
+    const scene: SceneDSL = {
+      id: "t2",
+      name: "t2",
+      status: "draft",
+      tags: [],
+      metadata: {},
+      createdAt: 0,
+      updatedAt: 0,
+      canvasConfig: { ...DEFAULT_CANVAS_CONFIG, width: 800, height: 600 },
+      dataSources: [
+        { id: "ds_sms", name: "短信接口", dataMode: "api", apiPath: "/api/sms/send", apiMethod: "POST" },
+        { id: "ds_captcha", name: "验证码接口", dataMode: "api", apiUrl: "https://api.example.com/captcha", apiMethod: "GET" },
+      ],
+      views: [
+        {
+          id: "v1",
+          name: "Home",
+          layers: [],
+          components: [
+            {
+              id: "login2",
+              type: "auth-login-form",
+              name: "登录表单",
+              transform: createDefaultTransform({ x: 10, y: 10, width: 360, height: 520 }),
+              layerId: "l1",
+              zIndex: 0,
+              locked: false,
+              visible: true,
+              config: {
+                authMode: "jwt",
+                apiUrl: "/api/login",
+                showCaptcha: true,
+                captchaType: "image",
+                captchaDataSourceId: "ds_captcha",
+                captchaEndpoint: "/stale/captcha",
+                loginType: "sms",
+                smsDataSourceId: "ds_sms",
+                smsEndpoint: "/stale/sms",
+              },
+            } as never,
+          ],
+        },
+      ],
+    };
+
+    const pages = generateHTML(scene, { framework: "static-html", preview: true });
+    const html = (Array.isArray(pages) ? pages.map((f) => f.html ?? "").join("\n") : String(pages)) as string;
+    // 引用优先：随定义解析（完整 URL 的 captcha 定义原样、相对路径的 sms 定义原样），手填旧值被忽略
+    expect(html).toContain('var SMS_ENDPOINT = "/api/sms/send"');
+    expect(html).toContain('var CAPTCHA_ENDPOINT = "https://api.example.com/captcha"');
+    expect(html).not.toContain("/stale/sms");
+    expect(html).not.toContain("/stale/captcha");
+  });
+
+  test("端点引用接口定义：path/method 在产物中随定义物化（引用优先，手填兜底）", () => {
+    initBuiltinCodegens();
+
+    const scene: SceneDSL = {
+      id: "t2",
+      name: "t2",
+      status: "draft",
+      tags: [],
+      metadata: {},
+      createdAt: 0,
+      updatedAt: 0,
+      canvasConfig: { ...DEFAULT_CANVAS_CONFIG, width: 800, height: 600 },
+      dataSources: [
+        { id: "ds_login", name: "登录接口", dataMode: "api", apiPath: "/auth/login", apiMethod: "POST" },
+        { id: "ds_refresh", name: "刷新接口", dataMode: "api", apiPath: "/auth/refresh", apiMethod: "POST" },
+      ],
+      views: [
+        {
+          id: "v1",
+          name: "Home",
+          layers: [],
+          components: [
+            {
+              id: "login2",
+              type: "auth-login-form",
+              name: "登录表单",
+              transform: createDefaultTransform({ x: 10, y: 10, width: 360, height: 120 }),
+              layerId: "l1",
+              zIndex: 0,
+              locked: false,
+              visible: true,
+              config: {
+                authMode: "jwt",
+                apiUrl: "/legacy/fallback",
+                endpoints: [
+                  // 引用：path/method 留空，随接口定义物化
+                  { id: "ep_login", name: "登录", endpointType: "login", path: "", method: "", dataSourceId: "ds_login" },
+                  // 引用失效：定义被删 → 回落手填 path（存量场景不丢端点）
+                  { id: "ep_refresh", name: "刷新", endpointType: "refresh", path: "/manual/refresh", method: "POST", dataSourceId: "ds_gone" },
+                ],
+                tokenField: "token",
+                tokenKey: "auth_token",
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    const pages = generateHTML(scene, { framework: "static-html", preview: true });
+    const html = (Array.isArray(pages) ? pages.map((f) => f.html ?? "").join("\n") : String(pages)) as string;
+
+    // 登录端点 = 接口定义的 path/method；刷新端点 = 引用失效回落手填
+    expect(html).toContain('"path":"/auth/login"');
+    expect(html).toContain('"path":"/manual/refresh"');
+    expect(html).not.toContain('"path":""');
   });
 });

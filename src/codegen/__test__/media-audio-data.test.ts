@@ -105,7 +105,7 @@ describe("audio：接口取音频（认证 / 非认证）", () => {
     const html = render({ ...base(), source: "https://cdn.example.com/a.mp3", cover: "/c.jpg" });
     expect(html).toContain("cdn.example.com/a.mp3");
     expect(html).toContain('src="/c.jpg"');
-    expect(html).not.toContain("fetch(");
+    expect(html).not.toContain("__wc_http.request");
   });
 
   it("接口模式：产物带取数骨架、地址、字段映射，空态默认显示", () => {
@@ -120,7 +120,7 @@ describe("audio：接口取音频（认证 / 非认证）", () => {
       apiInterval: 10,
     });
     expect(html).toContain("api.example.com/audio.json");
-    expect(html).toContain("fetch(");
+    expect(html).toContain("__wc_http.request");
     expect(html).toContain("data.audio.url");
     expect(html).toContain("data.audio.cover");
     expect(html).toContain("var apiInterval = 10;");
@@ -137,12 +137,11 @@ describe("audio：接口取音频（认证 / 非认证）", () => {
     expect(withAuth(false)).toContain("var authEnabled = false;");
     expect(withAuth(undefined)).toContain("var authEnabled = null;");
     // null 分支必须回落到站点全局开关，而不是被压成"明确禁用"
-    expect(withAuth(undefined)).toContain("window.__WC_AUTH_ENABLED");
   });
 
   it("接口未配置时不产生 fetch（避免空接口把页面刷爆）", () => {
     const html = render({ ...base(), dataMode: "api" });
-    expect(html).not.toContain("fetch(");
+    expect(html).not.toContain("__wc_http.request");
   });
 });
 

@@ -17,6 +17,7 @@ use crate::infra::storage::database::Database;
 use crate::infra::storage::ops_script_repo::{OpsScriptRepo, OpsScriptRunRepo};
 
 mod builtin_scripts;
+pub mod cert_autorenew;
 
 use self::builtin_scripts::builtin_scripts;
 
@@ -227,6 +228,22 @@ impl OpsService {
     /// Script execution trail, most recent first. `script_id = None` → all scripts.
     pub fn run_history(&self, db: &Database, script_id: Option<&str>, limit: i64) -> Result<Vec<OpsScriptRun>> {
         OpsScriptRunRepo::list(db, script_id, limit)
+    }
+
+    /// 删除单条脚本运行记录。
+    pub fn delete_script_run(&self, db: &Database, run_id: &str) -> Result<usize> {
+        OpsScriptRunRepo::delete_run(db, run_id)
+    }
+
+    /// 清空脚本运行历史：`script_id = None` → 全部。
+    pub fn clear_script_runs(&self, db: &Database, script_id: Option<&str>) -> Result<usize> {
+        OpsScriptRunRepo::clear_runs(db, script_id)
+    }
+
+    /// 清理 N 天前的旧记录（数据管理：历史太大时的安全清理）。
+    pub fn prune_script_runs_before(&self, db: &Database, keep_days: i64) -> Result<usize> {
+        let cutoff = now_ms() - keep_days * 24 * 3600 * 1000;
+        OpsScriptRunRepo::prune_before(db, cutoff)
     }
 
     // ---------- 远程文件运维 ----------
@@ -478,7 +495,16 @@ async fn parse_date_ts(ssh: &SshConnectionInfo, date_str: &str, ops: &OpsService
 /// Substitute params into the script template (shell-safe), failing on leftover
 /// placeholders so a missing value never reaches a remote shell half-rendered.
 fn render_script(script: &OpsScript, params: &HashMap<String, String>) -> Result<String> {
-    let value: Value = params
+    // 声明了默认值的参数允许调用方不传：渲染前按 parameters 声明补缺省
+    // （default_value=None / required 的参数不补，缺了仍按未填完整报错）。
+    // 这是脚本库向后兼容的机制：新增可选参数不炸旧调用点。
+    let mut effective = params.clone();
+    for p in &script.parameters {
+        if let Some(default) = &p.default_value {
+            effective.entry(p.name.clone()).or_insert_with(|| default.clone());
+        }
+    }
+    let value: Value = effective
         .iter()
         .map(|(k, v)| (k.clone(), json!(v)))
         .collect();
@@ -512,6 +538,72 @@ fn resolve_ssh(db: &Database, connection_id: &str) -> Result<SshConnectionInfo> 
 /// shell 单引号转义
 fn shell_escape(s: &str) -> String {
     s.replace('\'', "'\\''")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn builtin(id: &str) -> OpsScript {
+        builtin_scripts()
+            .into_iter()
+            .find(|s| s.id == id)
+            .unwrap_or_else(|| panic!("内置脚本不存在: {id}"))
+    }
+
+    // 锁定：带 default_value 的参数调用方不传也能渲染（缺省补全 = 脚本库
+    // 向后兼容机制，新增可选参数不炸旧调用点）；显式传值则落位。
+    #[test]
+    fn render_script_fills_declared_defaults() {
+        let mut script = builtin("ops-cert-expiry");
+        script.script = "echo {{domain}} {{opt_flag}}".into();
+        script.parameters = vec![
+            super::builtin_scripts::param("domain", "域名"),
+            super::builtin_scripts::param_default("opt_flag", "可选开关", ""),
+        ];
+
+        // opt_flag 声明了缺省空串 ⇒ 不传也渲染成功，空串经 shell-safe 引用落位
+        let mut params = HashMap::new();
+        params.insert("domain".to_string(), "example.com".to_string());
+        let rendered = render_script(&script, &params).unwrap();
+        assert!(!rendered.contains("{{"));
+        assert!(rendered.contains(" ''"));
+
+        // 显式传值 ⇒ 落位（无 shell 特殊字符，值原样）
+        params.insert("opt_flag".to_string(), "verbose".to_string());
+        let rendered = render_script(&script, &params).unwrap();
+        assert!(rendered.contains(" verbose"));
+    }
+
+    // 锁定：无缺省值的参数缺失仍然报错（必填防呆不放松）。
+    #[test]
+    fn render_script_still_fails_on_missing_required() {
+        let script = builtin("ops-cert-renew"); // domain 必填且无缺省
+        let params = HashMap::new();
+        assert!(render_script(&script, &params).is_err());
+    }
+
+    // 锁定：env-check 脚本的数据库与缓存检测面 —— 检测**始终存在**（不分站点
+    // 性质），PostgreSQL/Redis 均为可选组件：未安装 = info（提示可本机安装或
+    // 连接远程实例，不告警不扣分），已装未运行 = warning。参数经环境变量传递
+    // （WC_*），heredoc 内不得嵌裸占位符（裸值会渲染成 Python 裸标识符导致
+    // 带域名检测崩溃的既有缺陷不得回归）。
+    #[test]
+    fn env_check_script_covers_database_cache_as_optional() {
+        let script = builtin("ops-web-env-check");
+        // 检测项存在且不分站点性质（无 site_mode 门控/参数）
+        assert!(script.script.contains("PostgreSQL"));
+        assert!(script.script.contains("Redis"));
+        assert!(!script.script.contains("site_mode"), "检测不区分站点性质，不得有 site_mode 门控");
+        // 可选组件语义：未安装 = info（区别于必装项的 warning/fail）
+        assert!(script.script.contains(r#""status": "info""#), "Python 版未安装语义");
+        assert!(script.script.contains("\\\"status\\\":\\\"info\\\""), "Bash 降级版未安装语义");
+        // 远程实例提示（数据库不一定在本机）
+        assert!(script.script.contains("其他服务器"));
+        // 参数传递通道：环境变量（不得把占位符嵌进 Python 源码）
+        assert!(script.script.contains("WC_DOMAIN"));
+        assert!(!script.script.contains("if \"{{domain}}\""), "Python 源码内嵌占位符的既有缺陷不得回归");
+    }
 }
 
 struct FileMeta {

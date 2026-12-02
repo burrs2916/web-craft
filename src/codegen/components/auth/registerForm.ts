@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
+import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
 
 /**
  * auth-register-form 组件 → HTML (v3 — 非侵入式动态字段)
@@ -18,6 +19,8 @@ import { escapeHTML } from "../../layout";
  */
 export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
+  // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
   const apiUrl = String(c.apiUrl ?? "");
   const method = String(c.method ?? "POST");
   const title = String(c.title ?? "注册");
@@ -106,7 +109,12 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // 按钮
   const btnId = `reg-btn-${cid}`;
-  html += `<button id="${btnId}" style="width:100%;padding:8px 0;border:none;border-radius:${borderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${fontSize}px;cursor:pointer;transition:opacity 0.2s">${escapeHTML(buttonText)}</button>`;
+  // 静态站：视觉保留（表单壳/说明条），注册按钮禁用，不注入提交脚本（注册必然写后端）
+  const btnDisabledAttr = staticSite ? ' disabled title="此组件需要后端 API，当前站点为静态站"' : "";
+  html += `<button id="${btnId}"${btnDisabledAttr} style="width:100%;padding:8px 0;border:none;border-radius:${borderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${fontSize}px;cursor:pointer;transition:opacity 0.2s${staticSite ? ";opacity:0.5" : ""}">${escapeHTML(buttonText)}</button>`;
+  if (staticSite) {
+    html += `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:${borderRadius}px;padding:8px 12px;margin-top:8px;font-size:${fontSize - 1}px;text-align:center">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;
+  }
   html += `</div>`;
 
   // 防注入：所有配置值用 escapeHTML + JSON.stringify 双重防护
@@ -333,7 +341,9 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
 })();
 `;
 
-  ctx.pageScripts.push(regScript);
+  if (!staticSite) {
+    ctx.pageScripts.push(regScript);
+  }
 
   return html;
 };

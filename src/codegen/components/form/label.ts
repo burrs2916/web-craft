@@ -4,6 +4,7 @@ import { labelInnerCss, labelTextCss, resolveLabelStyle } from "../../../editor/
 import { LABEL_FIT } from "../../../editor/data/scaleFit";
 import { resolveEffectiveDataConfig } from "../../../shared/resolveDataConfig";
 import { dataLoaderScript } from "../../dataLoader";
+import { normalizeResponseMapping } from "../../../shared/responseMapping";
 import { escapeHTML } from "../../layout";
 import { SCALE_OUTER_CSS, scaleSkeleton, scaleSkeletonScript } from "../../shared/scaleSkeleton";
 import type { ComponentCodegenFn } from "../../types";
@@ -84,6 +85,7 @@ export const formLabelCodegen: ComponentCodegenFn = (component, ctx) => {
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var f=${JSON.stringify(String(eff.apiTextField ?? c.apiTextField ?? ""))};`,

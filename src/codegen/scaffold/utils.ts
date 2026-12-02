@@ -6,7 +6,44 @@ import type { SceneDSL, SceneView } from "../../types/scene";
 import type { CanvasConfig } from "../../types/canvasConfig";
 import type { CanvasBackground, SceneComponent } from "../../types/editor";
 import { canvasBackgroundToStyle } from "../layout";
+import { isAscii, toKebabCase, toPascalCase } from "../../shared/slug";
+import { viewFileHash, viewRouteHash, viewRoutePath, viewScaffoldNames } from "../../shared/viewFile";
 import type { ViewScaffold, ScaffoldContext, LayerScaffold } from "./types";
+import { generateViewBody, type PageLinkFor } from "./components";
+import { generateEventsScript } from "./events";
+import { generateDataScript } from "./data";
+import { generateScaffoldResponsiveCSS } from "./responsive";
+
+/**
+ * SPA 导航映射注入（scaffold 根 index.html 专用）。
+ *
+ * 背景（2026-11-26 云端跳转事故）：事件系统的 switchView / navigateToScene /
+ * openDialog 运行时查 `window.__WC_NAV_MAP` 后 `window.location.href = 目标`。
+ * engine.ts 静态多页产物（CDN 预览）会在 <head> 注入「文件名版」NAV_MAP，有效；
+ * 但 React/Vue/Angular/Svelte 脚手架是 **SPA 单页**（产物只有 index.html），
+ * 之前从不注入 NAV_MAP → 运行时查表落空 → **静默降级，点了没反应**。
+ *
+ * SPA 的正确目标形态是 hash 路由路径（`#/about`），不是文件名 ——
+ * `location.href = "#/about"` 只改 hash，HashRouter / useHash 接管渲染目标视图。
+ * `hashFor` 由各模板提供（React/Vue/Angular 用 routePath，Svelte 用 fileName hash）。
+ */
+export function buildSpaNavMapScript(scene: SceneDSL, views: ViewScaffold[], hashFor: (v: ViewScaffold) => string): string {
+  const map = {
+    views: Object.fromEntries(views.map((v) => [v.id, hashFor(v)])),
+    scenes: { [scene.id]: "#/" },
+    current: views[0]?.id ?? "",
+  };
+  return `<script>window.__WC_NAV_MAP=${JSON.stringify(map)};</script>`;
+}
+
+/**
+ * SPA 站内链接生成器（href 重写用，与 NAV_MAP hashFor 同一把尺）：
+ * - routeHashLinkFor：React/Vue/Angular —— `#/routePath`（首页 `#/`）
+ * - fileHashLinkFor：Svelte —— `#/fileName`（routes 键是 fileName）
+ * NAV_MAP 与 navbar href 必须同形态，否则查表跳转与链接点击行为分叉。
+ */
+export const routeHashLinkFor: PageLinkFor = (v, i) => viewRouteHash(v, i);
+export const fileHashLinkFor: PageLinkFor = (v, i) => viewFileHash(v, i);
 
 /**
  * 将 CanvasBackground 对象或字符串统一转为 CSS background 值（不含属性名）
@@ -31,41 +68,10 @@ function backgroundToCSS(bg: CanvasBackground | string | undefined): string {
 }
 
 /**
- * 判断字符串是否为纯 ASCII
- */
-function isAscii(s: string): boolean {
-  return /^[\x00-\x7F]+$/.test(s);
-}
-
-/**
- * 将任意字符串转为 PascalCase
- * "home page" → "HomePage", "my-component" → "MyComponent"
- */
-function toPascalCase(s: string): string {
-  return s
-    .split(/[\s\-_]+/)
-    .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join("");
-}
-
-/**
- * 将任意字符串转为 kebab-case
- * "Home Page" → "home-page", "MyComponent" → "my-component"
- */
-function toKebabCase(s: string): string {
-  return s
-    .replace(/([a-z])([A-Z])/g, "$1-$2")
-    .split(/[\s_]+/)
-    .filter(Boolean)
-    .map((w) => w.toLowerCase())
-    .join("-");
-}
-
-/**
- * 从视图名派生组件名和路由路径
- * - ASCII 名："首页" → 无法转换，用 Page1
- * - ASCII 名："Home" → Home, /home
+ * 从视图名派生组件名、文件名与路由路径（S3：命名与路由走 `shared/viewFile` 单源）
+ * - 视图带 `path`（反推导入的站内路径）→ 文件名/路由/静态产物文件名同一 ASCII slug；
+ * - 视图无 `path` → 沿用既有规则：ASCII 名走 Pascal/kebab，中文名走 Page{N}/page-{N}，
+ *   产物字节零变化。
  */
 export function deriveViewInfo(view: SceneView, index: number, scene: SceneDSL): ViewScaffold {
   const canvasConfig = view.canvasConfig ?? scene.canvasConfig;
@@ -74,37 +80,27 @@ export function deriveViewInfo(view: SceneView, index: number, scene: SceneDSL):
   const background = backgroundToCSS(canvasConfig?.background);
   const fontFamily = canvasConfig?.fontFamily ?? "system-ui, sans-serif";
 
-  if (view.name && isAscii(view.name)) {
-    const componentName = toPascalCase(view.name);
-    const fileName = toKebabCase(view.name);
-    const routePath = index === 0 ? "/" : `/${fileName}`;
-    return {
-      id: view.id,
-      name: view.name,
-      componentName,
-      fileName,
-      routePath,
-      index,
-      canvasWidth: width,
-      canvasHeight: height,
-      canvasBackground: background,
-      canvasFontFamily: fontFamily,
-    };
-  }
-
-  // 非 ASCII 名（中文等），用 Page{N} 命名
-  const n = index + 1;
+  const { componentName, fileName } = viewScaffoldNames(view, index);
   return {
     id: view.id,
     name: view.name,
-    componentName: `Page${n}`,
-    fileName: `page-${n}`,
-    routePath: index === 0 ? "/" : `/page-${n}`,
+    // S3-B 参数化：原样透传 view.path，静态页文件路径由 viewHtmlFile 用它与链接
+    // 同一把尺派生 —— 不在这里做任何命名猜测（改文件名规则只改 viewFile.ts 一处）。
+    path: view.path,
+    componentName,
+    fileName,
+    routePath: viewRoutePath(view, index),
     index,
     canvasWidth: width,
     canvasHeight: height,
     canvasBackground: background,
     canvasFontFamily: fontFamily,
+    // favicon 是视图级元数据：多页静态站每页需带各自 canvasConfig.metadata.favicon，
+    // 与 engine 单页 assemble（含 link rel=icon）保持同口径，不能只在 preview.html 有。
+    favicon: canvasConfig?.metadata?.favicon ?? "",
+    // 页面标题同口径：视图级 metadata.title 直接透传，发布端 <title> 消费；
+    // 空串 = 未设置，走既有 `${name} - ${projectName}` 拼装（字节零变化）。
+    title: canvasConfig?.metadata?.title ?? "",
   };
 }
 
@@ -126,12 +122,16 @@ export function deriveViews(scene: SceneDSL): ViewScaffold[] {
 
 /**
  * 从全局画布配置提取信息
+ *
+ * fitMode（S1/决策1A）：站点级呈现模式取入口视图（views[0]）的配置 ——
+ * 与 width/height/background 同源同语义（脚手架全站共享一份 main.js）。
  */
 export function getGlobalCanvasConfig(scene: SceneDSL): {
   width: number;
   height: number;
   background: string;
   fontFamily: string;
+  fitMode?: "contain" | "width-fill";
 } {
   const cfg: CanvasConfig | undefined =
     scene.views?.[0]?.canvasConfig ?? scene.canvasConfig;
@@ -140,32 +140,46 @@ export function getGlobalCanvasConfig(scene: SceneDSL): {
     height: cfg?.height ?? 1080,
     background: backgroundToCSS(cfg?.background),
     fontFamily: cfg?.fontFamily ?? "system-ui, sans-serif",
+    fitMode: cfg?.fitMode === "width-fill" ? "width-fill" : undefined,
   };
+}
+
+/**
+ * 产物目录名单源（2026-11-23：目录名 = 英文工程名）。
+ *
+ * 产物写入 {localWorkDir}/{projectDirName}/，不再按代码模板名（react/vue/…）
+ * 分类 —— 技术栈在建站时一次定死（metadata.codegenFramework），属于内部实现
+ * 细节，不暴露给目录结构。取值与 buildContext.projectName 严格同口径：
+ * metadata.projectSlug → scene.name 归一化 → 默认 "web-craft-project"。
+ */
+export function resolveProjectDirName(scene: Pick<SceneDSL, "name" | "metadata">): string {
+  const slugRaw = scene.metadata?.projectSlug;
+  const slug = typeof slugRaw === "string" ? slugRaw.trim() : "";
+  const rawName = slug || scene.name || "web-craft-project";
+  // 转为合法 npm 包名/目录名：只保留 a-z0-9，其余替换为短横线，去掉首尾短横线
+  return (
+    rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+  ) || "web-craft-project";
 }
 
 /**
  * 从 SceneDSL 构建脚手架上下文
  *
  * projectName 保证是合法的 npm 包名（小写字母、数字、短横线）。
- * 中文场景名会被转为默认值 "web-craft-project"。
+ * 项目名是用户资产标识，绝不取代码模板/框架名（react/vue 等）。
  */
 export function buildContext(
   scene: SceneDSL,
   framework: ScaffoldContext["framework"],
   iconData?: Record<string, string>,
 ): ScaffoldContext {
-  const rawName = scene.name || "web-craft-project";
-  // 转为合法 npm 包名：只保留 a-z0-9，其余替换为短横线，去掉首尾短横线
-  const projectName = rawName
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    || "web-craft-project";
-
   return {
     scene,
     framework,
-    projectName,
+    projectName: resolveProjectDirName(scene),
     projectDescription: scene.description || "",
     iconData,
   };
@@ -336,4 +350,64 @@ export function dedupeExternalScripts(external: string[]): string[] {
     result.push(tag);
   }
   return result;
+}
+
+/**
+ * 统一骨架：为单个视图准备所有产物（HTML/CSS/事件脚本/数据脚本/共享脚本分离）。
+ *
+ * 四个 SPA scaffold（vue/react/angular/svelte）的 views 循环体里
+ * 这 15 行逐字相同，只有注释里 DOM 挂载方式（v-html / dangerouslySetInnerHTML）不同
+ * ——那属于消费阶段的框架差异，不在这里。
+ *
+ * 静态引擎 static-html 也走这条，只是 spaRoutes 传 false。
+ *
+ * 三层分离架构提示：
+ *   - dataResult 自带 hasData / module / initDataLayer，消费方直接写文件即可
+ *   - eventResult 自带 hasEvents / module / initEvents，消费方直接写文件即可
+ *   - 数据/事件脚本内部统一走 window.__wc_http.request，不再内联 fetch
+ */
+export interface PreparedViewArtifacts {
+  sceneView: SceneView | undefined;
+  body: ReturnType<typeof generateViewBody> | null;
+  rawHTML: string;
+  cleanedHTML: string;
+  componentStyles: string[];
+  responsiveCss: string;
+  eventResult: ReturnType<typeof generateEventsScript>;
+  dataResult: ReturnType<typeof generateDataScript>;
+  inlineScripts: string[];
+  externalScripts: string[];
+  /** body.scripts + inlineScripts（未分离共享前） */
+  allScripts: string[];
+  viewSharedScripts: string[];
+  viewRestScripts: string[];
+}
+
+export function prepareViewArtifacts(
+  view: ViewScaffold,
+  scene: SceneDSL,
+  iconData?: Record<string, string>,
+  linkFor?: PageLinkFor,
+): PreparedViewArtifacts {
+  const sceneView = scene.views?.find((sv) => sv.id === view.id);
+  const body = sceneView ? generateViewBody(sceneView, scene, iconData, linkFor) : null;
+  const rawHTML = body?.html ?? "";
+  const componentStyles = body?.styles ?? [];
+  const responsiveCss = generateScaffoldResponsiveCSS(sceneView?.components ?? []);
+  const eventResult = generateEventsScript(body?.events ?? [], { siteMode: scene.apiConfig?.siteMode, dataSources: scene.dataSources });
+  const dataResult = sceneView
+    ? generateDataScript(sceneView, scene)
+    : { hasData: false, inlineScript: "", module: "", bindingCount: 0 };
+
+  // 从 rawHTML 提取内联脚本（v-html / dangerouslySetInnerHTML / innerHTML / {@html} 都不执行 <script>）
+  const { html: cleanedHTML, scripts: inlineScripts, external: externalScripts } = extractInlineScripts(rawHTML);
+  const allScripts = [...(body?.scripts ?? []), ...inlineScripts];
+  // 分离公共交互脚本（带 __wc*Init 防重标记 → 全站共享）vs 视图特有脚本
+  const { shared: viewSharedScripts, rest: viewRestScripts } = extractSharedScripts(allScripts);
+
+  return {
+    sceneView, body, rawHTML, cleanedHTML, componentStyles, responsiveCss,
+    eventResult, dataResult, inlineScripts, externalScripts, allScripts,
+    viewSharedScripts, viewRestScripts,
+  };
 }

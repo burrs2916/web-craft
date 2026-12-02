@@ -136,6 +136,11 @@ export function AiEditorPage() {
       }];
       state.loadSceneWithViews(views, [], 'default');
     }
+    // 反向导入/AI 场景加载：补上主题令牌，否则编辑器画布拿不到 scene.theme
+    // → --wc-* 不注入 → 组件回落硬编码兜底色，与发布端主题色不一致（SceneEditor 路径已处理）。
+    if (scene.theme) state.setSceneTheme(scene.theme);
+    // 站点级事件定义随场景载入（缺省 = 老场景无定义，绑定继续走内联旧路径）
+    if (scene.eventDefinitions) state.setEventDefinitions(scene.eventDefinitions);
   }, []);
 
   // --- 解析 AI 返回的 SceneDSL 更新 ---
@@ -156,6 +161,8 @@ export function AiEditorPage() {
         updatedData.globalComponents || [],
         updatedData.activeViewId || updatedData.views[0]?.id || 'default',
       );
+      if (updatedData.theme) state.setSceneTheme(updatedData.theme);
+      if (updatedData.eventDefinitions) state.setEventDefinitions(updatedData.eventDefinitions);
 
       useDirtyStore.getState().markDirty();
       setApplyStatus({ type: 'success', msg: '场景已更新' });

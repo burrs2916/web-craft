@@ -6,6 +6,8 @@ import { useBoxSize } from "../hooks/useBoxSize";
 import { resolveIcon } from "../plugins/IconResolver";
 import { fitFactor, scaleInnerBaseCss } from "../data/scaleFit";
 import { readAuthEnabled } from "../data/authMode";
+import { normalizeCardLink, cardLinkEditorProps } from "../data/cardLink";
+import { useEditorStore } from "../../store/editorStore";
 import {
   ICON_FIT,
   DEFAULT_ICON_NAME,
@@ -36,6 +38,16 @@ import {
 export function IconRenderer({ config, mode, width, height }: ComponentRendererProps) {
   const isPreview = mode === "preview";
   const s = resolveIconStyle(config, { size: 32, layout: "horizontal" });
+  const switchView = useEditorStore((st) => st.switchView);
+  // Same four-key link contract as the published icon codegen (href acts as the address key).
+  const cardLink = normalizeCardLink({
+    link: s.href,
+    linkType: config.linkType,
+    linkTarget: config.linkTarget ?? "_blank",
+    sourceUrl: config.sourceUrl,
+  });
+  const linkProps = cardLinkEditorProps(cardLink, mode === "edit", switchView);
+  const { clickable: linkClickable, ...linkDomProps } = linkProps;
   const scaleFit = config.scaleFit !== false;
 
   // ── 接口动态图标（与发布端同一套取数骨架 + 认证三态 + 全局数据源绑定） ──
@@ -105,8 +117,8 @@ export function IconRenderer({ config, mode, width, height }: ComponentRendererP
     </Box>
   );
 
-  return (
-    <Box ref={box.ref} data-icon-outer="1" sx={{ ...iconOuterCss(), /* 配了跳转链接时提示可点击（发布端包装为 <a>） */ ...(s.href ? { cursor: "pointer" } : null) }}>
+  const outer = (
+    <Box ref={box.ref} data-icon-outer="1" sx={{ ...iconOuterCss(), ...(s.href ? { cursor: "pointer" } : null) }}>
       <Box sx={iconStageCss(s.align)}>
         <Box
           data-icon-inner="1"
@@ -126,4 +138,12 @@ export function IconRenderer({ config, mode, width, height }: ComponentRendererP
       </Box>
     </Box>
   );
+
+  // Published codegen wraps the whole icon in an <a> with display:contents.
+  // Mirror that here so page/anchor/url links behave the same in preview/edit.
+  return linkClickable ? (
+    <Box component="a" {...linkDomProps} sx={{ display: "contents", textDecoration: "none", color: "inherit" }}>
+      {outer}
+    </Box>
+  ) : outer;
 }

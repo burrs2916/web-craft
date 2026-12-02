@@ -42,6 +42,12 @@ pub struct AiModelRow {
     pub context_window: i64,
     pub max_tokens: i64,
     pub enabled: bool,
+    // ── 刀 98 · 模型健康落账（'' = 未标/健康；'unreachable' = 访问中判死）──
+    // 写入方：① 引擎 try_fallback（运行中撞死即记）；② 手动测试 test_model_chat
+    //（成功清账 / 失败记死）。save_model 保存配置 = 配置变了、旧账作废 ⇒ 随整行重置。
+    pub health_status: String,
+    pub health_error: String,
+    pub health_at: i64,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -62,6 +68,9 @@ pub struct AiAgentRow {
     pub permission_mode: String,
     pub always_allowed_tools: Vec<String>,
     pub fallback_model_id: Option<String>,
+    /// 刀 98：**有序备用模型链**（无上限）。与旧单枚列的关系由 `AiAgentRepo::save`
+    /// 归一化双向同步；读取侧请用 `effective_fallback_chain`（兼容旧配置）。
+    pub fallback_model_ids: Vec<String>,
     pub workspace_dir: String,
     pub created_at: i64,
     pub updated_at: i64,
@@ -404,11 +413,22 @@ impl AiEndpointRepo {
 
 pub struct AiModelRepo;
 
+/// 健康错误摘要截断（按**字符**截 300，UTF-8 安全）：上游 5xx 的 HTML 错误页
+/// 动辄几十 KB，全量落库既肥了查询回包又没人读 —— 留前面能定性的一口就够。
+fn truncate_health_error(error: &str) -> String {
+    error.chars().take(300).collect()
+}
+
+/// 刀 98：备用链 JSON 数组的容错解析（脏数据 ⇒ 空链，永不炸列表接口）。
+fn parse_chain_json(raw: &str) -> Vec<String> {
+    serde_json::from_str(raw).unwrap_or_default()
+}
+
 impl AiModelRepo {
     pub fn list(db: &Database) -> Result<Vec<AiModelRow>, String> {
         let conn = db.conn();
         let mut stmt = conn
-            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at FROM ai_models ORDER BY name")
+            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at, health_status, health_error, health_at FROM ai_models ORDER BY name")
             .map_err(|e| e.to_string())?;
 
         let rows = stmt
@@ -429,6 +449,9 @@ impl AiModelRepo {
                     enabled: enabled != 0,
                     created_at: row.get(9)?,
                     updated_at: row.get(10)?,
+                    health_status: row.get(11)?,
+                    health_error: row.get(12)?,
+                    health_at: row.get(13)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -439,7 +462,7 @@ impl AiModelRepo {
     pub fn list_by_endpoint(db: &Database, endpoint_id: &str) -> Result<Vec<AiModelRow>, String> {
         let conn = db.conn();
         let mut stmt = conn
-            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at FROM ai_models WHERE endpoint_id = ?1 ORDER BY name")
+            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at, health_status, health_error, health_at FROM ai_models WHERE endpoint_id = ?1 ORDER BY name")
             .map_err(|e| e.to_string())?;
 
         let rows = stmt
@@ -460,6 +483,9 @@ impl AiModelRepo {
                     enabled: enabled != 0,
                     created_at: row.get(9)?,
                     updated_at: row.get(10)?,
+                    health_status: row.get(11)?,
+                    health_error: row.get(12)?,
+                    health_at: row.get(13)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -467,14 +493,47 @@ impl AiModelRepo {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
+    /// **注意（刀 98 语义）**：INSERT OR REPLACE 整行替换，健康三列不在列清单里 ⇒
+    /// 用户编辑/启停模型 = 配置变了、旧健康账自动作废（回 ''）。引擎会在新一次
+    /// 访问失败时重新记账，手动测试成功则清账 —— 三条写入路径闭环。
     pub fn save(db: &Database, model: &AiModelRow) -> Result<(), String> {
         let conn = db.conn();
         let enabled = if model.enabled { 1 } else { 0 };
         let reasoning = if model.reasoning { 1 } else { 0 };
-        let input_types_json = serde_json::to_string(&model.input_types).unwrap_or_else(|_| "[\"text\"]".to_string());
+        let input_types_json = serde_json::to_string(&model.input_types).unwrap_or_else(|_| "[\\\"text\\\"]".to_string());
         conn.execute(
             "INSERT OR REPLACE INTO ai_models (id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![model.id, model.name, model.ref_key, model.endpoint_id, reasoning, input_types_json, model.context_window, model.max_tokens, enabled, model.created_at, model.updated_at],
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn now_ms() -> i64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as i64)
+            .unwrap_or(0)
+    }
+
+    /// 刀 98 · 手动测试通路：按行 id 精确记账/清账。
+    pub fn set_health(db: &Database, id: &str, status: &str, error: &str) -> Result<(), String> {
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE ai_models SET health_status = ?2, health_error = ?3, health_at = ?4 WHERE id = ?1",
+            params![id, status, truncate_health_error(error), Self::now_ms()],
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    /// 刀 98 · 引擎运行时只会报调用中用的 ref_key（模型名）；同名模型跨接入点时一并记账 ——
+    /// 宁可错杀一枚好模型（可手动测试清账），不可漏记一枚死模型（让用户替 AI 陪等 15s）。
+    pub fn set_health_by_ref_key(db: &Database, ref_key: &str, status: &str, error: &str) -> Result<(), String> {
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE ai_models SET health_status = ?2, health_error = ?3, health_at = ?4 WHERE ref_key = ?1",
+            params![ref_key, status, truncate_health_error(error), Self::now_ms()],
         )
         .map_err(|e| e.to_string())?;
         Ok(())
@@ -488,6 +547,29 @@ impl AiModelRepo {
             .map_err(|e| e.to_string())?;
         conn.execute("UPDATE ai_agents SET fallback_model_id = NULL WHERE fallback_model_id = ?1", params![id])
             .map_err(|e| e.to_string())?;
+        // 刀 98：被删的模型要从**每一条备用链**里抠出来 —— 留洞 = AI 换到它时撞
+        // "Model not found"，比链短一截糟糕得多。JSON 数组在 Rust 侧过滤后回写。
+        // 借用形态与本文件其它读函数同款：stmt 先声明、行迭代器后声明（drop 序天然合法）。
+        let mut chain_stmt = conn
+            .prepare("SELECT id, fallback_model_ids FROM ai_agents")
+            .map_err(|e| e.to_string())?;
+        let chain_mapped = chain_stmt
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?;
+        let unlink_targets: Vec<(String, String)> = chain_mapped.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
+        for (agent_id, json) in unlink_targets {
+            let parsed: Vec<String> = serde_json::from_str(&json).unwrap_or_default();
+            if !parsed.iter().any(|x| x == id) {
+                continue;
+            }
+            let kept: Vec<String> = parsed.into_iter().filter(|x| x != id).collect();
+            let new_json = serde_json::to_string(&kept).unwrap_or_else(|_| "[]".to_string());
+            conn.execute(
+                "UPDATE ai_agents SET fallback_model_ids = ?2 WHERE id = ?1",
+                params![agent_id, new_json],
+            )
+            .map_err(|e| e.to_string())?;
+        }
         // Delete the model and verify a row was actually removed
         let rows = conn.execute("DELETE FROM ai_models WHERE id = ?1", params![id])
             .map_err(|e| e.to_string())?;
@@ -500,7 +582,7 @@ impl AiModelRepo {
     pub fn get_by_id(db: &Database, id: &str) -> Result<Option<AiModelRow>, String> {
         let conn = db.conn();
         let mut stmt = conn
-            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at FROM ai_models WHERE id = ?1")
+            .prepare("SELECT id, name, ref_key, endpoint_id, reasoning, input_types, context_window, max_tokens, enabled, created_at, updated_at, health_status, health_error, health_at FROM ai_models WHERE id = ?1")
             .map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map(params![id], |row| {
@@ -513,6 +595,7 @@ impl AiModelRepo {
                     endpoint_id: row.get(3)?, reasoning: reasoning != 0, input_types,
                     context_window: row.get(6)?, max_tokens: row.get(7)?,
                     enabled: enabled != 0, created_at: row.get(9)?, updated_at: row.get(10)?,
+                    health_status: row.get(11)?, health_error: row.get(12)?, health_at: row.get(13)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -527,7 +610,7 @@ impl AiAgentRepo {
     pub fn list(db: &Database) -> Result<Vec<AiAgentRow>, String> {
         let conn = db.conn();
         let mut stmt = conn
-            .prepare("SELECT id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at FROM ai_agents ORDER BY name")
+            .prepare("SELECT id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at, fallback_model_ids FROM ai_agents ORDER BY name")
             .map_err(|e| e.to_string())?;
 
         let rows = stmt
@@ -541,6 +624,8 @@ impl AiAgentRepo {
                 let always_allowed_tools: Vec<String> = serde_json::from_str(&always_allowed_str).unwrap_or_default();
                 let fallback_model_id: Option<String> = row.get(12)?;
                 let workspace_dir: String = row.get(13)?;
+                let chain_json: String = row.get(16)?;
+                let fallback_model_ids: Vec<String> = parse_chain_json(&chain_json);
                 Ok(AiAgentRow {
                     id: row.get(0)?,
                     name: row.get(1)?,
@@ -555,6 +640,7 @@ impl AiAgentRepo {
                     permission_mode,
                     always_allowed_tools,
                     fallback_model_id,
+                    fallback_model_ids,
                     workspace_dir,
                     created_at: row.get(14)?,
                     updated_at: row.get(15)?,
@@ -565,15 +651,39 @@ impl AiAgentRepo {
         rows.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())
     }
 
+    /// 刀 98 · 保存归一化（**唯一落库口**，前后端都必须经过）：
+    /// - 有效链 = 新列（去空串）；新列为空但旧列有值 ⇒ 旧列升格为单元素链；
+    /// - 旧列永远同步为链首（空链 ⇒ NULL）—— 只读旧列的老代码语义零变化。
     pub fn save(db: &Database, agent: &AiAgentRow) -> Result<(), String> {
         let conn = db.conn();
         let tool_ids_json = serde_json::to_string(&agent.tool_ids).unwrap_or_else(|_| "[]".to_string());
         let auto_confirm = if agent.auto_confirm { 1 } else { 0 };
         let always_allowed_json = serde_json::to_string(&agent.always_allowed_tools).unwrap_or_else(|_| "[]".to_string());
+        let chain: Vec<String> = {
+            let filtered: Vec<String> = agent
+                .fallback_model_ids
+                .iter()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !filtered.is_empty() {
+                filtered
+            } else {
+                agent
+                    .fallback_model_id
+                    .as_deref()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .map(|s| vec![s])
+                    .unwrap_or_default()
+            }
+        };
+        let chain_json = serde_json::to_string(&chain).unwrap_or_else(|_| "[]".to_string());
+        let legacy = chain.first().cloned();
         conn.execute(
-            "INSERT INTO ai_agents (id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
-             ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, model_id=excluded.model_id, system_prompt=excluded.system_prompt, temperature=excluded.temperature, max_iterations=excluded.max_iterations, tool_ids=excluded.tool_ids, trigger_type=excluded.trigger_type, auto_confirm=excluded.auto_confirm, permission_mode=excluded.permission_mode, always_allowed_tools=excluded.always_allowed_tools, fallback_model_id=excluded.fallback_model_id, workspace_dir=excluded.workspace_dir, updated_at=excluded.updated_at",
-            params![agent.id, agent.name, agent.description, agent.model_id, agent.system_prompt, agent.temperature, agent.max_iterations, tool_ids_json, agent.trigger_type, auto_confirm, agent.permission_mode, always_allowed_json, agent.fallback_model_id, agent.workspace_dir, agent.created_at, agent.updated_at],
+            "INSERT INTO ai_agents (id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at, fallback_model_ids) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+             ON CONFLICT(id) DO UPDATE SET name=excluded.name, description=excluded.description, model_id=excluded.model_id, system_prompt=excluded.system_prompt, temperature=excluded.temperature, max_iterations=excluded.max_iterations, tool_ids=excluded.tool_ids, trigger_type=excluded.trigger_type, auto_confirm=excluded.auto_confirm, permission_mode=excluded.permission_mode, always_allowed_tools=excluded.always_allowed_tools, fallback_model_id=excluded.fallback_model_id, workspace_dir=excluded.workspace_dir, updated_at=excluded.updated_at, fallback_model_ids=excluded.fallback_model_ids",
+            params![agent.id, agent.name, agent.description, agent.model_id, agent.system_prompt, agent.temperature, agent.max_iterations, tool_ids_json, agent.trigger_type, auto_confirm, agent.permission_mode, always_allowed_json, legacy, agent.workspace_dir, agent.created_at, agent.updated_at, chain_json],
         )
         .map_err(|e| e.to_string())?;
         Ok(())
@@ -597,7 +707,7 @@ impl AiAgentRepo {
     pub fn get_by_id(db: &Database, id: &str) -> Result<Option<AiAgentRow>, String> {
         let conn = db.conn();
         let mut stmt = conn
-            .prepare("SELECT id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at FROM ai_agents WHERE id = ?1")
+            .prepare("SELECT id, name, description, model_id, system_prompt, temperature, max_iterations, tool_ids, trigger_type, auto_confirm, permission_mode, always_allowed_tools, fallback_model_id, workspace_dir, created_at, updated_at, fallback_model_ids FROM ai_agents WHERE id = ?1")
             .map_err(|e| e.to_string())?;
         let rows = stmt
             .query_map(params![id], |row| {
@@ -606,12 +716,15 @@ impl AiAgentRepo {
                 let auto_confirm: i32 = row.get(9)?;
                 let always_allowed_str: String = row.get(11)?;
                 let always_allowed_tools: Vec<String> = serde_json::from_str(&always_allowed_str).unwrap_or_default();
+                let chain_json: String = row.get(16)?;
+                let fallback_model_ids: Vec<String> = serde_json::from_str(&chain_json).unwrap_or_default();
                 Ok(AiAgentRow {
                     id: row.get(0)?, name: row.get(1)?, description: row.get(2)?,
                     model_id: row.get(3)?, system_prompt: row.get(4)?, temperature: row.get(5)?,
                     max_iterations: row.get(6)?, tool_ids, trigger_type: row.get(8)?,
                     auto_confirm: auto_confirm != 0, permission_mode: row.get(10)?,
                     always_allowed_tools, fallback_model_id: row.get(12)?,
+                    fallback_model_ids,
                     workspace_dir: row.get(13)?, created_at: row.get(14)?, updated_at: row.get(15)?,
                 })
             })
@@ -713,6 +826,22 @@ impl AiConversationRepo {
         )
         .map_err(|e| e.to_string())?;
         Ok(affected as i64)
+    }
+
+    /// 刀 77a：只更新 metadata 一列（会话级模型覆盖等的持久化通道），
+    /// 不走整行 upsert —— 避免与运行中的 status/message_count 写路径打架。
+    pub fn update_conversation_metadata(db: &Database, id: &str, metadata: &str) -> Result<(), String> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as i64;
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE ai_conversations SET metadata = ?1, updated_at = ?2 WHERE id = ?3",
+            params![metadata, now, id],
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
     }
 
     pub fn update_compaction_summary(db: &Database, id: &str, summary: &str) -> Result<(), String> {

@@ -4,6 +4,9 @@ import { createDefaultScene } from "../types/scene";
 import { sceneApi } from "../services/tauri";
 import { logger } from "../utils/logger";
 import { getSite, updateSite } from "../core/services/cms.service";
+import { pickBindWorkDir } from "./bindWorkDir";
+import { applyWorkdirReconcile, type WorkdirOutcome } from "./workdirReconcile";
+import { useDirtyStore } from "./editorStore/dirtyStore";
 
 const DEFAULT_CATEGORY_ID = "cat_default";
 
@@ -46,7 +49,7 @@ interface SceneState {
 
   publishScene: (id: string) => Promise<void>;
   unpublishScene: (id: string) => Promise<void>;
-  bindSite: (sceneId: string, siteId: string | null) => Promise<void>;
+  bindSite: (sceneId: string, siteId: string | null, options?: { reinheritWorkDir?: boolean }) => Promise<void>;
   setLocalWorkDir: (sceneId: string, dir: string | null) => Promise<void>;
 }
 
@@ -123,9 +126,42 @@ export const useSceneStore = create<SceneState>((set, get) => ({
       set({ isLoading: true, error: null });
       try {
         const scenes = await sceneApi.list();
+        // Workdir is the persisted source of truth. Reconcile every bound scene
+        // before the editor sees it; unsaved editor changes always win.
+        const dirty = useDirtyStore.getState().isDirty;
+        const outcomes = new Map<string, WorkdirOutcome<SceneDSL>>();
+        await Promise.all(
+          scenes.map(async (scene) => {
+            if (!scene.metadata?.localWorkDir) return;
+            try {
+              const r = await sceneApi.reconcileWorkdir(scene.id, dirty);
+              outcomes.set(scene.id, { action: r.action, scene: r.scene });
+              if (r.action === "useDisk" && r.scene) {
+                // Persist the adopted row so DB and workdir converge; the
+                // triggered projection rewrites the same bytes (idempotent).
+                await sceneApi.update(r.scene);
+                logger.info("SceneStore", "Workdir snapshot adopted", { sceneId: scene.id, path: r.path });
+              } else if (
+                r.action === "conflict" ||
+                r.action === "diskInvalid" ||
+                r.action === "keepDirty" ||
+                r.action === "foreignSnapshot"
+              ) {
+                logger.warn("SceneStore", "Workdir reconcile kept DB", {
+                  sceneId: scene.id, action: r.action, detail: r.detail,
+                });
+              }
+            } catch (err) {
+              logger.warn("SceneStore", "Workdir reconcile failed (DB kept)", {
+                sceneId: scene.id, error: String(err),
+              });
+            }
+          }),
+        );
+        const reconciled = applyWorkdirReconcile(scenes, outcomes).scenes;
         // 缩略图迁移：本地路径 → data URL（使用守卫版 invoke）
         const migrated = await Promise.all(
-          scenes.map(async (scene) => {
+          reconciled.map(async (scene) => {
             if (
               scene.thumbnail &&
               !scene.thumbnail.startsWith("data:") &&
@@ -247,6 +283,10 @@ export const useSceneStore = create<SceneState>((set, get) => ({
 
     try {
       await sceneApi.delete(id);
+      // 防复活第二道闸（2026-11-20）：删除的是活动场景时清掉脏标记 —— 否则卸载
+      // 冲刷可能持着旧编辑态快照走 update 通道把已删的行写回 DB。回滚路径不清理，
+      // 未保存标记原样保留。
+      if (activeSceneId === id) useDirtyStore.getState().markClean();
     } catch (err) {
       // 回滚
       set({
@@ -260,6 +300,10 @@ export const useSceneStore = create<SceneState>((set, get) => ({
     const { scenes } = get();
     const source = scenes.find((s) => s.id === id);
     if (!source) return null;
+    // 口径（2026-11-20）：绑定不随复制传播。复制出的卡是未绑定态 ——
+    // 两张卡指向同一目录/站点 = 脏卡片温床（一目录一活场景，见 SceneRepo 口径）。
+    const { localWorkDir: _localWorkDir, boundSiteId: _boundSiteId, ...restMetadata } =
+      source.metadata as Record<string, unknown>;
 
     const now = Date.now();
     const duplicated: SceneDSL = {
@@ -275,6 +319,7 @@ export const useSceneStore = create<SceneState>((set, get) => ({
       editorComponents: source.editorComponents ? JSON.parse(JSON.stringify(source.editorComponents)) : undefined,
       editorLayers: source.editorLayers ? JSON.parse(JSON.stringify(source.editorLayers)) : undefined,
       canvasConfig: source.canvasConfig ? JSON.parse(JSON.stringify(source.canvasConfig)) : undefined,
+      metadata: { ...restMetadata },
     };
 
     try {
@@ -430,29 +475,62 @@ export const useSceneStore = create<SceneState>((set, get) => ({
     }
   },
 
-  bindSite: async (sceneId: string, siteId: string | null) => {
+  bindSite: async (sceneId: string, siteId: string | null, options?: { reinheritWorkDir?: boolean }) => {
     const { scenes } = get();
     const scene = scenes.find((s) => s.id === sceneId);
     if (!scene) return;
+
+    // 换绑语义（reinheritWorkDir，第二十七轮刀4残项）：场景现值多半是**上个站点**的继承
+    // 遗产，一律作废、以新站点为准；与旧语义合入本单 action 后只落一次库（原子写），
+    // 消灭"setLocalWorkDir(null)+bindSite 两步"之间的崩溃半程窗口。
+    const reinherit = options?.reinheritWorkDir === true;
+    let targetWorkDir = scene.metadata?.localWorkDir as string | undefined;
+
+    // 双向同步：若场景自身未设工作目录，但绑定的站点已配置了 local_workdir，则反向继承
+    if (siteId && (reinherit || !targetWorkDir)) {
+      try {
+        const site = await getSite(siteId);
+        const next = pickBindWorkDir(
+          targetWorkDir,
+          site?.local_workdir || undefined,
+          reinherit ? "reinherit" : "inherit-if-empty",
+        );
+        if (next !== targetWorkDir) {
+          targetWorkDir = next;
+          logger.info("SceneStore", "Site local_workdir resolved on bind", { sceneId, siteId, dir: next, reinherit });
+        }
+      } catch (err) {
+        logger.warn("SceneStore", "Failed to inspect site local_workdir on bind", { error: String(err) });
+        // 换绑时读不到新站点目录 → 必须清旧值：留着上个站点的目录会把发布指向错误位置，
+        // 指向空目录只是被门禁明确拦下（fail-closed）。旧语义维持现值不动。
+        if (reinherit) targetWorkDir = undefined;
+      }
+    }
+
     const updated: SceneDSL = {
       ...scene,
-      metadata: { ...scene.metadata, boundSiteId: siteId ?? undefined },
+      metadata: {
+        ...scene.metadata,
+        boundSiteId: siteId ?? undefined,
+        localWorkDir: targetWorkDir ?? undefined,
+      },
       updatedAt: Math.floor(Date.now() / 1000),
     };
+
     set((state) => ({
       scenes: state.scenes.map((s) => (s.id === sceneId ? updated : s)),
     }));
+
     try {
       await sceneApi.update(updated);
 
-      // 联动：绑定时把场景的 localWorkDir 同步到站点（场景是源头）
-      const sceneWorkDir = updated.metadata?.localWorkDir as string | undefined;
-      if (siteId && sceneWorkDir) {
+      // 正向同步：若场景已有 localWorkDir，确保站点也同步更新
+      if (siteId && targetWorkDir) {
         try {
           const site = await getSite(siteId);
-          if (site && site.local_workdir !== sceneWorkDir) {
-            await updateSite({ ...site, local_workdir: sceneWorkDir });
-            logger.info("SceneStore", "Site local_workdir synced on bind", { sceneId, siteId, sceneWorkDir });
+          if (site && site.local_workdir !== targetWorkDir) {
+            await updateSite({ ...site, local_workdir: targetWorkDir });
+            logger.info("SceneStore", "Site local_workdir synced on bind", { sceneId, siteId, sceneWorkDir: targetWorkDir });
           }
         } catch (err) {
           logger.warn("SceneStore", "Failed to sync site local_workdir on bind", { error: String(err) });

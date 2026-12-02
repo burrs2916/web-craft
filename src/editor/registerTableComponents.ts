@@ -265,7 +265,7 @@ export function registerTableComponents(): void {
         help: "快速跳转输入框旁显示「跳」按钮；不开也能回车或失焦跳转",
         hidden: (c) => c.showQuickJumper !== true || c.showPagination !== true || c.virtualScroll === true },
       // 分页来源：表格内置分页 / 不分页。
-      // 缺省不预置字段（老文档按 showPagination 推导为 builtin），改这里不会让老页面翻车。
+      // 缺省不预置字段（旧文档按 showPagination 推导为 builtin）；修改此处不影响既有页面兼容性。
       //
       // ⚠️ 面板不再给「外部分页器组件（external）」这一档：独立 `pagination` 组件已从
       // 组件中心下线（见下方注册处的说明），用户不可能再指出一个分页器 id —— 面板留着
@@ -292,7 +292,7 @@ export function registerTableComponents(): void {
           if (c.pagingFetch !== "server") return null;
           const isApiMode = c.dataMode === "api" || String(c.apiUrl ?? "") || String(c.apiPath ?? "");
           if (!isApiMode) return { level: "warn" as const, text: "当前不是接口模式，翻页取数不会生效" };
-          // 把最终请求形态说出来（调试体验：参数名对不上接口是最高频的翻车点）
+          // 输出最终请求形态（调试提示：参数名与接口不一致是最常见的接入错误）
           const pk = String(c.pagerPageParam || PAGE_QUERY_KEY);
           const sk = String(c.pagerPageSizeParam || PAGE_SIZE_QUERY_KEY);
           return {
@@ -702,7 +702,7 @@ export function registerTableComponents(): void {
         itemNormalize: (raw) => parseDescriptionItems(raw) as unknown as Record<string, unknown>[],
         itemFields: [
           { key: "label", label: "标签", type: "text", placeholder: "如 产品名称" },
-          { key: "value", label: "值", type: "text", placeholder: "如 WebCraft" },
+          { key: "value", label: "值", type: "text", placeholder: "如 你的产品名" },
           { key: "color", label: "这条值的文字色", type: "color", help: "留空 = 跟随上方「值文字颜色」" },
           { key: "labelColor", label: "这条标签的文字色", type: "color", help: "留空 = 跟随上方「标签文字颜色」" },
           { key: "bg", label: "这条的背景色", type: "color", help: "留空 = 跟随全局（标签底色 / 斑马纹）" },

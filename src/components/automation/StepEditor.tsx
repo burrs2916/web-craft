@@ -14,21 +14,47 @@ import Alert from '@mui/material/Alert';
 import Divider from '@mui/material/Divider';
 import Autocomplete from '@mui/material/Autocomplete';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
+import Chip from '@mui/material/Chip';
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type { StepConditionValue, StepTypeValue, RetryConfig, TaskStep } from '../../proto/automation';
+import type {
+  OutputSourceValue,
+  RetryConfig,
+  StepConditionValue,
+  StepTypeValue,
+  TaskStep,
+} from '../../proto/automation';
 import type { SiteSummary } from '../../proto/cms';
+import type { AgentDto } from '../../proto/agent';
+import { listAgents } from '../../core/services/agent.service';
 import { CONDITIONS, newStepId, STEP_TYPES, typeToDefaultName, type StepLike } from './taskEditorShared';
+import {
+  emptyInputDraft,
+  emptyOutputDraft,
+  inputKeyOptions,
+  OUTPUT_SOURCES,
+  toWireInputs,
+  toWireOutputs,
+  upstreamVars,
+  validateStepVars,
+  type InputDraft,
+  type OutputDraft,
+} from './stepVars';
 
 export function StepEditor({
   open,
   step,
   sites,
+  priorSteps,
   onClose,
   onSave,
 }: {
   open: boolean;
   step: TaskStep | null;
   sites: SiteSummary[];
+  /** 本步骤之前的有序步骤（新步骤 = 全部现有步骤）；驱动输入引用的候选与悬空校验。 */
+  priorSteps: TaskStep[];
   onClose: () => void;
   onSave: (step: TaskStep) => void;
 }) {
@@ -42,7 +68,19 @@ export function StepEditor({
   const [hasRetry, setHasRetry] = useState(false);
   const [maxAttempts, setMaxAttempts] = useState('3');
   const [backoffSecs, setBackoffSecs] = useState('2');
+  const [outputDrafts, setOutputDrafts] = useState<OutputDraft[]>([]);
+  const [inputDrafts, setInputDrafts] = useState<InputDraft[]>([]);
+  const [copiedToken, setCopiedToken] = useState('');
   const [error, setError] = useState('');
+  // AI 助手步骤：助手清单懒加载（只在用到该类型时拉取，自动化面板不为 agent 拖依赖）
+  const [agents, setAgents] = useState<AgentDto[] | null>(null);
+  useEffect(() => {
+    if (!open || draft.type !== 'agent_task' || agents !== null) return;
+    listAgents()
+      .then((list) => setAgents(list))
+      .catch(() => setAgents([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, draft.type]);
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +95,7 @@ export function StepEditor({
         direction: step.direction ?? 'upload',
         seconds: step.seconds ?? 0,
         siteId: step.siteId ?? '',
+        agentId: step.agentId ?? '',
       });
       setContinueOnFail(step.continueOnFail ?? false);
       setTimeoutSecs(step.timeoutSecs != null ? String(step.timeoutSecs) : '');
@@ -66,17 +105,47 @@ export function StepEditor({
       setHasRetry(Boolean(step.retry));
       setMaxAttempts(String(step.retry?.maxAttempts ?? 3));
       setBackoffSecs(String(step.retry?.backoffSecs ?? 0));
+      setOutputDrafts(
+        (step.outputs ?? []).map((o) => ({
+          name: o.name ?? '',
+          type: o.type ?? 'stdout',
+          path: o.path ?? '',
+          lenient: o.lenient !== false,
+        })),
+      );
+      setInputDrafts(
+        (step.inputs ?? []).map((i) => ({
+          fromStep: i.fromStep ?? '',
+          key: i.key ?? 'stdout',
+          asName: i.asName ?? '',
+        })),
+      );
     }
     setError('');
+    setCopiedToken('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, step]);
 
   const set = <K extends keyof StepLike>(k: K, v: StepLike[K]) =>
     setDraft((d) => ({ ...d, [k]: v }));
 
+  const patchOutput = (i: number, p: Partial<OutputDraft>) =>
+    setOutputDrafts((d) => d.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const patchInput = (i: number, p: Partial<InputDraft>) =>
+    setInputDrafts((d) => d.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const copyVar = (token: string) => {
+    navigator.clipboard?.writeText(token).catch(() => {});
+    setCopiedToken(token);
+    setTimeout(() => setCopiedToken(''), 1200);
+  };
+
   const retryConfig: RetryConfig | undefined = hasRetry
     ? { maxAttempts: Math.max(1, Number(maxAttempts) || 1), backoffSecs: Number(backoffSecs) || 0 }
     : undefined;
+
+  // 数据流：校验在 submit 里做，这里只做归一化转换（空 = 不落键，serde default 兜底）
+  const wireOutputs = toWireOutputs(outputDrafts);
+  const wireInputs = toWireInputs(inputDrafts);
 
   const payload: TaskStep = {
     ...(step ?? ({} as TaskStep)),
@@ -87,12 +156,15 @@ export function StepEditor({
     continueOnFail,
     retry: retryConfig ?? null,
     timeoutSecs: draft.type === 'delay' ? null : parsePositive(timeoutSecs),
-    command: draft.type === 'remote_exec' || draft.type === 'local_shell' ? draft.command ?? '' : null,
-    localPath: draft.type === 'sftp_transfer' ? draft.localPath ?? '' : null,
+    // agent_task 复用 command 承载「给 AI 助手的指令」（变量渲染对同一字段生效，零特判）；
+    // local_build 复用 command 承载可选的自定义构建命令（空 = <包管理器> run build）
+    command: draft.type === 'remote_exec' || draft.type === 'local_shell' || draft.type === 'agent_task' || draft.type === 'local_build' ? draft.command ?? '' : null,
+    localPath: draft.type === 'sftp_transfer' || draft.type === 'local_build' ? draft.localPath ?? '' : null,
     remotePath: draft.type === 'sftp_transfer' ? draft.remotePath ?? '' : null,
     direction: draft.type === 'sftp_transfer' ? draft.direction ?? 'upload' : null,
     seconds: draft.type === 'delay' ? Math.max(1, Number(draft.seconds) || 1) : null,
-    siteId: draft.type === 'deploy' ? draft.siteId ?? '' : null,
+    siteId: draft.type === 'deploy' || draft.type === 'local_build' ? draft.siteId ?? '' : null,
+    agentId: draft.type === 'agent_task' ? draft.agentId ?? '' : null,
     httpUrl: draft.type === 'http' ? draft.httpUrl ?? '' : null,
     httpMethod: draft.type === 'http' ? draft.httpMethod || 'GET' : null,
     httpBody: draft.type === 'http' ? (draft.httpBody ?? '') : null,
@@ -101,12 +173,19 @@ export function StepEditor({
     expectStdout: expectStdout || null,
     expectStderr: expectStderr || null,
     expectExitCode: expectExitCode !== '' && !Number.isNaN(Number(expectExitCode)) ? Number(expectExitCode) : null,
+    // 空数据流不落键（undefined 随 JSON 序列化消失 → Rust serde default 空数组），老任务字节级不变
+    inputs: wireInputs.length ? wireInputs : undefined,
+    outputs: wireOutputs.length ? wireOutputs : undefined,
   };
 
   const submit = () => {
     if (!payload.name) return setError(t('editor.requireStepName'));
     if ((payload.type === 'remote_exec' || payload.type === 'local_shell') && !payload.command) {
       return setError(t('editor.requireCommand'));
+    }
+    if (payload.type === 'agent_task') {
+      if (!payload.agentId) return setError(t('editor.requireAgent'));
+      if (!payload.command || !payload.command.trim()) return setError(t('editor.requireInstruction'));
     }
     if (payload.type === 'sftp_transfer') {
       if (!payload.localPath || !payload.remotePath) return setError(t('editor.requirePaths'));
@@ -117,9 +196,15 @@ export function StepEditor({
     if (payload.type === 'deploy' && !payload.siteId) {
       return setError(t('editor.requireSite'));
     }
+    // local_build：构建根二选一（显式路径 或 站点工作目录），都不给就让它必然空转 → 前端拦下
+    if (payload.type === 'local_build' && !payload.localPath?.trim() && !payload.siteId?.trim()) {
+      return setError('本地构建需要项目根目录，或选择已设置工作目录的站点');
+    }
     if (payload.type === 'http' && !payload.httpUrl) {
       return setError('请填写请求 URL');
     }
+    const varErr = validateStepVars(outputDrafts, inputDrafts, priorSteps.map((s) => s.id));
+    if (varErr) return setError(t(varErr));
     onSave(payload);
   };
 
@@ -259,6 +344,42 @@ export function StepEditor({
             </Box>
           )}
 
+          {draft.type === 'local_build' && (
+            <>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                <TextField
+                  size="small"
+                  label={t('editor.localPath')}
+                  value={draft.localPath ?? ''}
+                  onChange={(e) => set('localPath', e.target.value)}
+                  placeholder="/path/to/project 或 {{build_dir.localPath}}"
+                  helperText="项目根目录（支持 {{var}} 注入）"
+                />
+                <Autocomplete
+                  size="small"
+                  options={sites}
+                  value={sites.find((s) => s.id === (draft.siteId ?? '')) ?? null}
+                  getOptionLabel={(o) => o.name}
+                  onChange={(_, val) => set('siteId', val ? val.id : '')}
+                  renderInput={(params) => (
+                    <TextField {...params} label="站点（可选：未填路径时用其工作目录）" />
+                  )}
+                />
+              </Box>
+              <TextField
+                size="small"
+                multiline
+                minRows={2}
+                label="自定义构建命令（可选）"
+                value={draft.command ?? ''}
+                onChange={(e) => set('command', e.target.value)}
+                placeholder="留空 = 按锁文件自动选择 pnpm/yarn/bun/npm run build"
+                helperText="产物目录自动探测（dist/build/out 等，与反推 M9 同一推荐序）；下游用 outputs(type=json, path=outputDir) 抽产物"
+                sx={{ '& .MuiInputBase-root': { fontFamily: 'Menlo, Monaco, Consolas, monospace' } }}
+              />
+            </>
+          )}
+
           {draft.type === 'delay' && (
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr', gap: 2 }}>
               <TextField
@@ -295,6 +416,46 @@ export function StepEditor({
               />
               <Alert severity="info" sx={{ fontSize: 12 }}>
                 {t('editor.deployHint')}
+              </Alert>
+            </>
+          )}
+
+          {draft.type === 'agent_task' && (
+            <>
+              <Autocomplete
+                size="small"
+                options={agents ?? []}
+                value={(agents ?? []).find((a) => a.id === (draft.agentId ?? '')) ?? null}
+                getOptionLabel={(o) => o.name}
+                disabled={agents === null}
+                onChange={(_, val) => set('agentId', val ? val.id : '')}
+                renderInput={(params) => (
+                  <TextField {...params} label={t('editor.agent')} placeholder={t('editor.agentHint')} />
+                )}
+                renderOption={(props, opt) => (
+                  <li {...props} key={opt.id}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                      <Typography variant="body2">{opt.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {opt.modelId ?? t('editor.agentNoModel')}
+                        {opt.permissionMode === 'auto' ? ` · ${t('editor.agentAutoPermission')}` : ` · ${t('editor.agentConfirmPermission')}`}
+                      </Typography>
+                    </Box>
+                  </li>
+                )}
+              />
+              <TextField
+                size="small"
+                multiline
+                minRows={3}
+                maxRows={10}
+                label={t('editor.agentInstruction')}
+                value={draft.command ?? ''}
+                onChange={(e) => set('command', e.target.value)}
+                placeholder={t('editor.agentInstructionHint')}
+              />
+              <Alert severity="info" sx={{ fontSize: 12 }}>
+                {t('editor.agentTaskHint')}
               </Alert>
             </>
           )}
@@ -384,11 +545,11 @@ export function StepEditor({
           <Divider />
 
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            {isShell && (
+            {(isShell || draft.type === 'agent_task') && (
               <TextField
                 size="small"
                 type="number"
-                label={t('editor.timeoutSecs')}
+                label={draft.type === 'agent_task' ? t('editor.agentTimeoutSecs') : t('editor.timeoutSecs')}
                 value={timeoutSecs}
                 onChange={(e) => setTimeoutSecs(e.target.value)}
               />
@@ -450,6 +611,143 @@ export function StepEditor({
               </Box>
             </Box>
           )}
+
+          <Divider />
+
+          {/* ── 步骤间数据流（连续性）：上游产物注入 + 本步具名产物，账本 §7.1 尾项 UI ── */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Typography variant="overline" color="text.secondary" sx={{ mb: -0.5 }}>
+              {t('editor.dataFlow')}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+              {t('editor.dataFlowHint')}
+            </Typography>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>{t('editor.outputs')}</Typography>
+              <Button
+                size="small"
+                startIcon={<PlusIcon size={14} />}
+                onClick={() => setOutputDrafts((d) => [...d, emptyOutputDraft()])}
+              >
+                {t('editor.addOutput')}
+              </Button>
+            </Box>
+            {outputDrafts.map((o, i) => (
+              <Box key={i} sx={{ display: 'grid', gridTemplateColumns: '1fr 150px 1.2fr 120px 40px', gap: 1, alignItems: 'center' }}>
+                <TextField
+                  size="small"
+                  label={t('editor.outputName')}
+                  value={o.name}
+                  onChange={(e) => patchOutput(i, { name: e.target.value })}
+                  placeholder="dist_url"
+                />
+                <TextField
+                  size="small"
+                  select
+                  label={t('editor.outputSource')}
+                  value={o.type}
+                  onChange={(e) => patchOutput(i, { type: e.target.value as OutputSourceValue })}
+                >
+                  {OUTPUT_SOURCES.map((s) => (
+                    <MenuItem key={s} value={s}>{s}</MenuItem>
+                  ))}
+                </TextField>
+                {o.type === 'json' ? (
+                  <TextField
+                    size="small"
+                    label={t('editor.outputPath')}
+                    value={o.path}
+                    onChange={(e) => patchOutput(i, { path: e.target.value })}
+                    placeholder="data.url / items.0.id"
+                  />
+                ) : (
+                  <Box />
+                )}
+                {o.type === 'json' ? (
+                  <FormControlLabel
+                    control={<Switch size="small" checked={o.lenient} onChange={(e) => patchOutput(i, { lenient: e.target.checked })} />}
+                    label={<Typography variant="caption">{t('editor.outputLenient')}</Typography>}
+                    sx={{ mr: 0, whiteSpace: 'nowrap' }}
+                  />
+                ) : (
+                  <Box />
+                )}
+                <IconButton size="small" color="error" onClick={() => setOutputDrafts((d) => d.filter((_, j) => j !== i))}>
+                  <TrashIcon size={16} />
+                </IconButton>
+              </Box>
+            ))}
+
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>{t('editor.inputs')}</Typography>
+              {priorSteps.length > 0 && (
+                <Button
+                  size="small"
+                  startIcon={<PlusIcon size={14} />}
+                  onClick={() => setInputDrafts((d) => [...d, emptyInputDraft()])}
+                >
+                  {t('editor.addInput')}
+                </Button>
+              )}
+            </Box>
+            {priorSteps.length === 0 ? (
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                {t('editor.noUpstream')}
+              </Typography>
+            ) : (
+              inputDrafts.map((inp, i) => (
+                <Box key={i} sx={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1fr 40px', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    size="small"
+                    select
+                    label={t('editor.inputFromStep')}
+                    value={inp.fromStep}
+                    onChange={(e) => patchInput(i, { fromStep: e.target.value, key: 'stdout' })}
+                  >
+                    {priorSteps.map((ps, idx) => (
+                      <MenuItem key={ps.id} value={ps.id}>{idx + 1}. {ps.name}</MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    size="small"
+                    label={t('editor.inputKey')}
+                    value={inp.key}
+                    onChange={(e) => patchInput(i, { key: e.target.value })}
+                    placeholder={inputKeyOptions(priorSteps.find((s) => s.id === inp.fromStep)).join(' / ')}
+                    slotProps={{ input: { sx: { fontFamily: 'Menlo, Monaco, Consolas, monospace', fontSize: 12 } } }}
+                  />
+                  <TextField
+                    size="small"
+                    label={t('editor.inputAs')}
+                    value={inp.asName}
+                    onChange={(e) => patchInput(i, { asName: e.target.value })}
+                    helperText={t('editor.inputAsHint')}
+                  />
+                  <IconButton size="small" color="error" onClick={() => setInputDrafts((d) => d.filter((_, j) => j !== i))}>
+                    <TrashIcon size={16} />
+                  </IconButton>
+                </Box>
+              ))
+            )}
+
+            {upstreamVars(priorSteps).length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                {upstreamVars(priorSteps).map((v) => (
+                  <Chip
+                    key={v.token}
+                    size="small"
+                    variant="outlined"
+                    color={copiedToken === v.token ? 'success' : 'default'}
+                    label={`${v.stepName} · ${v.key}`}
+                    title={copiedToken === v.token ? t('editor.varCopied') : `${v.token} — ${t('editor.varCopyHint')}`}
+                    onClick={() => copyVar(v.token)}
+                    sx={{ fontFamily: 'Menlo, Monaco, Consolas, monospace', fontSize: 11, height: 22 }}
+                  />
+                ))}
+              </Box>
+            )}
+          </Box>
 
           <Alert severity="info" sx={{ fontSize: 12 }}>
             {t('editor.conditionHint')}

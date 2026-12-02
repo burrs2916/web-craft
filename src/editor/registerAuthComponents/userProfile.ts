@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthUserProfile(): void {
   // ─── 用户信息 ───
@@ -13,6 +15,7 @@ export function registerAuthUserProfile(): void {
     description: "展示当前登录用户的头像、名称、角色等信息",
     category: "ccat_auth",
     version: "1.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-user-profile"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 220, height: 50 },
@@ -47,7 +50,7 @@ export function registerAuthUserProfile(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/UserProfileRenderer").then(m => ({ default: m.UserProfileRenderer }))),
+    renderer: lazy(() => import("../renderers/UserProfileRenderer").then(m => ({ default: withStaticSiteAuthGate(m.UserProfileRenderer) }))),
     configSchema: [
       { key: "showAvatar", label: "显示头像", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },
       { key: "showName", label: "显示名称", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },

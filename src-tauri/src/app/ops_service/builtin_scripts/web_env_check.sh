@@ -18,12 +18,16 @@ echo "[env-check] mode=$ENV_CHECK_MODE" >&2
 
 if [ "$ENV_CHECK_MODE" = "python" ]; then
     # ===== Python 完整版 =====
+    # 参数经环境变量传入：shell 层赋值时已由渲染层做 shell-safe 引用，heredoc 内
+    # 不再嵌占位符 —— 直接嵌裸值会把域名/站点性质渲染成 Python 裸标识符
+    # （如 DOMAIN = example.com ⇒ NameError），这是带域名检测崩溃的既有缺陷。
+    export WC_DOMAIN="$DOMAIN" WC_DEPLOY_PATH="$DEPLOY_PATH"
     python3 <<'PYEOF'
 import json, os, subprocess, shutil, platform, sys
 from datetime import datetime, timezone
 
-DOMAIN = "{{domain}}" if "{{domain}}" else ""
-DEPLOY_PATH = "{{deploy_path}}" if "{{deploy_path}}" else ""
+DOMAIN = os.environ.get("WC_DOMAIN", "")
+DEPLOY_PATH = os.environ.get("WC_DEPLOY_PATH", "")
 
 def run(cmd, check_exit=False, timeout=10):
     try:
@@ -280,6 +284,28 @@ else:
 
 if runtime_items:
     groups.append({"id": "runtime", "name": "运行时依赖", "items": runtime_items})
+
+# ========== 5. 数据库与缓存（始终检测：均为可选组件，不区分站点性质） ==========
+# 未安装 = info（可选组件：动态站可选择安装，或使用部署在其他服务器上的
+# 数据库/缓存服务，本机没有不代表站点不可用）；已装未运行 = warning。
+if True:
+    db_items = []
+
+    # PostgreSQL（可选数据库：动态站常用，也可能用远程实例）
+    pg = check_service("psql", "postgres", "psql --version 2>/dev/null", r"psql \(PostgreSQL\) ([\d.]+)")
+    if pg["status"] == "fail":
+        pg["status"] = "info"
+        pg["value"] = "未安装"
+        pg["detail"] = "可选组件：动态站可选择在本机安装，或连接部署在其他服务器上的数据库实例"
+    db_items.append({"name": "PostgreSQL", **pg})
+
+    # Redis（可选缓存：同上）
+    redis = check_service("redis-cli", "redis-server", "redis-cli --version 2>/dev/null", r"redis-cli ([\d.]+)")
+    if redis["status"] == "fail":
+        redis = {"status": "info", "value": "未安装", "detail": "可选组件：站点用到 Redis 缓存时需安装（或连接远程实例），纯静态站点可忽略"}
+    db_items.append({"name": "Redis", **redis})
+
+    groups.append({"id": "database", "name": "数据库与缓存", "items": db_items})
 
 # ========== 7. SSL 证书 ==========
 if DOMAIN:
@@ -728,6 +754,58 @@ else
     GROUPS_JSON="$GROUPS_JSON
   {\"id\":\"ports\",\"name\":\"端口监听\",\"items\":[$PORT_ITEMS
   ]}"
+
+    # ========== 3b. 数据库与缓存（始终检测：均为可选组件，不区分站点性质） ==========
+    # 未安装 = info（可选：可本机安装或连远程实例）；已装未运行 = warning。
+    if true; then
+        DB_ITEMS=""
+
+        # PostgreSQL（可选数据库：动态站常用，也可能用远程实例）
+        if has_cmd psql; then
+            PG_VER=$(psql --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1)
+            if pgrep_name postgres; then
+                DB_ITEMS="$DB_ITEMS
+    {\"name\":\"PostgreSQL\",\"status\":\"pass\",\"value\":\"${PG_VER:-unknown} · 运行中\",\"detail\":\"\"}"
+                PASSED=$((PASSED + 1))
+            else
+                DB_ITEMS="$DB_ITEMS
+    {\"name\":\"PostgreSQL\",\"status\":\"warning\",\"value\":\"${PG_VER:-unknown} · 未运行\",\"detail\":\"本机已安装但服务未运行；若站点连接的是远程数据库实例可忽略\"}"
+                WARNING=$((WARNING + 1))
+            fi
+        else
+            DB_ITEMS="$DB_ITEMS
+    {\"name\":\"PostgreSQL\",\"status\":\"info\",\"value\":\"未安装\",\"detail\":\"可选组件：动态站可选择在本机安装，或连接部署在其他服务器上的数据库实例\"}"
+            INFO_COUNT=$((INFO_COUNT + 1))
+        fi
+        TOTAL=$((TOTAL + 1))
+
+        # Redis（可选缓存：同上）
+        if has_cmd redis-cli; then
+            REDIS_VER=$(redis-cli --version 2>/dev/null | awk '{print $2}')
+            if pgrep_name redis-server; then
+                DB_ITEMS="$DB_ITEMS,
+    {\"name\":\"Redis\",\"status\":\"pass\",\"value\":\"${REDIS_VER:-unknown} · 运行中\",\"detail\":\"\"}"
+                PASSED=$((PASSED + 1))
+            else
+                DB_ITEMS="$DB_ITEMS,
+    {\"name\":\"Redis\",\"status\":\"warning\",\"value\":\"${REDIS_VER:-unknown} · 未运行\",\"detail\":\"Redis 已安装但服务未运行；若站点连接的是远程实例可忽略\"}"
+                WARNING=$((WARNING + 1))
+            fi
+        else
+            DB_ITEMS="$DB_ITEMS,
+    {\"name\":\"Redis\",\"status\":\"info\",\"value\":\"未安装\",\"detail\":\"可选组件：站点用到 Redis 缓存时需安装（或连接远程实例），纯静态站点可忽略\"}"
+            INFO_COUNT=$((INFO_COUNT + 1))
+        fi
+        TOTAL=$((TOTAL + 1))
+
+        # 添加数据库组
+        if [ -n "$GROUPS_JSON" ]; then
+            GROUPS_JSON="$GROUPS_JSON,"
+        fi
+        GROUPS_JSON="$GROUPS_JSON
+  {\"id\":\"database\",\"name\":\"数据库与缓存\",\"items\":[$DB_ITEMS
+  ]}"
+    fi
 
     # ========== 4. SSL 证书 ==========
     if [ -n "$DOMAIN" ] && has_cmd openssl; then

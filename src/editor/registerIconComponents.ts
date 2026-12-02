@@ -126,6 +126,15 @@ export function registerIconComponents(): void {
           { label: "新窗口", value: "_blank" },
           { label: "当前窗口", value: "_self" },
         ] },
+      // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
+      { key: "linkType", label: "链接类型", type: "select", group: "行为", hidden: (c) => !c.href,
+        options: [
+          { label: "站内页面（切视图）", value: "page" },
+          { label: "外部链接", value: "url" },
+          { label: "锚点滚动", value: "anchor" },
+        ] },
+      { key: "sourceUrl", label: "源站 URL", type: "text", group: "行为", defaultValue: "", hidden: () => true,
+        help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
       { key: "align", label: "水平对齐", type: "select", group: "布局",
         options: [
           { label: "左", value: "left" },
@@ -306,6 +315,15 @@ export function registerIconComponents(): void {
           { label: "新窗口", value: "_blank" },
           { label: "当前窗口", value: "_self" },
         ] },
+      // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
+      { key: "linkType", label: "链接类型", type: "select", group: "交互", hidden: (c) => !c.href,
+        options: [
+          { label: "站内页面（切视图）", value: "page" },
+          { label: "外部链接", value: "url" },
+          { label: "锚点滚动", value: "anchor" },
+        ] },
+      { key: "sourceUrl", label: "源站 URL", type: "text", group: "交互", defaultValue: "", hidden: () => true,
+        help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
       // —— 布局 ——
       { key: "align", label: "水平对齐", type: "select", group: "布局",
         options: [

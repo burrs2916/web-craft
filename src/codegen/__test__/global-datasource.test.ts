@@ -109,7 +109,7 @@ describe("发布端全局数据源消费", () => {
 
     expect(html).toContain("api.example.com/items");
     // 全局 API 源若不合并，list 会以默认 static 渲染；合并后走 api loader 并以全局地址取数
-    expect(html).toContain("fetch(");
+    expect(html).toContain("__wc_http.request");
   });
 
   it("数据层：绑定全局 API 源时 sourceMap 正确解析（不发生 ReferenceError 兜底）", () => {

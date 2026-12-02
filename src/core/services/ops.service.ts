@@ -34,6 +34,21 @@ export function opsScriptRuns(scriptId?: string, limit = 50): Promise<OpsScriptR
   return invoke<OpsScriptRun[]>('ops_script_runs', { scriptId: scriptId ?? null, limit });
 }
 
+/** 删除单条脚本运行记录。返回删除行数（0 或 1）。 */
+export function opsDeleteScriptRun(runId: string): Promise<number> {
+  return invoke<number>('ops_delete_script_run', { runId });
+}
+
+/** 清空脚本运行历史：scriptId 为空时清空全部。返回删除条数。 */
+export function opsClearScriptRuns(scriptId?: string): Promise<number> {
+  return invoke<number>('ops_clear_script_runs', { scriptId: scriptId ?? null });
+}
+
+/** 数据管理：清理 N 天前的旧脚本运行记录。返回删除条数。 */
+export function opsPruneScriptRuns(keepDays: number): Promise<number> {
+  return invoke<number>('ops_prune_script_runs', { keepDays });
+}
+
 // ---------- 远程文件运维 ----------
 
 /** 读取远程文件内容 */

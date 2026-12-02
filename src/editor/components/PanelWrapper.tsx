@@ -97,12 +97,14 @@ export function PanelWrapper({
               onClick={onToggle}
               sx={{
                 position: "absolute",
+                // 与 collapsed 态窄条里的「展开」按钮同尺寸（28×28 / 图标 16）：
+                // 两个态切换时按钮大小零跳动，只有位置随面板收纳而移动。
                 top: 8,
                 right: position === "left" ? 4 : "auto",
                 left: position === "right" ? 4 : "auto",
-                width: 20,
-                height: 20,
-                borderRadius: 0.5,
+                width: 28,
+                height: 28,
+                borderRadius: 1,
                 zIndex: 10,
                 opacity: 0.45,
                 transition: "opacity 0.2s, background-color 0.2s",
@@ -116,9 +118,9 @@ export function PanelWrapper({
               }}
             >
               {position === "left" ? (
-                <ChevronLeftIcon sx={{ fontSize: 12 }} />
+                <ChevronLeftIcon sx={{ fontSize: 16 }} />
               ) : (
-                <ChevronRightIcon sx={{ fontSize: 12 }} />
+                <ChevronRightIcon sx={{ fontSize: 16 }} />
               )}
             </IconButton>
           </Tooltip>

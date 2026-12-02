@@ -110,6 +110,7 @@ pub fn ensure_ops_assistant_agent(
         existing.temperature = 0.3;
         existing.max_iterations = 60;
         existing.fallback_model_id = None;
+        existing.fallback_model_ids = vec![]; // 刀 98：重置即清空备用链
         existing.workspace_dir = crate::plugins::ai_agent::file_tool::get_default_workspace_dir(OPS_ASSISTANT_AGENT_ID)
             .to_string_lossy()
             .to_string();
@@ -118,10 +119,10 @@ pub fn ensure_ops_assistant_agent(
         return Ok(OPS_ASSISTANT_AGENT_ID.to_string());
     }
 
-    let resolved_model = match model_id {
-        Some(m) if !m.is_empty() => Some(m),
-        _ => service.list_models()?.first().map(|m| m.id.clone()),
-    };
+    // 模型绑定口径（2026-12 李先生）：模型由用户自己绑，助手只负责人设与工具面。
+    // 播种时不静默替挑第一个模型（那是用户的决策）；未绑定时前端发送闸门会给出
+    // 明确提示（见 useAgentChat dispatchRun），不会无声失败。
+    let resolved_model = model_id.filter(|m| !m.is_empty());
 
     let (agent_name, agent_desc) = if is_en {
         ("Operations Assistant", "Dedicated ops assistant that manages website operations on the site's bound server via terminal_session: service management, log analysis, troubleshooting, deployment checks, and more.")
@@ -143,6 +144,7 @@ pub fn ensure_ops_assistant_agent(
         permission_mode: "auto".to_string(),
         always_allowed_tools: vec!["terminal_session".to_string()],
         fallback_model_id: None,
+        fallback_model_ids: vec![], // 刀 98：内置助手不预设备用链（用户自己加）
         workspace_dir: crate::plugins::ai_agent::file_tool::get_default_workspace_dir(OPS_ASSISTANT_AGENT_ID)
             .to_string_lossy()
             .to_string(),

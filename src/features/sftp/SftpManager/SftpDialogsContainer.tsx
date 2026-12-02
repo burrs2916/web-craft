@@ -18,11 +18,14 @@ export function SftpDialogsContainer({ browser: s, isDark }: { browser: SftpBrow
       renameValue={s.renameValue}
       newFolderOpen={s.newFolderOpen}
       newFolderName={s.newFolderName}
+      newFileOpen={s.newFileOpen}
+      newFileName={s.newFileName}
       confirm={s.confirm}
       chmodTargets={s.chmodTargets}
       chmodValue={s.chmodValue}
       batchRename={s.batchRename}
       existingNames={s.entries.map((e) => e.name)}
+      dialogError={s.dialogError}
       labels={{
         cancel: t('cancel'),
         ok: t('ok'),
@@ -30,6 +33,8 @@ export function SftpDialogsContainer({ browser: s, isDark }: { browser: SftpBrow
         renameTitle: t('rename_title'),
         newFolderTitle: t('new_folder_title'),
         folderName: t('folder_name'),
+        newFileTitle: t('new_file_title'),
+        fileName: t('file_name'),
         overwriteTitle: t('overwrite_title'),
         overwriteDesc: t('overwrite_desc'),
         overwriteMergeHint: t('overwrite_merge_hint'),
@@ -74,6 +79,9 @@ export function SftpDialogsContainer({ browser: s, isDark }: { browser: SftpBrow
       onFolderChange={s.setNewFolderName}
       onFolderCancel={() => s.setNewFolderOpen(false)}
       onFolderSubmit={() => void s.submitNewFolder()}
+      onFileChange={s.setNewFileName}
+      onFileCancel={() => s.setNewFileOpen(false)}
+      onFileSubmit={() => void s.submitNewFile()}
       onConfirmCancel={() => s.setConfirm(null)}
       onOverwriteAll={() => {
         if (s.confirm?.kind !== 'overwrite') return;

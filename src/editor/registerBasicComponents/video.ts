@@ -1,4 +1,5 @@
 import { componentRegistry, lazy } from "../registryCore";
+import { cardLinkFieldsWithGroup } from "../data/cardLink";
 import {
   dataSourceSchemaFieldsNoStatic,
 } from "../dataSourceFields";
@@ -72,13 +73,8 @@ export function registerVideo(): void {
       { key: "poster", label: "封面图", type: "file", group: "内容",
         help: "留空则显示视频首帧（部分浏览器显示为黑底）" },
       { key: "caption", label: "题注", type: "text", group: "内容", placeholder: "留空不显示" },
-      // ─── 链接 ───
-      { key: "link", label: "跳转链接", type: "text", group: "链接", placeholder: "如 /product 或 https://…",
-        help: "填写后整张视频变为可点击链接" },
-      { key: "linkTarget", label: "打开方式", type: "select", group: "链接", hidden: (c) => !String(c.link ?? "").trim(), options: [
-        { label: "当前窗口", value: "_self" },
-        { label: "新窗口", value: "_blank" },
-      ] },
+      // ─── 链接（cardLink 四键契约，与 card / link-button / container 逐字同词汇）───
+      ...cardLinkFieldsWithGroup("链接"),
       { key: "fit", label: "填充模式", type: "select", group: "内容", options: [
         { label: "包含（完整显示）", value: "contain" },
         { label: "覆盖（裁剪填满）", value: "cover" },

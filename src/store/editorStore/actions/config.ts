@@ -4,10 +4,11 @@ import { useDirtyStore } from "../dirtyStore";
 import { MIN_CANVAS_H, MAX_CANVAS_H } from "../../../editor/utils/canvasConstants";
 import { computeContentBottom } from "../../../editor/utils/contentBounds";
 import { createDefaultApiConfig, createDefaultDataSource } from "../../../types/scene";
+import type { SceneEventDefinition } from "../../../types/scene";
 import { getBreakpointConfig } from "../../../types/editor";
 import { DEFAULT_CANVAS_CONFIG } from "../../../types/canvasConfig";
 
-export function createConfigActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "setCanvasConfig" | "setApiConfig" | "getDataSources" | "addDataSource" | "updateDataSource" | "removeDataSource" | "fitCanvasHeightToContent" | "setActiveBreakpoint"> {
+export function createConfigActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "setCanvasConfig" | "setApiConfig" | "setSceneTheme" | "updateTheme" | "setDataSources" | "getDataSources" | "setEventDefinitions" | "getEventDefinitions" | "addEventDefinition" | "updateEventDefinition" | "removeEventDefinition" | "addDataSource" | "updateDataSource" | "removeDataSource" | "fitCanvasHeightToContent" | "setActiveBreakpoint"> {
   return {
   setCanvasConfig: (updates) => {
     get().pushHistory("update");
@@ -42,7 +43,90 @@ export function createConfigActions(set: EditorSet, get: EditorGet): Pick<Editor
     });
   },
 
+  /**
+   * 整包设置/清空站点主题（S2）。场景加载与"清空主题"走此口；
+   * null = 主题关闭 → SceneDSL 序列化不落 theme 键（产物字节零变）。
+   */
+  setSceneTheme: (theme) => {
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      draft.theme = theme;
+      useDirtyStore.getState().markDirty();
+    });
+  },
+
+  /**
+   * 分组局部更新站点主题（面板逐令牌编辑：brand/surface/text/shape/type）。
+   * 主题未开启时是空操作——面板不造"假可编"（先经"从品牌色生成"或反推导入开启）。
+   */
+  updateTheme: (patch) => {
+    const current = get().theme;
+    if (!current) return;
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      const next = { ...draft.theme! } as Record<string, unknown>;
+      for (const [group, values] of Object.entries(patch)) {
+        if (!values) continue;
+        next[group] = { ...(next[group] as object), ...values };
+      }
+      draft.theme = next as EditorState["theme"];
+      useDirtyStore.getState().markDirty();
+    });
+  },
+
+  /** 整包载入全局数据源（场景加载语义 = 替换；编辑期增删改仍走 add/update/removeDataSource） */
+  setDataSources: (sources) => {
+    set((draft: EditorState) => {
+      draft.dataSources = sources;
+    });
+  },
+
   getDataSources: () => get().dataSources,
+
+  /** 整包载入站点事件定义（场景加载语义 = 替换；缺省 [] = 老场景无定义，绑定走内联旧路径） */
+  setEventDefinitions: (definitions) => {
+    set((draft: EditorState) => {
+      draft.eventDefinitions = definitions;
+    });
+  },
+
+  getEventDefinitions: () => get().eventDefinitions,
+
+  /** 新增站点事件定义（网站级资产；与 dataSource 同款撤销账） */
+  addEventDefinition: (definition) => {
+    const base: SceneEventDefinition = {
+      id: `evt_def_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+      name: "事件定义",
+    };
+    const created: SceneEventDefinition = {
+      ...base,
+      ...definition,
+      id: definition?.id ?? base.id,
+      name: definition?.name?.trim() || base.name,
+    };
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      draft.eventDefinitions = [...draft.eventDefinitions, created];
+      useDirtyStore.getState().markDirty();
+    });
+    return created;
+  },
+
+  updateEventDefinition: (id, updates) => {
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      draft.eventDefinitions = draft.eventDefinitions.map((d) => (d.id === id ? { ...d, ...updates } : d));
+      useDirtyStore.getState().markDirty();
+    });
+  },
+
+  removeEventDefinition: (id) => {
+    get().pushHistory("update");
+    set((draft: EditorState) => {
+      draft.eventDefinitions = draft.eventDefinitions.filter((d) => d.id !== id);
+      useDirtyStore.getState().markDirty();
+    });
+  },
 
   addDataSource: (source) => {
     const base = createDefaultDataSource(source?.name);

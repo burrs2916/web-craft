@@ -113,6 +113,25 @@ pub struct SiteSummary {
     pub connection_online: Option<bool>,
 }
 
+/// 站点项目绑定（v19 sites 绑定列，账本 §6.2）。
+/// 独立于 `Site` 结构体传输（Site ↔ src/proto/cms.ts 契约不在此扩，
+/// UI 消费时在 proto 侧加对应可选类型，避免波及所有手工构造 Site 的调用点）。
+///
+/// - `binding_mode`：managed = 工具全权输出目录；adopted = 接管已有项目
+/// - `source_dir`：adopted 下已有源码位置（只读，清理/写回逻辑必须整目录跳过）
+/// - `output_dir`：允许写入区（受 .webcraft-manifest.json 治理）
+/// - `write_policy`：manifest_only | ask_diff | three_way（M5-B 写回消费）
+/// - `detected_framework`：static-html | vue | react | angular | ''（unknown 存 ''）
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SiteBinding {
+    pub site_id: String,
+    pub binding_mode: String,
+    pub source_dir: String,
+    pub output_dir: String,
+    pub write_policy: String,
+    pub detected_framework: String,
+}
+
 /// 站点域名记录（site_domains 表）。
 /// 一个站点可绑定多个域名，其中 is_primary=true 的域名同步写入 sites.domain 冗余字段。
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -397,6 +416,16 @@ pub struct PersistedScene {
     pub status: String,
     pub published_at: Option<i64>,
     pub metadata: String,
+    /// v20：站点主题令牌 JSON（S2 主题接线；NULL = 主题关闭，产物零变）
+    pub theme: Option<String>,
+    /// v20：全局 API 配置 JSON（此前无列可落，apiConfig 重启即丢；本轮补持久化面）
+    pub api_config: Option<String>,
+    /// v20：全局数据源 JSON 数组（同上缺失项）
+    pub data_sources: Option<String>,
+    /// v24：站点级事件定义 JSON 数组（`SceneDSL.eventDefinitions`，先定义再绑定；
+    /// NULL = 老场景无定义，绑定继续走内联旧路径）。None 不落键 ⇒ 老快照字节零变。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub event_definitions: Option<String>,
     pub created_at: i64,
     pub updated_at: i64,
 }

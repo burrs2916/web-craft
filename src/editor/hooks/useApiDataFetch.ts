@@ -21,6 +21,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useWebsiteAuthStore } from "../../store/websiteAuthStore";
 import { useEditorStore } from "../../store/editorStore";
 import { resolveEffectiveDataConfig, type EffectiveSourceShape } from "../../shared/resolveDataConfig";
+import { applyResponseMapping, normalizeResponseMapping, getPathValue } from "../../shared/responseMapping";
 import { appendPagingQuery } from "../data/paginationLink";
 import type { SceneApiConfig } from "../../types/scene";
 
@@ -50,6 +51,8 @@ export interface ApiDataFetchConfig {
   authEnabled?: boolean | null;
   /** 绑定的全局数据源 id：非空时以该数据源配置覆盖本组件自带的 dataMode/staticData/api* */
   dataSourceId?: string;
+  /** 数据源字段映射（绑定全局源时由 resolveEffectiveDataConfig 透传） */
+  responseMapping?: import("../../shared/responseMapping").ResponseMappingItem[];
   /**
    * 服务端分页：翻页要重新请求时把页码交给本 hook —— 拼进 URL 的参数名与发布端
    * 同一个口径（editor/data/paginationLink 的 PAGE_QUERY_KEY/PAGE_SIZE_QUERY_KEY）。
@@ -95,6 +98,14 @@ function getNestedValue(obj: unknown, path: string): unknown {
 function isAbortError(err: unknown): boolean {
   return err instanceof DOMException ? err.name === "AbortError" : (err as { name?: string } | null)?.name === "AbortError";
 }
+
+/**
+ * GET 响应内存缓存（编辑端预览）。
+ * 语义与发布端 __wc_http 的 __wcRespCache 严格一致：全局 apiConfig.cacheTtl（秒）> 0 时，
+ * TTL 内同 method+URL+body+auth 直接复用上次响应；手动 refetch 强制绕过并回写。
+ * 仅页面会话内存态，不做持久化。
+ */
+const responseCache = new Map<string, { t: number; data: unknown }>();
 
 /** 安全解析 JSON 字符串，失败时返回 fallback（对象原样返回，兼容 map-editor 存储的对象形态） */
 export function safeParseJSON(value: unknown, fallback: unknown): unknown {
@@ -221,7 +232,8 @@ export function useApiDataFetch<T = unknown>(
   }, [dataMode, staticData]);
 
   // ── fetch 核心逻辑 ──
-  const doFetch = useCallback(async () => {
+  // opts.force = true 时绕过响应缓存（手动 refetch / 登录态翻转），并在成功后回写缓存
+  const doFetch = useCallback(async (opts?: { force?: boolean }) => {
     // 静态模式下禁止动态接口请求（孤儿 API 数据不拉取）
     if (isStaticBlocked) {
       setError("站点为静态模式，动态接口已停用。请切换为「动态」或改回静态数据源。");
@@ -286,6 +298,22 @@ export function useApiDataFetch<T = unknown>(
       fetchOptions.body = typeof body === "string" ? body : JSON.stringify(body);
     }
 
+    // ── 响应缓存（与发布端 __wc_http 同语义）：GET + TTL > 0 时 TTL 内直接复用 ──
+    const cacheTtl = globalConfig.cacheTtl ?? 0;
+    const bodyKey = apiMethod === "POST" ? JSON.stringify(safeParseJSON(apiBody, apiBody)) : "";
+    const cacheable = apiMethod === "GET" && cacheTtl > 0 && !opts?.force;
+    const cacheKey = `${apiMethod} ${finalUrl} auth=${useAuth} body=${bodyKey}`;
+    if (cacheable) {
+      const hit = responseCache.get(cacheKey);
+      if (hit && Date.now() - hit.t < cacheTtl * 1000) {
+        const hitExtracted = apiDataPath ? getNestedValue(hit.data, apiDataPath) : hit.data;
+        setData(applyResponseMapping(hitExtracted, normalizeResponseMapping(effective.responseMapping)) as T);
+        setLoading(false);
+        setError(null);
+        return;
+      }
+    }
+
     // 超时控制
     const timeout = globalConfig.timeout;
     const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -303,8 +331,13 @@ export function useApiDataFetch<T = unknown>(
       }
 
       const json = await res.json();
+      // 命中缓存的请求回写原始响应（dataPath/映射在缓存外应用，映射改动即时生效）
+      if (cacheable) {
+        responseCache.set(cacheKey, { t: Date.now(), data: json });
+      }
       const extracted = apiDataPath ? getNestedValue(json, apiDataPath) : json;
-      setData(extracted as T);
+      // 全局数据源的字段映射：apiDataPath 提取后做别名追加（无映射恒等，零漂移）
+      setData(applyResponseMapping(extracted, normalizeResponseMapping(effective.responseMapping)) as T);
       setLoading(false);
     } catch (err) {
       // 只有「被更新的同组件请求抢跑（abortRef 已指向新 controller）」才静默；
@@ -362,13 +395,13 @@ export function useApiDataFetch<T = unknown>(
   useEffect(() => {
     if (prevAuthRef.current === isAuthenticated) return;
     prevAuthRef.current = isAuthenticated;
-    if (dataMode === "api") doFetch();
+    if (dataMode === "api") doFetch({ force: true });
   }, [isAuthenticated, dataMode, doFetch]);
 
-  // ── 手动 refetch ──
+  // ── 手动 refetch（绕过响应缓存，与轮询自动刷新区分） ──
   const refetch = useCallback(() => {
     if (dataMode === "api") {
-      doFetch();
+      doFetch({ force: true });
     }
   }, [dataMode, doFetch]);
 
@@ -453,8 +486,9 @@ export async function probeApiData(
       return { data: null, error: `HTTP ${res.status}: ${res.statusText}` };
     }
     const json = await res.json();
-    const extracted = apiDataPath ? getNestedValue(json, apiDataPath) : json;
-    return { data: extracted, error: null };
+    const extracted = apiDataPath ? getPathValue(json, apiDataPath) : json;
+    // 与 doFetch 同口径：apiDataPath 提取后应用数据源字段映射
+    return { data: applyResponseMapping(extracted, normalizeResponseMapping(effective.responseMapping)), error: null };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       return { data: null, error: "请求超时" };

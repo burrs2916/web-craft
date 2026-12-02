@@ -20,9 +20,19 @@ use util::{estimate_messages_tokens};
 
 pub struct AgentEngine {
     agent_id: String,
+    /// 刀 99 · 本次运行的日志身份证（retry 侧打点用它串起一条运行）。
+    run_id: String,
     provider: Arc<dyn super::provider::LlmProvider>,
-    fallback_provider: Option<Arc<dyn super::provider::LlmProvider>>,
-    fallback_model: Option<String>,
+    /// 刀 98：**有序备用模型链**（无上限）。(provider, ref_key) 逐枚尝试，
+    /// 与旧单枚字段的差异只是数量；单枚 `with_fallback` 仍是链长 1 的写法。
+    /// 刀 104：第三元 = 装配时刻的健康快照（`health_status != "unreachable"`）。
+    /// 有健康枚 ⇒ 只有健康枚接班（死枚跳过并留账，额度烧完的不再陪跑重试预算）；
+    /// 全死 ⇒ 退化为整链探测 —— 健康账可能误判/已恢复，探活成功即清账复活。
+    fallback_chain: Vec<crate::plugins::ai_agent::engine::types::ChainSlot>,
+    /// 刀 98 · 健康落账出口（未装配 = 只换不落账，引擎永不因记账失败而挂）
+    model_health_sink: Option<ModelHealthSink>,
+    /// 刀 58 · 换模回报出口（未装配 = 只落日志；装配后 `agent-model-switch` 联动前端显示）
+    model_switch_sink: Option<crate::plugins::ai_agent::engine::types::ModelSwitchSink>,
     tools: Arc<Mutex<ToolRegistry>>,
     model: String,
     system_prompt: String,
@@ -37,6 +47,9 @@ pub struct AgentEngine {
     /// 自主任务模式：当模型返回纯文本（无工具调用）但任务尚未完成时，自动注入提醒并继续循环，
     /// 避免每完成一小步就停下等用户点"继续"。仅对明确开启的会话（如远程桌面安装）生效。
     auto_continue: bool,
+    /// 刀 105：续跑提醒的场景口径 —— 工作台是"画布对账 + canvas_ops 推进"，
+    /// 默认提醒是终端口径（terminal_session），递给反推作业会把 AI 支去开终端。
+    studio_scene: bool,
     /// 修复计划（仅环境修复类 agent 使用）
     repair_plan: Option<super::repair_plan::RepairPlan>,
     /// 修复进度回调：当修复计划有更新时调用
@@ -59,6 +72,10 @@ pub struct AgentEngine {
     repair_kb: Option<Arc<super::repair_kb::RepairKnowledgeBase>>,
     /// 上下文窗口大小（token），用于计算使用率，0 表示未知
     context_window: i64,
+    /// 视觉回读闸门：本 agent 的有效模型集（主模型 + 备用链）是否含视觉模型。
+    /// `false` ⇒ 把 ChatOptions.supports_image 置 false，凡是带图的历史一律退化为纯文本
+    /// （与工具层 preview_screenshot 的 vision_enabled 双保险，杜绝"图被发给非视觉模型"的线上报错）。
+    vision_enabled: bool,
 }
 
 impl AgentEngine {
@@ -72,9 +89,11 @@ impl AgentEngine {
     ) -> Self {
         AgentEngine {
             agent_id: String::new(),
+            run_id: String::new(),
             provider,
-            fallback_provider: None,
-            fallback_model: None,
+            fallback_chain: Vec::new(),
+            model_health_sink: None,
+            model_switch_sink: None,
             tools,
             model,
             system_prompt,
@@ -87,6 +106,7 @@ impl AgentEngine {
             permission_requester: None,
             message_persister: None,
             auto_continue: false,
+            studio_scene: false,
             repair_plan: None,
             repair_progress_callback: None,
             tool_timeout_secs: 300, // 默认 5 分钟超时
@@ -98,11 +118,18 @@ impl AgentEngine {
             memory_auto_summary_target: "daily".to_string(),
             repair_kb: None,
             context_window: 0, // 默认未知，由外部设置
+            vision_enabled: false, // 默认非视觉：无视觉模型时不截不送图
         }
     }
 
     pub fn with_agent_id(mut self, id: String) -> Self {
         self.agent_id = id;
+        self
+    }
+
+    /// 刀 99 · 装配日志 run_id（缺省空 ⇒ 落盘槽位显示 `-`，不报错）。
+    pub fn with_run_id(mut self, run_id: &str) -> Self {
+        self.run_id = run_id.to_string();
         self
     }
 
@@ -126,14 +153,40 @@ impl AgentEngine {
         self
     }
 
+    /// 单枚备用（旧 API，语义 = 链长 1）。刀 98 起内部就是往链里放一枚。
+    /// 刀 104：健康未知 ⇒ 按 true 入链 —— 唯一的备用不许被健康闸跳过（宁试不误杀）。
     pub fn with_fallback(mut self, provider: Arc<dyn super::provider::LlmProvider>, model: String) -> Self {
-        self.fallback_provider = Some(provider);
-        self.fallback_model = Some(model);
+        // 刀 108：单枚备用没有链上容量信息 ⇒ 窗口传 0（未知），由候选降级逻辑按"不惩罚"处理
+        self.fallback_chain = vec![(provider, model, true, 0)];
+        self
+    }
+
+    /// 刀 98：**有序备用链，无上限**。逐枚尝试，前面的先死先换。
+    pub fn with_fallback_chain(mut self, chain: Vec<crate::plugins::ai_agent::engine::types::ChainSlot>) -> Self {
+        self.fallback_chain = chain;
+        self
+    }
+
+    /// 刀 98 · 装配健康落账出口（run.rs 用；探针/内置场景可以不装）。
+    /// 刀 58：装配换模回报出口（run 侧注入，事件化推给前端做显示联动）
+    pub fn with_model_switch_sink(mut self, sink: crate::plugins::ai_agent::engine::types::ModelSwitchSink) -> Self {
+        self.model_switch_sink = Some(sink);
+        self
+    }
+
+    pub fn with_model_health_sink(mut self, sink: ModelHealthSink) -> Self {
+        self.model_health_sink = Some(sink);
         self
     }
 
     pub fn with_auto_continue(mut self, enabled: bool) -> Self {
         self.auto_continue = enabled;
+        self
+    }
+
+    /// 刀 105：标记"反推工作台"场景 —— 续跑提醒换成画布口径（见 auto_continue.rs）。
+    pub fn with_studio_scene(mut self, enabled: bool) -> Self {
+        self.studio_scene = enabled;
         self
     }
 
@@ -195,6 +248,14 @@ impl AgentEngine {
     /// 设置上下文窗口大小（token），用于计算使用率
     pub fn with_context_window(mut self, context_window: i64) -> Self {
         self.context_window = context_window;
+        self
+    }
+
+    /// 视觉回读闸门：本 agent 的有效模型集是否含视觉模型（主模型 + 备用链任一支持 image 即 true）。
+    /// 置 true 后引擎在组 ChatOptions 时会把 supports_image 打开，允许带图历史送上线路；
+    /// 置 false 则一律退化为纯文本（见 ChatOptions.supports_image 注释）。
+    pub fn with_vision_enabled(mut self, enabled: bool) -> Self {
+        self.vision_enabled = enabled;
         self
     }
 
@@ -261,6 +322,7 @@ impl AgentEngine {
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         }], &options).await {
             Ok(response) => {
                 if let Some(summary) = response.content {
@@ -482,6 +544,26 @@ impl AgentEngine {
             if kb_actions.contains(&action) {
                 return Some("repair_kb".to_string());
             }
+            // site_reverse: 动作词表独立（capture_*/ledger_*/映射两件），与 kb 无交集；
+            // 刻意不收 "verify"（过泛，易把别家工具误判进来）——jobId 兜底覆盖它
+            let rev_actions = [
+                "capture_start",
+                "capture_status",
+                "capture_close",
+                "ledger_read",
+                "ledger_write",
+                "job_list",
+                "emit_scene",
+                "analyze_block",
+                "submit_proposals",
+            ];
+            if rev_actions.contains(&action) {
+                return Some("site_reverse".to_string());
+            }
+        }
+        // site_reverse 兜底特征：jobId 是本工具独有参数
+        if v.get("jobId").is_some() {
+            return Some("site_reverse".to_string());
         }
         // file 工具：有 path / file_path 且没有 session_id
         if (v.get("path").is_some() || v.get("file_path").is_some()) && v.get("session_id").is_none() {

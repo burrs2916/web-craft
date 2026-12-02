@@ -329,7 +329,7 @@ fn high_risk_file_actions() -> &'static [&'static str] {
 }
 
 fn builtin_tools() -> &'static [&'static str] {
-    &["terminal", "terminal_session", "file", "memory", "command_history", "plugin_manager"]
+    &["terminal", "terminal_session", "file", "memory", "command_history", "plugin_manager", "repair_kb", "site_reverse"]
 }
 
 /// 旧版分类函数（仅用于没有实现 risk_level 的动态插件工具 fallback）
@@ -358,6 +358,15 @@ pub fn classify_tool_risk(tool_name: &str, arguments: &serde_json::Value) -> Too
         if let Some(action) = arguments["action"].as_str() {
             if matches!(action, "create" | "update" | "delete" | "toggle") {
                 return ToolRiskLevel::High;
+            }
+            return ToolRiskLevel::Low;
+        }
+    }
+
+    if tool_name == "site_reverse" {
+        if let Some(action) = arguments["action"].as_str() {
+            if action == "capture_start" {
+                return ToolRiskLevel::Moderate;
             }
             return ToolRiskLevel::Low;
         }
@@ -405,6 +414,11 @@ pub fn build_permission_description(tool_name: &str, arguments: &serde_json::Val
                 }
                 _ => format!("Plugin manager: {}", action)
             }
+        }
+        "site_reverse" => {
+            let action = arguments["action"].as_str().unwrap_or("unknown");
+            let job = arguments["jobId"].as_str().unwrap_or("<job>");
+            format!("Site reverse {}: job {}", action, job)
         }
         _ => {
             let args_str = if let Some(obj) = arguments.as_object().filter(|o| !o.is_empty()) {

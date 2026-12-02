@@ -33,6 +33,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -56,6 +57,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -68,6 +70,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "daily".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 180, // 凌晨 3:00
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },
@@ -100,6 +103,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -123,6 +127,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-3".into(),
@@ -146,6 +151,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -158,6 +164,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "hourly".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 0,
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },
@@ -190,6 +197,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -213,6 +221,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -225,6 +234,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "off".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 0,
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },
@@ -257,6 +267,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -280,6 +291,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-3".into(),
@@ -303,6 +315,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -315,6 +328,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "daily".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 540, // 早上 9:00
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },
@@ -347,6 +361,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -370,6 +385,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -382,6 +398,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "daily".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 240, // 凌晨 4:00
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },
@@ -414,6 +431,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-2".into(),
@@ -437,6 +455,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
                 TaskStep {
                     id: "step-3".into(),
@@ -460,6 +479,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
                     http_body: None,
                     http_headers: None,
                     expect_status_code: None,
+                    ..Default::default()
                 },
             ],
             retry: None,
@@ -472,6 +492,104 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             schedule_kind: "off".into(),
             schedule_interval_secs: 0,
             schedule_at_minute: 0,
+            reverse_job_id: String::new(),
+            next_run_at: None,
+            last_run_status: None,
+        },
+        // 7. 反推作业一条龙推进（M10-3b，诉求 4 的产品面）
+        //    两个 agent_task 串成"推进到待落库 → 复审低置信块"的一条龙；
+        //    用户在任务编辑器里：① 选 AI 助手 ② 用下拉绑定反推作业（reverse_job_id）。
+        //    绑定后每次 run 由 runner 机制性注入 LEDGER 对账前言与 ledger.* 变量
+        //    （runner.rs M10-3a），指令里 {{ledger.*}} 直接可用，中断后续跑不重采不重算。
+        //    缺省 enabled=false：助手是用户资产（id 不可预知），勾选助手+作业后才可启用。
+        AutomationTask {
+            id: "builtin-task-reverse-driver".into(),
+            name: "反推作业一条龙推进".into(),
+            description: "把绑定的网站反推作业沿 LEDGER 续跑到待落库，并复审低置信映射块。用法：打开本任务 → 为两个步骤选择 AI 助手 → 在「关联反推作业」下拉选中在途作业 → 启用并按需设置周期。落库确认始终在「我的网站 → 导入向导」由人点击。".into(),
+            connection_ids: vec![],
+            steps: vec![
+                TaskStep {
+                    id: "step-advance".into(),
+                    name: "续跑反推作业至待落库".into(),
+                    step_type: StepType::AgentTask,
+                    timeout_secs: Some(1800),
+                    command: Some(
+                        "继续推进反推作业 {{ledger.jobId}}（开工对账前言已给出磁盘阶段与账本状态）。先执行 ledger_read，然后严格按账本/磁盘给出的 suggestedNextAction 逐段推进（采集→结构化→映射→物化→校验），已有产物一律不重采不重算；每完成一段 ledger_write。推进到 handoff（产物齐备）即停——落库是用户在向导里的确认动作，你不得代做。最后汇报：本次推进了哪些段、needs-review 清单、下一步等什么。".into(),
+                    ),
+                    ..Default::default()
+                },
+                TaskStep {
+                    id: "step-review".into(),
+                    name: "复审低置信映射块".into(),
+                    step_type: StepType::AgentTask,
+                    timeout_secs: Some(1800),
+                    condition: Some(StepCondition::OnSuccess),
+                    command: Some(
+                        "对反推作业做映射质量复审：analyze_block 取工作清单，筛 coverage/低置信行，逐块复核组件选型与 config；需要修正的用 submit_proposals 提交（source=llm/mixed），然后 emit_scene regen=true 让闸门重裁。不要动用户未标记的已接受块。汇报复审块数与改判清单。".into(),
+                    ),
+                    ..Default::default()
+                },
+            ],
+            retry: None,
+            notify: true,
+            run_on_startup: false,
+            enabled: false,
+            last_run_at: None,
+            created_at: now,
+            updated_at: now,
+            schedule_kind: "off".into(),
+            schedule_interval_secs: 0,
+            schedule_at_minute: 0,
+            reverse_job_id: String::new(),
+            next_run_at: None,
+            last_run_status: None,
+        },
+        // 8. 反推站点回归守护（M12，诉求 4 在"落库之后"的延续）
+        //    上一个任务 = 反推落库（基线作业）；下一个任务 = 定期回答"源站变了没有"。
+        //    两步：①按基线 source.json 的同一来源做带日期的回归采集（不重采基线、不造 URL）
+        //    ②regression_check 与基线做确定性 IR diff，按 severity 给处置建议。
+        //    绑法与一条龙相同：选助手 + 在「关联反推作业」下拉选**基线作业**；
+        //    runner 会机制性注入 ledger.*（含基线坐标），建议每周/每两周排一次。
+        //    缺省 enabled=false + schedule off：这是长期排期资产，启用与否归用户。
+        AutomationTask {
+            id: "builtin-task-reverse-regression".into(),
+            name: "反推站点回归守护".into(),
+            description: "定期复查反推落库站点的源站是否变化：按基线作业的来源事实重新采集一个带日期的回归作业，与基线做确定性 IR 对照（regression.md），按 structural/content/cosmetic 分档汇报漂移并给处置建议。用法：打开本任务 → 两步选择同一个 AI 助手 → 「关联反推作业」选基线（已落库的作业）→ 启用并设置周期（建议每周）。任何再落库/发布仍是用户在向导里的确认动作。".into(),
+            connection_ids: vec![],
+            steps: vec![
+                TaskStep {
+                    id: "step-recapture".into(),
+                    name: "按基线来源回归采集".into(),
+                    step_type: StepType::AgentTask,
+                    timeout_secs: Some(1800),
+                    command: Some(
+                        "对反推基线作业 {{ledger.jobId}} 做回归采集：先 ledger_read 确认基线状态，再读基线作业目录的 source.json 拿到**当时的真实来源**（URL 或本地路径，绝不凭记忆编造）。用带日期后缀的新 jobId（如 {{ledger.jobId}}-reg-当天日期）capture_start 采集入口页（viewports [1440]），capture_status 对账采齐后 capture_close，emit_scene 跑确定性管线（规则映射即可，无需 LLM 复审），每段 ledger_write。本步骤只产出回归事实，不改基线、不落库。".into(),
+                    ),
+                    ..Default::default()
+                },
+                TaskStep {
+                    id: "step-diff".into(),
+                    name: "确定性漂移对照与汇报".into(),
+                    step_type: StepType::AgentTask,
+                    timeout_secs: Some(900),
+                    condition: Some(StepCondition::OnSuccess),
+                    command: Some(
+                        "用上一步完成的回归作业调用 regression_check（jobId=回归作业，baselineJobId={{ledger.jobId}}）生成确定性对照，然后读 regression.md 向用户汇报：severity（structural/content/cosmetic/same）、页面与区块增删、文案/角色变化、主题漂移。处置建议按档给：structural=建议重走向导或逐块「这块反推不对」repair；content=编辑器改字段；cosmetic=主题微调；same=明确说无变化。不得自动再落库或覆写提案。".into(),
+                    ),
+                    ..Default::default()
+                },
+            ],
+            retry: None,
+            notify: true,
+            run_on_startup: false,
+            enabled: false,
+            last_run_at: None,
+            created_at: now,
+            updated_at: now,
+            schedule_kind: "off".into(),
+            schedule_interval_secs: 0,
+            schedule_at_minute: 0,
+            reverse_job_id: String::new(),
             next_run_at: None,
             last_run_status: None,
         },

@@ -56,6 +56,14 @@ export function NavbarHorizontalRenderer({ config, mode }: ComponentRendererProp
   const indicatorEnabled = (config.indicatorEnabled as boolean) ?? true;
   const indicatorColor = (config.indicatorColor as string) || "";
   const indicatorWidth = (config.indicatorWidth as number) ?? 2;
+  const indicatorGradientEnabled = (config.indicatorGradientEnabled as boolean) ?? false;
+  const indicatorGradient = (config.indicatorGradient as string) || "linear-gradient(90deg, #fcd34d, #ef9f27)";
+  // 与发布端 navbarHorizontal.ts 同款：未显式配 activeMode 时，菜单里只要有站内
+  // page 链接就按路由高亮。老数据（全是外部 url 的单页导航）仍走 static，零回归。
+  const activeModeRaw = String(config.activeMode ?? "").trim();
+  const activeMode = activeModeRaw || (items.some((i) => i.linkType === "page") ? "route" : "static");
+  // 路由感知：高亮项跟随当前视图（编辑器中取 activeViewId）
+  const activeViewId = useEditorStore((s) => s.activeViewId);
 
   // —— 分割线（逐项 isDivider 使用，navbar 无全局分割线开关）——
   const dividerColor = (config.dividerColor as string) || "rgba(255,255,255,0.1)";
@@ -154,6 +162,14 @@ export function NavbarHorizontalRenderer({ config, mode }: ComponentRendererProp
 
   const finalBg = withAlpha(bgColor, bgOpacity / 100);
   const finalIndicatorColor = indicatorColor || menuActiveColor;
+
+  // 高亮判定：路由模式跟随当前视图；静态模式沿用 activeKey
+  const isItemActive = (item: MenuItem, key: string): boolean => {
+    if (activeMode === "route") {
+      return item.linkType === "page" && String(item.href) === activeViewId;
+    }
+    return activeKey === key || activeKey.startsWith(`${key}-`);
+  };
   const finalShadow = shadowEnabled
     ? `${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px ${shadowSpread}px ${shadowColor}`
     : "none";
@@ -212,10 +228,23 @@ export function NavbarHorizontalRenderer({ config, mode }: ComponentRendererProp
       borderRadius: itemBgEnabled ? `${itemRadius}px` : 0,
       minWidth: itemMinWidth > 0 ? `${itemMinWidth}px` : undefined,
       position: "relative",
-      borderBottom:
-        indicatorEnabled && !itemBgEnabled
-          ? `${isActive ? indicatorWidth : 0}px solid ${isActive ? finalIndicatorColor : "transparent"}`
-          : "none",
+      ...(indicatorEnabled && !itemBgEnabled
+        ? {
+            "&::after": {
+              content: '""',
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: `${indicatorWidth}px`,
+              background: indicatorGradientEnabled ? indicatorGradient : finalIndicatorColor,
+              transform: isActive ? "scaleX(1)" : "scaleX(0)",
+              transformOrigin: "center",
+              transition: "transform 0.3s ease",
+              borderRadius: "1px",
+            },
+          }
+        : {}),
       ...(item.hoverBg ? { "&:hover": { backgroundColor: item.hoverBg } } : {}),
     };
 
@@ -379,7 +408,7 @@ export function NavbarHorizontalRenderer({ config, mode }: ComponentRendererProp
             }}
           >
             {item.children.map((child, i) =>
-              renderItem(child, `${key}-${i}`, depth + 1, `${key}-${i}` === activeKey)
+              renderItem(child, `${key}-${i}`, depth + 1, isItemActive(child, `${key}-${i}`))
             )}
           </Box>
         )}
@@ -410,7 +439,7 @@ export function NavbarHorizontalRenderer({ config, mode }: ComponentRendererProp
         gap: `${menuGap}px`,
       }}
     >
-      {items.map((item, i) => renderItem(item, String(i), 0, activeKey === String(i) || activeKey.startsWith(`${i}-`)))}
+      {items.map((item, i) => renderItem(item, String(i), 0, isItemActive(item, String(i))))}
     </Box>
   );
 }

@@ -18,6 +18,7 @@
 import type { DataBinding } from "../../types/editor";
 import type { SceneDSL, SceneDataSource, SceneView } from "../../types/scene";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
+import { RESPONSE_MAPPING_RUNTIME_JS, type ResponseMappingItem } from "../../shared/responseMapping";
 
 /**
  * 数据层代码生成结果
@@ -53,6 +54,8 @@ interface DataSourceDesc {
     dataPath?: string;
     /** 是否注入认证 header：true=启用, false=禁用, undefined=跟随全局 */
     authEnabled?: boolean | null;
+    /** 数据源字段映射（sourcePath→targetKey 别名追加；与编辑端 useApiDataFetch 同语义） */
+    mapping?: ResponseMappingItem[];
   };
   wsConfig?: {
     url: string;
@@ -176,6 +179,7 @@ export function generateDataScript(
         refreshInterval: Number(cfg.apiInterval ?? 0) || 0,
         dataPath: String(cfg.apiDataPath ?? ""),
         authEnabled: cfg.authEnabled === undefined ? null : cfg.authEnabled as boolean | null,
+        mapping: (cfg.responseMapping as ResponseMappingItem[] | undefined) ?? undefined,
       };
     } else {
       // ── 旧式嵌套 API 配置（向后兼容） ──
@@ -243,14 +247,8 @@ export function generateDataScript(
   }
 
   const sources = Array.from(sourceMap.values());
-  // 读取全局 API 配置
-  const globalApiConfig = scene.apiConfig ?? {
-    baseUrl: "",
-    authEnabled: false,
-    defaultHeaders: {},
-    timeout: 10000,
-  };
-  const body = generateDataBody(bindingsWithContext, sources, globalApiConfig);
+  // 全局 API 配置已统一由 L1 层（http.ts）处理——baseUrl / auth / headers 不再内联到数据脚本
+  const body = generateDataBody(bindingsWithContext, sources);
 
   return {
     module: body
@@ -270,7 +268,6 @@ export function generateDataScript(
 function generateDataBody(
   bindings: BindingWithContext[],
   sources: DataSourceDesc[],
-  globalApiConfig: { baseUrl: string; authEnabled: boolean; defaultHeaders?: Record<string, string>; timeout?: number },
 ): string {
   if (bindings.length === 0) return "";
 
@@ -340,58 +337,6 @@ function generateDataBody(
     "    else document.addEventListener('DOMContentLoaded', fn);",
     "  }",
     "",
-    "  // ── 全局配置（运行时从 window 读取，发布时由 engine 注入） ──",
-    "  var __wc_baseUrl = window.__WC_API_BASE || " + JSON.stringify(globalApiConfig.baseUrl) + ";",
-    "  var __wc_authEnabled = window.__WC_AUTH_ENABLED !== undefined ? window.__WC_AUTH_ENABLED : " + JSON.stringify(globalApiConfig.authEnabled) + ";",
-    "  var __wc_defaultHeaders = " + JSON.stringify(globalApiConfig.defaultHeaders ?? {}) + ";",
-    "",
-    "  // ── 构建 URL：apiUrl 优先，其次 path + baseUrl ──",
-    "  function __wc_buildUrl(apiUrl, apiPath) {",
-    "    if (apiUrl && /^https?:\\/\\//i.test(apiUrl)) return apiUrl;",
-    "    if (apiUrl) {",
-    "      if (!__wc_baseUrl) return apiUrl;",
-    "      return __wc_baseUrl.replace(/\\/+$/, '') + (apiUrl.startsWith('/') ? apiUrl : '/' + apiUrl);",
-    "    }",
-    "    if (apiPath) {",
-    "      if (!__wc_baseUrl) return apiPath;",
-    "      return __wc_baseUrl.replace(/\\/+$/, '') + (apiPath.startsWith('/') ? apiPath : '/' + apiPath);",
-    "    }",
-    "    return __wc_baseUrl || '';",
-    "  }",
-    "  window.__wc_buildUrl = __wc_buildUrl;",
-    "",
-    "  // ── 从 storage 读取认证 token ──",
-    "  function __wc_getToken() {",
-    "    var storage = window.__WC_TOKEN_STORAGE || 'localStorage';",
-    "    var key = window.__WC_TOKEN_KEY || 'auth_token';",
-    "    var header = window.__WC_TOKEN_HEADER || 'Authorization';",
-    "    var prefix = window.__WC_TOKEN_PREFIX !== undefined ? window.__WC_TOKEN_PREFIX : 'Bearer ';",
-    "    var token = null;",
-    "    if (storage === 'localStorage') { try { token = localStorage.getItem(key); } catch(e) {} }",
-    "    else if (storage === 'sessionStorage') { try { token = sessionStorage.getItem(key); } catch(e) {} }",
-    "    else if (storage === 'memory') { token = (window.__webcraft_memory_cache || {})[key]; }",
-    "    if (token) return { header: header, value: prefix + token };",
-    "    return null;",
-    "  }",
-    "  // 暴露到 window，供跨脚本调用（事件 callApi 等独立 <script> 块复用同一认证源）",
-    "  window.__wc_getToken = __wc_getToken;",
-    "",
-    "  // ── 构建 headers（合并默认 + 组件 + 认证） ──",
-    "  function __wc_buildHeaders(staticHeaders, authEnabled) {",
-    "    var headers = {};",
-    "    // 全局默认 headers",
-    "    for (var k in __wc_defaultHeaders) { headers[k] = __wc_defaultHeaders[k]; }",
-    "    // 组件级 headers",
-    "    if (staticHeaders) { for (var k2 in staticHeaders) { headers[k2] = staticHeaders[k2]; } }",
-    "    // 认证 header",
-    "    var useAuth = authEnabled === null || authEnabled === undefined ? __wc_authEnabled : authEnabled;",
-    "    if (useAuth) {",
-    "      var auth = __wc_getToken();",
-    "      if (auth) headers[auth.header] = auth.value;",
-    "    }",
-    "    return headers;",
-    "  }",
-    "",
   ];
 
   // 静态数据源
@@ -408,33 +353,36 @@ function generateDataBody(
   // API 数据源
   const apiSources = sources.filter((s) => s.type === "api");
   if (apiSources.length > 0) {
-    lines.push("  // API 数据源");
+    lines.push("  // API 数据源（统一走 window.__wc_http.request——L1 层已处理拼 base / token / JSON / 抽取）");
+    // 有映射的源才内联同语义运行时（与 dataLoader 共用 RESPONSE_MAPPING_RUNTIME_JS，两端不漂移）
+    const needsMapping = apiSources.some((s) => s.apiConfig?.mapping && s.apiConfig.mapping.length > 0);
+    if (needsMapping) lines.push(`  ${RESPONSE_MAPPING_RUNTIME_JS}`);
     for (const src of apiSources) {
       const cfg = src.apiConfig!;
-      const headersStr = cfg.headers ? JSON.stringify(cfg.headers) : "null";
-      const bodyStr = cfg.body ? JSON.stringify(cfg.body) : "undefined";
+      const pathArg = JSON.stringify(cfg.url || cfg.path);
+      const bodyArg = cfg.body ? JSON.stringify(cfg.body) : "undefined";
+      const headersArg = cfg.headers ? JSON.stringify(cfg.headers) : "undefined";
+      const authArg = cfg.authEnabled === null || cfg.authEnabled === undefined ? "undefined" : String(cfg.authEnabled);
       const dataPath = cfg.dataPath ?? "";
-      const authVal = cfg.authEnabled === null ? "null" : String(cfg.authEnabled);
+      const dataPathArg = dataPath ? JSON.stringify(dataPath) : "undefined";
+      const mapArg = cfg.mapping && cfg.mapping.length > 0 ? JSON.stringify(cfg.mapping) : "null";
       lines.push(
         `  var __data_${safeId(src.id)} = null;`,
         `  function fetch_${safeId(src.id)}() {`,
-        `    var fullUrl = __wc_buildUrl(${JSON.stringify(cfg.url)}, ${JSON.stringify(cfg.path)});`,
-        `    if (!fullUrl) { console.warn('[web-craft] No URL for ${src.id}'); return; }`,
-        `    var headers = __wc_buildHeaders(${headersStr}, ${authVal});`,
-        `    fetch(fullUrl, {`,
+        `    if (!window.__wc_http) { console.warn('[web-craft] __wc_http not available'); return; }`,
+        `    window.__wc_http.request(${pathArg}, {`,
         `      method: '${cfg.method}',`,
-        `      headers: headers,`,
-        `      body: ${cfg.method === "POST" ? bodyStr : "undefined"},`,
-        `    })`,
-        `      .then(function(res) { return res.json(); })`,
-        `      .then(function(data) {`,
-        dataPath
-          ? `        var extracted = getField(data, ${JSON.stringify(dataPath)});`
-          : `        var extracted = data;`,
-        `        __data_${safeId(src.id)} = extracted;`,
-        `        __applyBindingsForSource('${src.id}');`,
-        `      })`,
-        `      .catch(function(err) { console.warn('[web-craft] Fetch ${src.id} failed:', err); });`,
+        `      data: ${bodyArg},`,
+        `      headers: ${headersArg},`,
+        `      auth: ${authArg},`,
+        `      responsePath: ${dataPathArg},`,
+        `    }).then(function(res) {`,
+        `      var d = res.data;`,
+        `      var m = ${mapArg};`,
+        `      if (m) d = __wcApplyMapping(d, m);`,
+        `      __data_${safeId(src.id)} = d;`,
+        `      __applyBindingsForSource('${src.id}');`,
+        `    }).catch(function(err) { console.warn('[web-craft] Fetch ${src.id} failed:', err); });`,
         `  }`,
         `  // 暴露到 window，供事件层 callApi 的 refreshSourceIds 触发重拉`,
         `  window['wc_refresh_${safeId(src.id)}'] = function() { fetch_${safeId(src.id)}(); };`,

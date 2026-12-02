@@ -11,58 +11,36 @@ import {
   Chip,
   Alert,
   Snackbar,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  MenuItem,
-  TextField,
-  Tooltip,
   IconButton,
   Grid,
+  Tooltip,
 } from '@mui/material';
+import PublishIcon from '@mui/icons-material/Publish';
 import { useNavigate } from 'react-router-dom';
 import {
-  RocketLaunchIcon,
   ArrowClockwiseIcon,
-  EyeIcon,
   PencilSimpleIcon,
-  SparkleIcon,
   TrashIcon,
   GlobeHemisphereWestIcon,
-  UploadSimpleIcon,
+  BrowserIcon,
 } from '@phosphor-icons/react';
 import { useSceneStore } from '../store/sceneStore';
 import type { SceneDSL } from '../types/scene';
-import { listSites } from '../core/services/cms.service';
-import type { SiteSummary } from '../proto';
 import { EditWebsiteInfoDialog } from '../components/EditWebsiteInfoDialog';
-import { openAiEditorWindow } from '../core/services/window.service';
-import { logger } from '../utils/logger';
+import { UnpublishIcon } from '../components/UnpublishIcon';
 
-/// 已发布网站页面：列出所有 status=published 的场景，可选择部署到站点。
+/// 已发布网站页面：列出所有 status=published 的场景。
+/// 部署入口统一收敛到「站点」页面，这里只提供编辑/取消发布/信息维护。
 export function PublishedSitesPage() {
   const navigate = useNavigate();
-  const { scenes, isLoading, loadScenes, unpublishScene, deleteScene, bindSite } = useSceneStore();
+  const { scenes, isLoading, loadScenes, unpublishScene, deleteScene, setActiveScene } = useSceneStore();
   const [snack, setSnack] = useState<{ msg: string; severity: 'success' | 'error' } | null>(null);
-  const [deployDialog, setDeployDialog] = useState<{ open: boolean; scene: SceneDSL | null }>({
-    open: false,
-    scene: null,
-  });
-  const [sites, setSites] = useState<SiteSummary[]>([]);
-  const [selectedSiteId, setSelectedSiteId] = useState<string>('');
   const [editDialog, setEditDialog] = useState<{ open: boolean; scene: SceneDSL | null }>({ open: false, scene: null });
 
   const publishedScenes = scenes.filter((s) => s.status === 'published');
 
   const refresh = useCallback(async () => {
     await loadScenes();
-    try {
-      const siteList = await listSites();
-      setSites(siteList);
-    } catch {
-      setSites([]);
-    }
   }, [loadScenes]);
 
   useEffect(() => {
@@ -73,8 +51,10 @@ export function PublishedSitesPage() {
     setEditDialog({ open: true, scene });
   };
 
-  const handleOpenEditor = (scene: SceneDSL) => {
-    void openAiEditorWindow({ sceneId: scene.id, sceneName: scene.name });
+  const handleOpenBuilder = (scene: SceneDSL) => {
+    // 与「我的网站」的「编辑网站」按钮同行为：激活场景并进入可视化编辑器
+    setActiveScene(scene.id);
+    navigate('/editor');
   };
 
   const handleUnpublish = async (scene: SceneDSL) => {
@@ -95,30 +75,6 @@ export function PublishedSitesPage() {
     }
   };
 
-  const handleOpenDeploy = (scene: SceneDSL) => {
-    setDeployDialog({ open: true, scene });
-    setSelectedSiteId('');
-  };
-
-  const handleDeploy = async () => {
-    if (!deployDialog.scene || !selectedSiteId) return;
-    const site = sites.find((s) => s.id === selectedSiteId);
-    if (!site) return;
-    // 先绑定场景到站点，建立 Scene → Site → Connection(服务器) 关联链
-    // bindSite 内部自动同步 scene.metadata.localWorkDir → site.local_workdir
-    try {
-      await bindSite(deployDialog.scene.id, selectedSiteId);
-      logger.info('PublishedSitesPage', 'Scene bound to site', { sceneId: deployDialog.scene.id, siteId: selectedSiteId });
-    } catch (err) {
-      logger.error('PublishedSitesPage', 'Failed to bind scene to site', { error: String(err) });
-      setSnack({ msg: `绑定站点失败: ${err}`, severity: 'error' });
-      return;
-    }
-    // 导航到站点详情页，附带场景 ID 参数用于部署
-    navigate(`/sites/${site.id}?sceneId=${deployDialog.scene.id}`);
-    setDeployDialog({ open: false, scene: null });
-  };
-
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
@@ -130,7 +86,7 @@ export function PublishedSitesPage() {
   return (
     <Box sx={{ p: 3, height: '100%', overflow: 'auto' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
-        <RocketLaunchIcon size={28} color="#34D399" weight="fill" />
+        <PublishIcon sx={{ fontSize: 28, color: '#34D399' }} />
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
           已发布网站
         </Typography>
@@ -159,7 +115,7 @@ export function PublishedSitesPage() {
             borderRadius: 2,
           }}
         >
-          <RocketLaunchIcon size={48} color="#94A3B8" />
+          <PublishIcon sx={{ fontSize: 48, color: '#94A3B8' }} />
           <Typography variant="body1" color="text.secondary" sx={{ mt: 2 }}>
             还没有已发布的网站
           </Typography>
@@ -242,38 +198,33 @@ export function PublishedSitesPage() {
                     </Typography>
                   )}
                 </CardContent>
-                <CardActions sx={{ px: 2, pb: 2, gap: 0.5, flexWrap: 'wrap' }}>
-                  <Tooltip title="部署到站点">
-                    <IconButton size="small" color="primary" onClick={() => handleOpenDeploy(scene)}>
-                      <UploadSimpleIcon size={18} />
+                <CardActions sx={{ px: 2, pb: 2, gap: 0.75, alignItems: 'center' }}>
+                  {/* 编辑网站 — 与「我的网站」的编辑按钮同行为：进入可视化编辑器 */}
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<BrowserIcon size={14} />}
+                    onClick={() => handleOpenBuilder(scene)}
+                    sx={{
+                      borderRadius: 1.75,
+                      textTransform: 'none',
+                      fontWeight: 600,
+                      fontSize: 12,
+                    }}
+                  >
+                    编辑网站
+                  </Button>
+                  <Tooltip title="取消发布（下线后回到编辑器，网站不再出现在此列表）">
+                    <IconButton size="small" onClick={() => handleUnpublish(scene)}>
+                      <UnpublishIcon size={20} />
                     </IconButton>
                   </Tooltip>
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }} />
                   <Tooltip title="编辑信息">
                     <IconButton size="small" onClick={() => handleEdit(scene)}>
                       <PencilSimpleIcon size={18} />
                     </IconButton>
                   </Tooltip>
-                  {(scene.metadata.boundSiteId as string) ? (
-                    <Tooltip title="AI 编辑">
-                      <IconButton size="small" onClick={() => handleOpenEditor(scene)}>
-                        <SparkleIcon size={18} />
-                      </IconButton>
-                    </Tooltip>
-                  ) : (
-                    <Tooltip title="需先绑定站点才能使用 AI 编辑">
-                      <span>
-                        <IconButton size="small" disabled>
-                          <SparkleIcon size={18} />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  )}
-                  <Tooltip title="取消发布">
-                    <IconButton size="small" onClick={() => handleUnpublish(scene)}>
-                      <EyeIcon size={18} />
-                    </IconButton>
-                  </Tooltip>
-                  <Box sx={{ flexGrow: 1, minWidth: 0 }} />
                   <Tooltip title="删除">
                     <IconButton size="small" color="error" onClick={() => handleDelete(scene)}>
                       <TrashIcon size={18} />
@@ -293,49 +244,6 @@ export function PublishedSitesPage() {
         onClose={() => setEditDialog({ open: false, scene: null })}
         onSaved={() => setSnack({ msg: '网站信息已更新', severity: 'success' })}
       />
-
-      {/* 部署对话框 */}
-      <Dialog open={deployDialog.open} onClose={() => setDeployDialog({ open: false, scene: null })} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>部署到站点</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
-          <Typography variant="body2" color="text.secondary">
-            选择要部署「{deployDialog.scene?.name}」的目标站点
-          </Typography>
-          <TextField
-            select
-            autoFocus
-            fullWidth
-            label="选择站点"
-            value={selectedSiteId}
-            onChange={(e) => setSelectedSiteId(e.target.value)}
-            size="small"
-          >
-            {sites.length === 0 ? (
-              <MenuItem value="" disabled>
-                暂无可用站点，请先在站点页面创建
-              </MenuItem>
-            ) : (
-              sites.map((site) => (
-                <MenuItem key={site.id} value={site.id}>
-                  {site.name} {site.domain ? `(${site.domain})` : ''}
-                </MenuItem>
-              ))
-            )}
-          </TextField>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeployDialog({ open: false, scene: null })} size="small">取消</Button>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={handleDeploy}
-            disabled={!selectedSiteId}
-            startIcon={<UploadSimpleIcon size={18} />}
-          >
-            部署
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       <Snackbar
         open={!!snack}

@@ -1,5 +1,6 @@
 import { resolveHref } from "../../../editor/utils/menuItems";
 import type { MenuItem } from "../../../editor/utils/menuItems";
+import type { ViewFileRef } from "../../../shared/viewFile";
 
 /**
  * 将颜色转为指定透明度的 rgba 格式。
@@ -41,7 +42,7 @@ export function applyOpacity(color: string, opacity: number): string {
  */
 export function resolveMenuLink(
   item: MenuItem,
-  pages: { id: string; name: string }[],
+  pages: ViewFileRef[],
   preview: boolean,
 ): { href: string | null; extraAttrs: string } {
   if (item.disabled) return { href: null, extraAttrs: "" };
@@ -63,6 +64,12 @@ export function resolveMenuLink(
       return { href: `#${item.href}`, extraAttrs: ` data-view-link="${item.href}"` };
     }
     const fileHref = resolveHref(item, pages);
+    if ((!fileHref || fileHref === "#") && item.sourceUrl) {
+      // 目标视图不存在（单页反推 / 该页 skipped）：回退到源站真实 URL，不再静默产出
+      // href="#" 死链。data-wc-missing-view 标记供 Agent/人工识别「此页尚未采集」。
+      const safeId = String(item.href).replace(/["&<>]/g, "");
+      return { href: item.sourceUrl, extraAttrs: ` data-wc-missing-view="${safeId}"` };
+    }
     return { href: fileHref, extraAttrs: "" };
   }
   return { href: null, extraAttrs: "" };

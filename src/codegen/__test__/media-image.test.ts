@@ -128,3 +128,31 @@ describe("image：空态文案三处同步", () => {
     expect(out).not.toContain("未设置图片");
   });
 });
+/**
+ * 空态层可关闭（反推保真）：源站本来就没有「未设置图片」占位时，
+ * 反推写 `emptyText: ""` → 两端都**不渲染空态层**（只剩浏览器破图标记）。
+ *
+ * 背景：反推产物里 logo 之类的图若加载失败，会冒出一块白色虚线框
+ * （MEDIA_EMPTY_BG=#ffffff + 2px dashed），在深色站上是一块刺眼的白方块。
+ * 「源站无占位」必须能如实表达，否则就只剩"编一个占位"或"白方块"两个坏选项。
+ */
+describe("image：空态层可关闭（emptyText 显式空串）", () => {
+  it("emptyText 为空串 → 产物不输出空态层，也不注入空态切换脚本的目标节点", () => {
+    const out = render({ ...base(), source: "https://cdn.example.com/a.png", emptyText: "" });
+    expect(out).not.toContain("未设置图片");
+    expect(out).not.toContain("-empty");
+    expect(out).not.toContain("repeating-linear-gradient(45deg");
+  });
+
+  it("emptyText 非空 → 仍输出空态层（老行为不变）", () => {
+    const out = render({ ...base(), source: "" });
+    expect(out).toContain("未设置图片");
+    expect(out).toContain("repeating-linear-gradient(45deg");
+  });
+
+  it("图片正常时（空态层存在但静态图 display:none）不影响图片本身渲染", () => {
+    const out = render({ ...base(), source: "https://cdn.example.com/a.png" });
+    expect(out).toContain('src="https://cdn.example.com/a.png"');
+    expect(out).toContain('alt="图片"');
+  });
+});

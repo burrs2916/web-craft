@@ -359,3 +359,15 @@ export function calcDevicePixelRatio(width?: number, height?: number): number {
 
   return Math.min(ratio, MAX_DEVICE_PIXEL_RATIO);
 }
+
+/**
+ * 数字键兜底读数（2026-10-29 图表族「JSON → 数字键」拆分共用）。
+ *
+ * 与发布端 codegen 的 `toNum(v, d)` 同判据：null / 空串 / 非数字一律落回默认值。
+ * 两端各写一份这类口径早晚漂移（圆心、半径都吃过这个亏），所以放这儿给所有渲染器共用。
+ */
+export function numOr(v: unknown, d: number): number {
+  if (v == null || v === "") return d;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : d;
+}

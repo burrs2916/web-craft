@@ -1,6 +1,8 @@
 import { describe, test, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { buildLineChartOption } from "../../editor/renderers/echarts/LineChartConfigBuilder";
-import { convertPropsToConfig } from "../../editor/renderers/echarts/LineChartRenderer";
+import { convertPropsToConfig, applyDatasetAxisCfg } from "../../editor/renderers/echarts/LineChartRenderer";
 import { echartsCodegen, INDUSTRIAL_DARK_THEME_MIRROR } from "../components/echarts";
 import { buildViewportFitScript } from "../viewport";
 import { INDUSTRIAL_DARK_THEME } from "../../editor/renderers/echarts/echartsCore";
@@ -9,6 +11,7 @@ import type { SceneComponent } from "../../types/editor";
 import type { CodegenContext } from "../types";
 import { DEFAULT_CANVAS_CONFIG } from "../../store/editorStore";
 import { createDefaultTransform } from "../../types/editor";
+import { LINE_SERIES_PALETTE } from "../../editor/chart/chartPalettes";
 
 /**
  * 图表组件两端视觉对齐契约（2026-10-26 用户定案「编辑区是什么样子的，预览就是什么样子的」）：
@@ -66,7 +69,9 @@ describe("图表两端对齐：industrial-dark 主题", () => {
     expect(rt).toContain("window.__wcIndustrialTheme");
     // 编辑区 BarChartRenderer：theme!=="light" → industrial-dark
     expect(rt).toContain('initTheme = "industrial-dark"');
-    expect(rt).toContain('type === "echart-line-stacked"');
+    // 2026-10-30 像素比对补案：无主题白名单从两个类型的内联判据升级为全折线族清单
+    expect(rt).toContain('var LINE_THEMELESS_TYPES = ["echart-line", "echart-line-stacked", "echart-line-polar", "echart-line-dataset", "echart-line-sparkline"];');
+    expect(rt).toContain("LINE_THEMELESS_TYPES.indexOf(type) >= 0");
     expect(rt).toContain("initTheme = \"\"");
   });
 });
@@ -79,9 +84,10 @@ describe("图表两端对齐：echart-bar（BarChartRenderer 通用模式）", (
     // 2026-10-28 多系列自适应柱宽：单系列缺省 45%（老行为），多系列按系列数均分带宽 + 柱间/类目间隙
     expect(rt).toContain('barWidth: barWidthValB');
     expect(rt).toContain('var barSizingB = function (n)');
-    // 柱体颜色覆盖：系列独立色 > 全局柱体色(barColor) > 工业五色循环（2026-10-27 多系列配色）
-    expect(rt).toContain('var seriesColorsB = toArr(cfg.seriesColors).map(String);');
-    expect(rt).toContain('(seriesColorsB[bi] && seriesColorsB[bi] !== "") ? seriesColorsB[bi] : (cfg.barColor ? String(cfg.barColor) : industrialColor(bi))');
+    // 柱体颜色覆盖：系列独立色 > 全局柱体色(barColor) > 工业五色循环（2026-10-27 多系列配色）。
+    // 2026-10-30 换成两端共用判据 resolveItemColorC：不再 .map(String)（稀疏数组的洞会被变成颜色字符串 "null"）
+    expect(rt).toContain('var seriesColorsB = toArr(cfg.seriesColors);');
+    expect(rt).toContain('var colorB = resolveItemColorC(seriesColorsB, bi, cfg.barColor ? String(cfg.barColor) : "", INDUSTRIAL_COLORS);');
     // 柱间/类目间隙：显式配置优先，否则自适应（修复多系列重叠/无间隙；单系列不注入=老行为）
     expect(rt).toContain('if (barGapCfgB) sB.barGap = barGapCfgB; else if (barGapValB) sB.barGap = barGapValB;');
     expect(rt).toContain('if (barCatGapCfgB) sB.barCategoryGap = barCatGapCfgB; else if (barCatGapValB) sB.barCategoryGap = barCatGapValB;');
@@ -103,7 +109,10 @@ describe("图表两端对齐：echart-bar（BarChartRenderer 通用模式）", (
     expect(rt).toContain("title: scaleFont(14, s2)");
     // tooltip 显式关闭才关（老配置 undefined → 恒显，行为不变）
     expect(rt).toContain("cfg2.showTooltip !== false && !opt.tooltip");
-    expect(rt).toContain('trigger: "item"');
+    // 缺省触发方式 item（2026-10-29 断言收紧：原先写 trigger: "item" 字面量，实际是被 sankey/tree/map
+    // 分支里各写死一份 tooltip 顺带命中的 —— 那三处正是「面板 showTooltip/tooltipTrigger 改了发布不变」的假控件源。
+    // 分支的手写 tooltip 已删，通用缺省改按真实表达式锁死。）
+    expect(rt).toContain('trigger: cfg2.tooltipTrigger === "axis" ? "axis" : "item"');
     expect(rt).toContain("rgba(20,30,50,0.9)");
     // 图例/数据缩放默认关（=== true 才渲染），位置可配
     expect(rt).toContain("cfg2.showLegend === true || (multiV && cfg2.showLegend !== false)");
@@ -137,11 +146,13 @@ describe("图表两端对齐：echart-bar（BarChartRenderer 通用模式）", (
 });
 
 describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", () => {
-  test("⑦ 无恒显图例/tooltip/标题：全由 cfg 门控（编辑区默认不渲染）", () => {
+  test("⑦ 图例/标题显式开启才渲染、提示框显式关闭才隐藏（与编辑区逐块同门控）", () => {
     const rt = runtimeOf("echart-line-stacked", {});
     const branch = branchOf(rt, 'case "echart-line-stacked"', 'case "echart-line-polar"');
-    // 门控形态锁死（旧发布端 legend: mkLegend(names.length>1) 恒显 → 用户报障根因）
-    expect(branch).toContain("if (cfg.showTooltip) {");
+    // 门控形态锁死（旧发布端 legend: mkLegend(names.length>1) 恒显 → 用户报障根因）。
+    // 2026-10-30 像素比对补案：tooltip 与编辑区 buildTooltipBlock 同判据「显式 false 才关」——
+    // 旧 `if (cfg.showTooltip)` 真值才开，老实例（无键）画布有提示框、发布页没有，属两端异形。
+    expect(branch).toContain("if (cfg.showTooltip !== false) {");
     expect(branch).toContain("if (cfg.showLegend) {");
     expect(branch).not.toContain("mkLegend");
     expect(branch).not.toContain("mkTitle");
@@ -153,7 +164,8 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     const rt = runtimeOf("echart-line-stacked", {});
     // 2026-10-29 逐系列配色重构：areaStyle 归一表达式移入 aBaseL（语义不变，断言跟形）
     expect(rt).toContain("var aBaseL = cfg.areaStyle === true ? { opacity:");
-    expect(rt).toContain("cfg.symbolSize != null ? toNum(cfg.symbolSize, 6) : undefined");
+    // 缺省 6 = 编辑区 symbolSize ?? 6（旧缺省不写 → 发布吃出厂 4，画布 6px 发布页 4px；像素比对实测）
+    expect(rt).toContain('toNum(cfg.symbolSize, 6) : 6');
     expect(rt).toContain("connectNulls: cfg.connectNulls === true");
     expect(rt).toContain("boundaryGap: false");
     // 编辑区轴配色（#4a5568 / #a0aec0 / #2d3748），非旧发布端 rgba(255,255,255,*) 系
@@ -191,9 +203,10 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(convertPropsToConfig({ animation: false }).auxiliary?.animation).toBe(false); // 逃生舱旧键兼容
   });
 
-  test("⑬ 逐系列配色两端同形：seriesColors[i] 覆盖线/点/面积色，空项回退 lineColor/调色板，缺键零变化", () => {
+  test("⑬ 逐系列配色两端同形：seriesColors[i] > lineColor > 家族色板，线/点/面积三处同值，洞=未写", () => {
     const branch = branchOf(runtimeOf("echart-line-stacked", {}), 'case "echart-line-stacked"', 'case "echart-line-polar"');
     expect(branch).toContain("toArr(cfg.seriesColors)"); // 发布端消费（与编辑区同回退链）
+    expect(branch).toContain('resolveItemColorC(serColsL, i, cfg.lineColor ? String(cfg.lineColor) : "", THEME_COLORS_SC)');
     // eslint-disable-next-line
     type Ser = Array<Record<string, any>>;
     const build = (seriesColors?: string[], lineColor?: string) => buildLineChartOption(
@@ -209,18 +222,28 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(s.series[0].itemStyle).toEqual({ color: "#ff0000" });
     expect(s.series[0].areaStyle.color).toBe("#ff0000");
     expect(s.series[0].areaStyle.opacity).toBe(0.25);
-    // 空串项 = 回退全局 lineColor，不覆写点色/面积色
+    // 空串项 = 回退全局 lineColor。2026-10-30 起回退值同样落到**点色与面积色**上：
+    // 面板那句话是「填了则覆盖所有没单独配色的线」，旧实现只改线色、数据点仍是别的颜色 = 说话不算数。
     expect(s.series[1].lineStyle.color).toBe("#00ff00");
-    expect(s.series[1].itemStyle).toBeUndefined();
-    expect(s.series[1].areaStyle).toEqual({ opacity: 0.25 });
-    // 零回归：缺键 = 原行为（无 itemStyle/系列色覆写）
+    expect(s.series[1].itemStyle).toEqual({ color: "#00ff00" });
+    expect(s.series[1].areaStyle).toEqual({ opacity: 0.25, color: "#00ff00" });
+    // 缺 seriesColors：全局色接管三个位置（不再有「画布靠 init 主题自带调色板」这种面板无从得知的缺省）
     const z = build(undefined, "#00ff00");
-    expect(z.series[0].itemStyle).toBeUndefined();
+    expect(z.series[0].itemStyle).toEqual({ color: "#00ff00" });
     expect(z.series[0].lineStyle.color).toBe("#00ff00");
-    expect(z.series[0].areaStyle).toEqual({ opacity: 0.25 });
-    // 编辑区映射层：面板 seriesColors → seriesStyle.seriesColors（字符串化）
-    const m = convertPropsToConfig({ seriesColors: ["#ff0000", 123] });
-    expect(m.seriesStyle.seriesColors).toEqual(["#ff0000", "123"]);
+    expect(z.series[0].areaStyle).toEqual({ opacity: 0.25, color: "#00ff00" });
+    // 两个键都没写 = 出厂观感：显式写家族色板（与属性面板色块、发布端逐字同色，不再随主题漂移）
+    const f = build(undefined, undefined);
+    expect(f.series.map((x) => x.lineStyle.color)).toEqual([...LINE_SERIES_PALETTE].slice(0, 2));
+    expect(f.series[0].itemStyle).toEqual({ color: LINE_SERIES_PALETTE[0] });
+    expect(f.series[1].itemStyle).toEqual({ color: LINE_SERIES_PALETTE[1] });
+    // 面板先给第 2 个系列配色会写出稀疏数组 → 存储是 [null,"#f00"]：洞必须按「未写」处理
+    const h = build(JSON.parse(JSON.stringify(((a: string[]) => { a[1] = "#ff0000"; return a; })([]))) as string[], undefined);
+    expect(h.series[0].lineStyle.color).toBe(LINE_SERIES_PALETTE[0]);
+    expect(h.series[1].lineStyle.color).toBe("#ff0000");
+    // 编辑区映射层：面板 seriesColors → seriesStyle.seriesColors（null 归空串，其余字符串化）
+    const m = convertPropsToConfig({ seriesColors: ["#ff0000", 123, null] });
+    expect(m.seriesStyle.seriesColors).toEqual(["#ff0000", "123", ""]);
     expect(convertPropsToConfig({}).seriesStyle.seriesColors).toBeUndefined();
   });
 
@@ -311,6 +334,80 @@ describe("图表两端对齐：echart-line-stacked（buildNormalModeConfig）", 
     expect(m.axis!.catLabelColor).toBe("#111");
     expect(m.auxiliary!.animationDuration).toBe(800);
     expect(m.auxiliary!.animation).toBe(false);
+  });
+});
+
+describe("图表两端对齐：echart-line-dataset（坐标系组 P3 · 2026-10-29 补齐）", () => {
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  type Ax = Record<string, any>;
+  const DS = { datasetSource: [["product", "2015", "2016"], ["A", 10, 12], ["B", 8, 9]] };
+  /** 走**真管线**：面板 config → convertPropsToConfig → builder → applyDatasetAxisCfg（组件里调的就是它） */
+  const editorOpt = (over: Record<string, unknown> = {}): { xAxis: Ax; yAxis: Ax } => {
+    const cfg = { ...DS, ...over };
+    const opt = buildLineChartOption(convertPropsToConfig(cfg), true, 1) as unknown as { xAxis: Ax; yAxis: Ax };
+    applyDatasetAxisCfg(cfg, opt as unknown as Record<string, unknown>);
+    return opt;
+  };
+
+  test("⑯ 缺省 = 原画面：没碰坐标系组时，轴上一个键都不多、一个键不少", () => {
+    expect(Object.keys(editorOpt().xAxis).sort()).toEqual(["axisLabel", "axisLine", "axisTick", "boundaryGap", "type"]);
+    expect(Object.keys(editorOpt().yAxis).sort()).toEqual(["axisLabel", "axisLine", "axisTick", "splitLine", "type"]);
+    // 非 dataset 模式（普通折线）不套 dataset 门控 —— 折线本体画面零变化
+    const plain = buildLineChartOption(convertPropsToConfig({ xAxisData: ["a", "b"], seriesData: [[1, 2]] }), true, 1) as unknown as Record<string, unknown>;
+    applyDatasetAxisCfg({ xAxisData: ["a", "b"] }, plain);
+    expect((plain.xAxis as Ax[])[0].show).toBeUndefined();
+  });
+
+  test("⑰ 十项逐一真上屏（编辑区实测，不是源码猜）", () => {
+    const o = editorOpt({
+      showXAxis: false, xAxisName: "年份", axisLabelRotate: 30, catLabelColor: "#aabbcc",
+      showYAxis: false, yAxisName: "销售额", yAxisMin: 0, yAxisMax: 500,
+      showSplitLine: false, valueLabelColor: "#ddeeff",
+    });
+    expect(o.xAxis.show).toBe(false);
+    expect(o.xAxis.name).toBe("年份");
+    expect(o.xAxis.axisLabel.rotate).toBe(30);
+    expect(o.xAxis.axisLabel.color).toBe("#aabbcc");
+    expect(o.yAxis.show).toBe(false);
+    expect(o.yAxis.name).toBe("销售额");
+    expect(o.yAxis.min).toBe(0);
+    expect(o.yAxis.max).toBe(500);
+    expect(o.yAxis.splitLine.show).toBe(false);
+    expect(o.yAxis.axisLabel.color).toBe("#ddeeff");
+  });
+
+  test("⑱ 发布端在同一位置套同一个函数：dataset 分支真调 applyAxisCfg，改值产物必变", () => {
+    const rt = runtimeOf("echart-line-dataset", DS);
+    expect(rt).toContain('applyAxisCfg(cfg, optDs, "cat-value")');
+    // boundaryGap 两端一致（此前发布端漏了它，编辑区首点贴轴、发布后往里缩一格）
+    expect(branchOf(rt, 'case "echart-line-dataset"', 'case "echart-line-sparkline"')).toMatch(/boundaryGap:\s*false/);
+    expect(runtimeOf("echart-line-dataset", { ...DS, yAxisName: "甲" })).not.toBe(runtimeOf("echart-line-dataset", { ...DS, yAxisName: "乙" }));
+    expect(runtimeOf("echart-line-dataset", { ...DS, showYAxis: false })).not.toBe(runtimeOf("echart-line-dataset", { ...DS, showYAxis: true }));
+  });
+
+  test("⑳ 组件真接线：LineChartRenderer 调用 applyDatasetAxisCfg（不是只有导出色）", () => {
+    const src = fs.readFileSync(path.resolve(__dirname, "../../editor/renderers/echarts/LineChartRenderer.tsx"), "utf8");
+    expect(src).toContain("applyDatasetAxisCfg(config, option");
+  });
+
+  test("⑴ 面板十项齐全、落「坐标系」组，且默认值 = 原行为（轴/网格默认开）", async () => {
+    const { componentRegistry } = await import("../../editor/registryCore");
+    const { registerChartComponents } = await import("../../editor/registerChartComponents");
+    registerChartComponents();
+    const def = componentRegistry.get("echart-line-dataset")!;
+    const schema = def.configSchema ?? [];
+    const need = ["showXAxis", "xAxisName", "axisLabelRotate", "catLabelColor", "showYAxis", "yAxisName", "yAxisMin", "yAxisMax", "showSplitLine", "valueLabelColor"];
+    const problems: string[] = [];
+    for (const k of need) {
+      const f = schema.find((x) => String(x.key) === k);
+      if (!f) problems.push(`缺 ${k}`);
+      else if (String(f.group) !== "坐标系") problems.push(`${k} 分组「${f.group}」`);
+    }
+    expect(problems, problems.join("\n")).toEqual([]);
+    const dc = def.defaultConfig as Record<string, unknown>;
+    expect(dc.showXAxis).toBe(true);
+    expect(dc.showYAxis).toBe(true);
+    expect(dc.showSplitLine).toBe(true);
   });
 });
 

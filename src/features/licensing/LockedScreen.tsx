@@ -15,8 +15,6 @@ interface LockedScreenProps {
 
 /// 针对每个 Pro 功能的具体说明文案
 const FEATURE_DESCRIPTIONS: Record<ProFeature, string> = {
-  remote_desktop:
-    'One-click VNC remote desktop access. Connect to your Linux/Windows servers without third-party tools.',
   ai_copilot:
     'Multi-agent AI conversations with streaming tool calls. Bring your own model API key.',
   sftp:

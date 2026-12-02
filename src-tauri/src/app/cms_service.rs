@@ -1,5 +1,5 @@
 use crate::core::automation::now_ms;
-use crate::app::remote_desktop_service::run_ssh_command_with_timeout;
+use crate::app::ssh_exec::run_ssh_command_with_timeout;
 use crate::core::error::{Error, Result};
 use crate::core::types::{ConnectionConfig, Content, ContentListFilter, ContentTag, ContentTagSummary, ContentVersion, Site, SiteSummary, SshConnectionInfo};
 use crate::infra::storage::connection_repo::ConnectionRepo;

@@ -3,6 +3,7 @@ pub mod domain;
 pub mod infra;
 pub mod app;
 pub mod interface;
+pub mod canvas_ops;
 mod plugins;
 mod ssg;
 
@@ -16,9 +17,8 @@ use app::terminal_service::TerminalService;
 use app::agent_service::AgentService;
 use app::plugin_service::PluginService;
 use app::icon_service::IconService;
-use app::remote_desktop_service::RemoteDesktopService;
 use app::remote_exec_service::RemoteExecService;
-use app::ops_service::OpsService;
+use app::ops_service::{cert_autorenew, OpsService};
 use app::automation_service::AutomationService;
 use app::preview_service::PreviewService;
 use app::sftp_service::SftpService;
@@ -179,18 +179,28 @@ const JS_COLLECT_SNAPSHOT: &str = r#"
 })();
 "#;
 
+/// Panic-safe `window.eval()`.
+///
+/// On macOS WKWebView, evaluating JS on a still-blank webview internally
+/// touches `webview.URL()` (which wry unwraps and panics when None). A transient
+/// blank state must never crash the app, so we catch the panic and treat it as a
+/// no-op (the diagnostics simply skip until the webview has loaded).
+fn safe_eval(window: &tauri::WebviewWindow, js: &str) -> bool {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| window.eval(js))) {
+        Ok(Ok(())) => true,
+        _ => false,
+    }
+}
+
 fn eval_webview_snapshot(
     window: &tauri::WebviewWindow,
     paths: &DebugLogPaths,
     label: &str,
 ) {
-    match window.eval(JS_COLLECT_SNAPSHOT) {
-        Ok(()) => {
-            write_debug_log_all(paths, &format!("[{label}] JS snapshot eval submitted (see js-snapshot in logs)"));
-        }
-        Err(e) => {
-            write_debug_log_all(paths, &format!("[{label}] FAILED JS snapshot eval: {e}"));
-        }
+    if safe_eval(window, JS_COLLECT_SNAPSHOT) {
+        write_debug_log_all(paths, &format!("[{label}] JS snapshot eval submitted (see js-snapshot in logs)"));
+    } else {
+        write_debug_log_all(paths, &format!("[{label}] JS snapshot eval skipped (webview likely blank)"));
     }
 }
 
@@ -199,9 +209,32 @@ fn inject_js_error_hooks(
     paths: &DebugLogPaths,
     label: &str,
 ) {
-    match window.eval(JS_ERROR_HOOKS) {
-        Ok(()) => write_debug_log_all(paths, &format!("[{label}] JS error hooks injected")),
-        Err(e) => write_debug_log_all(paths, &format!("[{label}] FAILED to inject JS error hooks: {e}")),
+    if safe_eval(window, JS_ERROR_HOOKS) {
+        write_debug_log_all(paths, &format!("[{label}] JS error hooks injected"));
+    } else {
+        write_debug_log_all(paths, &format!("[{label}] JS error hooks skipped (webview likely blank)"));
+    }
+}
+
+/// Panic-safe wrapper around `window.url()`.
+///
+/// On macOS WKWebView, `webview.URL()` returns `None` while the webview is
+/// still blank (navigation not yet committed) and wry internally unwraps that
+/// `None` and panics. A transient blank state must never crash the whole app,
+/// so we catch the panic and treat it as "URL not available yet". Normal GUI
+/// sessions always have a committed URL, so behavior is unchanged there.
+fn safe_window_url(window: &tauri::WebviewWindow, paths: &DebugLogPaths) -> Option<tauri::Url> {
+    let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| window.url()));
+    match res {
+        Ok(Ok(url)) => Some(url),
+        Ok(Err(_)) => None,
+        Err(_) => {
+            write_debug_log_all(
+                paths,
+                "[diag] window.url() panicked (webview likely blank) — treated as no URL",
+            );
+            None
+        }
     }
 }
 
@@ -216,11 +249,11 @@ fn log_webview_state(
     );
     write_debug_log_all(
         paths,
-        &format!(
-            "[{label}] window visible={} decorated={}",
-            window.is_visible().unwrap_or(false),
-            window.is_decorated().unwrap_or(false)
-        ),
+            &format!(
+                "[{label}] window visible={} decorated={}",
+                window.is_visible().unwrap_or(false),
+                window.is_decorated().unwrap_or(false)
+            ),
     );
     if let Ok(size) = window.inner_size() {
         write_debug_log_all(
@@ -228,13 +261,13 @@ fn log_webview_state(
             &format!("[{label}] window inner_size={}x{}", size.width, size.height),
         );
     }
-    match window.url() {
-        Ok(url) => {
+    match safe_window_url(window, paths) {
+        Some(url) => {
             write_debug_log_all(paths, &format!("[{label}] webview URL: {url}"));
             write_debug_log_all(paths, &format!("[{label}] webview scheme: {:?}", url.scheme()));
             write_debug_log_all(paths, &format!("[{label}] webview host: {:?}", url.host_str()));
         }
-        Err(e) => write_debug_log_all(paths, &format!("[{label}] failed to get webview URL: {e}")),
+        None => write_debug_log_all(paths, &format!("[{label}] webview URL not available yet (blank)")),
     }
 }
 
@@ -243,7 +276,7 @@ fn maybe_navigate_from_blank(
     paths: &DebugLogPaths,
     label: &str,
 ) {
-    let Ok(url) = window.url() else {
+    let Some(url) = safe_window_url(window, paths) else {
         return;
     };
     if url.scheme() != "about" {
@@ -295,6 +328,18 @@ fn spawn_webview_diagnostics(app_handle: tauri::AppHandle, paths: DebugLogPaths)
                 write_debug_log_all(&paths, &format!("[diag-{tag}] no main webview window"));
                 return;
             };
+
+            // On macOS WKWebView, calling url()/eval() on a still-blank webview
+            // sends a request handled on the MAIN thread that unwraps a None URL
+            // and panics the whole process. The webview is blank only for the
+            // first ~1s after launch; it has navigated well before 8s. Skip the
+            // webview-touching diagnostics until then so we never race the blank
+            // state. (Normal GUI sessions load the webview within <1s, so the
+            // 8s/15s diagnostics still capture real state.)
+            if wait < 8 {
+                write_debug_log_all(&paths, &format!("[diag-{tag}] skip webview-touching (webview may still be blank)"));
+                return;
+            }
 
             log_webview_state(&window, &paths, &format!("diag-{tag}"));
             inject_js_error_hooks(&window, &paths, &format!("diag-{tag}"));
@@ -671,12 +716,27 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
 
+            // 清理「复刻工作站助手」残留：反推工作站轻量化改造（2026-11-14）后该专属
+            // 助手不再被播种（前端 ensureStudioAssistant 已删），但旧库里的记录连同
+            // 其"请勿删除"的描述会一直挂在用户智能体列表里误导人。幂等删除（不存在
+            // 则 no-op）：固定 id 是应用命名空间，用户不可能手建同名助手。
+            if let Err(e) = agent_service.delete_agent("reverse-studio-assistant") {
+                tracing::warn!("[setup] 清理复刻工作站助手残留失败（忽略）: {}", e);
+            }
+
             let plugin_service = Arc::new(PluginService::new(effective_data_dir.clone(), db_arc.clone()));
             let command_executor = Arc::new(CommandExecutor::new(db_arc.clone(), app_handle.clone()));
             let icons_dir = effective_data_dir.join("icons");
             let icon_service = Arc::new(IconService::new(db_arc.clone(), icons_dir));
-            let remote_desktop_service = Arc::new(RemoteDesktopService::new());
             let sftp_service = Arc::new(SftpService::new());
+            // Push SFTP connection-lifecycle beats (connecting/ready/dropped)
+            // to the transfer window in real time via the events channel.
+            {
+                let handle_for_status = app_handle.clone();
+                sftp_service.set_status_sink(Arc::new(move |s| {
+                    let _ = tauri::Emitter::emit(&handle_for_status, "sftp-status", &s);
+                }));
+            }
             let preview_service = Arc::new(PreviewService::new());
             let codegen_preview_service = Arc::new(CodegenPreviewService::new());
             let ssh_pool = Arc::new(ConnectionPool::new());
@@ -685,6 +745,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             if let Err(e) = ops_service.ensure_builtins(&db_arc) {
                 tracing::warn!("[setup] seed builtin ops scripts failed: {}", e);
             }
+            // SSL 证书自动续期调度：证书剩余 ≤1 天时每小时扫描自动执行
+            // certbot renew（每站点每自然日最多一次），无需手动点击。
+            cert_autorenew::spawn(db_arc.clone(), ops_service.clone());
             let automation_service = Arc::new(AutomationService::new(
                 db_arc.clone(),
                 remote_exec_service.clone(),
@@ -692,6 +755,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 app_handle.clone(),
             ));
             let licensing_service = Arc::new(LicensingService::new(effective_data_dir.clone()));
+            let _ = write_debug_log_all(
+                &debug_paths,
+                &format!("[setup] build: {}", env!("GIT_COMMIT_SHA")),
+            );
             let _ = write_debug_log_all(&debug_paths, "[setup] all services initialized");
 
             // 启动后异步与 Microsoft Store 同步 entitlement，防止本地缓存被人工编辑。
@@ -711,16 +778,37 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             app_handle.manage(plugin_service);
             app_handle.manage(command_executor);
             app_handle.manage(icon_service);
-            app_handle.manage(remote_desktop_service);
             app_handle.manage(sftp_service);
+            app_handle.manage(crate::interface::commands::connection::CredentialStash::default());
             app_handle.manage(preview_service);
             app_handle.manage(codegen_preview_service);
+            // 网站反推（M1 采集层）：作业状态机 + 懒启动 loopback 回传 sink
+            app_handle.manage(Arc::new(
+                interface::commands::reverse::ReverseCaptureService::new(),
+            ));
+            // 反推第三来源（M9）：本地静态目录 / 已绑定项目产物 → loopback 投影服务
+            app_handle.manage(Arc::new(
+                interface::commands::reverse::LocalStaticService::new(),
+            ));
+            // M12：AI 画布组件级操作 —— 在途请求注册表（canvas_ops 工具 ↔ canvas_ops_reply 回包）
+            app_handle.manage(Arc::new(
+                crate::canvas_ops::PendingCanvasOps::new(),
+            ));
             app_handle.manage(remote_exec_service);
             app_handle.manage(ops_service);
             // 启动自动化周期调度器（保证工作连续性：startup 触发 + 周期调度）。
             // 必须在 manage 之前调用：manage 会移动 automation_service 的所有权。
             if let Err(e) = automation_service.ensure_builtin_tasks() {
                 tracing::warn!("[automation] 内置任务初始化失败: {}", e);
+            }
+            // 启动自愈（账本 §7.1 P5-1）：上次进程崩溃/强退时停在 running 的运行
+            // 置为 interrupted，检查点保留，历史页可「从检查点续跑」。
+            match automation_service.reset_running_runs() {
+                Ok(n) if n > 0 => {
+                    tracing::info!("[setup] 自动化启动自愈：{} 条 running 运行置 interrupted", n)
+                }
+                Ok(_) => {}
+                Err(e) => tracing::warn!("[setup] 自动化启动自愈失败: {}", e),
             }
             // 启动时清理过期的运行历史（保留 90 天 + 每任务最近 200 条），防止库无限膨胀。
             match automation_service.prune_run_history(90, 200) {
@@ -735,6 +823,32 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             app_handle.manage(licensing_service);
             let _ = write_debug_log_all(&debug_paths, "[setup] all services registered with app_handle");
 
+            // 本地智能体端点（HTTP + MCP）：外部 AI（Custom GPT / Claude Desktop / Cursor）经此
+            // 操控编辑器。仅绑 127.0.0.1，所有调用仍过前端 canvas_ops 闸门。失败不影响主程序。
+            //
+            // P1-9：端点虽然只绑回环地址，但「本机可达」≠「可信」——
+            //   - 来源边界（Host / Origin / Sec-Fetch-Site）默认开启，挡 DNS rebinding 与跨站直连；
+            //   - token 可选，配了则恒定时间比较；显式降级开关 WEBCRAFT_AGENT_ALLOW_ANON=1。
+            {
+                let pending = app_handle
+                    .state::<std::sync::Arc<crate::canvas_ops::PendingCanvasOps>>()
+                    .inner()
+                    .clone();
+                let auth = crate::interface::agent_api::guard::AuthConfig::from_env();
+                let extra_hosts = crate::interface::agent_api::guard::extra_hosts_from_env();
+                let port: u16 = std::env::var("WEBCRAFT_AGENT_PORT")
+                    .ok()
+                    .and_then(|s| s.parse::<u16>().ok())
+                    .unwrap_or(crate::interface::agent_api::DEFAULT_PORT);
+                crate::interface::agent_api::start_agent_api(
+                    app_handle.clone(),
+                    pending,
+                    port,
+                    auth,
+                    extra_hosts,
+                );
+            }
+
             // Inspect the webview: log if main window exists and its URL.
             // NOTE: During setup the webview URL may still be about:blank because
             // Tauri navigates to the embedded frontend AFTER setup completes.
@@ -743,16 +857,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             // does not support the tauri:// scheme (it uses https://tauri.localhost/).
             if let Some(window) = app_handle.get_webview_window("main") {
                 let _ = write_debug_log_all(&debug_paths, "[setup] main webview window found");
-                match window.url() {
-                    Ok(url) => {
-                        let _ = write_debug_log_all(&debug_paths, &format!("[setup] main webview URL at setup time: {} (may change after setup)", url));
-                    }
-                    Err(e) => {
-                        let _ = write_debug_log_all(&debug_paths, &format!("[setup] FAILED to get main webview URL: {}", e));
-                    }
-                }
 
-                // Log window properties
+                // NOTE: intentionally NOT reading window.url() here. On macOS
+                // WKWebView, `webview.URL()` is None while the webview is still
+                // blank and wry unwraps it → panic on the MAIN thread event loop
+                // (the url() request is handled by `handle_user_message`). The
+                // URL is inspected later by the diagnostics thread once loaded.
+
+                // Log window properties (these do not touch the webview URL)
                 let _ = write_debug_log_all(&debug_paths, &format!("[setup] window label: {}", window.label()));
                 let _ = write_debug_log_all(&debug_paths, &format!("[setup] window is_visible: {}", window.is_visible().unwrap_or(false)));
                 let _ = write_debug_log_all(&debug_paths, &format!("[setup] window is_decorated: {}", window.is_decorated().unwrap_or(false)));
@@ -766,12 +878,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = write_debug_log_all(&debug_paths, "[setup] WARNING: no main webview window found");
             }
 
-            // Log all available windows
+            // Log all available windows (label only — URL skipped to avoid the
+            // blank-webview panic described above)
             let all_windows = app_handle.webview_windows();
             let _ = write_debug_log_all(&debug_paths, &format!("[setup] total webview windows: {}", all_windows.len()));
-            for (label, win) in &all_windows {
-                let url_str = win.url().map(|u| u.to_string()).unwrap_or_else(|e| format!("(error: {})", e));
-                let _ = write_debug_log_all(&debug_paths, &format!("[setup]   window '{}': {}", label, url_str));
+            for (label, _win) in &all_windows {
+                let _ = write_debug_log_all(&debug_paths, &format!("[setup]   window '{}' (URL skipped during blank)", label));
             }
 
             // Log Tauri app info
@@ -822,6 +934,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::terminal::resize_terminal,
             interface::commands::terminal::relay_execute_command,
             interface::commands::terminal::get_terminal_cwd,
+            interface::commands::terminal::local_copy_files,
+            interface::commands::terminal::ensure_local_dir,
+            interface::commands::terminal::read_local_text_file,
+            interface::commands::terminal::write_local_text_file,
+            interface::commands::terminal::remove_local_dir,
+            interface::commands::terminal::append_terminal_log,
             interface::commands::terminal::terminal_session_alive,
             interface::commands::session::list_sessions,
             interface::commands::session::create_session,
@@ -845,8 +963,8 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::connection::save_connection,
             interface::commands::connection::delete_connection,
             interface::commands::connection::test_connection,
-            interface::commands::connection::get_rd_install_flavor,
-            interface::commands::connection::set_rd_install_flavor,
+            interface::commands::connection::stash_sftp_credentials,
+            interface::commands::connection::take_stashed_credentials,
             interface::commands::agent::list_providers,
             interface::commands::agent::save_provider,
             interface::commands::agent::delete_provider,
@@ -870,6 +988,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::agent::delete_conversation,
             interface::commands::agent::cleanup_old_conversations,
             interface::commands::agent::update_conversation_title,
+            interface::commands::agent::set_conversation_model,
             interface::commands::agent::list_messages,
             interface::commands::agent::save_message,
             interface::commands::agent::delete_messages_after,
@@ -877,11 +996,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::agent::stop_agent,
             interface::commands::agent::write_frontend_log,
             interface::commands::agent::append_env_ops_log,
+            interface::commands::agent::append_ai_exec_log,
             interface::commands::logging::write_log_batch,
             interface::commands::logging::get_log_dir_path,
             interface::commands::agent::respond_permission,
             interface::commands::agent::update_agent_allowed_tools,
-            interface::commands::agent::ensure_remote_desktop_setup_agent,
             interface::commands::agent::ensure_server_env_setup_agent,
             interface::commands::agent::ensure_ops_assistant_agent,
             interface::commands::agent::ensure_env_fix_assistant_agent,
@@ -895,17 +1014,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::icon::delete_custom_icon,
             interface::commands::icon::get_custom_icon_urls,
             interface::commands::icon::get_custom_icon_url,
-            interface::commands::remote_desktop::create_remote_desktop,
-            interface::commands::remote_desktop::close_remote_desktop,
-            interface::commands::remote_desktop::setup_remote_desktop,
-            interface::commands::remote_desktop::append_remote_desktop_log,
-            interface::commands::remote_desktop::diagnose_vnc_error,
             interface::commands::sftp::sftp_list,
+            interface::commands::sftp::sftp_list_many,
             interface::commands::sftp::sftp_upload,
             interface::commands::sftp::sftp_download,
             interface::commands::sftp::sftp_remove,
             interface::commands::sftp::sftp_rename,
             interface::commands::sftp::sftp_mkdir,
+            interface::commands::sftp::sftp_create_file,
             interface::commands::sftp::sftp_chmod,
             interface::commands::sftp::sftp_cancel,
             interface::commands::sftp::sftp_disconnect,
@@ -943,6 +1059,9 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::ops::ops_toggle_script,
             interface::commands::ops::ops_run_script,
             interface::commands::ops::ops_script_runs,
+            interface::commands::ops::ops_delete_script_run,
+            interface::commands::ops::ops_clear_script_runs,
+            interface::commands::ops::ops_prune_script_runs,
             interface::commands::ops::ops_read_file,
             interface::commands::ops::ops_write_file,
             interface::commands::ops::ops_list_dir,
@@ -964,7 +1083,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::automation::automation_get_run,
             interface::commands::automation::automation_export_run,
             interface::commands::automation::automation_delete_run,
+            interface::commands::automation::automation_clear_runs,
+            interface::commands::automation::automation_prune_runs,
             interface::commands::automation::automation_rerun,
+            interface::commands::automation::automation_resume_run,
             interface::commands::cms::site_list,
             interface::commands::cms::site_get,
             interface::commands::cms::site_update,
@@ -998,6 +1120,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::ssg::ssg_build_full,
             interface::commands::ssg::theme_list,
             interface::commands::media::media_upload,
+            interface::commands::media::media_import_remote,
             interface::commands::media::media_list,
             interface::commands::media::media_delete,
             interface::commands::media::media_get,
@@ -1011,19 +1134,73 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::scene::get_all_categories,
             interface::commands::scene::get_category,
             interface::commands::scene::save_category,
-            interface::commands::scene::delete_category,
-            interface::commands::scene::read_file_as_data_url,
+interface::commands::scene::delete_category,
+interface::commands::scene::read_file_as_data_url,
+interface::commands::scene::reconcile_workdir_scene,
+interface::commands::scene::read_workdir_scene,
+interface::commands::scene::adopt_workdir_scene,
+interface::commands::scene::rename_scene_workdir,
+interface::commands::scene::sync_project_name,
             // Codegen（预览与发布）
             interface::commands::codegen::write_preview_file,
             interface::commands::codegen::get_preview_url,
             interface::commands::codegen::write_publish_file,
             interface::commands::codegen::clean_output_dir,
+            interface::commands::codegen::output_dir_status,
+            interface::commands::codegen::check_write_conflicts,
             interface::commands::codegen::stop_preview_server,
             interface::commands::codegen::check_node_available,
             interface::commands::codegen::build_project,
             interface::commands::codegen::open_in_finder,
+            // 网站反推（M1 Stage 1 采集）
+            interface::commands::reverse::commands::reverse_capture_start,
+            interface::commands::reverse::commands::reverse_capture_status,
+            interface::commands::reverse::commands::reverse_capture_close,
+            interface::commands::reverse::commands::reverse_local_stop,
+            interface::commands::reverse::commands::reverse_build_project,
+            interface::commands::reverse::jobs::reverse_job_list,
+            interface::commands::reverse::jobs::reverse_job_scan,
+            interface::commands::reverse::jobs::reverse_artifact_read,
+            interface::commands::reverse::jobs::reverse_artifact_write,
+            interface::commands::reverse::jobs::reverse_ledger_write,
+            // Agent API 推进记忆目录（第十九轮：多轮渐进开工的记忆通道）
+            interface::commands::agent_memory::agent_memory_write,
+            interface::commands::agent_memory::agent_memory_read,
+            // 活动模板标记（第二十三轮：四模板产物共存的"当前用哪个"全局事实）
+            interface::commands::active_framework::mark_active_framework,
+            interface::commands::active_framework::get_active_framework,
+            // 站点项目绑定（M5-A：工作目录 → 反向绑定已有项目）
+            interface::commands::site_binding::site_detect_project,
+            interface::commands::site_binding::site_bind_project,
+            interface::commands::site_binding::site_unbind_project,
+            interface::commands::site_binding::site_get_binding,
+            interface::commands::site_binding::site_publish_guard,
+            // 轻量窗口：输出目录落 Agent API 契约 + 显式绑定参考项目（project.json 的 explicit 真源）
+            interface::agent_api::write_agent_api_contract_command,
+            interface::agent_api::write_reference_binding_command,
+            // M12：AI 画布组件级操作回包（canvas_ops 工具的应答通道）
+            interface::commands::canvas_ops::canvas_ops_reply,
+            // 刀 60：执行端自检 —— 与 canvas_ops 同一条派发链路的只读探针
+            interface::commands::canvas_ops::canvas_ops_probe,
+            // 刀 46：场景检查点（AI 动手前的后悔药 —— 持久化面）
+            interface::commands::scene_checkpoint::scene_checkpoint_save,
+            interface::commands::scene_checkpoint::scene_checkpoint_list,
+            interface::commands::scene_checkpoint::scene_checkpoint_get,
+            interface::commands::scene_checkpoint::scene_checkpoint_delete,
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!())
+        .map(|app| {
+            // Drop pooled native SFTP sessions (and their keepalive probes) on
+            // exit instead of relying on process teardown. `try_state` on the
+            // exact `Arc<SftpService>` type keeps this exit callback panic-free.
+            app.run(move |app: &tauri::AppHandle, event: tauri::RunEvent| {
+                if let tauri::RunEvent::Exit = event {
+                    if let Some(sftp) = app.try_state::<Arc<SftpService>>() {
+                        sftp.shutdown_all();
+                    }
+                }
+            });
+        });
 
     match &result {
         Ok(()) => {

@@ -45,7 +45,7 @@ impl PreviewService {
     pub async fn start(
         &self,
         db: &Database,
-        _data_dir: &Path,
+        data_dir: &Path,
         site_id: &str,
     ) -> Result<PreviewInfo, String> {
         let site = SiteRepo::get_by_id(db, site_id)
@@ -57,13 +57,11 @@ impl PreviewService {
             return Err("站点尚未绑定网站，本地工作目录为空（请先绑定已发布网站）".to_string());
         }
 
-        let dist_dir = Path::new(&site.local_workdir).join("dist");
-        if !dist_dir.is_dir() {
-            return Err(format!(
-                "dist not found: {}（please build first）",
-                dist_dir.display()
-            ));
-        }
+        // dist 解析走部署同一条单一真源：{workDir}/{英文工程名}/dist
+        // （2026-11-23 起目录名不再含模板名）。旧代码写死 {workDir}/dist 会
+        // 永远报 dist not found，触发站点页用错误模板反复重建，线上 404。
+        let dist_dir = crate::app::deploy_service::DeployService::resolve_static_dist(data_dir, &site)
+            .map_err(|e| e.to_string())?;
 
         // 只对本站保持单实例：重复启动先停旧进程。
         self.stop(site_id).await;

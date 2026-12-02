@@ -3,6 +3,7 @@ import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
 
@@ -314,6 +315,7 @@ export const listCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcLst_${uid}"]) window["__wcLst_${uid}"](data);`,
     });

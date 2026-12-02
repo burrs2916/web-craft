@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../types";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { treeHasIcon, treeIconCss, treeIconJs, treeCustomIconMap } from "./treeRuntime";
 import { resolveTreeData, buildTreeFieldMap } from "../../editor/data/tableData";
 import { resolveTreeStyle, cssText } from "../../editor/data/tableStyle";
@@ -107,6 +108,7 @@ if (typeof root.__trBoot === 'function') root.__trBoot();
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody,
   });

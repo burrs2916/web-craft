@@ -10,7 +10,9 @@ import { useNotify } from '../../core/notification';
 import { useTranslation } from 'react-i18next';
 import { useLicenseStore } from '../../features/licensing/licenseStore';
 import { useUpgradeDialogStore } from '../../features/licensing/upgradeDialogStore';
+import { openSftpWindow } from '../../core/services/window.service';
 import type { TerminalEmulatorHandle, ConnectionPickerResult } from '../../features/terminal';
+import { initialConn, reduceConn, type ConnEvent } from '../../features/terminal/connectionStatus';
 import type { Tab } from './types';
 
 /**
@@ -31,6 +33,10 @@ export function useTerminalTabs() {
   const [activeCwd, setActiveCwd] = useState<string | null>(null);
   const tabsRef = useRef<Tab[]>([]);
   const terminalRefs = useRef<Map<string, TerminalEmulatorHandle>>(new Map());
+  // Config is stashed until TerminalEmulator reports its listeners are live.
+  // Spawning earlier loses the first screen of output and can leave orphan PTYs.
+  const configStashRef = useRef<Map<string, PtyConfig>>(new Map());
+  const spawnedIdsRef = useRef<Set<string>>(new Set());
   tabsRef.current = tabs;
 
   const shell = useSettingsStore((s) => s.settings.shell);
@@ -59,6 +65,19 @@ export function useTerminalTabs() {
     return { rows: 24, cols: 80 };
   }, []);
 
+  const applyConn = useCallback((id: string, event: ConnEvent) => {
+    setTabs((prev) => prev.map((t) => {
+      if (t.id !== id) return t;
+      const conn = reduceConn(t.conn ?? initialConn(t.connectionType === 'ssh'), event);
+      return {
+        ...t,
+        conn,
+        disconnected: conn.status === 'disconnected',
+        error: conn.error,
+      };
+    }));
+  }, []);
+
   useEffect(() => {
     if (hydrateRef.current) return;
     hydrateRef.current = true;
@@ -76,28 +95,28 @@ export function useTerminalTabs() {
     for (const p of persisted) {
       // 密码认证的 SSH 会话因密码永不落盘，无法安全自动重连，跳过
       if (!canAutoRestore(p)) continue;
+      // SFTP 已改为独立弹出窗口（不占终端标签），旧存档里的 sftp 标签不再恢复；
+      // 用户需要时从工具栏重新打开独立窗口即可。
+      if (p.kind === 'sftp') continue;
 
       const id = generateId();
-      const isSftp = p.kind === 'sftp';
 
-      if (!isSftp) {
-        const config: PtyConfig = {
-          rows: size.rows,
-          cols: size.cols,
-          shell: useSettingsStore.getState().settings.shell,
-          connection_type: p.connectionType,
-          ssh: p.ssh
-            ? {
-                host: p.ssh.host,
-                port: p.ssh.port,
-                username: p.ssh.username,
-                auth_method: p.ssh.authMethod as 'none' | 'password' | 'private_key',
-                private_key_path: p.ssh.privateKeyPath,
-              }
-            : undefined,
-        };
-        spawnTerminal(id, config).catch((e) => { console.error(e); notify(localizeBackendError(e)); });
-      }
+      const config: PtyConfig = {
+        rows: size.rows,
+        cols: size.cols,
+        shell: useSettingsStore.getState().settings.shell,
+        connection_type: p.connectionType,
+        ssh: p.ssh
+          ? {
+              host: p.ssh.host,
+              port: p.ssh.port,
+              username: p.ssh.username,
+              auth_method: p.ssh.authMethod as 'none' | 'password' | 'private_key',
+              private_key_path: p.ssh.privateKeyPath,
+            }
+          : undefined,
+      };
+      configStashRef.current.set(id, config);
 
       if (p.connectionType === 'ssh' && p.connectionId) {
         useConnectIntent.getState().addActiveConnection(p.connectionId);
@@ -105,15 +124,14 @@ export function useTerminalTabs() {
 
       restored.push({
         id,
-        kind: p.kind,
+        kind: 'terminal',
         title:
           p.title ||
-          (isSftp && p.ssh
-            ? `SFTP · ${p.ssh.username}@${p.ssh.host}`
-            : p.connectionType === 'ssh' && p.ssh
-              ? `${p.ssh.username}@${p.ssh.host}`
-              : 'Terminal'),
+          (p.connectionType === 'ssh' && p.ssh
+            ? `${p.ssh.username}@${p.ssh.host}`
+            : 'Terminal'),
         isActive: !activeAssigned,
+        conn: initialConn(p.connectionType === 'ssh'),
         connectionType: p.connectionType,
         connectionId: p.connectionId,
         ssh: p.ssh ? { ...p.ssh, password: undefined } : undefined,
@@ -137,18 +155,19 @@ export function useTerminalTabs() {
 
   useEffect(() => {
     const activeTab = tabsRef.current.find((t) => t.isActive);
-    if (!activeTab) {
+    if (!activeTab || activeTab.kind !== 'terminal' || !spawnedIdsRef.current.has(activeTab.id)) {
       setActiveCwd(null);
       return;
     }
-    const interval = setInterval(() => {
+    // cwd is cosmetic (status bar only). Never toast on failure: a closed or
+    // still-spawning session would otherwise fire an error every 5 seconds.
+    const poll = () => {
       getTerminalCwd(activeTab.id).then((cwd) => {
         if (cwd) setActiveCwd(cwd);
-      }).catch((e) => notify(localizeBackendError(e)));
-    }, 5000);
-    getTerminalCwd(activeTab.id).then((cwd) => {
-      if (cwd) setActiveCwd(cwd);
-    }).catch((e) => notify(localizeBackendError(e)));
+      }).catch(() => { /* cosmetic only */ });
+    };
+    poll();
+    const interval = setInterval(poll, 5000);
     return () => clearInterval(interval);
   }, [tabs]);
 
@@ -181,7 +200,7 @@ export function useTerminalTabs() {
         ? `${result.ssh.username}@${result.ssh.host}`
         : `Terminal ${count}`;
 
-    spawnTerminal(id, config).catch((e) => { console.error(e); notify(localizeBackendError(e)); });
+    configStashRef.current.set(id, config);
 
     if (result.connectionId && result.connectionType === 'ssh') {
       useConnectIntent.getState().addActiveConnection(result.connectionId);
@@ -194,6 +213,7 @@ export function useTerminalTabs() {
         kind: 'terminal',
         title,
         isActive: true,
+        conn: initialConn(result.connectionType === 'ssh'),
         connectionType: result.connectionType,
         connectionId: result.connectionId,
         ssh: result.ssh ? {
@@ -208,6 +228,29 @@ export function useTerminalTabs() {
     ]);
     setPickerOpen(false);
   }, [tabs.length, shell, activeCwd, estimateTerminalSize]);
+
+  // Fired by TerminalEmulator once all Tauri listeners are live. Only now spawn
+  // the backend PTY: the first screen is captured, and a tab closed before
+  // onReady never leaves an orphan session behind.
+  const handleSpawnReady = useCallback(async (id: string) => {
+    const cfg = configStashRef.current.get(id);
+    if (!cfg) return;
+    if (!tabsRef.current.some((t) => t.id === id)) {
+      configStashRef.current.delete(id);
+      return;
+    }
+    configStashRef.current.delete(id);
+    try {
+      await spawnTerminal(id, cfg);
+      spawnedIdsRef.current.add(id);
+      terminalRefs.current.get(id)?.syncBackendSize();
+      applyConn(id, { kind: 'spawn_ok' });
+    } catch (e) {
+      console.error(e);
+      spawnedIdsRef.current.delete(id);
+      applyConn(id, { kind: 'spawn_error', error: localizeBackendError(e) });
+    }
+  }, [applyConn]);
 
   // 消费来自"连接管理"页的连接意图：真正拉起一个 SSH/本地终端会话（复用 handleConnect）
   const handleConnectRef = useRef(handleConnect);
@@ -230,8 +273,9 @@ export function useTerminalTabs() {
       if (tab?.kind === 'terminal') {
         killTerminal(id).catch((e) => { console.error(e); notify(localizeBackendError(e)); });
         terminalRefs.current.delete(id);
+        configStashRef.current.delete(id);
+        spawnedIdsRef.current.delete(id);
       }
-      // SFTP 标签：SftpManager 卸载时自行清理连接
       setTabs((prev) => {
         const closing = prev.find((t) => t.id === id);
         const filtered = prev.filter((t) => t.id !== id);
@@ -277,14 +321,13 @@ export function useTerminalTabs() {
     (sessionId: string) => {
       const tab = tabsRef.current.find((t) => t.id === sessionId);
       if (tab?.connectionType === 'ssh') {
-        setTabs((prev) =>
-          prev.map((t) => (t.id === sessionId ? { ...t, disconnected: true } : t)),
-        );
+        spawnedIdsRef.current.delete(sessionId);
+        applyConn(sessionId, { kind: 'closed' });
       } else {
         doCloseTab(sessionId);
       }
     },
-    [doCloseTab],
+    [applyConn, doCloseTab],
   );
 
   const handleReconnect = useCallback(
@@ -292,6 +335,8 @@ export function useTerminalTabs() {
       if (!tab.ssh) return;
       killTerminal(tab.id).catch((e) => notify(localizeBackendError(e)));
       terminalRefs.current.delete(tab.id);
+      configStashRef.current.delete(tab.id);
+      spawnedIdsRef.current.delete(tab.id);
       const newId = generateId();
       const size = estimateTerminalSize();
       const config: PtyConfig = {
@@ -308,9 +353,11 @@ export function useTerminalTabs() {
           password: tab.ssh.password,
         },
       };
-      spawnTerminal(newId, config).catch((e) => { console.error(e); notify(localizeBackendError(e)); });
+      configStashRef.current.set(newId, config);
       setTabs((prev) =>
-        prev.map((t) => (t.id === tab.id ? { ...t, id: newId, disconnected: false } : t)),
+        prev.map((t) => (t.id === tab.id
+          ? { ...t, id: newId, conn: initialConn(true), disconnected: false, error: undefined }
+          : t)),
       );
     },
     [shell, estimateTerminalSize],
@@ -323,42 +370,34 @@ export function useTerminalTabs() {
     const activeTab = tabsRef.current.find((t) => t.isActive);
     if (!activeTab?.ssh) return;
 
-    // 若当前已是 SFTP 标签，则不重复创建
-    if (activeTab.kind === 'sftp') return;
-
     if (!canUseFeature('sftp')) {
       openUpgrade('sftp');
       return;
     }
 
-    const id = generateId();
-    const ssh = activeTab.ssh;
-    const title = `SFTP · ${ssh.username}@${ssh.host}`;
-
+    // SFTP 是独立弹出窗口，不再占用终端标签：凭据走 CredentialStash
+    // 一次性 token，绝不进 URL；暂存失败时 openSftpWindow 会中止开窗并回调报错。
     if (activeTab.connectionId) {
       useConnectIntent.getState().addActiveConnection(activeTab.connectionId);
     }
 
-    setTabs((prev) => [
-      ...prev.map((t) => ({ ...t, isActive: false })),
+    const ssh = activeTab.ssh;
+    void openSftpWindow(
       {
-        id,
-        kind: 'sftp' as const,
-        title,
-        isActive: true,
-        connectionType: 'ssh' as const,
+        host: ssh.host,
+        port: ssh.port,
+        username: ssh.username,
+        authMethod: ssh.authMethod,
+        privateKeyPath: ssh.privateKeyPath,
+        password: ssh.password,
         connectionId: activeTab.connectionId,
-        ssh: {
-          host: ssh.host,
-          port: ssh.port,
-          username: ssh.username,
-          authMethod: ssh.authMethod,
-          privateKeyPath: ssh.privateKeyPath,
-          password: ssh.password,
-        },
       },
-    ]);
-  }, [canUseFeature, openUpgrade]);
+      (msg) => notify(msg),
+    ).catch((e) => {
+      console.error(e);
+      notify(localizeBackendError(e));
+    });
+  }, [canUseFeature, openUpgrade, notify]);
 
   const handleTitleChange = useCallback((sessionId: string, title: string) => {
     setTabs((prev) =>
@@ -397,5 +436,6 @@ export function useTerminalTabs() {
     handleReconnect,
     handleOpenSftp,
     handleTitleChange,
+    handleSpawnReady,
   };
 }

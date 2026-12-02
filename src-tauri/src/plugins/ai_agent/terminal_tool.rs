@@ -127,6 +127,7 @@ impl AgentTool for TerminalTool {
             metadata: json!({
                 "exit_code": exit_code,
             }),
-        })
+        
+            images: None,})
     }
 }

@@ -235,7 +235,8 @@ impl AgentEngine {
                                                     success: false,
                                                     result: format!("Tool '{}' cancelled by user during retry (attempt {})", tool_name, attempt),
                                                     metadata: Value::Null,
-                                                };
+                                                
+                                                    images: None,};
                                             }
                                             continue;
                                         } else {
@@ -244,7 +245,8 @@ impl AgentEngine {
                                                 success: false,
                                                 result: degraded,
                                                 metadata: Value::Null,
-                                            };
+                                            
+                                                images: None,};
                                         }
                                     }
                                 }
@@ -254,7 +256,8 @@ impl AgentEngine {
                             success: false,
                             result: format!("Tool '{}' is not available. Available tools may differ from what you expect. Try using a different tool or approach.", tool_name),
                             metadata: Value::Null,
-                        }
+                        
+                            images: None,}
                     }
                 };
 
@@ -265,7 +268,8 @@ impl AgentEngine {
                             success: false,
                             result: format!("Tool '{}' timed out after {}s (global tool timeout). The operation took too long and was cancelled to prevent the agent from hanging. Try breaking the task into smaller steps.", tool_name, tool_timeout.as_secs()),
                             metadata: Value::Null,
-                        })
+                        
+                            images: None,})
                     }
                     _ = cancel_future(&cancel_token) => {
                         tracing::info!("[AgentEngine] tool '{}' cancelled by user", tool_name);
@@ -273,7 +277,8 @@ impl AgentEngine {
                             success: false,
                             result: format!("Tool '{}' cancelled by user.", tool_name),
                             metadata: Value::Null,
-                        }
+                        
+                            images: None,}
                     }
                 };
 
@@ -303,6 +308,7 @@ impl AgentEngine {
                 reasoning_content: None,
                 tool_calls: None,
                 tool_call_id: Some(tc.id.clone()),
+                images: None,
             });
             if let Some(ref persister) = self.message_persister {
                 persister(PersistMessage {
@@ -365,6 +371,8 @@ impl AgentEngine {
                 reasoning_content: None,
                 tool_calls: None,
                 tool_call_id: Some(tc.id.clone()),
+                // 视觉回读：工具回包带的图随当轮消息进 LLM（仅内存；PersistMessage 无 images 字段 → 历史只落文字）
+                images: tool_result.images.clone(),
             });
             if let Some(ref persister) = self.message_persister {
                 persister(PersistMessage {

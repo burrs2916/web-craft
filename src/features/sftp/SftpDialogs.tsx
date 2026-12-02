@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -86,12 +87,19 @@ interface SftpDialogsProps {
   renameValue: string;
   newFolderOpen: boolean;
   newFolderName: string;
+  newFileOpen: boolean;
+  newFileName: string;
   confirm: ConfirmState;
   chmodTargets: SftpEntry[] | null;
   chmodValue: string;
   batchRename: SftpEntry[] | null;
   /** All entry names currently in the directory, for collision checks. */
   existingNames: string[];
+  /**
+   * Inline error for whichever dialog is open (validation or IPC failure).
+   * Rendered next to the dialog's own input instead of a detached toast.
+   */
+  dialogError?: string | null;
 
   /** Every string arrives already translated and interpolated. */
   labels: {
@@ -101,6 +109,8 @@ interface SftpDialogsProps {
     renameTitle: string;
     newFolderTitle: string;
     folderName: string;
+    newFileTitle: string;
+    fileName: string;
     overwriteTitle: string;
     overwriteDesc: string;
     overwriteMergeHint: string;
@@ -141,6 +151,9 @@ interface SftpDialogsProps {
   onFolderChange: (v: string) => void;
   onFolderCancel: () => void;
   onFolderSubmit: () => void;
+  onFileChange: (v: string) => void;
+  onFileCancel: () => void;
+  onFileSubmit: () => void;
   onConfirmCancel: () => void;
   onOverwriteAll: () => void;
   onOverwriteSkip: () => void;
@@ -164,11 +177,14 @@ export function SftpDialogs({
   renameValue,
   newFolderOpen,
   newFolderName,
+  newFileOpen,
+  newFileName,
   confirm,
   chmodTargets,
   chmodValue,
   batchRename,
   existingNames,
+  dialogError,
   labels,
   onRenameChange,
   onRenameCancel,
@@ -176,6 +192,9 @@ export function SftpDialogs({
   onFolderChange,
   onFolderCancel,
   onFolderSubmit,
+  onFileChange,
+  onFileCancel,
+  onFileSubmit,
   onConfirmCancel,
   onOverwriteAll,
   onOverwriteSkip,
@@ -241,6 +260,8 @@ export function SftpDialogs({
             size="small"
             value={renameValue}
             onChange={(e) => onRenameChange(e.target.value)}
+            error={!!dialogError}
+            helperText={dialogError}
             onKeyDown={(e) => {
               e.stopPropagation();
               if (e.key === 'Enter') onRenameSubmit();
@@ -266,6 +287,8 @@ export function SftpDialogs({
             label={labels.folderName}
             value={newFolderName}
             onChange={(e) => onFolderChange(e.target.value)}
+            error={!!dialogError}
+            helperText={dialogError}
             onKeyDown={(e) => {
               e.stopPropagation();
               if (e.key === 'Enter') onFolderSubmit();
@@ -276,6 +299,33 @@ export function SftpDialogs({
         <DialogActions>
           <Button onClick={onFolderCancel}>{labels.cancel}</Button>
           <Button variant="contained" onClick={onFolderSubmit} disabled={busy || !newFolderName.trim()}>
+            {labels.ok}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={newFileOpen} onClose={onFileCancel} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ pb: 1 }}>{labels.newFileTitle}</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            fullWidth
+            size="small"
+            label={labels.fileName}
+            value={newFileName}
+            onChange={(e) => onFileChange(e.target.value)}
+            error={!!dialogError}
+            helperText={dialogError}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Enter') onFileSubmit();
+            }}
+            slotProps={{ htmlInput: { spellCheck: false } }}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={onFileCancel}>{labels.cancel}</Button>
+          <Button variant="contained" onClick={onFileSubmit} disabled={busy || !newFileName.trim()}>
             {labels.ok}
           </Button>
         </DialogActions>
@@ -408,6 +458,11 @@ export function SftpDialogs({
               },
             }}
           />
+          {dialogError && (
+            <Alert severity="error" variant="standard" sx={{ mt: 1.25, fontSize: 12.5, py: 0.25 }}>
+              {dialogError}
+            </Alert>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={onChmodCancel}>{labels.cancel}</Button>
@@ -456,6 +511,11 @@ export function SftpDialogs({
           <Typography sx={{ fontSize: 11.5, color: subtle, mt: 0.5 }}>
             {labels.batchRenameHint}
           </Typography>
+          {dialogError && (
+            <Alert severity="error" variant="standard" sx={{ mt: 1, fontSize: 12.5, py: 0.25 }}>
+              {dialogError}
+            </Alert>
+          )}
 
           <Box
             sx={{

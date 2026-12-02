@@ -3,9 +3,12 @@ import type { ProviderDto, EndpointDto, ModelDto, AgentDto, ConversationDto, Mes
 import * as agentService from '../../../core/services/agent.service';
 import { localizeBackendError } from '../../../core/backendError';
 
-// 空 toolIds 表示「全部工具」。前端统一规范化为全部内置工具名，
-// 保证各处 `agent.toolIds.includes(...)` 判断在「全部」语义下正确（文件附件、插件 tab、笔记等）。
-const ALL_AGENT_TOOLS = ['terminal', 'file', 'command_history', 'terminal_session', 'plugin_manager', 'memory'];
+// 裁决（2026-11-02 李先生）：**所有 AI 助手的工具默认全部开放** ——
+// 载入时把每个 agent 的 toolIds 统一规范化为全部内置工具名（不再只看空值）：
+// ① 各处 `agent.toolIds.includes(...)` 的判断与 Rust 运行层（tools.rs 同批裁决）同一事实；
+// ② 落库值不动（窄白名单不丢），只是不再参与判定 —— tool_ids 唯一剩余语义是
+//    site_reverse 说明书的显式 opt-in（prompt.rs），那是产品裁决不是工具权限。
+const ALL_AGENT_TOOLS = ['terminal', 'file', 'command_history', 'terminal_session', 'plugin_manager', 'memory', 'repair_kb', 'site_reverse', 'canvas_ops'];
 
 function genId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -15,6 +18,27 @@ interface AgentState {
   providers: ProviderDto[];
   endpoints: EndpointDto[];
   models: ModelDto[];
+  /**
+   * 刀 58：后端容灾链**实际换成了哪枚模型**（按会话）。`agent-model-switch` 事件实时写入；
+   * 工作台标题栏、机器人图标旁、模型下拉三处显示同源读它 —— 换模不再"界面还是旧模型"。
+   */
+  runtimeModelByConv: Record<string, { toModel: string; fromModel: string; at: number }>;
+  setRuntimeModel: (convId: string, v: { toModel: string; fromModel: string; at: number }) => void;
+  /**
+   * 刀 59（李先生口径：「商业模型量不够要在最上面提示用户，然后告诉他怎么切」）：
+   * 全局顶部横幅的一条模型提示（额度耗尽/鉴权失效/全部不可用…）。
+   * tone=switched=已自动切好（橙，告知）；tone=unavailable=没有可用模型（红，要用户行动）。
+   */
+  /**
+   * 刀 109 · 顶部横幅唯一状态源（**单写者 = ModelNoticeBridge**，见该文件）。
+   * `action` 是本轮新增：模型故障且另有可用模型时，横幅给一个**一键切换**。
+   * 为什么必须"一键"而不是自动切：`modelOverride` 是**用户数据**（写进 conversation.metadata），
+   * 系统自动替用户写它 = 应急态变永久态 —— 运行前健康轮转在 override 存在时**刻意跳过**，
+   * 于是主模型额度恢复了这条会话也不回头，只能手动点「跟随助手」。
+   * 切换权还给用户；服务端容灾（链 + 健康 + TTL）照旧每轮临时裁决，一点能力没少。
+   */
+  modelNotice: { tone: "switched" | "unavailable"; text: string; at: number; action?: { modelId: string; label: string } } | null;
+  setModelNotice: (v: { tone: "switched" | "unavailable"; text: string; at: number } | null) => void;
   agents: AgentDto[];
   conversations: ConversationDto[];
   messages: MessageDto[];
@@ -42,9 +66,10 @@ interface AgentState {
   saveAgent: (agent: AgentDto) => Promise<void>;
   deleteAgent: (id: string) => Promise<void>;
   loadConversations: (agentId: string) => Promise<void>;
-  createConversation: (agentId: string, title: string) => Promise<ConversationDto | null>;
+  createConversation: (agentId: string, title: string, metadata?: Record<string, unknown>) => Promise<ConversationDto | null>;
   deleteConversation: (id: string) => Promise<void>;
   updateConversationTitle: (id: string, title: string) => Promise<void>;
+  setConversationModel: (id: string, modelId: string | null) => Promise<void>;
   loadMessages: (conversationId: string) => Promise<void>;
   addMessage: (msg: MessageDto) => void;
   updateMessage: (id: string, content: string) => void;
@@ -61,6 +86,12 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   providers: [],
   endpoints: [],
   models: [],
+  runtimeModelByConv: {},
+  setRuntimeModel: (convId, v) => set((st) => ({
+    runtimeModelByConv: { ...st.runtimeModelByConv, [convId]: v },
+  })),
+  modelNotice: null,
+  setModelNotice: (v) => set({ modelNotice: v }),
   agents: [],
   conversations: [],
   messages: [],
@@ -201,9 +232,7 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const agents = await agentService.listAgents();
-      const normalized = agents.map((a) =>
-        !a.toolIds || a.toolIds.length === 0 ? { ...a, toolIds: [...ALL_AGENT_TOOLS] } : a,
-      );
+      const normalized = agents.map((a) => ({ ...a, toolIds: [...ALL_AGENT_TOOLS] }));
       set({ agents: normalized, loading: false, error: null });
     } catch (e) {
       set({ error: localizeBackendError(e), loading: false });
@@ -265,6 +294,17 @@ export const useAgentStore = create<AgentState>((set, get) => ({
       await agentService.updateConversationTitle(id, title);
       const conversations = get().conversations.map((c) => c.id === id ? { ...c, title } : c);
       set({ conversations });
+    } catch (e) {
+      set({ error: localizeBackendError(e) });
+    }
+  },
+  setConversationModel: async (id: string, modelId: string | null) => {
+    // 刀 77a：会话级模型覆盖。Rust 回合并后的 metadata，前端整包换 —— 单一写者，无本地脑补。
+    try {
+      const { metadata } = await agentService.setConversationModel(id, modelId);
+      set((st) => ({
+        conversations: st.conversations.map((c) => (c.id === id ? { ...c, metadata } : c)),
+      }));
     } catch (e) {
       set({ error: localizeBackendError(e) });
     }

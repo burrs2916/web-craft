@@ -8,6 +8,37 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { useEditorStore } from "../../store/editorStore";
+import { resolveEffectiveSiteMode, type SiteModeEffectiveResult } from "../data/siteModeEffective";
+
+/**
+ * 站点性质解析（编辑器侧单一出口）：
+ * - declared = 用户声明（static/dynamic/auto，缺省 auto）；
+ * - effective = 实际生效：显式声明直接采纳；auto 用 inferSiteMode 全站扫
+ *   （活动视图组件 + 其余视图 + 全局组件 + 全局数据源）解析出**具体的**
+ *   静态或动态 —— auto 不是黑盒，解析结果让用户看得见、调得动；
+ * - source = explicit / inferred。
+ *
+ * 与 Agent API 三件套（api_get / scene_read / project.json）同一推断函数，口径一致。
+ */
+export function useEffectiveSiteMode(): SiteModeEffectiveResult {
+  const apiConfig = useEditorStore((s) => s.apiConfig);
+  const dataSources = useEditorStore((s) => s.dataSources);
+  const activeComponents = useEditorStore((s) => s.components);
+  const views = useEditorStore((s) => s.views);
+  const activeViewId = useEditorStore((s) => s.activeViewId);
+  const globalComponents = useEditorStore((s) => s.globalComponents);
+
+  // 解析逻辑在 data/siteModeEffective（纯函数，与事件引擎共用；活动视图旧副本排除在里面做）
+  return resolveEffectiveSiteMode({
+    siteMode: apiConfig?.siteMode,
+    dataSources,
+    activeComponents,
+    views,
+    activeViewId,
+    globalComponents,
+  });
+}
 
 export function SectionHeader({
   title,
@@ -60,7 +91,7 @@ export function Hint({ children }: { children: React.ReactNode }) {
   );
 }
 
-export interface SettingRowProps {
+export interface SettingRowProps extends React.HTMLAttributes<HTMLDivElement> {
   label: string;
   children: React.ReactNode;
   labelWidth?: number;
@@ -74,9 +105,11 @@ export interface SettingRowProps {
  * 其它不传 ref 的调用点零影响。
  */
 export const SettingRow = forwardRef<HTMLDivElement, SettingRowProps>(
-  function SettingRow({ label, children, labelWidth = 72 }, ref) {
+  function SettingRow({ label, children, labelWidth = 72, ...other }, ref) {
+    // Tooltip 注入的 onMouseEnter/onFocus/aria-describedby 等必须 spread 到挂 ref 的同一元素，
+    // 否则 dev 报「children is not forwarding its props correctly」且 tooltip hover 失效。
     return (
-      <Box ref={ref} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
+      <Box ref={ref} {...other} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
         <Typography
           variant="caption"
           sx={{ color: "text.secondary", width: labelWidth, flexShrink: 0, fontSize: 12, lineHeight: "34px" }}

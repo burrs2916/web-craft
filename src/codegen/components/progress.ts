@@ -3,6 +3,7 @@ import type { SceneComponent } from "../../types/editor";
 import { progressCircleFit } from "../../editor/data/scaleFit";
 import { scaleSkeleton, scaleSkeletonScript } from "../shared/scaleSkeleton";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { coerceProgressNumber } from "../../editor/data/progressData";
 import { resolveBoundData } from "../../editor/data/boundData";
@@ -196,6 +197,7 @@ function progressDataJs(o: {
     apiBody: String(o.eff.apiBody ?? ""),
     apiInterval: Number(o.eff.apiInterval ?? 0) || 0,
     apiDataPath: String(o.eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(o.eff.responseMapping),
     authEnabled: readAuthEnabled(o.eff.authEnabled),
     renderBody: `if (window["__wcPrg_${o.uid}"]) window["__wcPrg_${o.uid}"](data);`,
   });

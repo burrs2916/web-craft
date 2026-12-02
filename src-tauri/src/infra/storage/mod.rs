@@ -17,3 +17,5 @@ pub mod resource_repo;
 pub mod agent_repo;
 pub mod icon_repo;
 pub mod scene_repo;
+pub mod scene_workdir;
+pub mod checkpoint_repo;

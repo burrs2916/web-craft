@@ -10,7 +10,7 @@ use rusqlite::Connection;
 use crate::core::error::{Error, Result};
 
 /// 当前 schema 版本。新增迁移步骤时 +1。
-const SCHEMA_VERSION: i64 = 17;
+const SCHEMA_VERSION: i64 = 24;
 
 pub fn run_migrations(conn: &mut Connection) -> Result<()> {
     let current: i64 = conn
@@ -132,7 +132,250 @@ pub fn run_migrations(conn: &mut Connection) -> Result<()> {
         set_version(&tx, 17)?;
         tx.commit()?;
     }
+    if current < 18 {
+        let tx = conn.transaction()?;
+        migrate_automation_continuity(&tx)?;
+        set_version(&tx, 18)?;
+        tx.commit()?;
+    }
+    if current < 19 {
+        let tx = conn.transaction()?;
+        migrate_site_binding(&tx)?;
+        set_version(&tx, 19)?;
+        tx.commit()?;
+    }
+    if current < 20 {
+        let tx = conn.transaction()?;
+        migrate_scene_global_fields(&tx)?;
+        set_version(&tx, 20)?;
+        tx.commit()?;
+    }
+    if current < 21 {
+        let tx = conn.transaction()?;
+        migrate_automation_reverse_job(&tx)?;
+        set_version(&tx, 21)?;
+        tx.commit()?;
+    }
+    if current < 22 {
+        let tx = conn.transaction()?;
+        create_scene_checkpoints_table(&tx)?;
+        set_version(&tx, 22)?;
+        tx.commit()?;
+    }
+    if current < 23 {
+        let tx = conn.transaction()?;
+        migrate_model_fallback_chain(&tx)?;
+        set_version(&tx, 23)?;
+        tx.commit()?;
+    }
+    if current < 24 {
+        let tx = conn.transaction()?;
+        migrate_scene_event_definitions(&tx)?;
+        set_version(&tx, 24)?;
+        tx.commit()?;
+    }
 
+    Ok(())
+}
+
+/// v24：站点级事件定义落库（「先定义、再绑定」的事件链接）。
+/// scenes 表加 1 列（只加列不重建，NULL 缺省 = 老场景无定义）：
+/// - event_definitions：`SceneDSL.eventDefinitions` JSON 数组；`EventBinding.definitionId`
+///   引用其中的 id。定义是**网站级**资产，同一网站内可被多个组件实例/视图复用，绝不跨网站。
+///   NULL = 老场景（只有内联绑定），语义与字节零变化。
+fn migrate_scene_event_definitions(conn: &Connection) -> Result<()> {
+    let exists = conn
+        .prepare("SELECT event_definitions FROM scenes LIMIT 1")
+        .is_ok();
+    if !exists {
+        conn.execute(
+            "ALTER TABLE scenes ADD COLUMN event_definitions TEXT",
+            [],
+        )
+        .map_err(|e| Error::Internal(format!("add scenes.event_definitions failed: {}", e)))?;
+    }
+    Ok(())
+}
+
+/// v23（刀 98 · 李先生真机口径）：**备用模型无上限 + 模型健康落账**。
+///
+/// 为什么要这两组列：
+/// - `ai_agents.fallback_model_ids`：备用模型此前只有一枚（`fallback_model_id`），
+///   那枚也挂了就整体停摆。新列存**有序 JSON 数组**（链），逐枚换、无上限。
+///   旧列**保留且继续同步为链首** —— 所有按旧列读的行为一字不变（老配置零感知）。
+/// - `ai_models.health_status / health_error / health_at`：模型访问中被判"不可达"
+///   （额度尽 / 连不上 / 上游 5xx 打穿重试）时把状态**落到这枚模型头上**，
+///   下次开工直接按健康枚顶主位；手动测试成功即清账（'' = 未标/健康）。
+///   缺省空串 = 从未标记 ⇒ 存量模型全部维持旧行为。
+fn migrate_model_fallback_chain(conn: &Connection) -> Result<()> {
+    // ai_agents: fallback_model_ids（有序 JSON 数组）
+    let has_chain: bool = conn
+        .prepare("SELECT fallback_model_ids FROM ai_agents LIMIT 1")
+        .is_ok();
+    if !has_chain {
+        conn.execute_batch(
+            "ALTER TABLE ai_agents ADD COLUMN fallback_model_ids TEXT NOT NULL DEFAULT '[]';",
+        )
+        .map_err(|e| Error::Internal(format!("v23 add fallback_model_ids failed: {}", e)))?;
+    }
+
+    // ai_models: health_status / health_error / health_at
+    let has_health: bool = conn
+        .prepare("SELECT health_status FROM ai_models LIMIT 1")
+        .is_ok();
+    if !has_health {
+        conn.execute_batch(
+            "ALTER TABLE ai_models ADD COLUMN health_status TEXT NOT NULL DEFAULT '';",
+        )
+        .map_err(|e| Error::Internal(format!("v23 add health_status failed: {}", e)))?;
+    }
+    let has_health_err: bool = conn
+        .prepare("SELECT health_error FROM ai_models LIMIT 1")
+        .is_ok();
+    if !has_health_err {
+        conn.execute_batch(
+            "ALTER TABLE ai_models ADD COLUMN health_error TEXT NOT NULL DEFAULT '';",
+        )
+        .map_err(|e| Error::Internal(format!("v23 add health_error failed: {}", e)))?;
+    }
+    let has_health_at: bool = conn
+        .prepare("SELECT health_at FROM ai_models LIMIT 1")
+        .is_ok();
+    if !has_health_at {
+        conn.execute_batch(
+            "ALTER TABLE ai_models ADD COLUMN health_at INTEGER NOT NULL DEFAULT 0;",
+        )
+        .map_err(|e| Error::Internal(format!("v23 add health_at failed: {}", e)))?;
+    }
+    Ok(())
+}
+
+/// v22：场景检查点（第四十四轮 · 刀 46「先给后悔药，再给权限」）。
+///
+/// 为什么必须有这张表：编辑器自带的 undo 只快照 `components / layers / canvasConfig`
+/// （`src/store/editorStore/actions/history.ts:65`），而 AI 直控通道（canvas_ops）要动的
+/// **主题 / 视图 / 数据源 / apiConfig / 事件绑定全都不在快照范围内**；同时编辑器有 1 秒去抖
+/// 自动保存（`SceneEditor.tsx:229`），AI 一动手就落库。也就是说 Ctrl+Z 与"撤销"在结构类
+/// 改动上是救不回来的 —— 唯一的诚实做法是动手前把整份场景存一版，并提供一条恢复通路。
+///
+/// 设计：
+/// - `payload` 存**整份可回放的场景切片 JSON**（views/globalComponents/activeViewId/
+///   canvasConfig/theme/apiConfig/dataSources），不是 diff：恢复必须是确定性一步，
+///   不做增量重放（重放要处理顺序/幂等/半失败，收益不抵风险）；
+/// - `source` 记 `agent`（AI 自动拍）/ `user`（用户手动存版），UI 上要让用户分清是谁的手；
+/// - 只追加 + 按场景滚动裁剪（repo 侧 `prune`，缺省留 20 版），永不 UPDATE 历史行。
+fn create_scene_checkpoints_table(conn: &Connection) -> Result<()> {
+    conn.execute_batch(
+        r#"
+        CREATE TABLE IF NOT EXISTS scene_checkpoints (
+            id         TEXT PRIMARY KEY,
+            scene_id   TEXT NOT NULL,
+            label      TEXT NOT NULL DEFAULT '',
+            source     TEXT NOT NULL DEFAULT 'agent',
+            payload    TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_cp_scene_time ON scene_checkpoints(scene_id, created_at DESC);
+        "#,
+    )
+    .map_err(|e| Error::Internal(format!("create scene_checkpoints failed: {}", e)))?;
+    Ok(())
+}
+
+/// v21：自动化任务 ↔ 反推作业关联（账本第二十轮，诉求 4「上一个任务衔接下一个任务」）。
+/// automation_tasks 加 1 列（只加列不重建，空串缺省 = 未关联，老任务零变化）：
+/// - reverse_job_id：非空时任务运行向 `.webcraft/reverse/<jobId>/LEDGER.md` 追加 LOG 行，
+///   把「任务内检查点」与「跨会话账本」合成同一条链（job_list 续跑队列直接可见）。
+fn migrate_automation_reverse_job(conn: &Connection) -> Result<()> {
+    let exists = conn
+        .prepare("SELECT reverse_job_id FROM automation_tasks LIMIT 1")
+        .is_ok();
+    if !exists {
+        conn.execute(
+            "ALTER TABLE automation_tasks ADD COLUMN reverse_job_id TEXT NOT NULL DEFAULT ''",
+            [],
+        )
+        .map_err(|e: rusqlite::Error| Error::Internal(format!("add automation_tasks.reverse_job_id failed: {}", e)))?;
+    }
+    Ok(())
+}
+
+/// v20：场景全局字段落库（账本第二十六轮，S2 主题接线 + 存量缺列 bug 修复）。
+/// scenes 表加 3 列（只加列不重建，NULL 缺省 = 老语义零变化）：
+/// - theme：站点主题令牌 JSON（S2；缺省不落键，产物字节零变）
+/// - api_config：全局 API 配置 JSON（此前 toPersistedScene 白名单缺列，
+///   apiConfig 重启即丢——本轮修复其持久化面）
+/// - data_sources：全局数据源 JSON 数组（同上，dataSources 落库/回读双缺失）
+fn migrate_scene_global_fields(conn: &Connection) -> Result<()> {
+    let add_col = |col: &str| -> Result<()> {
+        let exists = conn
+            .prepare(&format!("SELECT {} FROM scenes LIMIT 1", col))
+            .is_ok();
+        if !exists {
+            conn.execute(
+                &format!("ALTER TABLE scenes ADD COLUMN {} TEXT", col),
+                [],
+            )
+            .map_err(|e| Error::Internal(format!("add scenes.{} failed: {}", col, e)))?;
+        }
+        Ok(())
+    };
+    add_col("theme")?;
+    add_col("api_config")?;
+    add_col("data_sources")?;
+    Ok(())
+}
+
+/// v19：站点项目绑定（账本 §6.2，诉求 3「工作目录 → 反向绑定已有项目」）。
+/// sites 表加 5 列（只加列不重建）：
+/// - binding_mode：managed（工具全权输出）| adopted（接管已有项目，源码只读永不清理）
+/// - source_dir：adopted 下已有源码位置（只读区，清理逻辑必须整目录跳过）
+/// - output_dir：允许写入区（受 .webcraft-manifest.json 治理）
+/// - write_policy：manifest_only | ask_diff | three_way（写回策略，M5-B 消费）
+/// - detected_framework：绑定时探测到的框架（static-html | vue | react | angular | ''）
+fn migrate_site_binding(conn: &Connection) -> Result<()> {
+    let add_col = |col: &str, def: &str| -> Result<()> {
+        let exists = conn
+            .prepare(&format!("SELECT {} FROM sites LIMIT 1", col))
+            .is_ok();
+        if !exists {
+            conn.execute(
+                &format!("ALTER TABLE sites ADD COLUMN {} {}", col, def),
+                [],
+            )
+            .map_err(|e| Error::Internal(format!("add sites.{} failed: {}", col, e)))?;
+        }
+        Ok(())
+    };
+    add_col("binding_mode", "TEXT NOT NULL DEFAULT 'managed'")?;
+    add_col("source_dir", "TEXT NOT NULL DEFAULT ''")?;
+    add_col("output_dir", "TEXT NOT NULL DEFAULT ''")?;
+    add_col("write_policy", "TEXT NOT NULL DEFAULT 'manifest_only'")?;
+    add_col("detected_framework", "TEXT NOT NULL DEFAULT ''")?;
+    Ok(())
+}
+
+/// v18：自动化任务连续性（账本 §7.1 P5）。
+/// - task_runs.checkpoint_json：断点续跑检查点（已完成步骤 + 产物快照）
+/// - task_runs.resumed_from：本 run 续跑自哪个中断 run（血缘）
+/// - task_run_steps.outputs_json：步骤具名产物（跨步骤数据流的持久化面）
+fn migrate_automation_continuity(conn: &Connection) -> Result<()> {
+    let add_col = |table: &str, col: &str, def: &str| -> Result<()> {
+        let exists = conn
+            .prepare(&format!("SELECT {} FROM {} LIMIT 1", col, table))
+            .is_ok();
+        if !exists {
+            conn.execute(
+                &format!("ALTER TABLE {} ADD COLUMN {} {}", table, col, def),
+                [],
+            )
+            .map_err(|e| Error::Internal(format!("add {}.{} failed: {}", table, col, e)))?;
+        }
+        Ok(())
+    };
+    add_col("task_runs", "checkpoint_json", "TEXT NOT NULL DEFAULT ''")?;
+    add_col("task_runs", "resumed_from", "TEXT")?;
+    add_col("task_run_steps", "outputs_json", "TEXT NOT NULL DEFAULT ''")?;
     Ok(())
 }
 
@@ -937,6 +1180,195 @@ mod tests {
         run_migrations(&mut conn).unwrap();
         run_migrations(&mut conn).unwrap();
         assert_eq!(current_version(&conn), SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn v19_site_binding_columns_with_defaults() {
+        let mut conn = open_test_db();
+        run_migrations(&mut conn).expect("fresh install migrations");
+        // v19: sites 绑定列齐备，且老语义（managed / manifest_only / 空目录）由默认值保证
+        conn.execute(
+            "INSERT INTO sites (id, name, local_workdir, created_at, updated_at) \
+             VALUES ('s1', 'S', '/tmp/s1', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let (mode, source, output, policy, fw): (String, String, String, String, String) = conn
+            .query_row(
+                "SELECT binding_mode, source_dir, output_dir, write_policy, detected_framework FROM sites WHERE id='s1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(mode, "managed");
+        assert_eq!(source, "");
+        assert_eq!(output, "");
+        assert_eq!(policy, "manifest_only");
+        assert_eq!(fw, "");
+    }
+
+    #[test]
+    fn v21_automation_reverse_job_default_and_roundtrip() {
+        let mut conn = open_test_db();
+        run_migrations(&mut conn).expect("fresh install migrations");
+        // v21: automation_tasks.reverse_job_id 空串缺省 = 未关联（老任务语义零变化）
+        conn.execute(
+            "INSERT INTO automation_tasks (id, name, description, connection_ids_json, \
+             steps_json, notify, run_on_startup, permission_mode, last_run_at, enabled, \
+             created_at, updated_at) \
+             VALUES ('t1', 'T', '', '[]', '[]', 0, 0, 'Manual', 0, 1, 1, 1)",
+            [],
+        )
+        .unwrap();
+        let job: String = conn
+            .query_row("SELECT reverse_job_id FROM automation_tasks WHERE id='t1'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(job, "", "老行 reverse_job_id 应为空串（未关联作业）");
+        // 关联可写：job id 落库读出往返
+        conn.execute(
+            "UPDATE automation_tasks SET reverse_job_id = 'site-a-import' WHERE id='t1'",
+            [],
+        )
+        .unwrap();
+        let job: String = conn
+            .query_row("SELECT reverse_job_id FROM automation_tasks WHERE id='t1'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(job, "site-a-import");
+    }
+
+    #[test]
+    fn v23_fallback_chain_and_health_columns_default_and_roundtrip() {
+        let mut_guard = {
+            let mut conn = open_test_db();
+            run_migrations(&mut conn).expect("fresh install migrations");
+            conn
+        };
+        let conn = &mut_guard;
+        // v23: ai_agents.fallback_model_ids 空数组缺省 = 存量智能体零变化（有效链仍由旧列兜底）
+        conn.execute(
+            "INSERT INTO ai_agents (id, name, created_at, updated_at) VALUES ('a1', 'A', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let (chain, legacy): (String, String) = conn
+            .query_row(
+                "SELECT fallback_model_ids, COALESCE(fallback_model_id,'') FROM ai_agents WHERE id='a1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(chain, "[]");
+        assert_eq!(legacy, "");
+        // 有序链往返：顺序即换模型顺序，不许被存储层打乱
+        conn.execute(
+            "UPDATE ai_agents SET fallback_model_ids = '[\"m2\",\"m1\",\"m3\"]' WHERE id='a1'",
+            [],
+        )
+        .unwrap();
+        let chain: String = conn
+            .query_row("SELECT fallback_model_ids FROM ai_agents WHERE id='a1'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(chain, "[\"m2\",\"m1\",\"m3\"]");
+
+        // ai_models 健康三列：''/''/0 缺省 = 未标记（存量模型全走旧行为）
+        conn.execute(
+            "INSERT INTO ai_models (id, name, ref_key, endpoint_id, created_at, updated_at) \
+             VALUES ('m1','M','k','e',1,1)",
+            [],
+        )
+        .unwrap();
+        let (status, err, at): (String, String, i64) = conn
+            .query_row(
+                "SELECT health_status, health_error, health_at FROM ai_models WHERE id='m1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(status, "");
+        assert_eq!(err, "");
+        assert_eq!(at, 0);
+        // 标记不可达 → 清账回空 往返
+        conn.execute(
+            "UPDATE ai_models SET health_status='unreachable', health_error='API error 403', health_at=9 WHERE id='m1'",
+            [],
+        )
+        .unwrap();
+        let (status, at): (String, i64) = conn
+            .query_row("SELECT health_status, health_at FROM ai_models WHERE id='m1'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(status, "unreachable");
+        assert_eq!(at, 9);
+        conn.execute("UPDATE ai_models SET health_status='', health_error='', health_at=0 WHERE id='m1'", [])
+            .unwrap();
+        let status: String = conn
+            .query_row("SELECT health_status FROM ai_models WHERE id='m1'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(status, "", "手动测试成功后必须能清账");
+    }
+
+    #[test]
+    fn v20_scene_global_columns_nullable_roundtrip() {
+        let mut conn = open_test_db();
+        run_migrations(&mut conn).expect("fresh install migrations");
+        // v20: scenes 加 theme/api_config/data_sources 三列，NULL 缺省 = 老语义零变化
+        conn.execute(
+            "INSERT INTO scenes (id, name, created_at, updated_at) \
+             VALUES ('sc1', 'S', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let (theme, api, ds): (Option<String>, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT theme, api_config, data_sources FROM scenes WHERE id='sc1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert!(theme.is_none(), "老行 theme 应为 NULL（主题关闭）");
+        assert!(api.is_none(), "老行 api_config 应为 NULL");
+        assert!(ds.is_none(), "老行 data_sources 应为 NULL");
+        // 新列可写：主题 JSON 落库读出往返
+        conn.execute(
+            "UPDATE scenes SET theme = '{\"scheme\":\"dark\"}' WHERE id='sc1'",
+            [],
+        )
+        .unwrap();
+        let theme: String = conn
+            .query_row("SELECT theme FROM scenes WHERE id='sc1'", [], |r| r.get(0))
+            .unwrap();
+        assert!(theme.contains("dark"));
+    }
+
+    #[test]
+    fn v24_scene_event_definitions_column_nullable() {
+        let mut conn = open_test_db();
+        run_migrations(&mut conn).expect("fresh install migrations");
+        conn.execute(
+            "INSERT INTO scenes (id, name, created_at, updated_at) VALUES ('sc_evt', 'S', 1, 1)",
+            [],
+        )
+        .unwrap();
+        let col: Option<String> = conn
+            .query_row(
+                "SELECT event_definitions FROM scenes WHERE id='sc_evt'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(col.is_none(), "老行 event_definitions 应为 NULL（无站点事件定义）");
+        conn.execute(
+            "UPDATE scenes SET event_definitions = '[{\"id\":\"evt_def_1\",\"name\":\"D\"}]' WHERE id='sc_evt'",
+            [],
+        )
+        .unwrap();
+        let raw: String = conn
+            .query_row(
+                "SELECT event_definitions FROM scenes WHERE id='sc_evt'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(raw.contains("evt_def_1"));
     }
 
     #[test]

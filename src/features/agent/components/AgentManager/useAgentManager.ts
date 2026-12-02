@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles';
 import { useAgentStore } from '../../store/agentStore';
 import { listConversations } from '../../../../core/services/agent.service';
 import type { AgentDto } from '../../../../proto/agent';
-import { defaultFormData, type AgentFormData } from './types';
+import { defaultFormData, chainFromAgentDto, chainForSave, type AgentFormData } from './types';
 
 export interface SnackbarState {
   open: boolean;
@@ -74,6 +74,8 @@ export function useAgentManager() {
       permissionMode: agent.permissionMode || 'confirm',
       alwaysAllowedTools: agent.alwaysAllowedTools || [],
       fallbackModelId: agent.fallbackModelId,
+      // 刀 98：回显有效链 —— 新列为准；老配置（只有单枚列）升格为单元素链。
+      fallbackModelIds: chainFromAgentDto(agent),
       workspaceDir: agent.workspaceDir || '',
       createdAt: agent.createdAt || 0,
     });
@@ -119,7 +121,8 @@ export function useAgentManager() {
         autoConfirm: editing.autoConfirm,
         permissionMode: editing.permissionMode,
         alwaysAllowedTools: editing.alwaysAllowedTools,
-        fallbackModelId: editing.fallbackModelId,
+        // 刀 98：链是唯一的编辑对象；旧单枚字段同步为链首（后端 repo 也会归一化，双保险）。
+        ...chainForSave(editing.fallbackModelIds),
         workspaceDir: editing.workspaceDir,
         createdAt: editing.createdAt || Date.now(),
         updatedAt: Date.now(),
@@ -227,6 +230,8 @@ export function useAgentManager() {
     enabledModels,
     triggerTypes,
     getToolLabel,
+    // 刀 102 · 卡片要标触发方式，标签判据从这里出（不在组件里另起一套 i18n key）
+    getTriggerTypeLabel,
     isDark,
     t,
     // actions

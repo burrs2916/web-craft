@@ -9,6 +9,11 @@ import {
   ArrowSquareOutIcon,
   PencilIcon,
   TrashIcon,
+  FolderOpenIcon,
+  ClockIcon,
+  NotePencilIcon,
+  CheckCircleIcon,
+  RocketIcon,
 } from '@phosphor-icons/react';
 import type { SiteSummary, Site } from '../../proto';
 import { normalizeSiteUrl, openSiteDomain, formatTime } from './shared';
@@ -23,6 +28,22 @@ export interface SiteCardProps {
   onDelete?: (site: SiteSummary) => void;
   onEdit?: (site: SiteSummary) => void;
   onOps?: (site: SiteSummary) => void;
+  onContents?: (site: SiteSummary) => void;
+}
+
+/** meta 行（图标 + 文本），与「我的网站」卡片同款式 */
+function metaRow(icon: React.ReactNode, text: React.ReactNode) {
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+      <Box sx={{ display: 'flex', color: 'text.disabled', flexShrink: 0 }}>{icon}</Box>
+      <Typography
+        variant="caption"
+        sx={{ color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+      >
+        {text}
+      </Typography>
+    </Box>
+  );
 }
 
 export function SiteCard({
@@ -34,6 +55,7 @@ export function SiteCard({
   onDelete,
   onEdit,
   onOps,
+  onContents,
 }: SiteCardProps) {
   const { t } = useTranslation('cms');
   const navigate = useNavigate();
@@ -70,113 +92,157 @@ export function SiteCard({
         p: 2,
         display: 'flex',
         flexDirection: 'column',
-        gap: 1,
+        gap: 1.25,
+        borderRadius: 2.5,
         opacity: archived ? 0.65 : 1,
         cursor: archived ? 'default' : 'pointer',
-        transition: 'all 0.15s ease',
+        transition: 'all 0.18s ease',
+        overflow: 'hidden',
+        position: 'relative',
         '&:hover': archived ? {} : {
           borderColor: 'primary.main',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
-          transform: 'translateY(-1px)',
+          boxShadow: '0 12px 28px rgba(15,23,42,0.12)',
+          transform: 'translateY(-2px)',
         },
       }}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-        {dotStatus ? (
-          <Tooltip
-            title={dotTooltip}
-          >
-            <Box
-              sx={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                flexShrink: 0,
-                bgcolor:
-                  dotStatus === 'ok'
-                    ? 'success.main'
-                    : dotStatus === 'checking'
-                      ? 'text.disabled'
-                      : 'error.main',
-                animation: dotStatus === 'checking' ? 'pulse 1.2s ease-in-out infinite' : undefined,
-                '@keyframes pulse': {
-                  '0%, 100%': { opacity: 0.4 },
-                  '50%': { opacity: 1 },
-                },
-              }}
-            />
-          </Tooltip>
-        ) : null}
-        <Typography sx={{ fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {summary.name}
-        </Typography>
+      {/* ── 头部：站点标识 + 名称 + 域名 ── */}
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, minWidth: 0 }}>
+        <Box
+          sx={{
+            width: 40,
+            height: 40,
+            borderRadius: 2,
+            flexShrink: 0,
+            display: 'grid',
+            placeItems: 'center',
+            color: '#fff',
+            background: 'linear-gradient(135deg, #38BDF8 0%, #6366F1 100%)',
+            boxShadow: '0 8px 18px rgba(56,189,248,0.28)',
+          }}
+        >
+          <GlobeHemisphereWestIcon size={22} weight="fill" />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            {dotStatus ? (
+              <Tooltip title={dotTooltip}>
+                <Box
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    flexShrink: 0,
+                    bgcolor:
+                      dotStatus === 'ok'
+                        ? 'success.main'
+                        : dotStatus === 'checking'
+                          ? 'text.disabled'
+                          : 'error.main',
+                    animation: dotStatus === 'checking' ? 'pulse 1.2s ease-in-out infinite' : undefined,
+                    '@keyframes pulse': {
+                      '0%, 100%': { opacity: 0.4 },
+                      '50%': { opacity: 1 },
+                    },
+                  }}
+                />
+              </Tooltip>
+            ) : null}
+            <Typography sx={{ fontWeight: 700, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {summary.name}
+            </Typography>
+          </Box>
+          {summary.domain ? (
+            <Tooltip title={normalizeSiteUrl(summary.domain)} placement="top">
+              <Chip
+                clickable
+                size="small"
+                variant="outlined"
+                icon={<ArrowSquareOutIcon size={12} />}
+                label={summary.domain}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void openSiteDomain(summary.domain);
+                }}
+                sx={{
+                  mt: 0.5,
+                  maxWidth: 200,
+                  height: 22,
+                  color: 'primary.main',
+                  '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
+                  '&:hover': {
+                    borderColor: 'primary.main',
+                    bgcolor: 'action.hover',
+                    textDecoration: 'underline',
+                  },
+                }}
+              />
+            </Tooltip>
+          ) : null}
+        </Box>
         {!archived && onArchive ? (
           <Tooltip title={t('sites.action_archive')}>
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onArchive(summary); }}
-              sx={{ color: 'text.secondary', '&:hover': { color: 'warning.main' } }}
+              sx={{ color: 'text.secondary', flexShrink: 0, '&:hover': { color: 'warning.main' } }}
             >
               <ArchiveIcon size={14} weight="bold" />
             </IconButton>
           </Tooltip>
         ) : null}
-        {summary.domain ? (
-          <Tooltip title={normalizeSiteUrl(summary.domain)} placement="top">
-            <Chip
-              clickable
-              size="small"
-              variant="outlined"
-              icon={<ArrowSquareOutIcon size={12} />}
-              label={summary.domain}
-              onClick={(e) => {
-                e.stopPropagation();
-                void openSiteDomain(summary.domain);
-              }}
-              sx={{
-                maxWidth: 200,
-                height: 24,
-                color: 'primary.main',
-                '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' },
-                '&:hover': {
-                  borderColor: 'primary.main',
-                  bgcolor: 'action.hover',
-                  textDecoration: 'underline',
-                },
-              }}
-            />
-          </Tooltip>
-        ) : null}
       </Box>
 
-      {summary.local_workdir ? (
-        <Typography variant="caption" color="text.secondary" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {summary.local_workdir}
-        </Typography>
-      ) : null}
-
-      <Box sx={{ display: 'flex', gap: 2, color: 'text.secondary', mt: 0.5 }}>
-        <Typography variant="body2">
-          {t('sites.stat_draft')}: <Box component="span" sx={{ fontWeight: 700 }}>{summary.draft_count}</Box>
-        </Typography>
-        <Typography variant="body2">
-          {t('sites.stat_published')}: <Box component="span" sx={{ fontWeight: 700 }}>{summary.published_count}</Box>
-        </Typography>
-        {summary.connection_id ? null : (
-          <Typography variant="body2">{t('sites.stat_local_only')}</Typography>
+      {/* ── 元信息区 ── */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.6, mt: 0.25 }}>
+        {summary.local_workdir
+          ? metaRow(<FolderOpenIcon size={13} />, summary.local_workdir)
+          : null}
+        <Box sx={{ display: 'flex', gap: 1.75, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <NotePencilIcon size={13} color="text.disabled" />
+            <Typography variant="caption" color="text.secondary">
+              {t('sites.stat_draft')}
+            </Typography>
+            <Typography variant="caption" sx={{ fontWeight: 700 }}>{summary.draft_count}</Typography>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <CheckCircleIcon size={13} color="#10B981" />
+            <Typography variant="caption" color="text.secondary">
+              {t('sites.stat_published')}
+            </Typography>
+            <Typography variant="caption" sx={{ fontWeight: 700 }}>{summary.published_count}</Typography>
+          </Box>
+          {summary.connection_id ? null : (
+            <Typography variant="caption" color="text.secondary">
+              {t('sites.stat_local_only')}
+            </Typography>
+          )}
+        </Box>
+        {metaRow(
+          <ClockIcon size={13} />,
+          <>{t('sites.stat_last_deployed')}: {formatTime(summary.last_deployed_at)}</>,
         )}
       </Box>
 
-      <Typography variant="caption" color="text.secondary">
-        {t('sites.stat_last_deployed')}: {formatTime(summary.last_deployed_at)}
-      </Typography>
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, mt: 0.5 }}>
+      {/* ── 操作区 ── */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
+          gap: 0.75,
+          pt: 1.25,
+          mt: 'auto',
+          borderTop: '1px dashed',
+          borderColor: 'divider',
+        }}
+      >
         {archived ? (
           <>
             <Button
               size="small"
-              startIcon={<ArrowClockwiseIcon size={16} weight="bold" />}
+              startIcon={<ArrowClockwiseIcon size={15} weight="bold" />}
               onClick={() => onRestore?.(summary)}
             >
               {t('sites.action_restore')}
@@ -184,7 +250,7 @@ export function SiteCard({
             <Button
               size="small"
               color="error"
-              startIcon={<TrashIcon size={16} weight="bold" />}
+              startIcon={<TrashIcon size={15} weight="bold" />}
               onClick={(e) => { e.stopPropagation(); onDelete?.(summary); }}
             >
               {t('sites.action_delete')}
@@ -194,7 +260,7 @@ export function SiteCard({
           <>
             <Button
               size="small"
-              startIcon={<ListChecksIcon size={16} weight="bold" />}
+              startIcon={<ListChecksIcon size={15} weight="bold" />}
               onClick={(e) => { e.stopPropagation(); onOps?.(summary); }}
               disabled={!summary.connection_id}
             >
@@ -202,14 +268,14 @@ export function SiteCard({
             </Button>
             <Button
               size="small"
-              startIcon={<GlobeHemisphereWestIcon size={16} weight="bold" />}
-              onClick={(e) => { e.stopPropagation(); navigate(`/sites/${summary.id}`); }}
+              startIcon={<RocketIcon size={15} weight="bold" />}
+              onClick={(e) => { e.stopPropagation(); onContents?.(summary); }}
             >
               {t('sites.action_contents')}
             </Button>
             <Button
               size="small"
-              startIcon={<PencilIcon size={16} weight="bold" />}
+              startIcon={<PencilIcon size={15} weight="bold" />}
               onClick={(e) => { e.stopPropagation(); onEdit?.(summary); }}
             >
               {t('sites.action_edit')}
@@ -217,7 +283,7 @@ export function SiteCard({
             <Button
               size="small"
               color="error"
-              startIcon={<TrashIcon size={16} weight="bold" />}
+              startIcon={<TrashIcon size={15} weight="bold" />}
               onClick={(e) => { e.stopPropagation(); onDelete?.(summary); }}
             >
               {t('sites.action_delete')}

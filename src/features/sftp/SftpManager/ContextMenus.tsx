@@ -13,6 +13,7 @@ import {
   FolderOpenIcon,
   FolderPlusIcon,
   LockKeyIcon,
+  NotePencilIcon,
   PencilSimpleIcon,
   SelectionAllIcon,
   TrashIcon,
@@ -65,6 +66,22 @@ export function RowContextMenu({
           {menu && isNavigable(menu.entry) ? t('context_open') : t('context_download')}
         </ListItemText>
       </MenuItem>
+      {/* 文件才可在线编辑（目录走 open，超链接目录已被 openEntry 解析）。 */}
+      {menu && !isNavigable(menu.entry) && (
+        <MenuItem
+          dense
+          onClick={() => {
+            const en = menu!.entry;
+            onClose();
+            void s.editFile(en);
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 26 }}>
+            <NotePencilIcon size={15} color={subtle} />
+          </ListItemIcon>
+          <ListItemText slotProps={itemTextSx}>{t('context_edit')}</ListItemText>
+        </MenuItem>
+      )}
       {/* For a single file the first item already downloads it — only offer
           the plain download again when it means something different. */}
       {((menu && isNavigable(menu.entry)) || s.selected.size > 1) && (

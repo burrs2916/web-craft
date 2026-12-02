@@ -1,7 +1,8 @@
 import type { ComponentCodegenFn } from "../../types";
-import { generateChildHTML } from "../../engine";
+import { generateChildHTML, generateFlowChildHTML } from "../../engine";
 import { escapeHTML } from "../../layout";
 import { applyOpacity } from "./shared";
+import { resolveCardLink } from "../cardLinkCodegen";
 
 /**
  * container 组件 → HTML
@@ -73,6 +74,57 @@ export const containerCodegen: ComponentCodegenFn = (component, ctx) => {
     ? `<span style="position:absolute;top:4px;left:8px;font-size:11px;color:rgba(255,255,255,0.35);pointer-events:none;user-select:none">${escapeHTML(String(c.labelText))}</span>`
     : "";
   const childrenHTML = children.map((ch) => generateChildHTML(ch, ctx)).join("\n");
-  return `<div style="${styles.join("; ")}; position: relative">${labelHTML}${childrenHTML}</div>`;
+
+  // 路线 C · 流式栅格：子件不绝对定位，改由 CSS grid 自动换列（auto-fit），
+  // 窄屏自动减列、宽屏自动增列，根治采集像素绝对定位不响应式。
+  // 发布端=编辑区：EditorCanvasComponent 对 layout:grid 容器同样按 grid 重排。
+  const isGrid = c.layout === "grid";
+  if (isGrid) {
+    const minCol = Math.max(20, Number(c.gridMinColWidth ?? 240));
+    const rowH = Math.max(20, Number(c.gridRowHeight ?? 200));
+    const gap = Math.max(0, Number(c.gridGap ?? 16));
+    const gridStyles: string[] = [
+      ...styles.filter((s) => !s.startsWith("overflow:")),
+      "display: grid",
+      `grid-template-columns: repeat(auto-fit, minmax(${minCol}px, 1fr))`,
+      `grid-auto-rows: ${rowH}px`,
+      `gap: ${gap}px`,
+      "overflow: visible",
+    ];
+    const gridInner = `${labelHTML}${children.map((ch) => generateFlowChildHTML(ch, ctx)).join("\n")}`;
+    const gridDiv = `<div style="${gridStyles.join("; ")}">${gridInner}</div>`;
+    // 与普通布局分支共用同一个四键解析器（_blank / 死链兜底 / 协议白名单同源）。
+    // grid 子件是流式布局（generateFlowChildHTML 无 z-index 参数），保持既有 <a> 包裹结构。
+    const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
+    if (!link.clickable) return gridDiv;
+    return `<a href="${link.href}"${link.attrs} style="${gridStyles.join("; ")}; display: block; text-decoration: none; color: inherit; cursor: pointer">${gridDiv}</a>`;
+  }
+
+  const styleAttr = `${styles.join("; ")}; position: relative`;
+
+  // No link: byte-identical to the historical <div> shell. Every existing
+  // container (142 components, hand-built sites) keeps its old output.
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
+  if (!link.clickable) {
+    const inner = `${labelHTML}${childrenHTML}`;
+    return `<div style="${styleAttr}">${inner}</div>`;
+  }
+
+  // Whole-card link, resolved through the SAME resolver as card / feature-cards /
+  // article-list-card (one four-key contract: link/linkType/linkTarget/sourceUrl).
+  // Previously this emitted `<a>${children}</a>`: a child that is itself an
+  // <a> produces illegal nested anchors — the browser closes the outer one early
+  // and BOTH links break. Mirror card.ts: when there are children, keep the
+  // outer <div> and lay an empty overlay <a> (z-index:0) over it, with children
+  // lifted to z-index:1 so their own links keep working.
+  const hasChildren = children.length > 0;
+  if (hasChildren) {
+    const overlay = `<a href="${link.href}"${link.attrs} style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;cursor:pointer"></a>`;
+    const lifted = children.map((ch) => generateChildHTML(ch, ctx, "z-index: 1")).join("\n");
+    return `<div style="${styleAttr}">${labelHTML}${overlay}${lifted}</div>`;
+  }
+  // No children: whole shell is the link. <a> is inline by default; these three
+  // declarations keep it shape-identical to the <div> it replaces.
+  return `<a href="${link.href}"${link.attrs} style="${styleAttr}; display: block; text-decoration: none; color: inherit; cursor: pointer">${labelHTML}</a>`;
 };
 

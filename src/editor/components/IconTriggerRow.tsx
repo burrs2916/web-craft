@@ -17,10 +17,9 @@
  * 这里默认用「图标名 + 前缀形态说明」，因为日历的候选是自己给的 options 白名单，
  * 没有自定义库那套命名需求。白名单存在时优先用白名单里的 label。
  *
- * help ⓘ 行内渲染（2026-10-13）：字段帮助文案以行内小 ⓘ 呈现（title 提示），
- * 排在描述文字与清除按钮之间。**不要**改回外层 `position:absolute; top:2; right:0` ——
- * 在 hideLabel 场景（树节点属性区）wrapper 顶部就是行首，绝对定位的 ⓘ 会精准压住
- * 行尾展开箭头，两个小按钮叠同一个角上（用户实测反馈的冲突 bug）。
+ * help ⓘ 已全量下线（2026-11-16 用户定调）：属性栏任何字段都不再渲染信息图标。
+ * help prop 保留（调用方不用改），但不再渲染小 ⓘ；它原先排在描述文字与清除按钮之间，
+ * 与右上角绝对定位版本同属「只有 hover 提示、没实际操作价值」的一类，一并清除。
  */
 import { useState } from "react";
 import Box from "@mui/material/Box";
@@ -31,7 +30,6 @@ import Typography from "@mui/material/Typography";
 import AddIcon from "@mui/icons-material/Add";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import CloseIcon from "@mui/icons-material/Close";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { IconPicker } from "../../components/component";
 import { resolveIcon } from "../plugins";
 
@@ -56,7 +54,6 @@ export function IconTriggerRow({
   onChange,
   options,
   label,
-  help,
   customNames,
 }: {
   /** 当前图标值（空串 = 未设置） */
@@ -66,7 +63,7 @@ export function IconTriggerRow({
   options?: Array<{ label: string; value: unknown }>;
   /** 左侧标签（如「图标」）；不传则不显示 */
   label?: string;
-  /** 字段帮助文案：行内渲染小 ⓘ（title 提示）；不传则不渲染 */
+  /** 字段帮助文案：2026-11-16 起不再渲染图标，保留 prop 仅为兼容既有调用方 */
   help?: string;
   /** 自定义图标 id → 名字（来自图标库）。给了才能把 `custom-x` 显示成它的名字而不是「自定义图标」 */
   customNames?: Record<string, string>;
@@ -122,21 +119,6 @@ export function IconTriggerRow({
         >
           {text}
         </Typography>
-        {/* 帮助 ⓘ：行内排在描述文字与清除按钮之间 —— 与展开箭头同处一行但各有其位，
-            结构上不可能重叠（旧实现是外层 absolute top:2 right:0，会压住行尾箭头） */}
-        {help && (
-          <InfoOutlinedIcon
-            sx={{
-              fontSize: 12,
-              color: "text.disabled",
-              opacity: 0.5,
-              flexShrink: 0,
-              cursor: "help",
-              "&:hover": { opacity: 1 },
-            }}
-            titleAccess={help}
-          />
-        )}
         {value && (
           <Tooltip title="清除图标">
             <IconButton

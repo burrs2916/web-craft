@@ -7,6 +7,7 @@ import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
 import { isApiActiveWithDsId } from "../data/apiMode";
 import { resolveMediaStyle } from "../data/mediaStyle";
 import { readAuthEnabled } from "../data/authMode";
+import { normalizeCardLink, cardLinkEditorProps } from "../data/cardLink";
 
 /**
  * 图片（image）编辑区渲染器。
@@ -32,8 +33,10 @@ export function ImageRenderer({ config, mode }: ComponentRendererProps) {
   const s = resolveMediaStyle(config, { emptyText: "暂无图片" });
 
   const alt = String(config.alt ?? "").trim();
-  const link = String(config.link ?? "").trim();
-  const target = String(config.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
+  const cardLink = normalizeCardLink(config);
+  const switchView = useEditorStore((st) => st.switchView);
+  const linkProps = cardLinkEditorProps(cardLink, isEdit, switchView);
+  const { clickable: linkClickable, ...linkDomProps } = linkProps;
   const lazy = config.lazyLoading === true;
 
   // ── 数据源（与发布端同源） ──
@@ -77,7 +80,8 @@ export function ImageRenderer({ config, mode }: ComponentRendererProps) {
   useEffect(() => setBroken(false), [src]);
 
   // 与发布端一致：无资源（含接口数据未到达）或加载失败时显示空态
-  const showEmpty = !src || broken;
+  // emptyText 显式空串 = 不提供空态兜底（源站本就没有占位时如实表达）
+  const showEmpty = (!src || broken) && s.emptyText !== "";
 
   const content = (
     <>
@@ -97,9 +101,6 @@ export function ImageRenderer({ config, mode }: ComponentRendererProps) {
             objectPosition: s.objectPosition,
             transformOrigin: "center center",
             transition: s.transitionCss,
-            // 编辑态虚线：链接包裹时子元素 img 默认仍接收指针事件，
-            // 会以 img 为目标冒泡触发 <a> 导航，故与容器一起裁剪
-            ...(isEdit && link ? { pointerEvents: "none" } : {}),
           }}
         />
       )}
@@ -163,18 +164,15 @@ export function ImageRenderer({ config, mode }: ComponentRendererProps) {
         ...(s.hoverScale > 1 ? { "&:hover .mv-img": { transform: `scale(${s.hoverScale})` } } : {}),
       }}
     >
-      {link ? (
+      {linkClickable ? (
         <Box
           component="a"
-          href={link}
-          target={target}
-          rel={target === "_blank" ? "noopener noreferrer" : undefined}
+          {...linkDomProps}
           sx={{
             display: "block",
             width: "100%",
             height: "100%",
             textDecoration: "none",
-            ...(isEdit ? { pointerEvents: "none" } : {}),
           }}
         >
           {content}

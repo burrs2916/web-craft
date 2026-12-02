@@ -35,6 +35,7 @@ export const formContainerCodegen: ComponentCodegenFn = (component, ctx) => {
 var vs=el.querySelectorAll('[data-vrules]');var firstErr=null;
 for(var i=0;i<vs.length;i++){var box=vs[i];if(window.__WCVALIDATE&&window.__WCVALIDATE(box)){if(!firstErr)firstErr=box;}}
 if(firstErr){if(firstErr.scrollIntoView)firstErr.scrollIntoView({block:'center',behavior:'smooth'});var fe=firstErr.querySelector('input[name],select[name],textarea[name]');if(fe&&fe.focus)fe.focus();return false;}
+if(window.__WC_SITE_MODE==='static'&&o.method!=='GET'){alert('站点为静态站（无后端），表单提交不可用。收集/校验/GET 跳转仍可用；需要提交请把站点改判为动态站（全局配置）');return false;}
 if(!o.url){alert('表单未配置提交地址，请在编辑器中设置接口 URL');return false;}
 var data={};var els=el.querySelectorAll('input[name],select[name],textarea[name]');for(var i=0;i<els.length;i++){var x=els[i];if(x.disabled)continue;if(x.type==='checkbox'){data[x.name]=x.checked;}else if(x.type==='radio'){if(x.checked)data[x.name]=x.value;}else{data[x.name]=x.value;}}
 if(o.method==='GET'){var q=Object.keys(data).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(data[k]==null?'':data[k]);}).join('&');var u=o.url+(o.url.indexOf('?')>=0?'&':'?')+q;window.open(u,'_self');return false;}

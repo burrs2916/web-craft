@@ -7,6 +7,10 @@ import type { LoginFormScriptVars } from "./scriptVars";
 export function buildLoginFormScriptFlow(v: LoginFormScriptVars): string {
   const { cid, authMode, apiUrl, method, userField, initiallyHidden, tenantRequired } = v;
   return `
+  // ─── 相对路径拼全局根地址（完整 URL 豁免）——与事件层 callApi / 数据层同一个
+  // __wc_buildUrl（apiClient 注入），否则引用「接口定义」的相对路径会打到当前域名（三端同步）。
+  function authUrl(p) { return (typeof window.__wc_buildUrl === "function") ? window.__wc_buildUrl(String(p || "")) : String(p || ""); }
+
   // ─── v5 动态参数模式登录 ───
   function handleDynamicLogin() {
     var bodyParams = {};
@@ -87,7 +91,7 @@ export function buildLoginFormScriptFlow(v: LoginFormScriptVars): string {
       return;
     }
 
-    fetch(apiUrl, {
+    fetch(authUrl(apiUrl), {
       method: method,
       headers: headers,
       body: body,
@@ -192,7 +196,7 @@ export function buildLoginFormScriptFlow(v: LoginFormScriptVars): string {
       var smsBody = { phone: phone, code: code };
       if (captchaVal) smsBody.captcha = captchaVal;
 
-      fetch(apiUrl, { method: method, headers: smsHeaders, body: JSON.stringify(smsBody), credentials: "${authMode}" === "session" ? "include" : "same-origin" })
+      fetch(authUrl(apiUrl), { method: method, headers: smsHeaders, body: JSON.stringify(smsBody), credentials: "${authMode}" === "session" ? "include" : "same-origin" })
         .then(function(response) {
           if (!response.ok) { return response.text().then(function(t) { throw new Error("\u767b\u5f55\u5931\u8d25 (" + response.status + "): " + t); }); }
           return response.json();
@@ -286,7 +290,7 @@ export function buildLoginFormScriptFlow(v: LoginFormScriptVars): string {
       credentials: authMode === "session" ? "include" : "same-origin"
     };
 
-    fetch(apiUrl, fetchOpts)
+    fetch(authUrl(apiUrl), fetchOpts)
       .then(function(response) {
         if (!response.ok) {
           return response.text().then(function(errText) {

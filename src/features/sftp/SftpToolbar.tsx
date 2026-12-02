@@ -17,6 +17,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   FileIcon,
+  FilePlusIcon,
   FolderIcon,
   FolderPlusIcon,
   HouseIcon,
@@ -40,6 +41,7 @@ export interface SftpToolbarLabels {
   download: string;
   downloadTo: string;
   newFolder: string;
+  newFile: string;
   rename: string;
   delete: string;
   showHidden: string;
@@ -74,6 +76,7 @@ interface SftpToolbarProps {
   onUpload: (mode: 'files' | 'folder') => void;
   onDownload: (ask: boolean) => void;
   onNewFolder: () => void;
+  onNewFile: () => void;
   onRename: () => void;
   onDelete: () => void;
   onToggleHidden: () => void;
@@ -108,6 +111,7 @@ export function SftpToolbar({
   onUpload,
   onDownload,
   onNewFolder,
+  onNewFile,
   onRename,
   onDelete,
   onToggleHidden,
@@ -222,6 +226,13 @@ export function SftpToolbar({
         <span>
           <IconButton size="small" onClick={onNewFolder} disabled={busy}>
             <FolderPlusIcon size={17} color={subtle} />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title={labels.newFile}>
+        <span>
+          <IconButton size="small" onClick={onNewFile} disabled={busy}>
+            <FilePlusIcon size={17} color={subtle} />
           </IconButton>
         </span>
       </Tooltip>

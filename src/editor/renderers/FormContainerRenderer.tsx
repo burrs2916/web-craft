@@ -3,6 +3,7 @@ import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import Chip from "@mui/material/Chip";
 import type { ComponentRendererProps } from "../../types/editor";
+import { useEffectiveSiteMode } from "../panels/apiPanelShared";
 
 const AFTER_ACTION_LABEL: Record<string, string> = {
   none: "无动作",
@@ -63,6 +64,12 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
   // 认证三级：select value 为 follow / enabled / disabled
   const authVal = String(config.authToken ?? "follow");
   const auth = authVal === "enabled" ? true : authVal === "disabled" ? false : null;
+
+  // ─── 站点性质（三端同步）：静态站写提交降级为告警（收集/校验/GET 仍可用）——
+  // 画布语义摘要如实标注，与产物 WCFORM_SUBMIT 的拦截告警同口径，避免"画布看着能提交、
+  // 发布出去却弹告警"的落差。判据用生效站点性质（显式声明直接采纳，auto 推断）。
+  const { effective: effectiveSiteMode } = useEffectiveSiteMode();
+  const submitDegrade = effectiveSiteMode === "static" && method !== "GET";
 
   const alignMap: Record<string, string> = { left: "flex-start", center: "center", right: "flex-end" };
   const align = alignMap[submitAlign] ?? "center";
@@ -201,6 +208,19 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
       <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.35)", fontSize: 9.5, mt: 0.3, display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
         {method === "GET" ? "提交: GET" : "提交: POST"}
         {url ? ` · ${url}` : " · 未配置提交地址"}
+        {submitDegrade && (
+          <Chip
+            size="small"
+            label="静态站 · 提交降级为告警"
+            sx={{
+              fontSize: 9,
+              height: 16,
+              ml: 0.5,
+              bgcolor: "rgba(245,158,11,0.16)",
+              color: "#ffb74d",
+            }}
+          />
+        )}
         {afterAction !== "none" ? ` · 成功${AFTER_ACTION_LABEL[afterAction] ?? afterAction}` : ""}
         {columns > 1 ? ` · ${columns} 列` : ""}
         <Chip

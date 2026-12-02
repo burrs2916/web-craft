@@ -2,6 +2,7 @@ import type { ComponentCodegenFn } from "../types";
 import { renderMenuIcon } from "../iconPipeline";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { treeActionRuntime, nodeLinkOf, treeLazyRuntime, treeIconJs, treeCustomIconMap, treeKeyboardRuntime, treeWindowRuntime } from "./treeRuntime";
 import {
   collectBranchKeys,
@@ -599,6 +600,7 @@ if (typeof root.__renderMenu === 'function') root.__renderMenu(root.__tree);
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody,
   });

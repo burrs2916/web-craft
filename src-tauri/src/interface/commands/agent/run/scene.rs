@@ -33,6 +33,19 @@ pub fn check_external_session_alive(
     Ok(())
 }
 
+/// 刀 105 · 反推工作台「无人值守续跑」纪律（按专属助手固定 id 判，不依赖会话 metadata）。
+/// 病根：大项目跑一半，模型返回一句"已生成清单，接下来……"就结束回合等人点继续 ——
+/// 用户口径："我介入就没有意义了"。引擎 auto_continue 会补推，这里把纪律提前说清。
+pub fn inject_studio_unattended(system_prompt: &mut String) {
+    system_prompt.push_str(
+        "\n\n[无人值守续跑铁律 · 反推工作台] 这是长任务：只要任务书没有全部完成，就不许用纯文本进度说明结束回合\
+（「已生成清单，接下来……」这类就是停机）。持续调用 canvas_ops / site_reverse / file 推进下一步；\
+对现状不确定时先用 canvas_ops overview 对账 —— 画布与磁盘才是事实，别凭记忆接着写。\
+推进过程中不要把「完成/done」写进中途汇报，最终总结才宣布。允许停下交还用户的节点只有两类：\
+① 任务书明确要求用户确认的节点（如落库确认）；② 整站镜像已完成并验证后的最终总结。"
+    );
+}
+
 /// 场景化 system prompt 注入：rdSetup / srvEnvSetup / ops / envFix。
 /// 返回是否需要开启引擎自动续跑（auto_continue）。
 pub fn inject_scene_context(

@@ -26,6 +26,7 @@ import {
   ArrowDownIcon,
   TerminalWindowIcon,
   ArrowsLeftRightIcon,
+  RobotIcon,
   HourglassIcon,
   CpuIcon,
   PlayIcon,
@@ -44,6 +45,8 @@ import type { SiteSummary } from '../../proto/cms';
 import type { OpsScript } from '../../proto/ops';
 import { newStep, newStepId } from './taskEditorShared';
 import { StepEditor } from './StepEditor';
+import { listReverseJobs, type ReverseJobQueueEntry } from '../../reverse/pipeline/artifactIo';
+import { jobQueueLabel } from '../../reverse/pipeline/wizardModel';
 const STEP_TYPE_ICON: Record<string, React.ElementType> = {
   remote_exec: TerminalWindowIcon,
   local_shell: TerminalWindowIcon,
@@ -52,6 +55,7 @@ const STEP_TYPE_ICON: Record<string, React.ElementType> = {
   local_build: CpuIcon,
   deploy: RocketLaunchIcon,
   http: GlobeIcon,
+  agent_task: RobotIcon,
 };
 
 interface TaskEditorProps {
@@ -100,6 +104,19 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
   const [scheduleKind, setScheduleKind] = useState<string>('off');
   const [scheduleIntervalSecs, setScheduleIntervalSecs] = useState<number>(3600);
   const [scheduleAtMinute, setScheduleAtMinute] = useState<number>(0);
+  // 反推作业关联（账本第二十轮）：非空时每次 run 的结论回写该作业 LEDGER，任务链与跨会话账本同链
+  const [reverseJobId, setReverseJobId] = useState<string>('');
+  // M10-3b：作业候选（app 数据根 + 各站点工作目录的发现面，与 AI job_list 同源）；
+  // 拉取失败静默为空表——手输永远可用，下拉只是省掉"记住 jobId"这件人肉事。
+  const [jobOptions, setJobOptions] = useState<ReverseJobQueueEntry[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    listReverseJobs()
+      .then((r) => { if (alive) setJobOptions(r.resumeQueue ?? []); })
+      .catch(() => { if (alive) setJobOptions([]); });
+    return () => { alive = false; };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -114,6 +131,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
       setScheduleKind(task.schedule_kind ?? 'off');
       setScheduleIntervalSecs(task.schedule_interval_secs ?? 3600);
       setScheduleAtMinute(task.schedule_at_minute ?? 0);
+      setReverseJobId(task.reverse_job_id ?? '');
     } else {
       setName('');
       setDescription('');
@@ -125,6 +143,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
       setScheduleKind('off');
       setScheduleIntervalSecs(3600);
       setScheduleAtMinute(0);
+      setReverseJobId('');
     }
     setEditingStep(null);
     setError('');
@@ -160,6 +179,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
       schedule_kind: scheduleKind,
       schedule_interval_secs: scheduleIntervalSecs,
       schedule_at_minute: scheduleAtMinute,
+      reverse_job_id: reverseJobId.trim(),
     };
     onSaved(payload);
   };
@@ -338,6 +358,47 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
             {scheduleKind !== 'off' && (
               <Alert severity="info" sx={{ fontSize: 12 }}>{t('editor.scheduleHint')}</Alert>
             )}
+            <Autocomplete
+              size="small"
+              freeSolo
+              options={jobOptions}
+              value={reverseJobId}
+              inputValue={reverseJobId}
+              onInputChange={(_e, v) => setReverseJobId(v ?? '')}
+              onChange={(_e, v) => setReverseJobId(typeof v === 'string' ? v : v ? v.jobId : '')}
+              getOptionLabel={(o) => (typeof o === 'string' ? o : jobQueueLabel(o))}
+              isOptionEqualToValue={(o, v) =>
+                (typeof o === 'string' ? o : o.jobId) === (typeof v === 'string' ? v : v.jobId)
+              }
+              renderOption={(props, o) => {
+                const { key, ...rest } = props;
+                return (
+                  <MenuItem {...rest} key={key}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0 }}>
+                      <Typography variant="body2" sx={{ fontFamily: 'Menlo, Monaco, Consolas, monospace' }}>
+                        {typeof o === 'string' ? o : o.jobId}
+                      </Typography>
+                      {typeof o !== 'string' && (
+                        <Typography variant="caption" color="text.secondary">
+                          {jobQueueLabel(o)}{o.consistency && o.consistency !== 'ok' ? ` · ${o.consistency}` : ''}
+                        </Typography>
+                      )}
+                    </Box>
+                  </MenuItem>
+                );
+              }}
+              noOptionsText={t('editor.reverseJobNoOptions')}
+              sx={{ mt: 0.5 }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={t('editor.reverseJob')}
+                  placeholder={t('editor.reverseJobPlaceholder')}
+                  helperText={t('editor.reverseJobHint')}
+                  slotProps={{ input: { sx: { fontFamily: 'Menlo, Monaco, Consolas, monospace', fontSize: 12 } } }}
+                />
+              )}
+            />
           </Box>
 
           <Divider />
@@ -365,6 +426,9 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
               <MenuItem onClick={() => addStepFromTemplate('delay', { seconds: 5, name: '等待 5 秒' })}>
                 <HourglassIcon size={16} style={{ marginRight: 8 }} /> 延时等待
               </MenuItem>
+              <MenuItem onClick={() => addStepFromTemplate('local_build', { timeoutSecs: 600, name: '本地构建（绑定项目）' })}>
+                <CpuIcon size={16} style={{ marginRight: 8 }} /> 本地构建
+              </MenuItem>
               {sites.length > 0 && (
                 <MenuItem onClick={() => addStepFromTemplate('deploy', { siteId: sites[0]?.id, name: '部署站点' })}>
                   <RocketLaunchIcon size={16} style={{ marginRight: 8 }} /> 部署站点
@@ -372,6 +436,9 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
               )}
               <MenuItem onClick={() => addStepFromTemplate('http', { httpMethod: 'GET', name: 'HTTP 请求' })}>
                 <GlobeIcon size={16} style={{ marginRight: 8 }} /> HTTP 请求
+              </MenuItem>
+              <MenuItem onClick={() => addStepFromTemplate('agent_task', { timeoutSecs: 1800, name: 'AI 助手执行' })}>
+                <RobotIcon size={16} style={{ marginRight: 8 }} /> AI 助手执行
               </MenuItem>
               <Divider sx={{ my: 0.5 }} />
               <MenuItem onClick={() => { closeAddMenu(); setScriptPickerOpen(true); }}>
@@ -411,6 +478,15 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
                         <Chip label={t(`stepType.${s.type}`)} size="small" variant="outlined" sx={{ height: 18, fontSize: 10 }} />
                         {s.condition && (
                           <Chip label={t(`condition.${s.condition}`)} size="small" sx={{ height: 18, fontSize: 10 }} />
+                        )}
+                        {Boolean(s.outputs?.length || s.inputs?.length) && (
+                          <Chip
+                            label={t('editor.dataFlowChip', { out: s.outputs?.length ?? 0, in: s.inputs?.length ?? 0 })}
+                            size="small"
+                            variant="outlined"
+                            color="primary"
+                            sx={{ height: 18, fontSize: 10 }}
+                          />
                         )}
                       </Box>
                       <Typography variant="caption" color="text.secondary" noWrap>
@@ -455,6 +531,12 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
         open={Boolean(editingStep)}
         step={editingStep}
         sites={sites}
+        priorSteps={(() => {
+          if (!editingStep) return [];
+          const idx = steps.findIndex((x) => x.id === editingStep.id);
+          // 新步骤（不在列表，保存后追加到尾部）→ 全部现有步骤都是上游
+          return idx < 0 ? steps : steps.slice(0, idx);
+        })()}
         onClose={() => setEditingStep(null)}
         onSave={persistStep}
       />

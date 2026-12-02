@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthSsoButton(): void {
   // ─── SSO 按钮 ───
@@ -13,6 +15,7 @@ export function registerAuthSsoButton(): void {
     description: "SSO 单点登录按钮，支持 CAS / SAML / OIDC 协议，含完整回调处理链",
     category: "ccat_auth",
     version: "2.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-sso-button"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 200, height: 40 },
@@ -52,7 +55,7 @@ export function registerAuthSsoButton(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/SSOButtonRenderer").then(m => ({ default: m.SSOButtonRenderer }))),
+    renderer: lazy(() => import("../renderers/SSOButtonRenderer").then(m => ({ default: withStaticSiteAuthGate(m.SSOButtonRenderer) }))),
     configSchema: [
       // ─── SSO 配置 ───
       { key: "text", label: "按钮文字", type: "text", group: "SSO 配置" },

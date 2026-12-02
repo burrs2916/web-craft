@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn, CodegenContext } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
 import { isApiActiveWithDsId } from "../../editor/data/apiMode";
 import { MUI_FONT, POPUP_RADIUS_CSS, resolveFieldStyle } from "../../editor/data/fieldStyle";
@@ -340,6 +341,7 @@ sync();
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var vf=${jsJson(valueField)},lf=${jsJson(labelField)},cf=${jsJson(childrenField)};`,

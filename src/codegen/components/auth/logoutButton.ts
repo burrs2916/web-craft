@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
+import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
 
 /**
  * auth-logout-button 组件 → HTML
@@ -8,9 +9,12 @@ import { escapeHTML } from "../../layout";
  *        confirmBeforeLogout, confirmText, callLogoutApi, logoutApiUrl, logoutMethod
  *
  * 发布产物中：清除 localStorage + dispatch auth-state-change
+ * 静态站（siteMode=static）：按钮禁用 + 诚实说明条，不注入退出脚本（认证体系整体停用）
  */
 export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
+  // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
   const text = String(c.text ?? "退出登录");
   const redirectUrl = String(c.redirectUrl ?? "/login");
   const variant = String(c.variant ?? "contained");
@@ -58,8 +62,13 @@ export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     btnStyle.push(`color: ${bgColor}`);
   }
 
-  // P1-3: 未认证时按钮禁用（检查 __webcraft_auth_authenticated 标志）
-  let html = `<button id="${btnId}" style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>`;
+  // P1-3: 未认证时按钮禁用（检查 __webcraft_auth_authenticated 标志）；静态站一律禁用
+  const disabledAttr = staticSite ? ' disabled title="此组件需要后端 API，当前站点为静态站"' : "";
+  let html = `<button id="${btnId}"${disabledAttr} style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>`;
+  if (staticSite) {
+    html += `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:4px;padding:8px 12px;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center;margin-top:4px">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;
+    return html;
+  }
   // P2-1: API 错误提示区域（默认隐藏）
   html += `<div id="${errorId}" style="display:none;color:#f44336;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center;margin-top:4px"></div>`;
 

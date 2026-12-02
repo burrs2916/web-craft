@@ -50,6 +50,60 @@ pub(crate) fn estimate_tokens(text: &str) -> usize {
     text.len().max(1) / CHARS_PER_TOKEN
 }
 
+/// 刀 77b：上下文压缩的修剪计划（纯函数，锁的核心 —— 引擎在换小窗口模型接管长会话时
+/// 必须能安全地把旧消息摘掉，摘错配对 = provider 直接 400，衔接反而更断）。
+/// 输入 = 完整 messages（开头 system 段 + 历史）；输出 = Some((drop_start, drop_end)) 半开区间。
+/// 规则：
+/// 1) 开头连续 `system` 前缀段永远保留（系统说明书住在里面）；
+/// 2) 保留最近 `preserve_recent` 条消息；
+/// 3) 修剪边界后的第一条不得是 `tool` 消息 —— 否则 dropped 段留下带 tool_calls 的
+///    assistant、kept 段剩孤儿 tool 结果 ⇒ OpenAI 兼容端 400。遇 `tool` 就回退边界，
+///    退无可退返回 None（本轮不压，宁可超限也不要坏配对）。
+pub fn plan_compaction(
+    messages: &[crate::plugins::ai_agent::provider::ChatMessage],
+    preserve_recent: usize,
+) -> Option<(usize, usize)> {
+    let sys_len = messages.iter().take_while(|m| m.role == "system").count();
+    let candidate = messages.len().checked_sub(preserve_recent).unwrap_or(0);
+    if candidate <= sys_len {
+        return None;
+    }
+    let mut drop_end = candidate;
+    while drop_end > sys_len && messages[drop_end].role == "tool" {
+        drop_end -= 1;
+    }
+    if drop_end <= sys_len {
+        return None;
+    }
+    Some((sys_len, drop_end))
+}
+
+/// 刀 77b：把被摘段渲染成给压缩器的纯文本对话。`max_chars` 是字符预算（含截断标记），
+/// 防摘要请求自己先撑爆窗口。tool_calls 只留函数名（参数常是巨串）。
+pub fn render_transcript(
+    messages: &[crate::plugins::ai_agent::provider::ChatMessage],
+    max_chars: usize,
+) -> String {
+    let mut out = String::new();
+    let mut used = 0usize;
+    for m in messages {
+        let mut line = format!("{}: {}", m.role, m.content);
+        if let Some(tcs) = &m.tool_calls {
+            let names: Vec<&str> = tcs.iter().map(|t| t.function.name.as_str()).collect();
+            line.push_str(&format!(" [called: {}]", names.join(", ")));
+        }
+        line.push('\n');
+        let cost = line.chars().count();
+        if used + cost > max_chars {
+            out.push_str("[...截断...]\n");
+            break;
+        }
+        out.push_str(&line);
+        used += cost;
+    }
+    out
+}
+
 pub(crate) fn estimate_messages_tokens(messages: &[crate::plugins::ai_agent::provider::ChatMessage]) -> usize {
     messages.iter().map(|m| estimate_tokens(&m.content)).sum()
 }
@@ -240,6 +294,7 @@ pub(crate) async fn compact_messages(
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         },
         crate::plugins::ai_agent::provider::ChatMessage {
             role: "user".to_string(),
@@ -247,6 +302,7 @@ pub(crate) async fn compact_messages(
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         },
     ];
 
@@ -274,6 +330,7 @@ pub(crate) async fn compact_messages(
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         },
     ];
     result.extend(recent_messages.to_vec());
@@ -286,4 +343,111 @@ pub(crate) fn last_assistant_content(messages: &[crate::plugins::ai_agent::provi
         .find(|m| m.role == "assistant")
         .and_then(|m| if m.content.is_empty() { None } else { Some(m.content.clone()) })
         .unwrap_or_else(|| "No response".to_string())
+}
+
+/// 刀 100 · env-ops 三路 agent 的**唯一判据**（原为 engine/run.rs 内联表达式）。
+/// 判分叉点从一处搬到一处绝不能漂：引擎内 RunCtx 的 scope 分发、命令层运行账
+/// （start/轮转/装配/终态）的 scope 分发，今后都必须走这个函数。
+/// env-fix / ops-assistant / srv-env-setup 保 `[env-ops]` 原 scope（既有 grep 习惯
+/// 与排查文档不破坏）；其余 agent 全走 `[ai-exec]`（刀 99 口径）。
+pub fn is_env_ops_agent(agent_id: &str) -> bool {
+    agent_id.contains("env-fix")
+        || agent_id.contains("ops-assistant")
+        || agent_id.contains("srv-env-setup")
+}
+
+/// 刀 105（李先生点名：大项目跑一半停住等人点"继续"）：反推工作台专属助手 = 无人值守续跑对象。
+/// id 是刀 92 播种的固定常量（前端 studioAssistant.ts `STUDIO_ASSISTANT_ID`），单源两头认。
+pub fn is_reverse_studio_agent(agent_id: &str) -> bool {
+    agent_id == "reverse-studio-assistant"
+}
+
+#[cfg(test)]
+mod compaction_plan_tests {
+    use super::*;
+    use crate::plugins::ai_agent::provider::{ChatMessage, FunctionCall, ToolCall};
+
+    fn msg(role: &str, content: &str) -> ChatMessage {
+        ChatMessage { role: role.to_string(), content: content.to_string(), reasoning_content: None, tool_calls: None, tool_call_id: None, images: None }
+    }
+    fn tool_call_msg(name: &str) -> ChatMessage {
+        let mut m = msg("assistant", "调工具");
+        m.tool_calls = Some(vec![ToolCall { id: "c1".into(), call_type: "function".into(), function: FunctionCall { name: name.into(), arguments: "{}".into() } }]);
+        m
+    }
+    fn tool_result() -> ChatMessage {
+        let mut m = msg("tool", "结果");
+        m.tool_call_id = Some("c1".into());
+        m
+    }
+
+    #[test]
+    fn trims_history_but_keeps_system_prefix_and_recent_tail() {
+        let mut ms = vec![msg("system", "说明书")];
+        for i in 0..20 { ms.push(msg("user", &i.to_string())); }
+        let (ds, de) = plan_compaction(&ms, 6).unwrap();
+        assert_eq!((ds, de), (1, 15), "摘 system 后到 len-6 的整段");
+        assert_eq!(ms[de].role, "user");
+    }
+
+    #[test]
+    fn boundary_backs_off_orphan_tool_results() {
+        let mut ms = vec![msg("system", "s")];
+        for i in 0..12 { ms.push(msg("user", "x")); }
+        ms.push(tool_call_msg("canvas_ops")); // idx 13
+        ms.push(tool_result());               // idx 14  ← len=20, 20-6=14：candidate 正落在孤儿 tool 上
+        for i in 0..5 { ms.push(msg("assistant", "y")); } // 15..19
+        assert_eq!(ms.len(), 20);
+        let (ds, de) = plan_compaction(&ms, 6).unwrap();
+        assert_eq!(de, 13, "必须退到 assistant(tool_calls) 之前，让调用与结果同进同退");
+        assert_eq!(ds, 1);
+        assert_ne!(ms[de].role, "tool");
+    }
+
+    #[test]
+    fn too_short_to_compact_is_none_not_panic() {
+        let ms = vec![msg("system", "s"), msg("user", "u")];
+        assert!(plan_compaction(&ms, 6).is_none());
+        let only_system = vec![msg("system", "s")];
+        assert!(plan_compaction(&only_system, 0).is_none());
+    }
+
+    #[test]
+    fn all_tail_tools_gives_up() {
+        let mut ms = vec![msg("system", "s")];
+        for _ in 0..10 { ms.push(tool_result()); }
+        assert!(plan_compaction(&ms, 3).is_none(), "退无可退 ⇒ 不压（坏配对零容忍）");
+    }
+
+    #[test]
+    fn transcript_respects_char_budget_and_labels_calls() {
+        let long = "长".repeat(100);
+        let mut ms = vec![msg("user", &long), tool_call_msg("asset_import")];
+        let got = render_transcript(&ms, 30);
+        assert!(got.contains("[...截断...]"));
+        assert!(!got.contains("asset_import"), "预算耗尽后不再追加");
+        let ms2 = vec![tool_call_msg("asset_import")];
+        let got2 = render_transcript(&ms2, 500);
+        assert!(got2.contains("[called: asset_import]"));
+    }
+}
+
+
+#[cfg(test)]
+mod env_ops_identity_tests {
+    use super::is_env_ops_agent;
+
+    #[test]
+    fn three_legacy_routes_keep_env_ops_scope() {
+        // 这三路是既有排查文档与 grep 习惯的地盘 —— 判据改动必须先过这条锁
+        assert!(is_env_ops_agent("env-fix-assistant"));
+        assert!(is_env_ops_agent("ops-assistant"));
+        assert!(is_env_ops_agent("srv-env-setup-assistant"));
+    }
+
+    #[test]
+    fn generic_agents_go_to_ai_exec() {
+        assert!(!is_env_ops_agent("reverse-studio-assistant"));
+        assert!(!is_env_ops_agent(""));
+    }
 }

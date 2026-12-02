@@ -8,6 +8,9 @@
  */
 
 import type { EventBinding, ThresholdTriggerConfig } from "../../types/editor";
+import type { SceneDataSource } from "../../types/scene";
+import { DEFAULT_EVENT_BY_SOURCE } from "../../types/editor";
+import { resolveEndpointRef, type EndpointRefLike } from "../../editor/data/endpointRef";
 
 /**
  * 事件代码生成结果
@@ -33,14 +36,34 @@ export interface EventScriptResult {
  * 生成事件初始化代码
  *
  * @param events 该视图的所有事件绑定
+ * @param opts 站点性质（siteMode）：显式 static 时 callApi 案例降级为诚实告警
+ *        （静态站没有后端可调，产出真实请求代码就是契约-产物不一致 —— 执行器
+ *        `gateEventBinding` 只拦"创建时声明 static"的绑定，存量绑定靠这里兜底）。
+ *        dataSources：本站「接口定义」，callApi 的 dataSourceId 引用在生成期解析为
+ *        实体 url/method（产物无编辑器 store，活引用只在编辑器端成立）。
  * @returns 函数体代码 + 模块文件 + 内联脚本
  */
-export function generateEventsScript(events: EventBinding[]): EventScriptResult {
+export function generateEventsScript(
+  events: EventBinding[],
+  opts?: { siteMode?: string; dataSources?: SceneDataSource[] },
+): EventScriptResult {
   if (!events || events.length === 0) {
     return { script: "", hasEvents: false, module: "", inlineScript: "" };
   }
 
-  const body = generateEventBody(events);
+  // callApi 的接口定义引用在生成期物化：url/method 写进产物 params，与编辑器预览同一优先级
+  //（引用失效 → 无实体地址，产物按"缺 url"跳过，不产出假请求）
+  const dataSources = opts?.dataSources;
+  const resolvedEvents = dataSources
+    ? events.map((b): EventBinding => {
+        if (b.targetAction !== "callApi" || !b.params || typeof b.params.dataSourceId !== "string") return b;
+        const r = resolveEndpointRef(b.params as EndpointRefLike, dataSources);
+        if (!r) return b;
+        return { ...b, params: { ...b.params, url: r.path, method: r.method } };
+      })
+    : events;
+
+  const body = generateEventBody(resolvedEvents, opts);
   const hasEvents = body.trim().length > 0;
 
   return {
@@ -58,7 +81,100 @@ export function generateEventsScript(events: EventBinding[]): EventScriptResult 
 /**
  * 生成事件初始化函数体（被 module 和 inlineScript 共用）
  */
-function generateEventBody(events: EventBinding[]): string {
+/**
+ * 场景变量持久化（缺口8 反组存储）：
+ * 从事件绑定收集 onSuccessWriteVar + onSuccessVarPersist 声明，生成三段运行时——
+ *  1. 持久化注册表 __wc_var_persist（任何写入口写同名变量都会被 setSceneVar 写穿透到存储）
+ *  2. 启动回种：持久化变量的存储值优先写入 __wc_sceneVars（覆盖默认值语义），DOMContentLoaded
+ *     时再广播一次，保证 bindVar 组件监听器就位后也能拿到值
+ *  3. 跨标签页 storage 事件 → 实时广播 wc:sceneVar
+ */
+function generateVarPersistBlock(events: EventBinding[]): string[] {
+  const map: Record<string, string> = {};
+  const consider = (params: unknown): void => {
+    const p = (params ?? {}) as Record<string, unknown>;
+    if (typeof p.onSuccessWriteVar === "string" && p.onSuccessWriteVar &&
+      (p.onSuccessVarPersist === "localStorage" || p.onSuccessVarPersist === "sessionStorage")) {
+      map[p.onSuccessWriteVar] = p.onSuccessVarPersist;
+    }
+  };
+  for (const b of events) {
+    consider(b.params);
+    for (const a of b.actions ?? []) consider(a.params);
+  }
+  const names = Object.keys(map);
+  if (names.length === 0) return [];
+  return [
+    `  // ── 场景变量持久化注册表（声明变量: ${names.join(", ")}）──`,
+    `  var __wc_var_persist = ${JSON.stringify(map)};`,
+    `  // 启动回种：存储值覆盖内存初值；先写对象，DOMContentLoaded 后再广播（bindVar 监听器此时已挂好）`,
+    `  (function() {`,
+    `    var __seeded = [];`,
+    `    for (var n in __wc_var_persist) {`,
+    `      try {`,
+    `        var raw = (__wc_var_persist[n] === 'sessionStorage' ? window.sessionStorage : window.localStorage).getItem('wc_var_' + n);`,
+    `        if (raw == null) continue;`,
+    `        var v = raw; try { v = JSON.parse(raw); } catch(e1) {}`,
+    `        if (!window.__wc_sceneVars) window.__wc_sceneVars = {};`,
+    `        window.__wc_sceneVars[n] = v;`,
+    `        __seeded.push(n);`,
+    `      } catch(e2) {}`,
+    `    }`,
+    `    if (__seeded.length > 0) {`,
+    `      document.addEventListener('DOMContentLoaded', function() {`,
+    `        for (var i = 0; i < __seeded.length; i++) {`,
+    `          try { window.dispatchEvent(new CustomEvent('wc:sceneVar', { detail: { name: __seeded[i], value: window.__wc_sceneVars[__seeded[i]] } })); } catch(e3) {}`,
+    `        }`,
+    `      });`,
+    `    }`,
+    `  })();`,
+    `  // 跨标签页实时同步：storage 事件 → 广播 wc:sceneVar`,
+    `  window.addEventListener('storage', function(e) {`,
+    `    if (!e.key || e.key.indexOf('wc_var_') !== 0) return;`,
+    `    var n = e.key.slice(7);`,
+    `    if (!__wc_var_persist[n] || e.newValue == null) return;`,
+    `    var v = e.newValue; try { v = JSON.parse(v); } catch(e4) {}`,
+    `    setSceneVar(n, v);`,
+    `  });`,
+  ];
+}
+
+function generateEventBody(events: EventBinding[], opts?: { siteMode?: string }): string {
+  // callApi 案例按站点性质分叉（siteMode=static 降级为诚实告警，不发请求）
+  const staticSite = opts?.siteMode === "static";
+  const callApiCase: string[] = staticSite
+    ? [
+    "      case 'callApi': {",
+    "        // 站点已声明为纯静态（siteMode=static）：没有后端可调，请求降级为告警（契约-产物一致）",
+    "        console.warn('[web-craft] callApi skipped: siteMode=static，站点无后端可调');",
+    "        break;",
+    "      }",
+    ]
+    : [
+    "      case 'callApi': {",
+    "        var u = params.url || '';",
+    "        if (!u) break;",
+    "        if (!window.__wc_http) { console.warn('[web-craft] __wc_http not available'); break; }",
+    "        window.__wc_http.request(u, {",
+    "          method: String(params.method || 'GET').toUpperCase(),",
+    "          data: params.body,",
+    "          headers: params.headers,",
+    "          auth: params.auth !== false,",
+    "          responsePath: params.responsePath,",
+    "        }).then(function(res) {",
+    "          // 落地1: 写全局场景变量（统一入口：写对象 + 广播 wc:sceneVar + 持久化写穿透）",
+    "          if (params.onSuccessWriteVar && res.data !== undefined) { setSceneVar(params.onSuccessWriteVar, res.data, params.onSuccessVarPersist); }",
+    "          // 落地2: 刷新目标组件接口数据（调用数据层暴露的 wc_refresh_<id>）",
+    "          if (params.refreshSourceIds) {",
+    "            for (var ri = 0; ri < params.refreshSourceIds.length; ri++) {",
+    "              var fn = window['wc_refresh_' + String(params.refreshSourceIds[ri]).replace(/[^\\w]/g, '_')];",
+    "              if (typeof fn === 'function') { try { fn(); } catch(e){} }",
+    "            }",
+    "          }",
+    "        }).catch(function(e){ console.warn('[web-craft] callApi failed', e); });",
+    "        break;",
+    "      }",
+    ];
   const lines: string[] = [
     "  function $(id) { return document.querySelector('[data-component-id=\"' + id + '\"]'); }",
     "",
@@ -67,6 +183,22 @@ function generateEventBody(events: EventBinding[]): string {
     "  function hide(el) { if (el) el.style.display = 'none'; }",
     "  function toggle(el) { if (!el) return; el.style.display = el.style.display === 'none' ? '' : 'none'; }",
     "  function navigate(route) { if (route) window.location.href = route; }",
+    "  // 视图跳转统一出口（三端同源）：",
+    "  //   1) 单文件预览 preview.html —— 同页已有 [data-view-id] 分节，走 hash 交给内置切换脚本，",
+    "  //      绝不再 navigation 到并不存在的 per-view 文件名（旧缺陷：switchView 在预览里必然 404）；",
+    "  //   2) SPA / 多页发布 —— 查 __WC_NAV_MAP 拿真实路由或产物文件名；",
+    "  //   3) 都查不到 → 返回 false，由调用方 console.warn 诚实降级。",
+    "  function navToView(viewId) {",
+    "    if (!viewId) return false;",
+    "    if (document.querySelector('[data-view-id=\"' + viewId + '\"]')) {",
+    "      if (location.hash !== '#' + viewId) location.hash = viewId;",
+    "      return true;",
+    "    }",
+    "    var nv = window.__WC_NAV_MAP || {};",
+    "    var target = (nv.views || {})[viewId];",
+    "    if (target) { window.location.href = target; return true; }",
+    "    return false;",
+    "  }",
     "  function scrollToEl(el) { if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }",
     "  function setValue(el, prop, val) { if (el) el[prop] = val; }",
     "",
@@ -147,12 +279,49 @@ function generateEventBody(events: EventBinding[]): string {
     "",
     "  // 场景变量统一写入口（A2）：写 __wc_sceneVars + 广播 wc:sceneVar，",
     "  // 供 sceneVar: 前缀的 data/threshold 触发订阅；暴露到 window 供表单/数据层脚本复用",
-    "  function setSceneVar(name, value) {",
+    "  function setSceneVar(name, value, persistArea) {",
     "    if (!window.__wc_sceneVars) window.__wc_sceneVars = {};",
     "    window.__wc_sceneVars[name] = value;",
     "    try { window.dispatchEvent(new CustomEvent('wc:sceneVar', { detail: { name: name, value: value } })); } catch(e) {}",
+    "    // 变量持久化写穿透：显式 area 或持久化注册表命中时同步本地/会话存储（缺口8）",
+    "    var __pa = persistArea || __wc_var_persist[name];",
+    "    if (__pa) { try { (__pa === 'sessionStorage' ? window.sessionStorage : window.localStorage).setItem('wc_var_' + name, typeof value === 'string' ? value : JSON.stringify(value)); } catch(e2) {} }",
     "  }",
     "  window.__wc_setSceneVar = setSceneVar;",
+    "",
+    ...generateVarPersistBlock(events),
+    "",
+    "  // Toast 提示：纯 DOM 实现，不依赖任何框架 UI 库。堆叠时逐个向下偏移。",
+    "  function showToast(message, type, duration) {",
+    "    var colors = { info: { bg: '#1890ff', icon: 'ℹ️' }, success: { bg: '#52c41a', icon: '✅' }, warning: { bg: '#faad14', icon: '⚠️' }, error: { bg: '#ff4d4f', icon: '❌' } };",
+    "    var t = colors[type] || colors.info;",
+    "    var dur = parseInt(duration, 10) || 3000;",
+    "    var container = document.getElementById('__wc_toast_container');",
+    "    if (!container) { container = document.createElement('div'); container.id = '__wc_toast_container'; container.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;'; document.body.appendChild(container); }",
+    "    var el = document.createElement('div');",
+    "    el.style.cssText = 'pointer-events:auto;min-width:200px;max-width:360px;padding:10px 14px;border-radius:6px;background:' + t.bg + ';color:#fff;font-size:13px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;display:flex;align-items:center;gap:8px;';",
+    "    el.innerHTML = '<span style=\"font-size:14px;\">' + t.icon + '</span><span>' + String(message).replace(/[<>]/g, function(c){ return c === '<' ? '&lt;' : '&gt;'; }) + '</span>';",
+    "    container.appendChild(el);",
+    "    requestAnimationFrame(function() { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; });",
+    "    setTimeout(function() { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 200); }, dur);",
+    "  }",
+    "",
+    "  // 组件级动作入口（P1-10 甲）：各 switcher 脚本把实现挂到 window 上，",
+    "  // 场景里没有对应组件时脚本根本不注入 ⇒ 这里如实 warn，绝不伪造成功。",
+    "  function componentAction(globalName, args) {",
+    "    var fn = window[globalName];",
+    "    if (typeof fn !== 'function') {",
+    "      console.warn('[web-craft] 组件动作不可用（场景里没有对应组件或其 switcher 脚本未注入）:', globalName);",
+    "      return;",
+    "    }",
+    "    for (var ci = 0; ci < args.length; ci++) {",
+    "      if (args[ci] === undefined || args[ci] === null || args[ci] === '') {",
+    "        console.warn('[web-craft] 组件动作缺参数（条目 id / 组件 id）:', globalName);",
+    "        return;",
+    "      }",
+    "    }",
+    "    try { fn.apply(null, args); } catch(e) { console.warn('[web-craft] component action failed', e); }",
+    "  }",
     "",
     "  function execAction(targetId, action, params, evt) {",
     "    var target = $(targetId);",
@@ -204,19 +373,18 @@ function generateEventBody(events: EventBinding[]): string {
     "      case 'highlight': {",
     "        if (target) {",
     "          if (params.value === false) target.style.outline = '';",
-    "          else target.style.outline = params.color || '2px solid #f59e0b';",
+    "          else target.style.outline = params.color || '2px solid #60a5fa';",
     "        }",
     "        break;",
     "      }",
-    "      // ── 导航动作（A1b）：运行时查 __WC_NAV_MAP（engine 编译期注入）；查不到则诚实降级 ──",
+    "      // ── 导航动作（A1b）：navToView 统一出口（预览 hash 分节 / SPA·多页查 __WC_NAV_MAP）；查不到则诚实降级 ──",
     "      case 'switchView': {",
-    "        var __nv = window.__WC_NAV_MAP || {};",
-    "        var __vf = (__nv.views || {})[params.viewId];",
-    "        if (__vf) window.location.href = __vf;",
-    "        else console.warn('[web-craft] switchView: 视图不在发布导航映射中:', params.viewId);",
+    "        if (!navToView(params.viewId)) console.warn('[web-craft] switchView: 视图不在导航映射中:', params.viewId);",
     "        break;",
     "      }",
     "      case 'navigateToScene': {",
+    "        // 同网站内带 viewId 时先交给 navToView（单文件预览只有这一条路能到达目标视图）",
+    "        if (params.viewId && params.openMode !== 'newWindow' && navToView(params.viewId)) break;",
     "        var __nv2 = window.__WC_NAV_MAP || {};",
     "        var __sf = (__nv2.scenes || {})[params.sceneId] || (params.viewId ? (__nv2.views || {})[params.viewId] : null);",
     "        if (__sf) {",
@@ -229,60 +397,25 @@ function generateEventBody(events: EventBinding[]): string {
     "      }",
     "      case 'openDialog': {",
     "        // 发布端无 dialog 运行时，降级为跳转到目标场景页",
+    "        if (params.viewId && navToView(params.viewId)) break;",
     "        var __nv3 = window.__WC_NAV_MAP || {};",
     "        var __df = (__nv3.scenes || {})[params.sceneId] || (params.viewId ? (__nv3.views || {})[params.viewId] : null);",
     "        if (__df) window.location.href = __df;",
     "        else console.warn('[web-craft] openDialog: 场景不在发布导航映射中:', params.sceneId);",
     "        break;",
     "      }",
-    "      case 'callApi': {",
-    "        var u = params.url || '';",
-    "        if (!u) break;",
-    "        // 相对路径拼接全局基地址（优先数据层暴露的 __wc_buildUrl，其次 __WC_API_BASE 兜底）",
-    "        if (!/^https?:\\/\\//i.test(u)) {",
-    "          var __b = (typeof window.__wc_buildUrl === 'function') ? window.__wc_buildUrl(u, '') : ((window.__WC_API_BASE || '') + (u.charAt(0) === '/' ? u : '/' + u));",
-    "          u = __b || u;",
-    "        }",
-    "        var m = String(params.method || 'GET').toUpperCase();",
-    "        var h = { 'Content-Type': 'application/json' };",
-    "        // 自定义 headers",
-    "        if (params.headers) { for (var hk in params.headers) { h[hk] = params.headers[hk]; } }",
-    "        // 认证注入：优先数据层 __wc_getToken，其次自包含读取 storage（独立可用）",
-    "        var t = null;",
-    "        if (typeof window.__wc_getToken === 'function') { t = window.__wc_getToken(); }",
-    "        else {",
-    "          var __st = window.__WC_TOKEN_STORAGE || 'localStorage';",
-    "          var __key = window.__WC_TOKEN_KEY || 'auth_token';",
-    "          var __hdr = window.__WC_TOKEN_HEADER || 'Authorization';",
-    "          var __pfx = window.__WC_TOKEN_PREFIX !== undefined ? window.__WC_TOKEN_PREFIX : 'Bearer ';",
-    "          var __tok = null;",
-    "          if (__st === 'localStorage') { try { __tok = window.localStorage.getItem(__key); } catch(e){} }",
-    "          else if (__st === 'sessionStorage') { try { __tok = window.sessionStorage.getItem(__key); } catch(e){} }",
-    "          else if (__st === 'memory') { __tok = (window.__webcraft_memory_cache || {})[__key]; }",
-    "          if (__tok) t = { header: __hdr, value: __pfx + __tok };",
-    "        }",
-    "        if (t && t.header) h[t.header] = t.value;",
-    "        var opt = { method: m, headers: h };",
-    "        if (params.body && m !== 'GET') opt.body = JSON.stringify(params.body);",
-    "        try { fetch(u, opt).then(function(res) { return res ? res.json().catch(function(){ return res.text(); }) : null; }).then(function(data) {",
-    "          // 响应路径抽取",
-    "          var extracted = data;",
-    "          if (data && params.responsePath) {",
-    "            var segs = String(params.responsePath).split('.');",
-    "            for (var si = 0; si < segs.length; si++) { if (extracted != null) extracted = extracted[segs[si]]; }",
-    "          }",
-    "          // 落地1: 写全局场景变量（统一入口：写对象 + 广播 wc:sceneVar）",
-    "          if (params.onSuccessWriteVar && extracted !== undefined) { setSceneVar(params.onSuccessWriteVar, extracted); }",
-    "          // 落地2: 刷新目标组件接口数据（调用数据层暴露的 wc_refresh_<id>）",
-    "          if (params.refreshSourceIds) {",
-    "            for (var ri = 0; ri < params.refreshSourceIds.length; ri++) {",
-    "              var fn = window['wc_refresh_' + String(params.refreshSourceIds[ri]).replace(/[^\\w]/g, '_')];",
-    "              if (typeof fn === 'function') { try { fn(); } catch(e){} }",
-    "            }",
-    "          }",
-    "        }).catch(function(e){ console.warn('[web-craft] callApi failed', e); }); } catch(e) { console.warn('[web-craft] callApi error', e); }",
+    "      case 'showToast': {",
+    "        if (!params.message) break;",
+    "        showToast(String(params.message), String(params.type || 'info'), params.duration);",
     "        break;",
     "      }",
+    ...callApiCase,
+    "      // ── 组件级动作（P1-10 甲）：只对特定组件类型成立，闸门已按目标类型放行 ──",
+    "      case 'openModal': componentAction('__wcOpenModal', [params.modalId]); break;",
+    "      case 'closeModal': componentAction('__wcCloseModal', [params.modalId]); break;",
+    "      case 'openDrawer': componentAction('__wcOpenDrawer', [params.drawerId]); break;",
+    "      case 'closeDrawer': componentAction('__wcCloseDrawer', [params.drawerId]); break;",
+    "      case 'switchTab': componentAction('__wcSwitchTab', [targetId, params.tabId]); break;",
     "      default: console.warn('[web-craft] Unknown action:', action);",
     "    }",
     "  }",
@@ -338,18 +471,20 @@ function generateEventBody(events: EventBinding[]): string {
 
     if (trigger === "interaction") {
       bindingCount++;
-      const eventType = mapEventName(binding.sourceEvent);
+      // 防御：sourceEvent 可能缺失（老场景数据 / 外部 Agent 未补），按 triggerSource 回退
+      const sourceEvent = binding.sourceEvent ?? DEFAULT_EVENT_BY_SOURCE[trigger] ?? "click";
+      const eventType = mapEventName(sourceEvent);
       const paramsStr = JSON.stringify(binding.params ?? {});
       const conditionStr = binding.condition ? JSON.stringify(binding.condition) : "null";
       const throttleVal = binding.throttle ?? "null";
       const debounceVal = binding.debounce ?? "null";
 
       lines.push(
-        `    // ${binding.sourceEvent} → ${binding.targetAction}: ${binding.sourceComponentId} → ${binding.targetComponentId}`,
+        `    // ${sourceEvent} → ${binding.targetAction}: ${binding.sourceComponentId} → ${binding.targetComponentId ?? "(无目标)"}`,
         `    (function() {`,
         `      var src = $('${binding.sourceComponentId}');`,
         `      if (!src) return;`,
-        `      var targetId = '${binding.targetComponentId}';`,
+        `      var targetId = '${binding.targetComponentId ?? ""}';`,
         `      var action = '${binding.targetAction}';`,
         `      var params = ${paramsStr};`,
         `      var condition = ${conditionStr};`,
@@ -373,9 +508,9 @@ function generateEventBody(events: EventBinding[]): string {
       const paramsStr = JSON.stringify(binding.params ?? {});
 
       lines.push(
-        `    // Timer → ${binding.targetAction}: ${binding.targetComponentId} (interval=${interval}ms, once=${once})`,
+        `    // Timer → ${binding.targetAction}: ${binding.targetComponentId ?? "(无目标)"} (interval=${interval}ms, once=${once})`,
         `    (function() {`,
-        `      var targetId = '${binding.targetComponentId}';`,
+        `      var targetId = '${binding.targetComponentId ?? ""}';`,
         `      var action = '${binding.targetAction}';`,
         `      var params = ${paramsStr};`,
         `      var steps = ${stepsJsonOf(binding)};`,
@@ -561,9 +696,17 @@ function generateEventBody(events: EventBinding[]): string {
 
 /**
  * 将编辑器事件名映射为 DOM 事件名
+ *
+ * 编辑器事件名有两套风格（见 eventActionRegistry.ts）：
+ * - 组件通用事件：React 风格 onXxx（onClick / onDblClick / onMouseEnter ...）
+ * - 输入类事件：原生小写（input / change / focus ...）
+ * onXxx 必须显式映射，否则 ?? sourceEvent 会把 'onClick' 原样塞进
+ * addEventListener —— DOM 只认 'click'，点击/tabs 切换全部静默失效
+ * （2026-11-26 线上事故根因）。
  */
 function mapEventName(sourceEvent: string): string {
   const map: Record<string, string> = {
+    // 原生小写风格（输入类组件事件）
     click: "click",
     dblclick: "dblclick",
     "double-click": "dblclick",
@@ -585,6 +728,28 @@ function mapEventName(sourceEvent: string): string {
     keypress: "keypress",
     scroll: "scroll",
     resize: "resize",
+    // React 风格 onXxx（组件通用事件，DEFAULT_EVENTS / DEFAULT_EVENT_BY_SOURCE）
+    onClick: "click",
+    onDblClick: "dblclick",
+    onDoubleclick: "dblclick",
+    onMouseEnter: "mouseenter",
+    onMouseleave: "mouseleave",
+    onMouseLeave: "mouseleave",
+    onMouseMove: "mousemove",
+    onMouseDown: "mousedown",
+    onMouseUp: "mouseup",
+    onFocus: "focus",
+    onBlur: "blur",
+    onChange: "change",
+    onInput: "input",
+    onSubmit: "submit",
+    onKeydown: "keydown",
+    onKeyDown: "keydown",
+    onKeyup: "keyup",
+    onKeyUp: "keyup",
+    onKeypress: "keypress",
+    onScroll: "scroll",
+    onResize: "resize",
   };
   return map[sourceEvent] ?? sourceEvent;
 }

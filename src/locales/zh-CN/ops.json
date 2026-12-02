@@ -91,7 +91,14 @@
     "runAt": "执行时间",
     "command": "已渲染命令",
     "params": "参数",
-    "noOutput": "（无输出）"
+    "noOutput": "（无输出）",
+    "clearHistory": "清空历史",
+    "clearConfirmTitle": "清空运行历史",
+    "clearConfirmText": "将删除全部运行记录（含输出详情），此操作不可恢复。确定继续吗？",
+    "cleared": "已清空 {{count}} 条记录",
+    "clearFail": "清空失败",
+    "clearOldBtn": "仅清理 30 天前的记录",
+    "clearHint": "应用每次启动会自动清理 90 天前的记录（每任务保留最近 200 条）；这里也可以手动清理。"
   },
   "taskDeleteTitle": "删除任务",
   "taskDeleteMessage": "确定删除任务「{{name}}」？该任务的运行历史将一并删除。",
@@ -132,5 +139,7 @@
     "save": "保存",
     "saving": "保存中…",
     "saved": "脚本已保存"
-  }
+  },
+  "cancel": "取消",
+  "delete": "删除"
 }

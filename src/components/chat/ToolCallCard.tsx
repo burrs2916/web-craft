@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import {
   ToolCallDisplay,
+  describeToolCall,
   formatDuration,
   formatDurationShort,
 } from './chatTypes';
@@ -73,7 +74,7 @@ export function ToolCallCard({ toolCall }: { toolCall: ToolCallDisplay }) {
         )}
         <Box sx={{ color: 'text.secondary', display: 'flex' }}>{toolIcon}</Box>
         <Typography variant="caption" sx={{ fontWeight: 600, flex: 1 }}>
-          {actionLabel ? `${actionLabel}...` : toolCall.toolName}
+          {actionLabel ? `${actionLabel}...` : describeToolCall(toolCall.toolName, toolCall.arguments)}
         </Typography>
         {toolCall.arguments && toolCall.toolName === 'terminal' && typeof toolCall.arguments.command === 'string' && (
           <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>

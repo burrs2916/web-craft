@@ -151,7 +151,7 @@ export const sidebarMenuCodegen: ComponentCodegenFn = (component, ctx) => {
     // 子菜单（全部渲染，默认展开当前激活项）
     if (hasChildren && item.children) {
       const childrenHTML = item.children.map((child, i) =>
-        renderItem(child, `${key}-${i}`, depth + 1, activeKey === `${key}-${i}`)
+        renderItem(child, `${key}-${i}`, depth + 1, activeKey === `${key}-${i}` || routeActive(child))
       ).join("");
       const subDisplay = "none";
       html += `<div data-submenu style="display: ${subDisplay}; flex-direction: column; overflow: hidden">${childrenHTML}</div>`;
@@ -165,8 +165,17 @@ export const sidebarMenuCodegen: ComponentCodegenFn = (component, ctx) => {
     return html;
   }
 
+  // 高亮判定（与 navbarHorizontal 同口径）：路由模式跟随当前视图，静态模式沿用 activeKey。
+  // 未显式配 activeMode 时按内容推断：菜单里只要有站内 page 链接就是多页导航，
+  // 必须按路由高亮，否则 activeKey 会把「首页」钉死在每一个页面。显式配置永远优先。
+  const activeModeRaw = String(c.activeMode ?? "").trim();
+  const activeMode = activeModeRaw || (items.some((i) => i.linkType === "page") ? "route" : "static");
+  const currentViewId = ctx.view?.id;
+  const routeActive = (item: MenuItem): boolean =>
+    activeMode === "route" && item.linkType === "page" && String(item.href) === String(currentViewId);
+
   const itemsHTML = items.map((item, i) =>
-    renderItem(item, String(i), 0, activeKey === String(i) || activeKey.startsWith(`${i}-`))
+    renderItem(item, String(i), 0, routeActive(item) || (activeMode === "static" && (activeKey === String(i) || activeKey.startsWith(`${i}-`))))
   ).join("");
   const toggleStyle = "<style>.wc-arrow{display:inline-block}.wc-arrow-expanded{transform:rotate(90deg)}</style>";
   const toggleScript = `<script>(function(){if(window.__wcSidebarInit)return;window.__wcSidebarInit=true;document.addEventListener('click',function(e){var t=e.target.closest('[data-wc-sidebar] [data-toggle="submenu"]');if(!t)return;e.preventDefault();var mi=t.closest('[data-menu-item]');if(!mi)return;var sm=mi.nextElementSibling;if(!sm||!sm.hasAttribute('data-submenu'))return;var h=sm.style.display==='none';sm.style.display=h?'flex':'none';if(h)t.classList.add('wc-arrow-expanded');else t.classList.remove('wc-arrow-expanded')})})()</script>`;

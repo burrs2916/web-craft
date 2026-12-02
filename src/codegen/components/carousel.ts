@@ -3,6 +3,7 @@ import type { SceneComponent } from "../../types/editor";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import { readAuthEnabled } from "../../editor/data/authMode";
 import { resolveBoundData } from "../../editor/data/boundData";
@@ -343,6 +344,7 @@ export const carouselCodegen: ComponentCodegenFn = (
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `window["__wcCrsl_${uid}"](data);`,
     });

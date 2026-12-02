@@ -23,7 +23,8 @@ export const authGuardCodegen: ComponentCodegenFn = (component, ctx) => {
   const fallbackText = String(c.fallbackText ?? "请先登录后查看内容");
   const fallbackButtonText = String(c.fallbackButtonText ?? "去登录");
   const loginRedirectUrl = String(c.loginRedirectUrl ?? "/login");
-  const showLoginButton = Boolean(c.showLoginButton);
+  // Editor renderer uses the same "explicit false only" rule; missing/null follow default.
+  const showLoginButton = c.showLoginButton !== false;
   const hideWhenAuthenticated = Boolean(c.hideWhenAuthenticated ?? true);
   const onUnauthenticatedAction = String(c.onUnauthenticatedAction ?? "none");
   const loginFormId = String(c.loginFormId ?? "");
@@ -43,6 +44,36 @@ export const authGuardCodegen: ComponentCodegenFn = (component, ctx) => {
   const contentId = `auth-guard-content-${component.id}`;
   const fallbackId = `auth-guard-fallback-${component.id}`;
   const loginBtnId = `auth-guard-login-btn-${component.id}`;
+
+  // ─── 站点性质闸门（siteMode=static）：认证联动依赖后端接口，静态站没有后端 ───
+  // 降级为渲染 fallback 内容（未认证态的静态呈现），不再产出认证脚本 —— 认证校验 /
+  // 自动跳转 / 唤起登录表单在静态站都是必然不生效的死代码（执行器 component_add 已拒
+  // 收新件，这里兜底存量组件；编辑器预览与发布产物同走本函数，两端降级一致）。
+  if (ctx.scene.apiConfig?.siteMode === "static") {
+    const fbStyle = [
+      "width: 100%",
+      "height: 100%",
+      "display: flex",
+      "flex-direction: column",
+      "align-items: center",
+      "justify-content: center",
+      `background: ${bgColor}`,
+      `color: ${textColor}`,
+      `border-radius: ${borderRadius}px`,
+      `font-size: ${fontSize}px`,
+    ];
+    let degraded = `<div id="${wrapperId}" style="width:100%;height:100%;position:relative">`;
+    degraded += `<div style="${fbStyle.join("; ")}">`;
+    degraded += `<div style="margin-bottom:16px;text-align:center">${escapeHTML(fallbackText)}</div>`;
+    if (showLoginButton) {
+      const btnStyle = `padding:8px 24px;border:none;border-radius:${borderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${fontSize}px;text-decoration:none;display:inline-block;cursor:pointer`;
+      degraded += onUnauthenticatedAction === "none"
+        ? `<a href="${escapeHTML(loginRedirectUrl)}" style="${btnStyle}">${escapeHTML(fallbackButtonText)}</a>`
+        : `<button style="${btnStyle}" disabled>${escapeHTML(fallbackButtonText)}</button>`;
+    }
+    degraded += `</div></div>`;
+    return degraded;
+  }
 
   // ─── 渲染子组件 HTML（通过 childrenByParent） ───
   const children = ctx.childrenByParent?.get(component.id) ?? [];

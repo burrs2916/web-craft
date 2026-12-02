@@ -4,6 +4,7 @@ import Moveable from "react-moveable";
 import type { SceneComponent, ComponentRendererProps, EventBinding } from "../../types/editor";
 import { getEffectiveTransform } from "../../types/editor";
 import { resolveInteractivity } from "../utils/resolveInteractivity";
+import { componentCanvasStyle } from "../utils/componentCanvasStyle";
 import { useEditorStore } from "../../store/editorStore";
 import { componentRegistry } from "../registry";
 import { rendererCache } from "../plugins/PluginLoader";
@@ -18,6 +19,9 @@ import { DataModeHint } from "../components/DataModeHint";
 import { describeDataMode } from "../data/apiMode";
 import { boundSourceFromList } from "../data/boundData";
 import { dataSourceIdOf } from "../../shared/dataSourceId";
+import { isStickyFooter } from "../renderers/siteFooterShared";
+import { computeContentBottom } from "../utils/contentBounds";
+import { resolveComponentConfig } from "../data/resolveComponentConfig";
 
 interface EditorCanvasComponentProps {
   component: SceneComponent;
@@ -29,6 +33,9 @@ interface EditorCanvasComponentProps {
   onHover: (id: string | null) => void;
   childComponents: SceneComponent[];
   childrenMap: Map<string, SceneComponent[]>;
+  /** 路线 C：父容器布局方式。grid = 父是 layout:"grid" 容器，子件按 CSS grid 流式排布
+   * （position:relative，不套绝对 transform）；absolute = 默认绝对定位（既有行为）。 */
+  parentLayout?: "absolute" | "grid";
 }
 
 export const EditorCanvasComponent = memo(function EditorCanvasComponent({
@@ -41,7 +48,22 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   onHover,
   childComponents,
   childrenMap,
+  parentLayout = "absolute",
 }: EditorCanvasComponentProps) {
+  // 路线 C：若父容器是 layout:"grid"，本件作为栅格单元流式排布（不绝对定位）。
+  const flowLayout = parentLayout === "grid";
+
+  // 路线 C：本件若是 layout:"grid" 容器 ⇒ 子件走 CSS grid 流式（与发布端同形），
+  // 并把 parentLayout="grid" 传给子件 ⇒ 子件外层改用 position:relative 填满栅格单元。
+  const cfg = component.config as Record<string, unknown>;
+  const isGridContainer = component.type === "container" && cfg.layout === "grid";
+  const gridTemplateColumns = isGridContainer
+    ? `repeat(auto-fit, minmax(${Math.max(20, Number(cfg.gridMinColWidth ?? 240))}px, 1fr))`
+    : "";
+  const gridAutoRows = isGridContainer ? `${Math.max(20, Number(cfg.gridRowHeight ?? 200))}px` : "";
+  const gridGap = isGridContainer ? `${Math.max(0, Number(cfg.gridGap ?? 16))}px` : "";
+  const gridPaddingX = isGridContainer ? Number(cfg.paddingX ?? 0) : 0;
+  const gridPaddingY = isGridContainer ? Number(cfg.paddingY ?? 0) : 0;
   const updateComponentConfig = useEditorStore((s) => s.updateComponentConfig);
   const selectTreeNode = useEditorStore((s) => s.selectTreeNode);
   const updateComponentTransform = useEditorStore((s) => s.updateComponentTransform);
@@ -69,6 +91,12 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   useComponentDataBinding(component.id);
 
   const definition = componentRegistry.get(component.type);
+  // Canvas must read the same effective config as panel / codegen / Agent API.
+  // Raw config stays untouched; this is the read-side resolved view only.
+  const resolvedConfig = useMemo(
+    () => resolveComponentConfig(component.type, component.config),
+    [component.type, component.config],
+  );
 
   const { isInteractive } = useMemo(
     () => resolveInteractivity(component.id, eventBindings ?? []),
@@ -100,6 +128,16 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
   });
 
   const { x, y, width, height, rotation } = getEffectiveTransform(component, activeBreakpoint);
+  // 贴底页脚：流式排在内容之后（2026-11-17），不再覆盖式贴底。
+  // 锚点 = max(画布设计高, 其它内容底)（computeContentBottom 已排除贴底件），
+  // footer top = 锚点 → 与发布端「footer 顶 = max(内容底, 一屏)」同尺。
+  const stickyFooter = !flowLayout && isStickyFooter(component);
+  const stickyAnchorY = useMemo(() => {
+    if (!stickyFooter) return 0;
+    const siblings = useEditorStore.getState().components;
+    const contentBottom = computeContentBottom(siblings, activeBreakpoint);
+    return Math.max(useEditorStore.getState().canvasConfig.height, contentBottom);
+  }, [stickyFooter, component.id, activeBreakpoint]);
   const isLocked = layerLocked || component.locked;
   const showBorder = isSelected || isHovered;
   // isInteractable：综合判断组件是否可被 Moveable 操作
@@ -403,12 +441,33 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
         ref={targetRef}
         data-comp-id={component.id}
         sx={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          width,
-          height,
-          transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+          // 路线 C：栅格子件流式排布（position:relative，填满栅格单元），不套绝对 transform；
+          // 其余件（含栅格容器自身，以及非栅格子件）保持绝对定位（既有行为）。
+          ...(flowLayout
+            ? { position: "relative", width: "100%", height: "100%" }
+            : stickyFooter
+              ? {
+                  position: "absolute",
+                  left: x,
+                  top: stickyAnchorY,
+                  width,
+                  height,
+                }
+              : {
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  width,
+                  height,
+                  transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`,
+                }),
+          // 刀 93：件级样式（AI 经 component_style_set 写的 style / 当前断点的响应式覆盖）。
+          // 位置刻意紧跟布局段 = 与发布端 `codegen/layout.ts componentWrapperStyle` 同一条顺序
+          // （布局 → 件级样式），两端渲染结果必然一致。
+          // 下面那几行是**编辑器 chrome**（选择框/指针形态/可选中文本/拖拽期间穿透）：刻意排在件级
+          // 样式之后 ⇒ 它们始终压过件级样式。写侧闸门同时拒收这几枚键（见 CHROME_OWNED_STYLE_KEYS），
+          // 所以"画布看不到 AI 写的样式"这件事不会发生，能发生的只有"编辑器的框不被 AI 抹掉"。
+          ...componentCanvasStyle(component, activeBreakpoint),
           outline: previewMode
             ? "none"
             : showBorder
@@ -425,7 +484,7 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
               : "auto",
           cursor: previewMode
             ? (effectiveInteractive ? "pointer" : "default")
-            : canEdit ? "move" : "default",
+            : flowLayout ? "default" : canEdit ? "move" : "default",
           "&:hover": previewMode
             ? (effectiveInteractive ? { filter: "brightness(1.08)", transition: "filter 0.15s" } : {})
             : canEdit ? {
@@ -455,7 +514,7 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
         ].includes(component.type) ? "visible" : "hidden" }}>
           {Renderer ? (
             <Renderer
-              config={component.config}
+              config={resolvedConfig}
               componentId={component.id}
               mode={previewMode ? "preview" : "edit"}
               width={width}
@@ -467,28 +526,61 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
             />
           ) : (
             <FallbackRenderer
-              config={component.config}
+              config={resolvedConfig}
               componentId={component.id}
               componentType={component.type}
               error={loadError}
             />
           )}
 
-          {/* 嵌套子组件（容器内绝对定位，子组件 position:absolute 相对此 Box）；隐藏的子组件不渲染 */}
-          {childComponents.filter((child) => child.visible).map((child) => (
-            <EditorCanvasComponent
-              key={child.id}
-              component={child}
-              layerLocked={layerLocked}
-              isCanvasDragOver={isCanvasDragOver}
-              previewMode={previewMode}
-              eventBindings={eventBindings}
-              onSelect={onSelect}
-              onHover={onHover}
-              childComponents={childrenMap.get(child.id) || []}
-              childrenMap={childrenMap}
-            />
-          ))}
+          {/* 嵌套子组件：栅格容器按 CSS grid 流式排布（发布端=编辑区）；其余容器绝对定位 */}
+          {isGridContainer ? (
+            <Box
+              sx={{
+                position: "relative",
+                width: "100%",
+                height: "100%",
+                boxSizing: "border-box",
+                display: "grid",
+                gridTemplateColumns,
+                gridAutoRows,
+                gap: gridGap,
+                padding: `${gridPaddingY}px ${gridPaddingX}px`,
+                overflow: "visible",
+              }}
+            >
+              {childComponents.filter((child) => child.visible).map((child) => (
+                <EditorCanvasComponent
+                  key={child.id}
+                  component={child}
+                  layerLocked={layerLocked}
+                  isCanvasDragOver={isCanvasDragOver}
+                  previewMode={previewMode}
+                  eventBindings={eventBindings}
+                  onSelect={onSelect}
+                  onHover={onHover}
+                  childComponents={childrenMap.get(child.id) || []}
+                  childrenMap={childrenMap}
+                  parentLayout="grid"
+                />
+              ))}
+            </Box>
+          ) : (
+            childComponents.filter((child) => child.visible).map((child) => (
+              <EditorCanvasComponent
+                key={child.id}
+                component={child}
+                layerLocked={layerLocked}
+                isCanvasDragOver={isCanvasDragOver}
+                previewMode={previewMode}
+                eventBindings={eventBindings}
+                onSelect={onSelect}
+                onHover={onHover}
+                childComponents={childrenMap.get(child.id) || []}
+                childrenMap={childrenMap}
+              />
+            ))
+          )}
         </Box>
 
         {/* 数据源可达性提示条：设计盒**下方**（不占组件内容、不挤发布布局）；
@@ -552,12 +644,12 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
         )}
       </Box>
 
-      {/* react-moveable 拖拽/缩放/旋转手柄 */}
-      {canEdit && isSelected && targetRef.current && (
+      {/* react-moveable 拖拽/缩放/旋转手柄（栅格子件流式排布，禁用拖拽/缩放避免与 grid 冲突） */}
+      {canEdit && isSelected && targetRef.current && !flowLayout && (
         <Moveable
           ref={moveableRef as any}
           target={targetRef.current}
-          draggable={definition?.capabilities?.draggable !== false && isInteractable}
+          draggable={!stickyFooter && definition?.capabilities?.draggable !== false && isInteractable}
           resizable={definition?.capabilities?.resizable !== false && isInteractable}
           rotatable={definition?.capabilities?.rotatable === true && isInteractable}
           throttleDrag={0}

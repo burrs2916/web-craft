@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { LoginFormConfigValues } from "./config";
+import { useEditorStore } from "../../../store/editorStore";
+import { withApiBase } from "../../data/endpointRef";
 
 /**
  * 登录表单的全部本地状态（含 setter），供渲染器主体与各分区组件共享。
@@ -77,11 +79,14 @@ export function useLoginFormState(cfg: LoginFormConfigValues): LoginFormState {
   const [visible, setVisible] = useState(!cfg.initiallyHidden);
 
   const [captchaImgSrc, setCaptchaImgSrc] = useState("");
+  // 相对路径拼全局根地址（完整 URL 豁免）——与产物 __wc_buildUrl 同语义，三端同一地址
+  const apiBaseUrl = useEditorStore((s) => s.apiConfig?.baseUrl);
   const refreshCaptcha = useCallback(() => {
     if (!cfg.captchaEndpoint) return;
-    const sep = cfg.captchaEndpoint.includes("?") ? "&" : "?";
-    setCaptchaImgSrc(`${cfg.captchaEndpoint}${sep}_t=${Date.now()}`);
-  }, [cfg.captchaEndpoint]);
+    const base = withApiBase(cfg.captchaEndpoint, apiBaseUrl);
+    const sep = base.includes("?") ? "&" : "?";
+    setCaptchaImgSrc(`${base}${sep}_t=${Date.now()}`);
+  }, [cfg.captchaEndpoint, apiBaseUrl]);
 
   useEffect(() => {
     if (cfg.showCaptcha && cfg.captchaType === "image" && cfg.captchaEndpoint) {

@@ -30,6 +30,25 @@ export async function mediaUpload(params: {
   });
 }
 
+/**
+ * 抓取远程素材（URL）并**直接入库**。
+ *
+ * Rust 侧把「下载到临时目录 → 走 media_upload 内核（哈希秒传 + 规范目录）
+ * → 删临时文件」包在一起，所以媒体库那条路一步没改。
+ *
+ * SSRF 防护在 Rust 侧（scheme 白名单 / 内网地址拦截 / 解析后钉 IP /
+ * 重定向逐跳复检 / 体积上限）—— 前端校验只是体验，防线不能放在前端。
+ */
+export async function mediaImportRemote(params: {
+  siteId: string;
+  url: string;
+}): Promise<MediaAsset> {
+  return invoke('media_import_remote', {
+    siteId: params.siteId,
+    url: params.url,
+  });
+}
+
 /** 列出站点媒体资源（按创建时间倒序，分页）。 */
 export async function mediaList(params: {
   siteId: string;

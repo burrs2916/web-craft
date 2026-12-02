@@ -63,7 +63,7 @@ impl OpenAiCompatProvider {
             "anthropic-messages" => {
                 let mut body = serde_json::json!({
                     "model": options.model,
-                    "messages": messages.iter().filter(|m| m.role != "system").collect::<Vec<_>>(),
+                    "messages": messages.iter().filter(|m| m.role != "system").map(|m| anthropic_message(m, options.supports_image)).collect::<Vec<_>>(),
                     "max_tokens": options.max_tokens,
                     "stream": stream,
                 });
@@ -88,7 +88,7 @@ impl OpenAiCompatProvider {
             _ => {
                 let mut body = serde_json::json!({
                     "model": options.model,
-                    "messages": messages,
+                    "messages": messages.iter().map(|m| openai_message(m, options.supports_image)).collect::<Vec<_>>(),
                     "temperature": options.temperature,
                     "max_tokens": options.max_tokens,
                     "stream": stream,
@@ -204,6 +204,71 @@ impl OpenAiCompatProvider {
             _ => None
         }
     }
+}
+
+/// 把一条消息序列化为 OpenAI 兼容的 `messages` 元素：
+/// - 有图时 `content` 变数组（text 段 + image_url 段）；
+/// - 无图时保持原 `content` 字符串（线缆零变化）；
+/// - 保留 `tool_calls` / `tool_call_id`（assistant / tool 角色）。
+fn openai_message(m: &super::provider::ChatMessage, supports_image: bool) -> serde_json::Value {
+    let mut msg = serde_json::json!({ "role": m.role });
+    if let Some(ref tcs) = m.tool_calls {
+        if !tcs.is_empty() {
+            msg["tool_calls"] = serde_json::to_value(tcs).unwrap_or_default();
+        }
+    }
+    if m.role == "tool" {
+        if let Some(ref id) = m.tool_call_id {
+            msg["tool_call_id"] = serde_json::Value::String(id.clone());
+        }
+    }
+    let images = if supports_image {
+        m.images.as_ref().filter(|v| !v.is_empty())
+    } else {
+        None
+    };
+    match images {
+        Some(images) => {
+            let mut parts = Vec::new();
+            if !m.content.is_empty() {
+                parts.push(serde_json::json!({ "type": "text", "text": m.content }));
+            }
+            for img in images {
+                parts.push(serde_json::json!({
+                    "type": "image_url",
+                    "image_url": { "url": img.url }
+                }));
+            }
+            msg["content"] = serde_json::Value::Array(parts);
+        }
+        None => {
+            msg["content"] = serde_json::Value::String(m.content.clone());
+        }
+    }
+    msg
+}
+
+/// Anthropic Messages 协议：content 恒为 blocks 数组（text + image）。
+fn anthropic_message(m: &super::provider::ChatMessage, supports_image: bool) -> serde_json::Value {
+    let mut blocks = Vec::new();
+    if !m.content.is_empty() {
+        blocks.push(serde_json::json!({ "type": "text", "text": m.content }));
+    }
+    if supports_image {
+        if let Some(images) = m.images.as_ref().filter(|v| !v.is_empty()) {
+        for img in images {
+            let (mt, raw) = super::provider::split_data_url(&img.url);
+            let media_type = mt
+                .or_else(|| img.media_type.clone())
+                .unwrap_or_else(|| "image/png".to_string());
+            blocks.push(serde_json::json!({
+                "type": "image",
+                "source": { "type": "base64", "media_type": media_type, "data": raw }
+            }));
+        }
+        }
+    }
+    serde_json::json!({ "role": m.role, "content": blocks })
 }
 
 #[async_trait]

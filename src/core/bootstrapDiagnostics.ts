@@ -51,6 +51,15 @@ export function installBootstrapDiagnostics(): void {
   );
 
   window.addEventListener('error', (event) => {
+    // 已知良性噪声（与下面 xterm 的处理同型）：ResizeObserver 回调里引发的尺寸变更会在下一帧
+    // 被 WebKit/WKWebView 当作 error 事件上报 —— 渲染与功能完全不受影响。编辑器页面天然高频：
+    // 画布缩放、面板拖拽（PanelResizeHandle）、多个渲染器各自持有 ResizeObserver。
+    // 不静默丢弃：仍记一条 warn 留痕，但不再刷红字、不弹浏览器错误 UI。
+    if (event.message?.includes('ResizeObserver loop')) {
+      bootstrapLog('warn', 'window.onerror', `${event.message}（benign：resize 通知循环，无功能影响）`);
+      event.preventDefault();
+      return false;
+    }
     const detail = [
       event.message,
       event.filename ? `at ${event.filename}:${event.lineno}:${event.colno}` : '',

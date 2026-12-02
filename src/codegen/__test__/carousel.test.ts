@@ -64,7 +64,7 @@ describe("carouselCodegen 数据源回归", () => {
     expect(html).toContain(">A<");
     expect(html).toContain(">B<");
     expect(html).not.toContain(">轮播一<");
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
     expect(html).not.toContain("doFetch");
   });
 
@@ -111,7 +111,7 @@ describe("carouselCodegen 数据源回归", () => {
     const html = carouselCodegen(scene.views![0]!.components[0]!, makeCtx(scene));
     // loader 骨架 + dataPath 提取 + 轮询
     expect(html).toContain("apiDataPath");
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain("setInterval(doFetch, apiInterval * 1000)");
     // 运行时 mount 暴露给 loader 回调（数据到达后重建幻灯片）

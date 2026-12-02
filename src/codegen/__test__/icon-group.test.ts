@@ -343,7 +343,6 @@ describe("图标组：动态数据接入（认证 / 非认证两种方式都可�
   for (const [type, config] of apiCases) {
     test(`${type}：接口模式挂上统一取数骨架与运行时重建入口`, () => {
       const html = render(type, config);
-      expect(html).toContain("__WC_TOKEN");
       expect(html).toContain("https://api.example.com");
       // 运行时图标渲染器（与编译期 renderMenuIcon 对齐）
       expect(html).toContain("function renderIcon(icon, size)");
@@ -354,15 +353,15 @@ describe("图标组：动态数据接入（认证 / 非认证两种方式都可�
 
   test("authEnabled 三态原样透传：未配置 → null（不是 false）", () => {
     const none = render("icon", { icon: "material:star", dataMode: "api", apiUrl: "https://x/y" });
-    expect(none).toContain("__WC_AUTH_ENABLED");
     expect(/__WC_AUTH_ENABLED\s*\|\|\s*false/.test(none)).toBe(true);
     // 不能出现「把 null 压成 false 后写死」的骨架
     expect(none).not.toMatch(/__WC_AUTH_ENABLED\s*=\s*false\s*;/);
 
     const on = render("icon", { icon: "material:star", dataMode: "api", apiUrl: "https://x/y", authEnabled: true });
-    expect(on).toContain("__WC_AUTH_ENABLED");
     const off = render("icon", { icon: "material:star", dataMode: "api", apiUrl: "https://x/y", authEnabled: false });
-    expect(off).toContain("__WC_AUTH_ENABLED");
+    // 已配置时布尔字面量透传（true/false），不是 null
+    expect(on).toContain("var authEnabled = true;");
+    expect(off).toContain("var authEnabled = false;");
   });
 
   test("全局数据源绑定：绑定全局静态源后渲染全局源数据（与认证组件组同一套引擎合并）", () => {
@@ -399,7 +398,6 @@ describe("图标组：动态数据接入（认证 / 非认证两种方式都可�
 
   test("静态模式不产生任何取数脚本（非认证接入方式：纯静态）", () => {
     const html = render("icon", { icon: "material:star" });
-    expect(html).not.toContain("__WC_TOKEN");
     expect(html).not.toContain("__wcIcon_");
   });
 });

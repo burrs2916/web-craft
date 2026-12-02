@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../types";
 import { renderMenuIcon } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import {
   resolveCalendarMarks,
   normalizeCalendarOverrides,
@@ -577,6 +578,7 @@ if (host) {
       apiBody: String(eff.apiBody ?? ""),
       apiInterval: Number(eff.apiInterval ?? 0),
       apiDataPath: String(eff.apiDataPath ?? ""),
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled: readAuthEnabled(eff.authEnabled),
       renderBody: `if (window["__wcCal_${uid}"]) window["__wcCal_${uid}"](data);`,
     })

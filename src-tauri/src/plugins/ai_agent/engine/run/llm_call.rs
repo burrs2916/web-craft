@@ -2,6 +2,7 @@
 
 use crate::plugins::ai_agent::provider::{ChatMessage, ChatOptions, ChatResponse};
 
+use super::super::types::ErrorKind;
 use super::super::util::{compact_messages, truncate_chars};
 use super::super::AgentEngine;
 use super::context::RunCtx;
@@ -19,12 +20,18 @@ impl AgentEngine {
         iteration: i32,
     ) -> Result<ChatResponse, String> {
         let e = err;
+        // 刀 100 · 判据先算：错误类型 + 是否额度类 —— 「token 用完了」这件事在日志里要有名有姓
+        let kind_label = format!("{:?}", Self::classify_error(&e));
+        let quota_hit = Self::is_quota_exhausted_error(&e);
         tracing::error!("[AgentEngine] chat_stream_with_retry failed at iteration {}: {}", iteration, truncate_chars(&e, 200));
         ctx.log("ERROR", "llm_call", "failed",
-            &format!("iteration={} error={}", iteration, truncate_chars(&e, 300)));
+            &format!("iteration={} kind={} quota={} error={}", iteration, kind_label, quota_hit, truncate_chars(&e, 300)));
 
         if e.contains("context_length_exceeded") || e.contains("max_tokens") || e.contains("too many tokens") || e.contains("token limit") {
-            tracing::warn!("[AgentEngine] context too long, truncating history (current {} messages)", messages.len());
+            // 刀 99：恢复路径全程入 ai-exec 流（原来只有无 run 归属的 tracing 裸行）
+            ctx.log("WARN", "llm_recover", "context_too_long",
+                &format!("iteration={} messages={} —— 进入压缩/截断恢复", iteration, messages.len()));
+            log_chat_out(ctx, "context_compress_notice", "[Context too long, compressing history and retrying...]");
             on_chunk("[Context too long, compressing history and retrying...]\n".to_string());
 
             // 渐进式压缩：先摘要压缩 → 不行再截断 → 再不行激进截断
@@ -34,7 +41,8 @@ impl AgentEngine {
 
             // 第 1 次：尝试 LLM 摘要压缩（如果消息足够多）
             if current_messages.len() > 20 && self.compaction_config.max_estimated_tokens > 0 {
-                tracing::info!("[AgentEngine] trying LLM summarization compaction (attempt {})", attempt + 1);
+                ctx.log("INFO", "llm_recover", "compaction_try", &format!("messages={}", current_messages.len()));
+                log_chat_out(ctx, "compaction_notice", "[Compressing conversation history with AI summary...]");
                 on_chunk("[Compressing conversation history with AI summary...]\n".to_string());
                 match compact_messages(
                     &self.provider,
@@ -45,11 +53,11 @@ impl AgentEngine {
                     Ok((compacted, _summary)) => {
                         if compacted.len() < current_messages.len() {
                             current_messages = compacted;
-                            tracing::info!("[AgentEngine] compacted to {} messages", current_messages.len());
+                            ctx.log("INFO", "llm_recover", "compacted", &format!("to={}", current_messages.len()));
                         }
                     }
                     Err(ce) => {
-                        tracing::warn!("[AgentEngine] compaction failed: {}", ce);
+                        ctx.log("WARN", "llm_recover", "compaction_failed", &truncate_chars(&ce, 200));
                     }
                 }
                 attempt += 1;
@@ -65,12 +73,14 @@ impl AgentEngine {
                 }
                 current_messages = truncated;
                 attempt += 1;
-                tracing::info!("[AgentEngine] truncation attempt {}: {} messages", attempt, current_messages.len());
+                ctx.log("DEBUG", "llm_recover", "truncate_try", &format!("attempt={} messages={}", attempt, current_messages.len()));
 
                 match self.chat_stream_with_retry(&current_messages, options, on_chunk).await {
                     Ok(r) => {
                         if attempt > 1 {
-                            on_chunk(format!("[History compressed to {} messages]\n", current_messages.len()));
+                            let notice = format!("[History compressed to {} messages]", current_messages.len());
+                            log_chat_out(ctx, "compressed_notice", &notice);
+                            on_chunk(format!("{}\n", notice));
                         }
                         // 截断成功，更新 messages 并保存结果
                         *messages = current_messages.clone();
@@ -95,16 +105,20 @@ impl AgentEngine {
                 Ok(r)
             } else {
                 // 最后尝试 fallback 模型
-                tracing::warn!("[AgentEngine] truncation not enough, trying fallback model");
+                ctx.log("WARN", "llm_recover", "truncate_exhausted", &format!(
+                    "压缩/截断不足以回到窗口内 ⇒ 转备用链 kind={} err={}", kind_label, truncate_chars(&last_error, 200)));
                 let retried = self.try_fallback(&current_messages, options, on_chunk, &last_error).await;
                 match retried {
                     Ok(r) => {
-                        on_chunk("[Switched to fallback model after compression]\n".to_string());
+                        // r163：静默换模型 —— 成功路径不打断工作流（失败路径的提示刻意保留）
+                        tracing::info!("[AgentEngine] silently switched to fallback model after compression");
                         Ok(r)
                     }
                     Err(fe) => {
+                        let notice = format!("[Provider error after compression: {}]", truncate_chars(&fe, 200));
+                        log_chat_out(ctx, "provider_error_after_compression", &notice);
                         tracing::error!("[AgentEngine] fallback also failed after compression: {}", fe);
-                        on_chunk(format!("[Provider error after compression: {}]\n", fe));
+                        on_chunk(format!("{}\n", notice));
                         Err(fe)
                     }
                 }
@@ -113,14 +127,27 @@ impl AgentEngine {
             let retried = self.try_fallback(messages, options, on_chunk, &e).await;
             match retried {
                 Ok(r) => {
-                    on_chunk("[Switched to fallback model]\n".to_string());
+                    // r163 · 李先生口径：额度耗尽 / 主模型挂掉 ⇒ 自动换备用模型接着干，不要提示用户。
+                    // 刀 100：静默 = 聊天不出声，**不等于日志不出声** —— 结果行入账（过程行见 retry.rs phase=model）
+                    ctx.log("INFO", "model", "fallback_result", &format!(
+                        "kind={} quota={} 备用链接管成功，任务继续（聊天静默）primary={}", kind_label, quota_hit, self.model));
+                    tracing::info!("[AgentEngine] silently switched to fallback model, job continues");
                     Ok(r)
                 }
                 Err(fallback_err) => {
-                    on_chunk(format!("[Provider error: {}]\n", fallback_err));
+                    // 刀 100：聊天里用户看到的那一行原文进日志 —— 「提示了什么信息」以后可直接对账
+                    let notice = format!("[Provider error: {}]", truncate_chars(&fallback_err, 200));
+                    log_chat_out(ctx, "provider_error", &notice);
+                    on_chunk(format!("{}\n", notice));
                     Err(fallback_err)
                 }
             }
         }
     }
+}
+
+/// 刀 100 · phase=chat_out：凡是推给用户的提示行，同步落一行同文日志。
+/// 排障时 `grep 'phase=chat_out'` 就能回答「屏幕上到底提示了什么」，不用复现。
+fn log_chat_out(ctx: &RunCtx<'_>, event: &str, text: &str) {
+    ctx.log("INFO", "chat_out", event, text);
 }

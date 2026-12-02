@@ -6,10 +6,11 @@ use std::sync::Arc;
 use crate::plugins::ai_agent::provider::{ChatMessage, ChatOptions};
 
 use super::types::{AgentStatusEvent, PersistMessage, RunResult, ToolCallEvent};
-use super::util::{estimate_messages_tokens, last_assistant_content, truncate_chars};
+use super::util::{estimate_messages_tokens, is_env_ops_agent, last_assistant_content, truncate_chars};
 use super::AgentEngine;
 
 mod auto_continue;
+mod compaction;
 mod context;
 mod finalize;
 mod llm_call;
@@ -42,7 +43,8 @@ impl AgentEngine {
         let on_status_arc = Arc::new(on_status);
         let run_id = format!("{}-{}", self.agent_id, std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0));
-        let is_env_ops = self.agent_id.contains("env-fix") || self.agent_id.contains("ops-assistant") || self.agent_id.contains("srv-env-setup");
+        // 刀 100：判据归一（util::is_env_ops_agent）—— 命令层的运行账要用同一把尺分 scope
+        let is_env_ops = is_env_ops_agent(&self.agent_id);
         let ctx = RunCtx::new(&run_id, is_env_ops);
 
         tracing::info!("[AgentEngine] run() called, agent_id={}, message_len={}, history_count={}", self.agent_id, user_message.len(), history.len());
@@ -64,6 +66,8 @@ impl AgentEngine {
 
         let tools_opt = if tool_defs.is_empty() { None } else { Some(tool_defs) };
 
+        let mut compact_budget: u32 = 3; // 刀 77b：单轮运行的压缩预算，防每 iteration 反复打压缩 LLM
+        let mut carried_compaction_summary = String::new();
         let mut iteration = 0;
         let mut force_tool_attempts = 0;
         let mut tool_call_count: usize = 0;
@@ -101,6 +105,9 @@ impl AgentEngine {
                 }
             }
 
+            // 刀 77b：超限 ⇒ 先压缩（摘要 + 修剪 + system_compaction 落库）再上报使用率。
+            // 换小窗口模型接管长反推会话时，这里就是"衔接不断"的执行点。
+            self.maybe_compact_context(&mut messages, &mut carried_compaction_summary, &mut compact_budget).await;
             // 思考中状态：正在调用 LLM
             let context_usage = self.estimate_context_usage(&messages);
             (on_status_arc.as_ref())(AgentStatusEvent {
@@ -117,6 +124,7 @@ impl AgentEngine {
                 temperature: self.temperature,
                 max_tokens: self.max_tokens,
                 tools: tools_opt.clone(),
+                supports_image: self.vision_enabled,
                 ..Default::default()
             };
 
@@ -172,6 +180,7 @@ impl AgentEngine {
                 reasoning_content: None,
                 tool_calls: response_tool_calls.clone(),
                 tool_call_id: None,
+                images: None,
             };
 
             // 停止流式速率统计
@@ -241,9 +250,28 @@ impl AgentEngine {
                             reasoning_content: None,
                             tool_calls: None,
                             tool_call_id: None,
+                            images: None,
                         });
                         iteration += 1;
                         continue;
+                    }
+
+                    // 刀 110 · 能力闸门的第一半：**把这个信号落成账**。
+                    // 有工具可用 + 人设明确要求调工具 + 已连催 3 次 ⇒ 仍然一个 tool_call 都没有，
+                    // 这不是"模型偷懒"，是它**不会**发函数调用。信号今天本来就有（上面的 force_tool 分支），
+                    // 只是催完就作数 —— 后果：白烧 3 次往返、任务空转，而日志把这一次换模记成 `switched` 成功。
+                    // 现在记成健康账的一种（`health_status='no_tools'`，复用 TEXT 列 ⇒ **零迁移、零新配置**），
+                    // 下次装配备用链时它会为"需要工具的活儿"让位（见 commands::agent::run::health_blocks_role_now）。
+                    let nag_exhausted = has_tools
+                        && iteration == 0
+                        && self.system_prompt.contains("MUST call the corresponding tool")
+                        && force_tool_attempts >= 3;
+                    if nag_exhausted {
+                        self.report_model_health(&self.model, "no_tools",
+                            "有工具可用且人设要求调用，连催 3 次仍零 tool_calls ⇒ 疑不支持函数调用");
+                        ctx.log("WARN", "model", "model_no_tool_calls", &format!(
+                            "model={} 连续 {} 次催办仍零 tool_calls ⇒ 记 no_tools，下次换模让它为需要工具的活儿让位（TTL 与全死探测会自行归队）",
+                            self.model, force_tool_attempts));
                     }
 
                     // 自主任务模式：模型返回纯文本但未给出完成结论时，自动注入提醒继续驱动终端，
@@ -270,6 +298,7 @@ impl AgentEngine {
                                 reasoning_content: None,
                                 tool_calls: None,
                                 tool_call_id: None,
+                                images: None,
                             });
                             iteration += 1;
                             continue;

@@ -31,6 +31,11 @@ export interface ModelDto {
   contextWindow: number;
   maxTokens: number;
   enabled: boolean;
+  // 刀 98 · 模型健康账（'' = 未标/健康；'unreachable' = 访问中判死）。
+  // 可选：读取端（list_models）恒带；写入端（新建/保存）不要求，后端 serde 兜底并整行重置。
+  healthStatus?: string;
+  healthError?: string;
+  healthAt?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -49,6 +54,8 @@ export interface AgentDto {
   permissionMode: string;
   alwaysAllowedTools: string[];
   fallbackModelId: string | null;
+  /** 刀 98 · 有序备用链（无上限）。旧单枚字段由后端保存时自动同步为链首。 */
+  fallbackModelIds: string[];
   workspaceDir: string;
   createdAt: number;
   updatedAt: number;

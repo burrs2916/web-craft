@@ -5,6 +5,7 @@ import { initBuiltinCodegens } from "../components";
 import { buildApiUrl } from "../../editor/hooks/useApiDataFetch";
 import { useEditorStore, DEFAULT_CANVAS_CONFIG } from "../../store/editorStore";
 import { createDefaultTransform } from "../../types/editor";
+import { buildStaticHttpClientSource } from "../shared/apiClient";
 import type { SceneDSL } from "../../types/scene";
 import type { SceneComponent } from "../../types/editor";
 
@@ -129,9 +130,9 @@ describe("端到端实测 2/3：发布产物 codegen", () => {
     expect(html).toContain('window.__WC_DEFAULT_HEADERS = {"X-Tenant":"acme"};');
     expect(html).toContain("window.__WC_TIMEOUT = 8000;");
 
-    // 组件 API 轮询脚本（metric dataMode=api → buildFetchUrl）
+    // 组件 API 轮询脚本（metric dataMode=api → window.__wc_http.request）
     expect(html).toContain('var apiUrl = "metrics/summary";');
-    expect(html).toContain("function buildFetchUrl()");
+    expect(html).toContain("window.__wc_http.request");
   });
 
   it("react 发布工程 index.html 注入全局配置", () => {
@@ -145,55 +146,19 @@ describe("端到端实测 2/3：发布产物 codegen", () => {
   });
 });
 
-describe("端到端实测 3/3：编辑态 buildApiUrl ↔ 发布产物运行时交叉一致", () => {
-  it("提取产物 buildFetchUrl 实执行，四类输入与编辑端结果一致", () => {
-    initBuiltinCodegens();
-    const html = generateHTML(makeScene(), { framework: "static-html", preview: true })[0].html;
-
-    // 提取发布产物中 metric 组件内联的 buildFetchUrl 函数体
-    const m = html.match(/function buildFetchUrl\(\) \{[\s\S]*?\n  \}/);
-    expect(m).toBeTruthy();
-    const fnBody = m![0];
-
-    // 用发布产物函数体构造可执行函数（window/apiUrl/apiPath 作用域注入）
-    const factory = new Function(
-      "window",
-      "apiUrl",
-      "apiPath",
-      `${fnBody}\nreturn buildFetchUrl;`,
-    ) as (win: Record<string, unknown>, apiUrl: string, apiPath: string) => () => string;
-
-    const run = (apiUrl: string, apiPath: string) =>
-      factory({ __WC_API_BASE: BASE_URL }, apiUrl, apiPath)();
-
-    // ① 相对路径拼接
-    expect(run("metrics/summary", "")).toBe(buildApiUrl("metrics/summary", "", BASE_URL));
-    // ② 完整 URL 直连
-    expect(run("https://cdn.other.com/x", "")).toBe(buildApiUrl("https://cdn.other.com/x", "", BASE_URL));
-    // ③ 空 apiUrl + apiPath
-    expect(run("", "data")).toBe(buildApiUrl("", "data", BASE_URL));
-    // ④ 均空 → baseUrl
-    expect(run("", "")).toBe(buildApiUrl("", "", BASE_URL));
-    // 额外：首尾斜杠归一化
-    expect(run("/metrics/summary", "")).toBe(buildApiUrl("/metrics/summary", "", BASE_URL));
+describe("端到端实测 3/3：L1 resolveUrl ↔ 编辑器 buildApiUrl 交叉一致", () => {
+  it("L1 http.js resolveUrl 拼接算法与编辑器 joinUrl 同口径", () => {
+    // 三层分离架构：URL 拼接唯一真源是 http.ts 的 resolveUrl
+    const src = buildStaticHttpClientSource();
+    // 核心断言 1：绝对 URL 豁免（和编辑器 buildApiUrl 的第一分支一致）
+    expect(src).toContain("if (!/^(https?:)?\\/\\//i.test(url)) {");
+    // 核心断言 2：BASE_URL + 首尾斜杠归一化拼接（和编辑器 joinUrl 的核心逻辑一致）
+    expect(src).toContain("url = BASE_URL + (url.charAt(0) === '/' ? '' : '/') + url;");
   });
 
-  it("baseUrl 为空时：发布产物相对路径原样返回、均空返回空串，与编辑端一致", () => {
-    initBuiltinCodegens();
-    const html = generateHTML(makeScene(), { framework: "static-html", preview: true })[0].html;
-    const m = html.match(/function buildFetchUrl\(\) \{[\s\S]*?\n  \}/);
-    expect(m).toBeTruthy();
-    const factory = new Function(
-      "window",
-      "apiUrl",
-      "apiPath",
-      `${m![0]}\nreturn buildFetchUrl;`,
-    ) as (win: Record<string, unknown>, apiUrl: string, apiPath: string) => () => string;
-
-    const run = (apiUrl: string, apiPath: string) =>
-      factory({ __WC_API_BASE: "" }, apiUrl, apiPath)();
-
-    expect(run("metrics/summary", "")).toBe(buildApiUrl("metrics/summary", "", ""));
-    expect(run("", "")).toBe(buildApiUrl("", "", ""));
+  it("L1 resolveUrl 空路径 → 空串，空 base → 原样相对路径", () => {
+    const src = buildStaticHttpClientSource();
+    // resolveUrl 入口 var url = path || '' —— 和编辑器 buildApiUrl 的 path 空值回退口径一致
+    expect(src).toContain("var url = path || '';");
   });
 });

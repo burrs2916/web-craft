@@ -10,6 +10,8 @@
  * 运行期暴露 window.__wc_http，事件脚本（callApi）/ 表单提交 / 数据源统一走鉴权与相对路径。
  */
 
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../../editor/data/backendRequirement";
+
 /** .env 内容模板 */
 export function buildEnvContent(): string {
   return [
@@ -23,6 +25,12 @@ export function buildEnvContent(): string {
     "# 令牌存储位置与键名（localStorage / sessionStorage / memory）",
     "VITE_AUTH_STORAGE=localStorage",
     "VITE_AUTH_TOKEN_KEY=auth_token",
+    "",
+    "# 响应缓存 TTL（秒，0=不缓存；仅 GET 生效，内存缓存）",
+    "VITE_API_CACHE_TTL=0",
+    "",
+    "# 凭证模式（omit / same-origin / include；跨域第三方 API 用 cookie 会话时填 include）",
+    "VITE_API_CREDENTIALS=same-origin",
   ].join("\n");
 }
 
@@ -44,6 +52,10 @@ export function buildAngularEnvironmentContent(): string {
     "  // 令牌存储位置与键名（localStorage / sessionStorage / memory）",
     "  tokenStorage: 'localStorage',",
     "  tokenKey: 'auth_token',",
+    "  // 响应缓存 TTL（秒，0=不缓存；仅 GET 生效，内存缓存）",
+    "  cacheTtl: 0,",
+    "  // 凭证模式（omit / same-origin / include；跨域第三方 API 用 cookie 会话时填 include）",
+    "  credentials: 'same-origin',",
     "};",
     "",
   ].join("\n");
@@ -68,6 +80,8 @@ export function buildHttpClientSource(
         "  tokenPrefix: env.VITE_API_TOKEN_PREFIX !== undefined && env.VITE_API_TOKEN_PREFIX !== null && env.VITE_API_TOKEN_PREFIX !== '' ? env.VITE_API_TOKEN_PREFIX : ((typeof window !== 'undefined' && window.__WC_TOKEN_PREFIX !== undefined) ? window.__WC_TOKEN_PREFIX : 'Bearer '),",
         "  tokenStorage: env.VITE_AUTH_STORAGE || (typeof window !== 'undefined' && window.__WC_TOKEN_STORAGE) || 'localStorage',",
         "  tokenKey: env.VITE_AUTH_TOKEN_KEY || (typeof window !== 'undefined' && window.__WC_TOKEN_KEY) || 'auth_token',",
+        "  cacheTtl: Number(env.VITE_API_CACHE_TTL !== undefined && env.VITE_API_CACHE_TTL !== '' ? env.VITE_API_CACHE_TTL : (typeof window !== 'undefined' ? window.__WC_CACHE_TTL : undefined)) || 0,",
+        "  credentials: (env.VITE_API_CREDENTIALS || (typeof window !== 'undefined' && window.__WC_CREDENTIALS) || 'same-origin') as 'omit' | 'same-origin' | 'include',",
         "};",
       ]
     : [
@@ -77,6 +91,8 @@ export function buildHttpClientSource(
         "  tokenPrefix: environment.tokenPrefix || ((typeof window !== 'undefined' && window.__WC_TOKEN_PREFIX !== undefined) ? window.__WC_TOKEN_PREFIX : 'Bearer '),",
         "  tokenStorage: environment.tokenStorage || (typeof window !== 'undefined' && window.__WC_TOKEN_STORAGE) || 'localStorage',",
         "  tokenKey: environment.tokenKey || (typeof window !== 'undefined' && window.__WC_TOKEN_KEY) || 'auth_token',",
+        "  cacheTtl: Number(environment.cacheTtl !== undefined ? environment.cacheTtl : (typeof window !== 'undefined' ? window.__WC_CACHE_TTL : undefined)) || 0,",
+        "  credentials: (environment.credentials || (typeof window !== 'undefined' && window.__WC_CREDENTIALS) || 'same-origin') as 'omit' | 'same-origin' | 'include',",
         "};",
       ];
 
@@ -102,6 +118,10 @@ export function buildHttpClientSource(
       "  headers?: Record<string, string>;",
       "  auth?: boolean;",
       "  responsePath?: string;",
+      "  /** 凭证模式（跨域 cookie 会话）：缺省读全局配置（__WC_CREDENTIALS / .env） */",
+      "  credentials?: 'omit' | 'same-origin' | 'include';",
+      "  /** 响应缓存 TTL（秒）：仅 GET 生效，0=不缓存；缺省读全局配置 */",
+      "  cacheTtl?: number;",
       "};",
       "type HttpResponse<T = unknown> = { ok: boolean; status: number; data: T };",
     );
@@ -114,6 +134,12 @@ export function buildHttpClientSource(
 
   lines.push(
     ...configResolve,
+    "",
+    // GET 响应内存缓存（TTL 语义见 request 内注释；仅页面会话内有效，不做持久化）
+    sig(
+      "const __wcRespCache: Record<string, { t: number; v: HttpResponse }> = {};",
+      "var __wcRespCache = {};",
+    ),
     "",
     sig("function resolveUrl(path: string, options: ReqOptions): string {", "function resolveUrl(path, options) {"),
     "  let url = path || '';",
@@ -140,7 +166,8 @@ export function buildHttpClientSource(
     "",
     sig("function getToken(): { header: string; value: string } | null {", "function getToken() {"),
     "  if (typeof window === 'undefined') return null;",
-    "  if (typeof window.__wc_getToken === 'function') return window.__wc_getToken();",
+    "  // 外部注入入口（编辑器或登录流可覆盖），避免与自身暴露的 window.__wc_getToken 递归",
+    "  if (typeof window.__wc_externalGetToken === 'function') return window.__wc_externalGetToken();",
     "  let raw: string | null = null;",
     "  try {",
     "    if (cfg.tokenStorage === 'sessionStorage') raw = window.sessionStorage.getItem(cfg.tokenKey);",
@@ -152,10 +179,21 @@ export function buildHttpClientSource(
     "",
     sig("async function request(path: string, options: ReqOptions): Promise<HttpResponse> {", "async function request(path, options) {"),
     "  const method = (options.method || 'GET').toUpperCase();",
+    // 响应缓存：GET + TTL > 0 时同 URL 直接复用内存响应（轮询取数减载）；调用方可逐请求覆盖
+    sig("  const cacheTtl = Number(options.cacheTtl !== undefined ? options.cacheTtl : cfg.cacheTtl) || 0;", "  var cacheTtl = Number(options.cacheTtl !== undefined ? options.cacheTtl : cfg.cacheTtl) || 0;"),
+    sig("  const cacheable = method === 'GET' && cacheTtl > 0;", "  var cacheable = method === 'GET' && cacheTtl > 0;"),
+    sig("  let cacheKey = '';", "  var cacheKey = '';"),
+    "  if (cacheable) {",
+    "    cacheKey = method + ' ' + resolveUrl(path, options);",
+    "    const hit = __wcRespCache[cacheKey];",
+    "    if (hit && Date.now() - hit.t < cacheTtl * 1000) return hit.v;",
+    "  }",
     ts ? "  const init: RequestInit = {" : "  const init = {",
     ts ? "    method: method as RequestInit['method']," : "    method: method,",
     "    headers: buildHeaders(options),",
-    ts ? "    credentials: 'same-origin' as const," : "    credentials: 'same-origin',",
+    ts
+      ? "    credentials: (options.credentials || cfg.credentials) as RequestInit['credentials'],"
+      : "    credentials: options.credentials || cfg.credentials,",
     "  };",
     "  if (options.data && method !== 'GET') init.body = JSON.stringify(options.data);",
     "  const res = await fetch(resolveUrl(path, options), init);",
@@ -167,7 +205,9 @@ export function buildHttpClientSource(
     "    const segs = String(options.responsePath).split('.');",
     "    for (const seg of segs) { if (extracted != null) extracted = extracted[seg]; }",
     "  }",
-    "  return { ok: true, status: res.status, data: extracted };",
+    "  const result = { ok: true, status: res.status, data: extracted };",
+    "  if (cacheable) __wcRespCache[cacheKey] = { t: Date.now(), v: result };",
+    "  return result;",
     "}",
     "",
     "export const http = {",
@@ -188,6 +228,8 @@ export function buildHttpClientSource(
     "",
     "if (typeof window !== 'undefined') {",
     "  window.__wc_http = http;",
+    "  window.__wc_getToken = getToken;",
+    "  window.__wc_buildUrl = resolveUrl;",
     "}",
     "",
     "export default http;",
@@ -204,7 +246,11 @@ export function buildHttpClientSource(
       "    __WC_TOKEN_PREFIX?: string | undefined;",
       "    __WC_TOKEN_STORAGE?: string;",
       "    __WC_TOKEN_KEY?: string;",
-      "    __wc_getToken?: () => { header: string; value: string } | null;",
+      "    __WC_CACHE_TTL?: number;",
+      "    __WC_CREDENTIALS?: 'omit' | 'same-origin' | 'include';",
+      "    __wc_getToken: () => { header: string; value: string } | null;",
+      "    __wc_buildUrl: (path: string, options?: any) => string;",
+      "    __wc_externalGetToken?: () => { header: string; value: string } | null;",
       "  }",
       "}",
       "export {};",
@@ -228,9 +274,13 @@ export function buildStaticHttpClientSource(): string {
     ` */`,
     `(function (global) {`,
     `  var BASE_URL = global.__WC_API_BASE || '';`,
+    `  var CACHE_TTL = Number(global.__WC_CACHE_TTL) || 0;`,
+    `  var CREDENTIALS = global.__WC_CREDENTIALS || 'same-origin';`,
+    `  var __wcRespCache = {};`,
     ``,
     `  function getToken() {`,
-    `    if (typeof global.__wc_getToken === 'function') return global.__wc_getToken();`,
+    `    // 外部注入入口（编辑器或登录流可覆盖），避免与自身暴露的 __wc_getToken 递归`,
+    `    if (typeof global.__wc_externalGetToken === 'function') return global.__wc_externalGetToken();`,
     `    var storage = global.__WC_TOKEN_STORAGE || 'localStorage';`,
     `    var key = global.__WC_TOKEN_KEY || 'auth_token';`,
     `    var header = global.__WC_TOKEN_HEADER || 'Authorization';`,
@@ -271,7 +321,15 @@ export function buildStaticHttpClientSource(): string {
     `  async function request(path, options) {`,
     `    options = options || {};`,
     `    var method = (options.method || 'GET').toUpperCase();`,
-    `    var init = { method: method, headers: buildHeaders(options), credentials: 'same-origin' };`,
+    `    var cacheTtl = Number(options.cacheTtl !== undefined ? options.cacheTtl : CACHE_TTL) || 0;`,
+    `    var cacheable = method === 'GET' && cacheTtl > 0;`,
+    `    var cacheKey = '';`,
+    `    if (cacheable) {`,
+    `      cacheKey = method + ' ' + resolveUrl(path, options);`,
+    `      var hit = __wcRespCache[cacheKey];`,
+    `      if (hit && Date.now() - hit.t < cacheTtl * 1000) return hit.v;`,
+    `    }`,
+    `    var init = { method: method, headers: buildHeaders(options), credentials: options.credentials || CREDENTIALS };`,
     `    if (options.data && method !== 'GET') init.body = JSON.stringify(options.data);`,
     `    var res = await fetch(resolveUrl(path, options), init);`,
     `    if (!res.ok) throw new Error('HTTP ' + res.status);`,
@@ -282,7 +340,9 @@ export function buildStaticHttpClientSource(): string {
     `      var segs = String(options.responsePath).split('.');`,
     `      for (var i = 0; i < segs.length; i++) { if (extracted != null) extracted = extracted[segs[i]]; }`,
     `    }`,
-    `    return { ok: true, status: res.status, data: extracted };`,
+    `    var result = { ok: true, status: res.status, data: extracted };`,
+    `    if (cacheable) __wcRespCache[cacheKey] = { t: Date.now(), v: result };`,
+    `    return result;`,
     `  }`,
     ``,
     `  global.__wc_http = {`,
@@ -292,32 +352,290 @@ export function buildStaticHttpClientSource(): string {
     `    del: function (path, opts) { return request(path, Object.assign({}, opts, { method: 'DELETE' })); },`,
     `    request: request`,
     `  };`,
+    `  global.__wc_getToken = getToken;`,
+    `  global.__wc_buildUrl = resolveUrl;`,
     `})(window);`,
     ``,
   ].join("\n");
 }
 
-/** api 入口源码（类型化业务接口骨架） */
-export function buildApiIndexSource(_lang: "ts" | "js" = "ts"): string {
+/**
+ * api 入口源码（类型化业务接口）
+ *
+ * 从编辑器真实数据源自动扫描生成：遍历 scene.views[].components[]，
+ * 收集所有 dataMode="api" 的组件，去重 apiPath/apiUrl 后按路径语义分组。
+ *
+ * 无数据源时回退为极简骨架（只导出 http）。
+ */
+export function buildApiIndexSource(
+  _lang: "ts" | "js" = "ts",
+  scene?: unknown,
+): string {
   const ts = _lang === "ts";
   const lines: string[] = [
     "/**",
     " * API 入口 · web-craft 生成",
-    " * 前置分层：页面组件/交互只调用这里暴露的业务函数，不直接 fetch。",
-    " * 新增业务接口在此按模块扩展（如 userApi / articleApi）。",
+    " * 三层分离：",
+    " *   L1  Transport  — http（拦截器：拼 base/注入 token/JSON/错误）",
+    " *   L2  业务接口  — 本文件（按模块导出函数）",
+    " *   L3  消费层    — pages/*.vue / scripts/* 只调这里，不直接 fetch",
+    " *",
+    " * 新增业务接口在此按模块扩展（如 metricApi / chartApi）。",
+    " * 基础 http 方法：http.get / http.post / http.put / http.del / http.request",
     " */",
-    "import http from './http';",
-    "",
-    "export const userApi = {",
-    "  list: () => http.get('/api/users'),",
-    ts
-      ? "  detail: (id: string | number) => http.get('/api/users/' + id),"
-      : "  detail: (id) => http.get('/api/users/' + id),",
-    ts
-      ? "  create: (data: unknown) => http.post('/api/users', data)"
-      : "  create: (data) => http.post('/api/users', data)",
-    "};",
     "",
   ];
+
+  // ── 从 scene 扫描数据源 ──
+  const endpoints = collectApiEndpoints(scene);
+
+  if (endpoints.size === 0) {
+    // 无数据源 → 回退极简骨架（不暴露假占位 userApi）。
+    // 注意：不输出任何"未使用的类型/变量/import"（产物模板 build 跑 tsc，
+    // noUnusedLocals 会直接报错 TS6133/TS6196 → npm run build 失败）
+    lines.push(
+      "// 当前场景无 API 数据源。http 客户端已就绪，需要业务接口时再引入：import http from './http'",
+    );
+  } else {
+    // 有数据源时 http 才真正被使用（无使用 import 会触发 tsc TS6133）。
+    // HttpFn 供下方 Parameters<HttpFn['get']>[1] 引用 — 只有此分支会用到，
+    // 无数据源骨架绝不能输出它（否则 tsc noUnusedLocals 报 TS6196）。
+    lines.push(
+      "import http from './http';",
+      "",
+      ...(ts ? ["type HttpFn = typeof http;", ""] : []),
+    );
+    // 按首段路径分组，生成业务 API 对象
+    const modules = groupEndpointsByModule(endpoints);
+    for (const [moduleName, list] of Object.entries(modules)) {
+      const ucName = toPascal(moduleName);
+      lines.push(`export const ${ucName}Api = {`);
+      for (const ep of list) {
+        const fnName = ep.fnName;
+        const pathArg = ep.requiresId
+          ? ts
+            ? `(id: string | number, opts?: Parameters<HttpFn['get']>[1])`
+            : "(id, opts)"
+          : ts
+          ? `(opts?: Parameters<HttpFn['get']>[1])`
+          : "(opts)";
+        const pathExpr = ep.requiresId
+          ? `'${ep.path}/' + id`
+          : `'${ep.path}'`;
+        const methodCall = (ep.method || "GET").toUpperCase() === "GET"
+          ? `http.get(${pathExpr}${ep.requiresId ? ", undefined" : ""}, opts)`
+          : `http.post(${pathExpr}, undefined, opts)`;
+        lines.push(`  ${fnName}: ${pathArg} => ${methodCall},`);
+      }
+      lines.push("};", "");
+    }
+  }
+
   return lines.join("\n");
+}
+
+/**
+ * 业务 API 模块目录形态预留（L2 按域拆分）+ 数据模型类型集中地。
+ *
+ * 为什么 scaffold 就落这两个文件：接口一多，全堆在 index.ts 里再重构的成本
+ * 远高于一开始就给目录 —— 「接口多起来往哪放、模型类型放哪」要有开箱即用的答案。
+ *
+ * 内容刻意保持"零使用"安全：只含注释样板与**导出的**类型（导出项不会触发
+ * 产物模板 tsc noUnusedLocals 的 TS6133/TS6196，npm run build 不受影响）。
+ */
+export function buildApiModuleSkeleton(lang: "ts" | "js"): {
+  modulePath: string; moduleContent: string; typesPath: string; typesContent: string;
+} {
+  const ts = lang === "ts";
+  return {
+    modulePath: ts ? "src/api/modules/example.ts" : "src/api/modules/example.js",
+    moduleContent: [
+      "/**",
+      " * 业务接口模块样板 · web-craft 生成",
+      " *",
+      " * L2 按域拆分的目录约定：一个业务域一个文件（user.ts / order.ts / metric.ts ...），",
+      " * 统一从 src/api/index.ts re-export，消费层（pages / scripts）只 import index。",
+      " *",
+      " * 样板（去掉注释即用）—— 全部走 L1 统一客户端，禁止直接 fetch：",
+      " *",
+      " *   import http from '../http';",
+      " *",
+      " *   export const exampleApi = {",
+      " *     list:   (opts?: Record<string, unknown>) => http.get('/example/items', undefined, opts),",
+      " *     detail: (id: string | number) => http.get('/example/items/' + id),",
+      " *     create: (data: unknown) => http.post('/example/items', data),",
+      " *   };",
+      " */",
+      "",
+    ].join("\n"),
+    typesPath: ts ? "src/types/index.ts" : "src/types/index.js",
+    typesContent: [
+      "/**",
+      " * 数据模型类型集中地 · web-craft 生成",
+      " *",
+      " * 接口返回的业务对象类型统一定义在此（User / Order / Metric ...），",
+      " * 供 src/api/** 与消费层共用；API 层函数用泛型把类型接到 http 上：",
+      " *",
+      " *   import type { User } from '../../types';",
+      " *   http.get<User[]>('/users')",
+      " *",
+      " * 通用响应包络样板（按后端实际形状调整，或删除）：",
+      " */",
+      ...(ts
+        ? [
+            "",
+            "export interface ApiResponse<T = unknown> {",
+            "  code: number;",
+            "  message: string;",
+            "  data: T;",
+            "}",
+            "",
+          ]
+        : [
+            "",
+            "/** JS 项目无编译期类型：建议配 JSDoc @typedef 在此集中描述数据形状。 */",
+            "",
+          ]),
+    ].join("\n"),
+  };
+}
+
+// ── 辅助：扫描 scene 里的 API 端点 ──
+export function collectApiEndpoints(scene: unknown): Set<{ path: string; method: string; fnName: string; requiresId: boolean }> {
+  const set = new Set<{ path: string; method: string; fnName: string; requiresId: boolean }>();
+  if (!scene || typeof scene !== "object") return set;
+  const s = scene as any;
+
+  const views: any[] = Array.isArray(s.views) ? s.views : [];
+  const sourceDescs = new Map<string, { apiPath?: string; apiUrl?: string; apiMethod?: string }>();
+
+  // 先扫全局 dataSources（SceneDataSource 扁平结构 + 旧 type 字段兼容）
+  const globalSources: any[] = Array.isArray(s.dataSources) ? s.dataSources : [];
+  for (const ds of globalSources) {
+    if (!ds) continue;
+    const isApi = ds.dataMode === "api" || ds.type === "api";
+    if (!isApi) continue;
+    // 扁平结构：ds.apiUrl / ds.apiPath / ds.apiMethod；嵌套结构：ds.config.apiUrl ...
+    const cfg = ds.config ?? {};
+    sourceDescs.set(String(ds.id), {
+      apiPath: ds.apiPath ?? cfg.apiPath ?? ds.path,
+      apiUrl: ds.apiUrl ?? cfg.apiUrl ?? ds.url,
+      apiMethod: ds.apiMethod ?? cfg.apiMethod ?? ds.method ?? "GET",
+    });
+  }
+
+  for (const v of views) {
+    const comps: any[] = Array.isArray(v?.components) ? v.components : [];
+    for (const c of comps) {
+      const cfg = (c?.config ?? {}) as Record<string, unknown>;
+      const apiUrl = String(cfg.apiUrl ?? "");
+      const apiPath = String(cfg.apiPath ?? "");
+      const apiMethod = String(cfg.apiMethod ?? "GET");
+
+      // 组件 dataSourceId 命中全局源 → 用全局源
+      const dsId = cfg.dataSourceId != null ? String(cfg.dataSourceId) : "";
+      const ds = sourceDescs.get(dsId);
+
+      let finalPath = ds?.apiPath || apiPath || apiUrl;
+      const finalMethod = ds?.apiMethod || apiMethod;
+
+      // 只收相对路径（绝对 URL 不拼 base，也不需要生成函数）
+      if (!finalPath || /^https?:\/\//i.test(finalPath)) continue;
+      if (!finalPath.startsWith("/")) finalPath = "/" + finalPath;
+
+      // 去尾斜杠、去 .json
+      finalPath = finalPath.replace(/\/+$/, "").replace(/\.json$/, "");
+      if (!finalPath) continue;
+
+      // 推断函数名（路径最后一段）
+      const segs = finalPath.split("/").filter(Boolean);
+      const lastSeg = segs[segs.length - 1] ?? "data";
+      const fnBase = lastSeg.replace(/[^a-zA-Z0-9]/g, "_").replace(/^[0-9]/, "_");
+      const requiresId = /\/:[a-zA-Z]+$/.test(finalPath) || /\/\{id\}$/.test(finalPath);
+      const cleanPath = finalPath.replace(/\/:[a-zA-Z]+$/, "/{id}").replace(/\/\{id\}$/, "/{id}");
+      const fnName = (finalMethod.toUpperCase() === "GET" ? "get" : finalMethod.toLowerCase()) + "_" + fnBase;
+
+      set.add({ path: cleanPath, method: finalMethod, fnName, requiresId });
+    }
+  }
+
+  return set;
+}
+
+// ── 辅助：按首段路径分组成模块 ──
+function groupEndpointsByModule(
+  endpoints: Set<{ path: string; method: string; fnName: string; requiresId: boolean }>,
+): Record<string, { path: string; method: string; fnName: string; requiresId: boolean }[]> {
+  const groups: Record<string, { path: string; method: string; fnName: string; requiresId: boolean }[]> = {};
+  for (const ep of endpoints) {
+    const firstSeg = ep.path.split("/").filter(Boolean)[0] ?? "data";
+    (groups[firstSeg] ||= []).push(ep);
+  }
+  return groups;
+}
+
+function toPascal(s: string): string {
+  return s
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+    .join("") || "Api";
+}
+
+/**
+ * 根据 scene 内容自动推断站点运行模式
+ *
+ * 逻辑：扫全局 dataSources、所有组件的 dataMode、后端依赖组件（backendRequirement 声明表）
+ * 与表单提交配置。
+ *   - 有任何 API 数据源 → "dynamic"（需要后端 API）
+ *   - 有任何后端依赖组件（auth-guard / auth-login-form，见
+ *     editor/data/backendRequirement.BUILTIN_BACKEND_DEPENDENT_TYPES）→ "dynamic"（组件联动需要后端）
+ *   - 有任何组件配置了提交地址（form-container 的 submitUrl）→ "dynamic"（提交动作需要后端；
+ *     未配提交地址的表单容器是纯前端收集/校验，不据此推断）
+ *   - 全部是静态数据 → "static"（纯离线产物）
+ *
+ * 调用时机：codegen 生成 scaffold 时，当用户 siteMode 为 "auto"（默认）使用此推断。
+ */
+export function inferSiteMode(scene: unknown): "static" | "dynamic" {
+  const s = scene as any;
+  if (!s || typeof s !== "object") return "static";
+
+  // 1. 全局 dataSources 有 api 类型 → dynamic
+  const globalSources: any[] = Array.isArray(s.dataSources) ? s.dataSources : [];
+  for (const ds of globalSources) {
+    if (ds && (ds.dataMode === "api" || ds.type === "api")) return "dynamic";
+  }
+
+  // 2. 组件 dataMode="api" 或绑了 api 数据源 → dynamic
+  const views: any[] = Array.isArray(s.views) ? s.views : [];
+  const apiSourceIds = new Set(
+    globalSources
+      .filter((ds) => ds && (ds.dataMode === "api" || ds.type === "api"))
+      .map((ds) => String(ds.id)),
+  );
+
+  // 2b. 全局组件（挂在 SceneDSL.globalComponents 上的组件，如全局导航）也算 ——
+  // 漏扫会让「编辑器判定动态 / codegen 判定静态」两条路给出不同答案（闭环裂缝）。
+  const allComps: any[] = [...(Array.isArray(s.globalComponents) ? s.globalComponents : [])];
+  for (const v of views) {
+    const comps: any[] = Array.isArray(v?.components) ? v.components : [];
+    allComps.push(...comps);
+  }
+
+  for (const c of allComps) {
+    const cfg = (c?.config ?? {}) as Record<string, unknown>;
+    const dataMode = String(cfg.dataMode ?? "static");
+    if (dataMode === "api") return "dynamic";
+    const dsId = cfg.dataSourceId != null ? String(cfg.dataSourceId) : "";
+    if (dsId && apiSourceIds.has(dsId)) return "dynamic";
+    // 2c. 后端依赖组件（认证联动）：组件语义离了后端不成立，auto 站据此推断为 dynamic
+    //（BUILTIN_BACKEND_DEPENDENT_TYPES 为单一真源，注册处声明与推断共用一张表）
+    if (c?.type && c.type in BUILTIN_BACKEND_DEPENDENT_TYPES) return "dynamic";
+    // 2d. 表单提交配置（submitUrl）是可选的后端依赖：配了才算 API 站点证据；
+    // 未配提交地址的表单容器（纯收集/校验/GET 跳转）不推断
+    const submitUrl = typeof cfg.submitUrl === "string" ? cfg.submitUrl.trim() : "";
+    if (submitUrl) return "dynamic";
+  }
+
+  return "static";
 }

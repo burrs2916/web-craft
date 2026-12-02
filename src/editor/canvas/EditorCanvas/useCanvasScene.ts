@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useEditorStore } from '../../../store/editorStore';
 import { flattenLayerTree, type SceneComponent } from '../../../types/editor';
 import { computeContentBottom } from '../../utils/contentBounds';
+import { isStickyFooter } from '../../renderers/siteFooterShared';
+import { getEffectiveTransform } from '../../../types/editor';
 import { CANVAS_BOTTOM_PADDING } from '../../utils/canvasConstants';
 
 /**
@@ -46,10 +48,15 @@ export function useCanvasScene() {
     return map;
   }, [components]);
 
-  /** 画布内容区高度：配置高度与内容绝对底部（响应式覆盖 + 嵌套）的最大值 */
+  /** 画布内容区高度：配置高度与内容绝对底部（响应式覆盖 + 嵌套）的最大值，
+   *  再垫上贴底页脚的完整高度（footer 流式排在锚点=max(设计高,内容底) 之下，
+   *  computeContentBottom 已排除贴底件 → 这里把占位加回来，滚动区才装得下 footer） */
   const canvasContentHeight = useMemo(() => {
     const maxBottom = computeContentBottom(components, activeBreakpoint);
-    return Math.max(canvasHeight, maxBottom) + CANVAS_BOTTOM_PADDING;
+    const stickyFootersHeight = components
+      .filter((c) => c.visible && isStickyFooter(c))
+      .reduce((acc, c) => acc + (getEffectiveTransform(c, activeBreakpoint).height || 0), 0);
+    return Math.max(canvasHeight, maxBottom) + stickyFootersHeight + CANVAS_BOTTOM_PADDING;
   }, [components, canvasHeight, activeBreakpoint]);
 
   return { visibleComponents, childrenMap, canvasContentHeight };

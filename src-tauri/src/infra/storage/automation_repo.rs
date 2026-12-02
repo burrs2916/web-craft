@@ -13,7 +13,7 @@ const IO_TAIL: usize = 16 * 1024;
 const TASK_COLUMNS: &str =
     "id, name, description, connection_ids_json, steps_json, retry_json, notify, \
      run_on_startup, permission_mode, last_run_at, enabled, created_at, updated_at, \
-     schedule_kind, schedule_interval_secs, schedule_at_minute";
+     schedule_kind, schedule_interval_secs, schedule_at_minute, reverse_job_id";
 
 fn row_to_task(row: &rusqlite::Row) -> rusqlite::Result<AutomationTask> {
     let connection_ids_json: String = row.get(3)?;
@@ -37,6 +37,7 @@ fn row_to_task(row: &rusqlite::Row) -> rusqlite::Result<AutomationTask> {
         schedule_kind: row.get::<_, String>(13).unwrap_or_default(),
         schedule_interval_secs: row.get::<_, i64>(14).unwrap_or(0).max(0) as u64,
         schedule_at_minute: row.get::<_, i64>(15).unwrap_or(0).max(0) as u32,
+        reverse_job_id: row.get::<_, String>(16).unwrap_or_default(),
         next_run_at: None,
         last_run_status: None,
     })
@@ -68,6 +69,7 @@ fn bind_task(task: &AutomationTask) -> rusqlite::Result<Vec<rusqlite::types::Val
         rusqlite::types::Value::Text(task.schedule_kind.clone()),
         rusqlite::types::Value::Integer(task.schedule_interval_secs as i64),
         rusqlite::types::Value::Integer(task.schedule_at_minute as i64),
+        rusqlite::types::Value::Text(task.reverse_job_id.clone()),
     ])
 }
 
@@ -79,7 +81,7 @@ impl AutomationTaskRepo {
         let p = bind_task(task)?;
         conn.execute(
             &format!(
-                "INSERT INTO automation_tasks ({}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
+                "INSERT INTO automation_tasks ({}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)",
                 TASK_COLUMNS
             ),
             rusqlite::params_from_iter(p),
@@ -94,7 +96,7 @@ impl AutomationTaskRepo {
             "UPDATE automation_tasks SET name=?2, description=?3, connection_ids_json=?4, \
              steps_json=?5, retry_json=?6, notify=?7, run_on_startup=?8, enabled=?11, \
              schedule_kind=?14, schedule_interval_secs=?15, schedule_at_minute=?16, \
-             updated_at=?13 WHERE id=?1",
+             reverse_job_id=?17, updated_at=?13 WHERE id=?1",
             rusqlite::params_from_iter(p),
         )?;
         Ok(n)
@@ -177,7 +179,8 @@ impl AutomationTaskRepo {
 }
 
 const RUN_COLUMNS: &str =
-    "id, task_id, trigger_type, connection_id, status, started_at, finished_at, duration_ms, error_summary";
+    "id, task_id, trigger_type, connection_id, status, started_at, finished_at, duration_ms, error_summary, \
+     checkpoint_json, resumed_from";
 
 fn row_to_run(row: &rusqlite::Row) -> rusqlite::Result<TaskRun> {
     Ok(TaskRun {
@@ -190,6 +193,9 @@ fn row_to_run(row: &rusqlite::Row) -> rusqlite::Result<TaskRun> {
         finished_at: row.get(6)?,
         duration_ms: row.get(7)?,
         error_summary: row.get(8)?,
+        // v18 新列：老库未迁移/NULL 时安全回退（列在 SELECT 里恒存在，值可能为 NULL）
+        checkpoint_json: row.get::<_, Option<String>>(9).ok().flatten().unwrap_or_default(),
+        resumed_from: row.get::<_, Option<String>>(10).ok().flatten(),
     })
 }
 
@@ -210,6 +216,11 @@ fn bind_run(run: &TaskRun) -> Vec<rusqlite::types::Value> {
             None => rusqlite::types::Value::Null,
         },
         rusqlite::types::Value::Text(run.error_summary.clone()),
+        rusqlite::types::Value::Text(run.checkpoint_json.clone()),
+        match run.resumed_from.clone() {
+            Some(v) => rusqlite::types::Value::Text(v),
+            None => rusqlite::types::Value::Null,
+        },
     ]
 }
 
@@ -221,7 +232,7 @@ impl TaskRunRepo {
         let p = bind_run(run);
         conn.execute(
             &format!(
-                "INSERT INTO task_runs ({}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+                "INSERT INTO task_runs ({}) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
                 RUN_COLUMNS
             ),
             rusqlite::params_from_iter(p),
@@ -308,20 +319,73 @@ impl TaskRunRepo {
         Ok(n)
     }
 
+    /// 批量删除运行历史：`task_id` 为 None 时清空全部，否则只清该任务的历史。
+    /// 步骤表按 run_id 关联，删完运行后清掉孤儿步骤。
+    pub fn clear_runs(db: &Database, task_id: Option<&str>) -> Result<usize> {
+        let conn = db.conn();
+        let n = match task_id {
+            Some(id) => conn.execute("DELETE FROM task_runs WHERE task_id = ?1", [id])?,
+            None => conn.execute("DELETE FROM task_runs", [])?,
+        };
+        conn.execute(
+            "DELETE FROM task_run_steps WHERE run_id NOT IN (SELECT id FROM task_runs)",
+            [],
+        )?;
+        Ok(n)
+    }
+
     pub fn insert_step(db: &Database, step: &TaskRunStep) -> Result<()> {
         let conn = db.conn();
         let p = bind_step(step);
         conn.execute(
             "INSERT INTO task_run_steps \
              (id, run_id, step_index, step_id, step_type, command_rendered, status, exit_code, \
-              stdout, stderr, assertion_passed, attempt, duration_ms) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+              stdout, stderr, assertion_passed, attempt, duration_ms, outputs_json) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
             rusqlite::params_from_iter(p),
         )?;
         Ok(())
     }
 
-    /// 更新步骤行结果（步骤先以 running 状态落库，执行完回填真实结果与耗时）。
+    /// 运行中持续回写检查点（每完成一步一次 UPDATE；SQLite 单行写，代价可忽略）。
+    pub fn update_checkpoint(db: &Database, run_id: &str, checkpoint_json: &str) -> Result<()> {
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE task_runs SET checkpoint_json = ?2 WHERE id = ?1",
+            rusqlite::params![run_id, checkpoint_json],
+        )?;
+        Ok(())
+    }
+
+    /// 启动自愈：进程崩溃/强退时停在 running 的运行置为 interrupted（对齐
+    /// agent_repo::reset_running_to_interrupted 的做法），使其进入"可续跑"语义。
+    /// 返回处理的运行条数。运行中残留的 running 步骤行同步置 interrupted。
+    pub fn reset_running_to_interrupted(db: &Database) -> Result<usize> {
+        let conn = db.conn();
+        let now = now_ms();
+        let steps = conn.execute(
+            "UPDATE task_run_steps SET status = 'interrupted' \
+             WHERE status = 'running' \
+               AND run_id IN (SELECT id FROM task_runs WHERE status = 'running')",
+            [],
+        )?;
+        let runs = conn.execute(
+            "UPDATE task_runs SET status = 'interrupted', finished_at = ?1, \
+             error_summary = CASE WHEN error_summary = '' \
+                 THEN '应用退出时运行未结束（已保留检查点，可续跑）' ELSE error_summary END \
+             WHERE status = 'running'",
+            rusqlite::params![now],
+        )?;
+        tracing::info!(
+            "[automation] 启动自愈：{} 条运行置 interrupted（{} 条步骤行同步）",
+            runs,
+            steps
+        );
+        Ok(runs)
+    }
+
+    /// 更新步骤行结果（步骤先以 running 状态落库，执行完回填真实结果、耗时与具名产物）。
+    #[allow(clippy::too_many_arguments)]
     pub fn update_step_result(
         db: &Database,
         id: &str,
@@ -332,11 +396,12 @@ impl TaskRunRepo {
         assertion_passed: Option<bool>,
         attempt: i64,
         duration_ms: i64,
+        outputs_json: &str,
     ) -> Result<()> {
         let conn = db.conn();
         conn.execute(
             "UPDATE task_run_steps SET status=?2, exit_code=?3, stdout=?4, stderr=?5, \
-             assertion_passed=?6, attempt=?7, duration_ms=?8 WHERE id=?1",
+             assertion_passed=?6, attempt=?7, duration_ms=?8, outputs_json=?9 WHERE id=?1",
             rusqlite::params![
                 id,
                 status,
@@ -345,7 +410,8 @@ impl TaskRunRepo {
                 truncate_io(stderr, IO_HEAD, IO_TAIL),
                 assertion_passed,
                 attempt,
-                duration_ms
+                duration_ms,
+                outputs_json
             ],
         )?;
         Ok(())
@@ -399,7 +465,7 @@ impl TaskRunRepo {
         let conn = db.conn();
         let mut stmt = conn.prepare(
             "SELECT id, run_id, step_index, step_id, step_type, command_rendered, status, exit_code, \
-             stdout, stderr, assertion_passed, attempt, duration_ms \
+             stdout, stderr, assertion_passed, attempt, duration_ms, outputs_json \
              FROM task_run_steps WHERE run_id=?1 ORDER BY step_index ASC",
         )?;
         let rows = stmt.query([run_id])?;
@@ -493,6 +559,7 @@ fn bind_step(step: &TaskRunStep) -> Vec<rusqlite::types::Value> {
         },
         rusqlite::types::Value::Integer(step.attempt),
         rusqlite::types::Value::Integer(step.duration_ms),
+        rusqlite::types::Value::Text(step.outputs_json.clone()),
     ]
 }
 
@@ -513,9 +580,329 @@ fn row_to_step(row: &rusqlite::Row) -> rusqlite::Result<TaskRunStep> {
             .map(|v| v != 0),
         attempt: row.get(11)?,
         duration_ms: row.get(12)?,
+        outputs_json: row.get::<_, Option<String>>(13).ok().flatten().unwrap_or_default(),
     })
 }
 
 pub fn running_status() -> &'static str {
     run_run_status()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::infra::storage::migrations;
+
+    fn test_db() -> Database {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        migrations::run_migrations(&mut conn).unwrap();
+        Database::from_connection(conn)
+    }
+
+    // ---- 源码级判据的三个小解析器（只服务本锁，不进生产码） ----
+
+    /// 顶层（括号/方括号/花括号嵌套为 0、字符串字面量之外）按逗号切分。
+    fn split_top_level(s: &str) -> Vec<String> {
+        let b = s.as_bytes();
+        let mut out = Vec::new();
+        let mut depth = 0i32;
+        let mut in_str = false;
+        let mut esc = false;
+        let mut start = 0usize;
+        let mut i = 0usize;
+        while i < b.len() {
+            let c = b[i];
+            if in_str {
+                if esc {
+                    esc = false;
+                } else if c == b'\\' {
+                    esc = true;
+                } else if c == b'"' {
+                    in_str = false;
+                }
+            } else {
+                match c {
+                    b'"' => in_str = true,
+                    b'(' | b'[' | b'{' => depth += 1,
+                    b')' | b']' | b'}' => depth -= 1,
+                    b',' if depth == 0 => {
+                        out.push(s[start..i].to_string());
+                        start = i + 1;
+                    }
+                    _ => {}
+                }
+            }
+            i += 1;
+        }
+        out.push(s[start..].to_string());
+        out
+    }
+
+    /// 对 `(` 之后的切片，返回配平 `)` 的字节位置（字符串字面量内的括号失明）。
+    fn balanced_close(s: &str) -> Option<usize> {
+        let b = s.as_bytes();
+        let mut depth = 1i32;
+        let mut in_str = false;
+        let mut esc = false;
+        for i in 0..b.len() {
+            let c = b[i];
+            if in_str {
+                if esc {
+                    esc = false;
+                } else if c == b'\\' {
+                    esc = true;
+                } else if c == b'"' {
+                    in_str = false;
+                }
+            } else {
+                match c {
+                    b'"' => in_str = true,
+                    b'(' | b'[' | b'{' => depth += 1,
+                    b')' | b']' | b'}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(i);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+
+    /// 拼接一段码里所有 `"..."` 字符串字面量的内容（`\` 行接续在字节层被跳过，
+    /// 不影响 `?N` 占位符判定；SQL 文本的 `?` 只可能出现在字面量内）。
+    fn string_literals(s: &str) -> String {
+        let b = s.as_bytes();
+        let mut out = String::new();
+        let mut i = 0usize;
+        while i < b.len() {
+            if b[i] == b'"' {
+                let mut j = i + 1;
+                let mut esc = false;
+                loop {
+                    if j >= b.len() {
+                        break;
+                    }
+                    let c = b[j];
+                    if esc {
+                        esc = false;
+                    } else if c == b'\\' {
+                        esc = true;
+                    } else if c == b'"' {
+                        break;
+                    }
+                    j += 1;
+                }
+                out.push_str(&s[i + 1..j]);
+                out.push('\n');
+                i = j + 1;
+            } else {
+                i += 1;
+            }
+        }
+        out
+    }
+
+    /// 第二参数位的实参个数。None = 动态计数（params_from_iter，判不了，豁免点名）；
+    /// 认不出的新形态返回 Err，让锁红而不是悄悄失明。
+    fn supplied_param_count(expr: &str) -> std::result::Result<Option<usize>, ()> {
+        let t = expr.trim();
+        if t.contains("params_from_iter") {
+            return Ok(None);
+        }
+        if t == "[]" {
+            return Ok(Some(0));
+        }
+        let l = if t.contains("params![") {
+            match t.rfind('[') {
+                Some(p) => p,
+                None => return Err(()),
+            }
+        } else if t.starts_with('[') {
+            0
+        } else {
+            return Err(());
+        };
+        let close = match balanced_close(&t[l + 1..]) {
+            Some(rel) => l + 1 + rel,
+            None => return Err(()),
+        };
+        let inner = &t[l + 1..close];
+        let n = split_top_level(inner)
+            .into_iter()
+            .filter(|x| !x.trim().is_empty())
+            .count();
+        Ok(Some(n))
+    }
+
+    /// 源码级锁（r247 插队刀）：本文件每一处 `conn.execute` 的 SQL 占位符编号
+    /// 与 params 实参个数必须一致。
+    /// 死根：启动自愈第二条 UPDATE 用 `finished_at = ?2`，而 `params![now]` 只供 `?1`
+    /// ⇒ rusqlite 按 `?N` 定参数个数，每次启动 bind 必红（debug.log 曾每启一条
+    /// `[setup] 自动化启动自愈失败: Wrong number of parameters passed to query. Got 1, needed 2`），
+    /// 且第一条 steps 表 UPDATE（空参）已先行提交 ⇒ 状态分裂：步骤行 interrupted、
+    /// 运行行永远 running，「从检查点续跑」语义失效。
+    /// rusqlite 语义：`?N` 编号制下 supplied 个数必须恰等于 max N —— 少 = 死根本型，
+    /// 多 = 对称变体（Got N+1），两头都在这把锁的判据里。动态计数位（params_from_iter）
+    /// 显式豁免并计数在案；认不出的调用形态 = 锁红，不许静默放过。
+    #[test]
+    fn every_static_execute_binds_exactly_its_placeholders() {
+        let full = include_str!("automation_repo.rs");
+        // 只裁生产段：测试模块自己会写出判据字面量，混进来就是自匹配
+        let src = match full.find("#[cfg(test)]") {
+            Some(cut) => &full[..cut],
+            None => full,
+        };
+        let needle = "conn.execute(";
+        let mut from = 0usize;
+        let mut checked = 0usize;
+        let mut dynamic = 0usize;
+        while let Some(rel) = src[from..].find(needle) {
+            let args_start = from + rel + needle.len();
+            let close_rel = balanced_close(&src[args_start..])
+                .unwrap_or_else(|| panic!("{} 处括号不配平", needle));
+            let args = &src[args_start..args_start + close_rel];
+            let line = src[..args_start].matches('\n').count() + 1;
+            from = args_start + close_rel;
+
+            let segs: Vec<String> = split_top_level(args)
+                .into_iter()
+                .map(|x| x.trim().to_string())
+                .filter(|x| !x.is_empty())
+                .collect();
+            assert_eq!(
+                segs.len(),
+                2,
+                "第 {} 行 conn.execute 期望两参（SQL + params），实得 {} 段——调用形态变了，先扩判据再落码",
+                line,
+                segs.len()
+            );
+            let supplied = supplied_param_count(&segs[1])
+                .unwrap_or_else(|_| panic!("第 {} 行 params 形态认不出：{:?}（新增绑定方式请扩 supplied_param_count，不留判据盲区）", line, segs[1]));
+            let supplied = match supplied {
+                Some(n) => n,
+                None => {
+                    dynamic += 1;
+                    continue;
+                }
+            };
+
+            let sql = string_literals(&segs[0]);
+            let sb = sql.as_bytes();
+            let mut numbered: Vec<u32> = Vec::new();
+            let mut bare = 0usize;
+            let mut k = 0usize;
+            while k < sb.len() {
+                if sb[k] == b'?' {
+                    let mut m = k + 1;
+                    while m < sb.len() && sb[m].is_ascii_digit() {
+                        m += 1;
+                    }
+                    if m == k + 1 {
+                        bare += 1;
+                    } else {
+                        numbered.push(sql[k + 1..m].parse::<u32>().unwrap());
+                    }
+                    k = m;
+                } else {
+                    k += 1;
+                }
+            }
+            assert!(
+                numbered.is_empty() || bare == 0,
+                "第 {} 行 SQL 混用 ?N 编号与裸 ?，rusqlite 语义不可判",
+                line
+            );
+            let required = if !numbered.is_empty() {
+                *numbered.iter().max().unwrap() as usize
+            } else {
+                bare
+            };
+            assert_eq!(
+                supplied, required,
+                "第 {} 行 SQL 需要 {} 个位置参数（最大 ?N/裸 ? 计数），params 实供 {} 个——r246 启动自愈死根的判据原文",
+                line,
+                required,
+                supplied
+            );
+            checked += 1;
+        }
+        // 判空自证：解析器若退化成空扫，本文件 17 枚 conn.execute 位（静态 13 + 动态豁免 4）
+        // 一枚都不会被审——锁不能这么死，下限只防判据空转
+        assert!(checked >= 13, "静态可核位只扫出 {}，少于现状 13——解析器失效", checked);
+        assert!(dynamic >= 4, "动态豁免位只扫出 {}，少于现状 4——解析器失效", dynamic);
+    }
+
+    /// 行为级锁：启动自愈必须两表同迁（run 置 interrupted + finished_at 落章 +
+    /// 空 error_summary 补「可续跑」文案，步骤行同步），且二次调用幂等。
+    /// 直接钉死 r246 的「状态分裂」：bind 红时第一条 UPDATE 照提交、第二条永不落——
+    /// 只验运行行不动或只验步骤行不动都抓不住这另一半。
+    #[test]
+    fn startup_self_heal_moves_runs_and_steps_together() {
+        let db = test_db();
+        // 本库 foreign_keys 开启（首跑红字 ConstraintViolation 实证）：
+        // task_runs.task_id 有 FK，run 行必须先有真任务行
+        let task = AutomationTask {
+            id: "t1".into(),
+            name: "启动自愈锁测试任务".into(),
+            description: String::new(),
+            connection_ids: Vec::new(),
+            steps: Vec::new(),
+            retry: None,
+            notify: false,
+            run_on_startup: false,
+            enabled: true,
+            last_run_at: None,
+            last_run_status: None,
+            created_at: 1000,
+            updated_at: 1000,
+            schedule_kind: "off".into(),
+            schedule_interval_secs: 0,
+            schedule_at_minute: 0,
+            reverse_job_id: String::new(),
+            next_run_at: None,
+        };
+        AutomationTaskRepo::insert(&db, &task).unwrap();
+        let run = TaskRun {
+            id: "r1".into(),
+            task_id: "t1".into(),
+            trigger_type: "manual".into(),
+            connection_id: None,
+            status: "running".into(),
+            started_at: 1000,
+            finished_at: None,
+            duration_ms: None,
+            error_summary: String::new(),
+            checkpoint_json: "{}".into(),
+            resumed_from: None,
+        };
+        TaskRunRepo::insert_run(&db, &run).unwrap();
+        let step = TaskRunStep {
+            id: "s1".into(),
+            run_id: "r1".into(),
+            step_index: 0,
+            step_id: "st0".into(),
+            step_type: "command".into(),
+            command_rendered: "echo hi".into(),
+            status: "running".into(),
+            ..Default::default()
+        };
+        TaskRunRepo::insert_step(&db, &step).unwrap();
+
+        let n = TaskRunRepo::reset_running_to_interrupted(&db).unwrap();
+        assert_eq!(n, 1, "运行行必须被自愈——r246 起这里 bind 必红、返回前就 Err");
+        let back = TaskRunRepo::get_run(&db, "r1").unwrap().expect("运行行必须还在");
+        assert_eq!(back.status, "interrupted");
+        assert!(back.finished_at.unwrap_or(0) > 0, "finished_at 必须盖上章——?1 绑定错了这里就空");
+        assert!(!back.error_summary.is_empty(), "空 error_summary 必须补「可续跑」文案，续跑语义有脸可读");
+        let steps = TaskRunRepo::get_steps(&db, "r1").unwrap();
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].status, "interrupted", "步骤行同步迁——只迁 run 不迁 step 或反之，都是状态分裂");
+
+        // 二次启动幂等：已 interrupted 的行不许被再动、也不许再计数
+        assert_eq!(TaskRunRepo::reset_running_to_interrupted(&db).unwrap(), 0);
+        assert_eq!(TaskRunRepo::get_run(&db, "r1").unwrap().unwrap().status, "interrupted");
+    }
 }

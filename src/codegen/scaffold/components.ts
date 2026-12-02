@@ -11,6 +11,7 @@ import type { CodegenContext } from "../types";
 import { normalizeCanvasConfig } from "../../types/canvasConfig";
 import { componentWrapperStyle, escapeHTML } from "../layout";
 import { initBuiltinCodegens, getCodegen } from "../components";
+import { viewHtmlFile } from "../../shared/viewFile";
 
 let initialized = false;
 
@@ -19,6 +20,36 @@ function ensureInit(): void {
     initBuiltinCodegens();
     initialized = true;
   }
+}
+
+/**
+ * SPA 脚手架的站内链接口径修正。
+ *
+ * 发布态的链接组件（navbar/sidebar/card/link-button…）统一经 resolveMenuLink
+ * 烘出静态多页文件名（`index.html` / `zh-about.html`）——这对 static-html 是对的。
+ * 但 React/Vue/Angular/Svelte 脚手架是 SPA（hash 路由 + viewRouteHash/viewFileHash），
+ * 产物只有 index.html，`zh-about.html` 这类 href 点击即 404。
+ *
+ * 这里在 HTML 生成后做一次精确替换：用与烘 href 时**同一份 scene.views 顺序**
+ * 建 `viewHtmlFile → 站内链接` 映射，只替换 `href="<静态文件名>"` 形式的
+ * 站内链接；外链（http(s)://…）、锚点（#…）、sourceUrl 回退的完整 URL 都不命中。
+ * 链接目标由调用方按框架传入（linkFor）：hash 路由模板必须烘 `#/…` 形态 ——
+ * 烘成 history 形态（`/zh/about`）会让点击整页刷新回首页（2026-11-26 云端跳转事故）。
+ * static-html 不传 linkFor，产物逐字节不变。
+ */
+export type PageLinkFor = (view: SceneView, index: number) => string;
+
+function rewritePageLinksToRoutes(html: string, views: SceneView[], linkFor: PageLinkFor): string {
+  if (!views.length || !html) return html;
+  const fileToRoute = new Map<string, string>();
+  views.forEach((v, i) => {
+    fileToRoute.set(viewHtmlFile(v, i), linkFor(v, i));
+  });
+  // `(?<![\w-])` keeps data-href / xlink:href from being matched as bare href.
+  return html.replace(/(?<![\w-])href="([^"]+)"/g, (whole, href: string) => {
+    const route = fileToRoute.get(href);
+    return route === undefined ? whole : `href="${escapeHTML(route)}"`;
+  });
 }
 
 /**
@@ -84,6 +115,7 @@ export function generateViewBody(
   view: SceneView,
   scene: SceneDSL,
   iconData?: Record<string, string>,
+  linkFor?: PageLinkFor,
 ): ViewBodyResult {
   ensureInit();
 
@@ -112,11 +144,17 @@ export function generateViewBody(
   const visible = components.filter((c) => c.visible !== false && !c.parentId);
   visible.sort((a, b) => a.zIndex - b.zIndex);
 
-  const html = visible
+  const rawHtml = visible
     .map((comp) => generateComponentHTML(comp, ctx))
     .join("\n      ");
+  // SPA scaffolds (react/vue/angular/svelte) only ship index.html and route via
+  // hash links; rewrite the static-file page links baked by resolveMenuLink.
+  // static-html keeps the raw .html links (it really emits those files).
+  const html = linkFor
+    ? rewritePageLinksToRoutes(rawHtml, scene.views ?? [], linkFor)
+    : rawHtml;
 
-  // 收集所有事件绑定：组件级 + 视图级
+  // 收集所有事件绑定：组件级 + 视图级 + scene 全局（全局事件作用于所有视图）
   const componentEvents: EventBinding[] = [];
   for (const comp of visible) {
     if (comp.events) {
@@ -124,7 +162,8 @@ export function generateViewBody(
     }
   }
   const viewEvents = (view.eventBindings ?? []).filter((e) => e.enabled !== false);
-  const allEvents = [...componentEvents, ...viewEvents];
+  const sceneEvents = (scene.eventBindings ?? []).filter((e) => e.enabled !== false);
+  const allEvents = [...componentEvents, ...viewEvents, ...sceneEvents];
 
   // 收集所有数据绑定：组件级
   const dataBindings: DataBinding[] = [];
@@ -177,6 +216,7 @@ export function generateLayerHTML(
   view: SceneView,
   scene: SceneDSL,
   iconData?: Record<string, string>,
+  linkFor?: PageLinkFor,
 ): string {
   ensureInit();
 
@@ -206,9 +246,14 @@ export function generateLayerHTML(
     .filter((c) => c.visible !== false && c.layerId === layerId && !c.parentId)
     .sort((a, b) => a.zIndex - b.zIndex);
 
-  return layerComponents
+  const rawHtml = layerComponents
     .map((comp) => generateComponentHTML(comp, ctx))
     .join("\n      ");
+  // Same SPA link rewrite as generateViewBody: a multi-layer view's nav/header
+  // lives in its layer files, which bypass generateViewBody entirely.
+  return linkFor
+    ? rewritePageLinksToRoutes(rawHtml, scene.views ?? [], linkFor)
+    : rawHtml;
 }
 
 /**

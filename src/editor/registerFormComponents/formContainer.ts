@@ -9,6 +9,8 @@ export function registerFormContainer(): void {
     description: "表单容器",
     category: "ccat_form",
     version: "1.0.0",
+    // 不声明 backendRequirement：收集/校验/GET 跳转是纯前端语义，静态站可用。
+    // "提交到后端"是可选配置（submitUrl），静态站的写提交在产物端做诚实告警降级。
     builtIn: true,
     enabled: true,
     defaultSize: { width: 320, height: 360 },

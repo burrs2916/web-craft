@@ -2,6 +2,7 @@
 
 use async_trait::async_trait;
 use crate::plugins::ai_agent::permission::PermissionRequest;
+use crate::plugins::ai_agent::provider::ImageContent;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
@@ -16,6 +17,9 @@ pub struct ToolOutput {
     pub result: String,
     #[serde(default)]
     pub metadata: Value,
+    /// 工具回包携带的图片（视觉回读）。`None` 表示纯文本回包。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<Vec<ImageContent>>,
 }
 
 pub struct RunResult {
@@ -194,6 +198,32 @@ pub struct StreamStats {
 }
 
 pub type PermissionRequesterFn = Arc<dyn Fn(PermissionRequest) -> Pin<Box<dyn Future<Output = (bool, bool)> + Send>> + Send + Sync>;
+
+/// 刀 98 · 模型健康落账回调：`(model_ref_key, status, error)`；status = `unreachable` / `ok`。
+/// 引擎只在**值得换模型**的失败与备用成功时调用（参数型 400 不会走到这，不误标健康）；
+/// 落不落库由装配方（run.rs）决定，引擎不碰 DB。
+pub type ModelHealthSink = Arc<dyn Fn(String, String, String) + Send + Sync>;
+
+/// 刀 58（李先生口径：「切换了哪个模型要明说」）：备用链换模的回报出口 (from, to)。
+/// run 侧把它转成 `agent-model-switch` 事件广播 —— 工作台头部、机器人图标旁、模型下拉
+/// 据此**实时联动**成真正在用的那枚。r163 的"静默换"只约束聊天流不打断，
+/// 不等于界面继续谎报旧模型。
+/// 刀 59 增第三参 reason=触发换模的原始错误摘要 —— 顶部横幅要说清是"额度用完了"
+/// 还是"密钥失效/限流/连不上"，用户下一步动作完全不同（充值 vs 换 key vs 稍等）。
+pub type ModelSwitchSink = Arc<dyn Fn(String, String, String) + Send + Sync>;
+
+/// 刀 108 · 备用链一枚的形状：`(provider, ref_key, 装配时健康快照, 该枚上下文窗口)`。
+///
+/// 第四元是本轮新加的维度。刀 104 之前"谁能接班"只看一件事：有没有被标 `unreachable`。
+/// 但接班换进一枚**窗口比这条会话还小**的模型，下一步必然是 `context_length_exceeded`
+/// ⇒ 再撞 ⇒ 再换下一枚 —— 用户看到的是"连换三枚还是不动"，日志里是三笔冤枉的重试预算。
+/// 窗口 `<= 0` = 未知 ⇒ **不惩罚**（未知不等于不行，宁试不误杀，与健康账同一口径）。
+pub type ChainSlot = (
+    std::sync::Arc<dyn crate::plugins::ai_agent::provider::LlmProvider>,
+    String,
+    bool,
+    i64,
+);
 
 #[derive(Debug, Clone)]
 pub struct PersistMessage {

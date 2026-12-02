@@ -148,8 +148,13 @@ export function FormSelectRenderer({ config, mode, width, height }: ComponentRen
   const topLabel = showLabel && labelPlacement === "top";
   const insideLabel = showLabel && labelPlacement === "inside";
 
-  // 与发布端同源几何：自然高 37.125px、padding 8.5/32(56)/14、line-height 20.125、圆角 ×shape(10)
-  const padRight = clearable ? 56 : 32;
+  // 与发布端同源几何：自然高 37.125px、line-height 20.125、圆角 ×shape(10)。
+  // 内容左内边距由 contentPaddingX 驱动（默认 14 逐字不变；反推窄框写 0），
+  // 默认 14+18=32（clearable 56）与历史一致，窄框下限 24 与发布端同源。
+  const rawPadX = Number(config.contentPaddingX ?? 14);
+  const contentPadX = Number.isFinite(rawPadX) ? Math.max(0, rawPadX) : 14;
+  const arrowReserve = clearable ? 56 : 24;
+  const padRight = Math.max(arrowReserve, contentPadX + (clearable ? 42 : 18));
   const ctrlH = "37.125px";
   const radiusCss = `${(Number(borderRadius) >= 0 ? Number(borderRadius) : 4) * 10}px`;
   const ringColor = showError ? errColor : (focused ? focusBorderColor : borderColor);
@@ -373,7 +378,7 @@ export function FormSelectRenderer({ config, mode, width, height }: ComponentRen
             height: "100%",
             display: "flex",
             alignItems: "center",
-            padding: `0 ${padRight}px 0 14px`,
+            padding: `0 ${padRight}px 0 ${contentPadX}px`,
             cursor: isDisabled ? "not-allowed" : "pointer",
             color: textColor,
             fontSize: fontSize,
@@ -444,7 +449,7 @@ export function FormSelectRenderer({ config, mode, width, height }: ComponentRen
           <label
             style={{
               position: "absolute",
-              left: "14px",
+              left: `${contentPadX}px`,
               top: 0,
               transform: "translateY(-50%)",
               fontSize: labelFontSize,

@@ -15,15 +15,13 @@
  */
 
 import type { ProjectFile, ScaffoldContext, ScaffoldGenerator } from "./types";
-import { deriveViews, getGlobalCanvasConfig, escapeHtml, deriveLayers, extractInlineScripts, extractSharedScripts, dedupeExternalScripts } from "./utils";
-import { generateViewBody, generateLayerHTML } from "./components";
-import { generateEventsScript } from "./events";
+import { deriveViews, getGlobalCanvasConfig, escapeHtml, deriveLayers, extractSharedScripts, dedupeExternalScripts, prepareViewArtifacts, buildSpaNavMapScript, routeHashLinkFor } from "./utils";
+import { generateLayerHTML } from "./components";
 import { generateProjectGlobalConfigScript } from "./globalConfig";
-import { generateDataScript } from "./data";
+import { viewRouteHash } from "../../shared/viewFile";
 import { buildViewportFitScript } from "../viewport";
-import { buildPageCSS, buildLayerCSS } from "../shared/webstyles";
-import { generateScaffoldResponsiveCSS } from "./responsive";
-import { buildEnvContent, buildHttpClientSource, buildApiIndexSource } from "../shared/apiClient";
+import { buildPageCSS, buildLayerCSS, buildSceneThemeCSS } from "../shared/webstyles";
+import { buildEnvContent, buildHttpClientSource, buildApiIndexSource, buildApiModuleSkeleton } from "../shared/apiClient";
 
 export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): ProjectFile[] => {
   const { scene } = ctx;
@@ -72,6 +70,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
       `import path from 'path';`,
       ``,
       `export default defineConfig({`,
+      `  base: '/',`,
       `  plugins: [vue()],`,
       `  resolve: {`,
       `    alias: {`,
@@ -150,8 +149,13 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
   files.push({
     path: "src/api/index.ts",
     description: "类型化业务接口入口（表单提交/数据源统一走此层）",
-    content: buildApiIndexSource("ts"),
+    content: buildApiIndexSource("ts", scene),
   });
+  {
+    const skel = buildApiModuleSkeleton("ts");
+    files.push({ path: skel.modulePath, description: "业务接口模块样板（L2 按域拆分：一个业务域一个文件）", content: skel.moduleContent });
+    files.push({ path: skel.typesPath, description: "数据模型类型集中地（ApiResponse 包络 + 业务对象类型）", content: skel.typesContent });
+  }
 
   // ── src/main.ts ───────────────────────────────────────
   files.push({
@@ -191,7 +195,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
     path: "src/router/index.ts",
     description: "路由表（从 SceneView[] 生成）",
     content: [
-      `import { createRouter, createWebHistory } from 'vue-router';`,
+      `import { createRouter, createWebHashHistory } from 'vue-router';`,
       ``,
       ...views.map((v) => `import ${v.componentName} from '../pages/${v.componentName}.vue';`),
       ``,
@@ -202,7 +206,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
       `];`,
       ``,
       `export const router = createRouter({`,
-      `  history: createWebHistory(),`,
+      `  history: createWebHashHistory(),`,
       `  routes,`,
       `});`,
     ].join("\n"),
@@ -236,21 +240,18 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
   const allProjectScripts: string[] = [];
   const allProjectExternalScripts: string[] = [];
   for (const v of views) {
-    const sceneView = scene.views?.find((sv) => sv.id === v.id);
-    const body = sceneView ? generateViewBody(sceneView, scene, ctx.iconData) : null;
-    const rawHTML = body?.html ?? "";
-    const componentStyles = body?.styles ?? [];
-    const responsiveCss = generateScaffoldResponsiveCSS(sceneView?.components ?? []);
-    const eventResult = generateEventsScript(body?.events ?? []);
-    const dataResult = sceneView ? generateDataScript(sceneView, scene) : { hasData: false, inlineScript: "", module: "", bindingCount: 0 };
-
-    // 提取内联脚本（v-html 不执行 <script> 标签）
-    const { html: cleanedHTML, scripts: inlineScripts, external: externalScripts } = extractInlineScripts(rawHTML);
+    const p = prepareViewArtifacts(v, scene, ctx.iconData, routeHashLinkFor);
+    const sceneView = p.sceneView;
+    const cleanedHTML = p.cleanedHTML;
+    const responsiveCss = p.responsiveCss;
+    const eventResult = p.eventResult;
+    const dataResult = p.dataResult;
+    const externalScripts = p.externalScripts;
+    const allScripts = p.allScripts;
+    const viewSharedScripts = p.viewSharedScripts;
+    const viewRestScripts = p.viewRestScripts;
+    const componentStyles = p.componentStyles;
     allProjectExternalScripts.push(...externalScripts);
-    const allScripts = [...(body?.scripts ?? []), ...inlineScripts];
-    // 公共交互脚本（navbar/pane/anchor 等带 __wc*Init 幂等标记）视为全站共享，
-    // 视图特有脚本（auth 流程、自定义逻辑）留在本视图 page-scripts
-    const { shared: viewSharedScripts, rest: viewRestScripts } = extractSharedScripts(allScripts);
     allProjectScripts.push(...allScripts);
 
     // 如果有事件，生成独立的 events 模块文件
@@ -340,7 +341,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
 
       for (const layer of layers) {
         if (!layer.visible) continue;
-        const layerHTML = generateLayerHTML(layer.id, sceneView!, scene, ctx.iconData);
+        const layerHTML = generateLayerHTML(layer.id, sceneView!, scene, ctx.iconData, routeHashLinkFor);
         const safeLayerHTML = layerHTML
           .replace(/`/g, "\\`")
           .replace(/\$\{/g, "\\${");
@@ -454,6 +455,8 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
   // 注：必须放在视图循环之后生成，以收集全站外部库（echarts CDN 等）
   const globalConfigScript = generateProjectGlobalConfigScript(scene);
   const externalScripts = dedupeExternalScripts(allProjectExternalScripts);
+  // SPA 导航映射：switchView/navigateToScene/openDialog 运行时查表 → hash 路由跳转
+  const navMapScript = buildSpaNavMapScript(scene, views, (v) => viewRouteHash(v, v.index));
   files.push({
     path: "index.html",
     description: "Vite 入口 HTML",
@@ -464,10 +467,12 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
       `    <meta charset="UTF-8" />`,
       `    <meta name="viewport" content="width=device-width, initial-scale=1.0" />`,
       `    <meta name="description" content="${escapeHtml(projectDesc)}" />`,
-      `    <title>${escapeHtml(projectName)}</title>`,
+      `    <title>${escapeHtml(views[0]?.title || projectName)}</title>`,
       ...(globalConfigScript
         ? [`    <!-- 全局配置：API + 认证统一配置源（window.__WC_*） -->`, ...globalConfigScript.split("\n").map((l) => `    ${l}`)]
         : []),
+      `    <!-- 导航映射：事件动作 switchView/navigateToScene 查表跳 hash 路由 -->`,
+      `    ${navMapScript}`,
       ...(externalScripts.length > 0
         ? [`    <!-- 外部库（echarts CDN 等，组件渲染依赖） -->`, ...externalScripts.map((s) => `    ${s}`)]
         : []),
@@ -476,7 +481,7 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
       `    <div id="app"></div>`,
       `    <script type="module" src="/src/main.ts"></script>`,
       `    <script>`,
-      buildViewportFitScript(canvas.background),
+      buildViewportFitScript(canvas.background, canvas.fitMode),
       `    </script>`,
       `  </body>`,
       `</html>`,
@@ -502,10 +507,13 @@ export const generateVueProject: ScaffoldGenerator = (ctx: ScaffoldContext): Pro
   }
 
   // ── src/styles/global.css ─────────────────────────────
+  // 站点主题令牌（S2）：有主题时 :root{--wc-*} 置于全局样式最前；无主题零注入。
+  const themeCss = buildSceneThemeCSS(scene.theme);
   files.push({
     path: "src/styles/global.css",
     description: "全局样式",
     content: [
+      ...(themeCss ? [themeCss, ``] : []),
       `* {`,
       `  margin: 0;`,
       `  padding: 0;`,

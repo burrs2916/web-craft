@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
+import { resolveEndpointRef } from "../../../editor/data/endpointRef";
 import type { LoginFormScriptVars } from "./loginForm/scriptVars";
 import { buildLoginFormScriptSetup } from "./loginForm/scriptSetup";
 import { buildLoginFormScriptAuth } from "./loginForm/scriptAuth";
@@ -23,6 +24,12 @@ import { buildLoginFormScriptFlow } from "./loginForm/scriptFlow";
 export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   const cid = component.id;
+
+  // ─── 站点性质闸门（siteMode=static）：登录联动依赖后端接口，静态站没有后端 ───
+  // 降级为渲染静态壳（视觉结构保留）+ 说明条 + 提交按钮禁用，不再产出登录脚本 ——
+  // 提交 / 刷新 / 会话在静态站都是必然不生效的死代码（执行器 component_add 已拒收
+  // 新件，这里兜底存量组件；编辑器预览与发布产物同走本函数，两端降级一致）。
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
 
   // ─── API 配置 ───
   const authMode = String(c.authMode ?? "jwt");
@@ -66,10 +73,15 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   // ─── 端点编排（v4 统一管理） ───
   const endpointsRaw = c.endpoints as Array<{
     id: string; name: string; path: string; method: string;
-    endpointType?: string; contentType?: string;
+    endpointType?: string; contentType?: string; dataSourceId?: string;
     responseMapping?: Array<{ sourcePath: string; targetKey: string; saveToCache: boolean; isExpirationTime?: boolean }>;
   }> | undefined;
-  const endpoints = endpointsRaw ?? [];
+  // 端点地址解析：接口定义引用（dataSourceId）优先，手填 path 兜底 —— 与编辑器预览同一优先级，
+  // 引用随「接口定义」改动自动跟随（改一处，登录/刷新等全部端点生效）。
+  const endpoints = (endpointsRaw ?? []).map((ep) => {
+    const resolved = resolveEndpointRef(ep, ctx.scene.dataSources);
+    return resolved ? { ...ep, path: resolved.path, method: resolved.method } : ep;
+  });
 
   // ─── JSON 序列化的配置（用于 JS 中读取） ───
   const headerConfigsJson = JSON.stringify(headerConfigs.map(h => ({ headerName: h.headerName, valueTemplate: h.valueTemplate })));
@@ -184,7 +196,11 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const captchaType = String(c.captchaType ?? "image");
   const captchaLabel = String(c.captchaLabel ?? "图形验证码");
   const captchaPlaceholder = String(c.captchaPlaceholder ?? "请输入验证码");
-  const captchaEndpoint = String(c.captchaEndpoint ?? "");
+  // 端点解析优先引用「接口定义」（captchaDataSourceId），手填 captchaEndpoint 回退——与其他端点同一引用体系
+  const captchaEndpoint = resolveEndpointRef(
+    { dataSourceId: typeof c.captchaDataSourceId === "string" ? c.captchaDataSourceId : "", path: String(c.captchaEndpoint ?? "") },
+    ctx.scene.dataSources,
+  )?.path ?? "";
   const captchaWidth = Number(c.captchaWidth ?? 120);
   const captchaHeight = Number(c.captchaHeight ?? 40);
   const captchaBgColor = String(c.captchaBgColor ?? "#f5f5f5");
@@ -202,7 +218,11 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const smsCodePlaceholder = String(c.smsCodePlaceholder ?? "请输入验证码");
   const smsCodeLength = Number(c.smsCodeLength ?? 6);
   const smsButtonText = String(c.smsButtonText ?? "获取验证码");
-  const smsEndpoint = String(c.smsEndpoint ?? "");
+  // 端点解析优先引用「接口定义」（smsDataSourceId），手填 smsEndpoint 回退——与其他端点同一引用体系
+  const smsEndpoint = resolveEndpointRef(
+    { dataSourceId: typeof c.smsDataSourceId === "string" ? c.smsDataSourceId : "", path: String(c.smsEndpoint ?? "") },
+    ctx.scene.dataSources,
+  )?.path ?? "";
   const smsCooldown = Number(c.smsCooldown ?? 60);
   const smsBgColor = String(c.smsBgColor ?? "#f5f5f5");
   const smsTextColor = String(c.smsTextColor ?? "#333333");
@@ -438,7 +458,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 登录按钮 ───
   const btnWidth = buttonFullWidth ? "100%" : "auto";
-  html += `<button id="login-btn-${cid}" style="width:${btnWidth};height:${buttonHeight}px;border:none;border-radius:${buttonBorderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${buttonFontSize}px;font-weight:600;cursor:pointer;text-transform:none;flex-shrink:0;transition:background 0.2s" onmouseover="this.style.background='${buttonHoverColor}'" onmouseout="this.style.background='${buttonBgColor}'">`;
+  html += `<button id="login-btn-${cid}"${staticSite ? " disabled title=\"此组件需要后端 API，当前站点为静态站\"" : ""} style="width:${btnWidth};height:${buttonHeight}px;border:none;border-radius:${buttonBorderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${buttonFontSize}px;font-weight:600;cursor:${staticSite ? "not-allowed" : "pointer"};text-transform:none;flex-shrink:0;transition:background 0.2s;${staticSite ? "opacity:0.6;" : ""}" onmouseover="this.style.background='${buttonHoverColor}'" onmouseout="this.style.background='${buttonBgColor}'">`;
   html += `<span id="login-btn-text-${cid}">${escapeHTML(buttonText)}</span>`;
   html += `<span id="login-btn-spinner-${cid}" style="display:none">...</span>`;
   html += `</button>`;
@@ -470,9 +490,14 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
     html += `</div>`;
   }
 
+  // ─── 静态站说明条（渲染在按钮之后、社交登录区之前） ───
+  if (staticSite) {
+    html += `<div style="color:${errorTextColor};background:${errorBgColor};border-radius:${errorBorderRadius}px;padding:8px 12px;font-size:${Math.max(usernameFontSize - 1, 11)}px;text-align:center">此组件需要后端 API，当前站点为静态站，登录功能已停用</div>`;
+  }
+
   html += `</div>`;
 
-  // ─── 注入登录逻辑 JS（v3 配置驱动） ───
+  // ─── 注入登录逻辑 JS（v3 配置驱动；静态站不产出登录脚本） ───
   const scriptVars: LoginFormScriptVars = {
     c,
     cid,
@@ -520,7 +545,9 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
     buildLoginFormScriptAuth(scriptVars) +
     buildLoginFormScriptFlow(scriptVars);
 
-  ctx.pageScripts.push(script);
+  if (!staticSite) {
+    ctx.pageScripts.push(script);
+  }
 
   return html;
 };

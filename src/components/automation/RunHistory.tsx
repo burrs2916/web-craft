@@ -12,15 +12,23 @@ import TextField from '@mui/material/TextField';
 import { useTranslation } from 'react-i18next';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { save } from '@tauri-apps/plugin-dialog';
-import { NotebookIcon, ArrowFatRightIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
+import { NotebookIcon, ArrowFatRightIcon, MagnifyingGlassIcon, TrashIcon } from '@phosphor-icons/react';
 import InputAdornment from '@mui/material/InputAdornment';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogActions from '@mui/material/DialogActions';
 import {
   automationListRuns,
   automationGetRun,
   automationCancelRun,
+  automationClearRuns,
+  automationPruneRuns,
   automationExportRun,
   automationDeleteRun,
   automationRerun,
+  automationResumeRun,
 } from '../../core/services/automation.service';
 import { useNotify } from '../../core/notification';
 import type { TaskRun, TaskRunDetail } from '../../proto/automation';
@@ -51,6 +59,33 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
   const [detail, setDetail] = useState<TaskRunDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [allExpanded, setAllExpanded] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  /** 一键清空历史：任务页签下只清当前任务，否则清空全部 */
+  const handleClear = async () => {
+    setConfirmClear(false);
+    try {
+      const n = await automationClearRuns(taskId);
+      setDetail(null);
+      setSelectedId(null);
+      notify(t('history.cleared', { count: n }));
+      await refresh();
+    } catch (e) {
+      notify(`${t('history.clearFail')}: ${String(e)}`, 'error');
+    }
+  };
+
+  /** 数据管理：只清理 30 天前的旧记录 */
+  const handlePruneOld = async () => {
+    setConfirmClear(false);
+    try {
+      const n = await automationPruneRuns(30);
+      notify(t('history.cleared', { count: n }));
+      await refresh();
+    } catch (e) {
+      notify(`${t('history.clearFail')}: ${String(e)}`, 'error');
+    }
+  };
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -170,6 +205,33 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
     }
   };
 
+  // 可续跑：非运行中/非成功，且检查点里至少有一个已完成步骤（与后端 resume_run 门控一致）
+  const canResume = (run: TaskRun): boolean => {
+    if (run.status === 'running' || run.status === 'success') return false;
+    try {
+      const cp = run.checkpoint_json ? JSON.parse(run.checkpoint_json) : null;
+      return Array.isArray(cp?.doneStepIds) && cp.doneStepIds.length > 0;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleResume = async (runId: string) => {
+    try {
+      const newId = await automationResumeRun(runId);
+      notify(t('history.resumeStarted'), 'success');
+      setSelectedId(newId);
+      setDetail(null);
+      setDetailLoading(true);
+      await refresh();
+      const d = await automationGetRun(newId);
+      if (d) setDetail(d);
+      setDetailLoading(false);
+    } catch (e) {
+      notify(`${t('history.resumeFail')}: ${String(e)}`, 'error');
+    }
+  };
+
   const handleExport = async (format: 'markdown' | 'json') => {
     if (!detail) return;
     const ext = format === 'json' ? 'json' : 'md';
@@ -226,13 +288,12 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
   }, [connections]);
 
   return (
-    <Box sx={{ display: 'flex', height: '100%', minHeight: 0, gap: 2 }}>
-      {/* ===== 左栏：列表 ===== */}
-      <Box sx={{ width: 420, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        {error && <Alert severity="error" sx={{ fontSize: 12, mb: 1 }}>{error}</Alert>}
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, gap: 1 }}>
+      {error && <Alert severity="error" sx={{ fontSize: 12 }}>{error}</Alert>}
 
-        {/* 筛选面板 */}
-        <Paper variant="outlined" sx={{ p: 1.25, mb: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+      {/* 筛选面板：全宽横排两行（搜索+下拉 / 状态+时间），把纵向空间留给列表与详情 */}
+      <Paper variant="outlined" sx={{ p: 1.25, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           {/* 搜索框 */}
           <TextField
             size="small"
@@ -248,103 +309,110 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
                 ),
               },
             }}
-            sx={{ '& .MuiInputBase-input': { fontSize: 13 } }}
+            sx={{ flex: 1, minWidth: 140, '& .MuiInputBase-input': { fontSize: 13 } }}
           />
-
-          {/* 状态筛选 */}
-          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-            <Chip
-              label={t('history.filterAll')}
-              size="small"
-              clickable
-              color={statusFilter === '' ? 'primary' : 'default'}
-              variant={statusFilter === '' ? 'filled' : 'outlined'}
-              onClick={() => setStatusFilter('')}
-              sx={{ height: 24, fontSize: 11 }}
-            />
-            {STATUS_FILTERS.map((s) => (
-              <Chip
-                key={s}
-                label={t(`runStatus.${s}`)}
-                size="small"
-                clickable
-                color={statusFilter === s ? 'primary' : 'default'}
-                variant={statusFilter === s ? 'filled' : 'outlined'}
-                onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
-                sx={{ height: 24, fontSize: 11 }}
-              />
-            ))}
-          </Box>
-
           {/* 下拉筛选：触发方式 + 服务器 */}
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <TextField
+            select
+            size="small"
+            value={triggerFilter}
+            onChange={(e) => setTriggerFilter(e.target.value)}
+            label={t('history.trigger')}
+            sx={{
+              width: 150,
+              '& .MuiInputBase-input': { py: 0.5, fontSize: 12 },
+              '& .MuiInputLabel-root': { fontSize: 12 },
+            }}
+          >
+            <MenuItem value="">{t('history.filterAll')}</MenuItem>
+            {TRIGGER_FILTERS.map((tg) => (
+              <MenuItem key={tg} value={tg} sx={{ fontSize: 12 }}>
+                {t(`history.triggerType.${tg}`, { defaultValue: tg })}
+              </MenuItem>
+            ))}
+          </TextField>
+          {connections.length > 0 && (
             <TextField
               select
               size="small"
-              value={triggerFilter}
-              onChange={(e) => setTriggerFilter(e.target.value)}
-              label={t('history.trigger')}
+              value={connFilter}
+              onChange={(e) => setConnFilter(e.target.value)}
+              label={t('history.server')}
               sx={{
-                flex: 1,
-                minWidth: 0,
+                width: 150,
                 '& .MuiInputBase-input': { py: 0.5, fontSize: 12 },
                 '& .MuiInputLabel-root': { fontSize: 12 },
               }}
             >
               <MenuItem value="">{t('history.filterAll')}</MenuItem>
-              {TRIGGER_FILTERS.map((tg) => (
-                <MenuItem key={tg} value={tg} sx={{ fontSize: 12 }}>
-                  {t(`history.triggerType.${tg}`, { defaultValue: tg })}
+              {connections.map((c) => (
+                <MenuItem key={c.id} value={c.id} sx={{ fontSize: 12 }}>
+                  {c.name}
                 </MenuItem>
               ))}
             </TextField>
-            {connections.length > 0 && (
-              <TextField
-                select
+          )}
+          {runs.length > 0 && (
+            <Button
+              size="small"
+              color="error"
+              startIcon={<TrashIcon size={14} />}
+              onClick={() => setConfirmClear(true)}
+              sx={{ fontSize: 12, flexShrink: 0 }}
+            >
+              {t('history.clearHistory')}
+            </Button>
+          )}
+        </Box>
+
+        {/* 状态 chips + 时间范围同一行 */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+          <Chip
+            label={t('history.filterAll')}
+            size="small"
+            clickable
+            color={statusFilter === '' ? 'primary' : 'default'}
+            variant={statusFilter === '' ? 'filled' : 'outlined'}
+            onClick={() => setStatusFilter('')}
+            sx={{ height: 24, fontSize: 11 }}
+          />
+          {STATUS_FILTERS.map((s) => (
+            <Chip
+              key={s}
+              label={t(`runStatus.${s}`)}
+              size="small"
+              clickable
+              color={statusFilter === s ? 'primary' : 'default'}
+              variant={statusFilter === s ? 'filled' : 'outlined'}
+              onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
+              sx={{ height: 24, fontSize: 11 }}
+            />
+          ))}
+          <Box sx={{ flex: 1 }} />
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11, flexShrink: 0, mr: 0.5 }}>
+            {t('history.timeRangeLabel')}
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 0.5 }}>
+            {(['all', 'today', '7d'] as const).map((tf) => (
+              <Chip
+                key={tf}
+                label={t(`history.timeRange.${tf}`)}
                 size="small"
-                value={connFilter}
-                onChange={(e) => setConnFilter(e.target.value)}
-                label={t('history.server')}
-                sx={{
-                  flex: 1,
-                  minWidth: 0,
-                  '& .MuiInputBase-input': { py: 0.5, fontSize: 12 },
-                  '& .MuiInputLabel-root': { fontSize: 12 },
-                }}
-              >
-                <MenuItem value="">{t('history.filterAll')}</MenuItem>
-                {connections.map((c) => (
-                  <MenuItem key={c.id} value={c.id} sx={{ fontSize: 12 }}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
+                clickable
+                color={timeFilter === tf ? 'primary' : 'default'}
+                variant={timeFilter === tf ? 'filled' : 'outlined'}
+                onClick={() => setTimeFilter(tf)}
+                sx={{ height: 22, fontSize: 10.5 }}
+              />
+            ))}
           </Box>
+        </Box>
+      </Paper>
 
-          {/* 时间范围 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11, flexShrink: 0 }}>
-              {t('history.timeRangeLabel')}
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 0.5 }}>
-              {(['all', 'today', '7d'] as const).map((tf) => (
-                <Chip
-                  key={tf}
-                  label={t(`history.timeRange.${tf}`)}
-                  size="small"
-                  clickable
-                  color={timeFilter === tf ? 'primary' : 'default'}
-                  variant={timeFilter === tf ? 'filled' : 'outlined'}
-                  onClick={() => setTimeFilter(tf)}
-                  sx={{ height: 22, fontSize: 10.5 }}
-                />
-              ))}
-            </Box>
-          </Box>
-        </Paper>
-
-        {/* 列表 */}
+      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', gap: 2 }}>
+        {/* ===== 左栏：列表 ===== */}
+        <Box sx={{ width: { xs: '46%', sm: 420 }, minWidth: 300, flexShrink: 0, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          {/* 列表 */}
         <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.75, pr: 0.5 }}>
           {loading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
@@ -398,6 +466,7 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
             allExpanded={allExpanded}
             onToggleAllExpanded={() => setAllExpanded((v) => !v)}
             onRerun={() => void handleRerun(detail.run.id)}
+            onResume={canResume(detail.run) ? () => void handleResume(detail.run.id) : undefined}
             onDelete={() => void handleDelete(detail.run.id)}
             onCancel={async () => {
               await automationCancelRun(detail.run.id);
@@ -410,6 +479,27 @@ export function RunHistory({ taskId, tasks = [], connections = [], onGoToTask }:
           />
         ) : null}
       </Box>
+      </Box>
+
+      {/* 清理历史确认：两档（按时间安全清理 / 全部清空）+ 保留策略说明 */}
+      <Dialog open={confirmClear} onClose={() => setConfirmClear(false)}>
+        <DialogTitle sx={{ fontSize: 16 }}>{t('history.clearConfirmTitle')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ fontSize: 13, mb: 1 }}>{t('history.clearConfirmText')}</DialogContentText>
+          <DialogContentText sx={{ fontSize: 11.5, color: 'text.secondary' }}>
+            {t('history.clearHint')}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmClear(false)}>{t('history.cancelBtn')}</Button>
+          <Button color="warning" onClick={() => void handlePruneOld()}>
+            {t('history.clearOldBtn')}
+          </Button>
+          <Button color="error" variant="contained" onClick={() => void handleClear()}>
+            {t('history.clearHistory')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

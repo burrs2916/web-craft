@@ -70,6 +70,18 @@ function str(v: unknown, fallback = ""): string {
   return s || fallback;
 }
 
+/**
+ * 空态文案：**显式空串 = 不提供空态兜底**（源站本来就没有占位时如实表达）。
+ *
+ * 不能走 str()：str 的语义是"空值回退默认"，会把显式空串也吃成默认文案，
+ * 于是反推写 `emptyText: ""` 仍然显示"未设置图片"。
+ */
+function emptyTextOf(c: Record<string, unknown>, fallback: string): string {
+  const raw = c.emptyText;
+  if (raw === undefined || raw === null) return fallback;
+  return String(raw).trim();
+}
+
 export interface MediaStyleDefaults {
   radius?: number;
   bgColor?: string;
@@ -113,7 +125,7 @@ export function resolveMediaStyle(
     transitionCss: `transform ${duration}s cubic-bezier(0, 0, 0.2, 1)`,
     emptyBg: str(c.emptyBg, defaults?.emptyBg ?? MEDIA_EMPTY_BG),
     emptyColor: str(c.emptyColor, defaults?.emptyColor ?? MEDIA_EMPTY_COLOR),
-    emptyText: str(c.emptyText, defaults?.emptyText ?? "暂无图片"),
+    emptyText: emptyTextOf(c, defaults?.emptyText ?? "暂无图片"),
     caption: String(c.caption ?? ""),
     captionColor: str(c.captionColor, "rgba(255,255,255,0.92)"),
     captionBg: str(c.captionBg, "linear-gradient(transparent, rgba(0,0,0,0.62))"),

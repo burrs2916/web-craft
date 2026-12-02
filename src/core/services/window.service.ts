@@ -1,4 +1,8 @@
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { invoke } from '@tauri-apps/api/core';
+import { localizeBackendError } from '../backendError';
+import type { SshConnectionInfo } from '../../proto/connection';
+import { previewWindowLabel } from './previewWindowLabel';
 
 const openWindows = new Map<string, WebviewWindow>();
 
@@ -66,6 +70,56 @@ interface SshWindowParams {
   password?: string;
   /** 来源连接的 id，用于把安装档位等偏好持久化到该连接。 */
   connectionId?: string;
+  /**
+   * 一次性凭据 token：密码/密钥已由 Rust 侧暂存，子窗口凭 token 取回。
+   * 由 `stashSshCredentials` 填充，调用方不要手工设置。
+   */
+  token?: string;
+}
+
+/** 把前端窗口参数转成后端 `SshConnectionInfo`（snake_case），用于凭据暂存。 */
+function toRustSsh(p: SshWindowParams) {
+  return {
+    host: p.host,
+    port: p.port ?? 22,
+    username: p.username,
+    auth_method: p.authMethod,
+    private_key_path: p.authMethod === 'private_key' ? (p.privateKeyPath ?? null) : null,
+    password: p.authMethod === 'password' ? (p.password ?? null) : null,
+  };
+}
+
+/**
+ * 打开子窗口前，把含密码/密钥的凭据暂存到 Rust 侧（内存，一次性取回 + 5 分钟 TTL），
+ * 返回一次性 token。URL 只传 token，绝不传密码 —— 这是「密码绝不进 URL」铁律的实现点。
+ *
+ * 无凭据（authMethod=none / 临时预填）时返回 undefined，子窗口按无凭据处理；
+ * 暂存失败时抛出（调用方应中止开窗，而不是打开一个注定认证失败的窗口）。
+ */
+async function stashSshCredentials(sshParams: SshWindowParams): Promise<string | undefined> {
+  if (!sshParams.password && !sshParams.privateKeyPath) return undefined;
+  return invoke<string>('stash_sftp_credentials', { ssh: toRustSsh(sshParams) });
+}
+
+/**
+ * One-time credential retrieval, safe under React 18 StrictMode.
+ *
+ * `take_stashed_credentials` consumes the token on the Rust side (take =
+ * remove from the stash). StrictMode mounts every component twice —
+ * effect → cleanup → effect — so a naive per-effect `invoke` fires the
+ * take TWICE: the first call consumes the token and the second gets
+ * "credentials expired". Deduplicate at the PROMISE level so the second
+ * StrictMode run reuses the in-flight take. Each webview window is its own
+ * JS context, so this map has exactly the lifetime of a one-time token.
+ */
+const inflightCredentialTakes = new Map<string, Promise<SshConnectionInfo>>();
+
+export function takeCredentialsOnce(token: string): Promise<SshConnectionInfo> {
+  const existing = inflightCredentialTakes.get(token);
+  if (existing) return existing;
+  const pending = invoke<SshConnectionInfo>('take_stashed_credentials', { token });
+  inflightCredentialTakes.set(token, pending);
+  return pending;
 }
 
 /**
@@ -117,54 +171,12 @@ function buildSshUrl(path: string, sshParams?: SshWindowParams): string {
   if (sshParams.port) params.set('port', String(sshParams.port));
   params.set('username', sshParams.username);
   params.set('authMethod', sshParams.authMethod);
-  if (sshParams.privateKeyPath) params.set('privateKeyPath', sshParams.privateKeyPath);
-  if (sshParams.password) params.set('password', sshParams.password);
   if (sshParams.connectionId) params.set('connectionId', sshParams.connectionId);
+  // 安全铁律：密码/密钥路径绝不进 URL（devtools / 历史 / 潜在日志都会留痕）。
+  // 凭据已由 stashSshCredentials 暂存到 Rust 侧，这里只传一次性 token，
+  // 子窗口凭 token 调 take_stashed_credentials 一次性取回。
+  if (sshParams.token) params.set('token', sshParams.token);
   return `/#/${path}?${params.toString()}`;
-}
-
-export async function openRemoteDesktopWindow(
-  sshParams?: SshWindowParams,
-  onError?: (msg: string) => void,
-): Promise<WebviewWindow | null> {
-  const key = 'remote-desktop';
-
-  const existing = await reuseOrRecreate(key);
-  if (existing) return existing;
-
-  const webview = new WebviewWindow(key, {
-    url: buildSshUrl('remote-desktop', sshParams),
-    title: 'Remote Desktop',
-    width: 1200,
-    height: 800,
-    minWidth: 800,
-    minHeight: 600,
-    center: true,
-    resizable: true,
-    decorations: true,
-    focus: true,
-    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
-    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
-    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
-    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
-    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
-    dragDropEnabled: false,
-  });
-
-  openWindows.set(key, webview);
-
-  webview.once('tauri://destroyed', () => {
-    openWindows.delete(key);
-  });
-
-  webview.once('tauri://error', (e: any) => {
-    console.error('[window] failed to create remote desktop window:', e);
-    openWindows.delete(key);
-    const raw = e?.payload?.message ?? e?.payload ?? e;
-    onError?.(typeof raw === 'string' ? raw : JSON.stringify(raw));
-  });
-
-  return webview;
 }
 
 export async function openSftpWindow(
@@ -176,8 +188,20 @@ export async function openSftpWindow(
   const existing = await reuseOrRecreate(key);
   if (existing) return existing;
 
+  // 凭据先暂存到 Rust 侧拿一次性 token，URL 不携带密码/密钥；暂存失败则不开窗。
+  let token: string | undefined;
+  if (sshParams) {
+    try {
+      token = await stashSshCredentials(sshParams);
+    } catch (e) {
+      console.error('[window] failed to stash ssh credentials:', e);
+      onError?.(localizeBackendError(e));
+      return null;
+    }
+  }
+
   const webview = new WebviewWindow(key, {
-    url: buildSshUrl('sftp', sshParams),
+    url: buildSshUrl('sftp', sshParams ? { ...sshParams, token } : undefined),
     title: 'SFTP File Transfer',
     width: 900,
     height: 650,
@@ -361,7 +385,9 @@ export async function openAiEditorWindow(opts: OpenAiEditorOptions): Promise<Web
 export interface OpenPreviewWindowOptions {
   /** 预览 URL（本地 HTTP 服务器地址） */
   url: string;
-  /** 网站名称，用于窗口标题 */
+  /** 场景 id，用于窗口 label（一条链路一个场景一个窗口，避免后开者抢走前者） */
+  sceneId?: string;
+  /** 网站名称，用于窗口标题；无 sceneId 时回落为 label 来源 */
   sceneName?: string;
   /** 画布宽度，用于窗口默认宽度 */
   width?: number;
@@ -376,24 +402,28 @@ export interface OpenPreviewWindowOptions {
  * 而非应用内路由。窗口尺寸基于画布大小，可自由缩放。
  */
 export async function openPreviewWindow(opts: OpenPreviewWindowOptions): Promise<WebviewWindow | null> {
-  // 用 sceneName 做安全的 label，去掉 URL 中的特殊字符避免 Tauri label 解析问题
-  const safeName = (opts.sceneName ?? 'window').replace(/[^a-zA-Z0-9_-]/g, '-');
-  const key = `preview-${safeName}`;
+  // label 按 sceneId 区分场景，保留 `preview-` 前缀（Rust 自动挑窗口 / capability 白名单
+  // 都按这个前缀判定）。窗口标题仍用可读的 sceneName。
+  const key = previewWindowLabel(opts.sceneId, opts.sceneName);
 
   // 加版本号查询参数，强制 WebView/HTTP 缓存失效，确保每次都加载最新生成的 preview.html
   const url = refreshUrl(opts.url);
 
   const existing = await reuseOrRecreate(key);
   if (existing) {
-    // 窗口复用时：仅置前而不重新加载会导致停留在旧的 preview.html 上，
-    // 即使 codegen 已修复仍不断看到旧产物错误。这里强制导航到最新 URL。
-    await existing.setFocus();
+    // 【必须重建，不能复用】Tauri v2 的 WebviewWindow 没有 navigate/setUrl 方法
+    // （那是 v1 API；v2 的导航在 Rust 侧 webview.navigate()）。旧代码写的
+    // `(existing as ... & { navigate? }).navigate?.(url)` 因可选链恒为 no-op：
+    // 复用窗口永远停在首次打开的 preview.html，即便 codegen 已重新出码、URL 已带
+    // 新时间戳，用户看到的仍是旧产物 —— 这正是「编辑区改了、预览还是旧」的根因。
+    // 所以这里显式销毁旧窗口，落到下方新建逻辑，用最新 url 重新加载。
+    // refreshUrl 的 ?v= 时间戳同时绕开 WebView/HTTP 缓存，保证加载新产物。
     try {
-      await (existing as WebviewWindow & { navigate?: (u: string) => Promise<void> }).navigate?.(url);
+      await existing.destroy();
     } catch {
-      // 忽略导航失败
+      /* 销毁失败也继续新建；Tauri 对同 label 重复创建会报错，届时见下方 try 兜底 */
     }
-    return existing;
+    openWindows.delete(key);
   }
 
   const w = Math.min(opts.width ?? 1920, 1920);
@@ -431,4 +461,98 @@ export async function openPreviewWindow(opts: OpenPreviewWindowOptions): Promise
   });
 
   return webview;
+}
+
+export interface OpenReverseStudioOptions {
+  /** 目标站点（绑定与工作目录都挂在这个 site 上） */
+  siteId?: string;
+  /**
+   * 落点场景 id —— 用户从哪个场景打开本窗口。外部 Agent 读 project.json 时
+   * 需要它确认该往哪个场景里搭站；入口本来就知道答案，不该让 AI 反查或猜。
+   */
+  sceneId?: string;
+  siteName?: string;
+  domain?: string;
+  /** 预填的参考项目目录（只读源）。不填则在窗口里选 */
+  projectRoot?: string;
+  /** 输出目录（工作目录 · 可写）：Agent API 契约与生成代码都落这里 */
+  outputDir?: string;
+}
+
+/**
+ * 「参考项目与工作目录」轻量独立窗口。
+ *
+ * 口径：平台不再内置复刻调度外壳，本窗口只负责登记两个目录并写 Agent API 契约；
+ * 复刻由外部 AI 助手读契约后经 canvas_ops 自行完成。保留独立窗口是为了与编辑器
+ * 并排共存（canvas_ops 走 Rust 广播跨窗投递，主窗口 CanvasOpsHost 接住）。
+ *
+ * 单实例：重复打开 = 聚焦 + 事件推送最新上下文（与 ai-copilot 同一模式，避免多窗打架）。
+ */
+export async function openReverseStudioWindow(opts?: OpenReverseStudioOptions): Promise<WebviewWindow | null> {
+  const key = 'reverse-studio';
+
+  const existing = await WebviewWindow.getByLabel(key);
+  if (existing) {
+    if (opts) {
+      try {
+        await existing.emit('reverse-studio:context', opts);
+      } catch (e) {
+        console.warn('[window] failed to emit context-update to reverse studio:', e);
+      }
+    }
+    await existing.setFocus();
+    return existing;
+  }
+
+  const params = new URLSearchParamsShim(opts);
+  const query = params.toString();
+  const url = query ? `/#/reverse-studio?${query}` : '/#/reverse-studio';
+
+  const webview = new WebviewWindow(key, {
+    url,
+    title: '参考项目与工作目录',
+    width: 760,
+    height: 720,
+    minWidth: 620,
+    minHeight: 520,
+    center: true,
+    resizable: true,
+    decorations: true,
+    focus: true,
+    dragDropEnabled: false,
+  });
+
+  openWindows.set(key, webview);
+
+  webview.once('tauri://destroyed', () => {
+    openWindows.delete(key);
+  });
+
+  webview.once('tauri://error', (e) => {
+    console.error('[window] failed to create reverse studio window:', e);
+    openWindows.delete(key);
+  });
+
+  return webview;
+}
+
+/** 把 OpenReverseStudioOptions 编成 query（只带非空字段，URL 保持干净） */
+class URLSearchParamsShim {
+  private parts: string[] = [];
+  constructor(opts?: OpenReverseStudioOptions) {
+    if (!opts) return;
+    const put = (k: keyof OpenReverseStudioOptions, v?: string) => {
+      const s = v?.trim();
+      if (s) this.parts.push(`${k}=${encodeURIComponent(s)}`);
+    };
+    put('siteId', opts.siteId);
+    put('sceneId', opts.sceneId);
+    put('siteName', opts.siteName);
+    put('domain', opts.domain);
+    put('projectRoot', opts.projectRoot);
+    put('outputDir', opts.outputDir);
+  }
+  toString(): string {
+    return this.parts.join('&');
+  }
 }

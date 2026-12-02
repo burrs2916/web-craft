@@ -127,8 +127,11 @@ describe("echart-custom renderItem 兜底", () => {
       },
     }, "echart-custom"), { framework: "static-html", preview: true })[0].html;
     // 生成的运行时脚本必须包含兜底逻辑，否则发布页报 series.render is required
-    expect(html).toContain('cs.type === "custom"');
-    expect(html).toContain("cs.renderItem");
+    // （2026-10-29：兜底从 case 内联循环抽成运行时具名函数 fixCustomRenderItems，
+    //   因为它要在「用户 option 合并前」与「applyCommonOptions 合并后」各跑一次；
+    //   这里锁行为而非变量名，避免下次改名再碎）
+    expect(html).toContain("fixCustomRenderItems");
+    expect(html).toMatch(/\.type === "custom"[\s\S]{0,120}renderItem/);
   });
 
   it("无 option 时不生成崩溃配置", () => {

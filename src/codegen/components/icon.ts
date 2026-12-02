@@ -1,6 +1,8 @@
 import type { ComponentCodegenFn } from "../types";
+import { resolveCardLink } from "./cardLinkCodegen";
 import { renderMenuIcon, RUNTIME_ICON_RENDERER_JS, RUNTIME_ICON_ITEMS_JS } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import {
   ICON_FIT,
@@ -102,7 +104,20 @@ export const iconCodegen: ComponentCodegenFn = (component, ctx) => {
     const href = String(c.href ?? "").trim();
     if (!href) return outer;
     const target = String(c.linkTarget ?? "_blank") === "_self" ? "_self" : "_blank";
-    return `<a href="${escapeAttr(href)}" target="${target}" rel="${target === "_blank" ? "noopener noreferrer" : ""}" style="display:contents;text-decoration:none;color:inherit">${outer}</a>`;
+    // 视图收口（2026-11-19）：站内页面/锚点走 resolveCardLink 单源（四键契约）；
+    // url 链接与历史逐字节一致；不可解析的 page 链接诚实落 <div>（不造假 href）。
+    const resolved =
+      c.linkType === "page" || c.linkType === "anchor"
+        ? resolveCardLink(
+            { link: href, linkType: c.linkType, sourceUrl: c.sourceUrl ?? "", linkTarget: target },
+            ctx.scene?.views ?? [],
+            !!ctx.preview,
+          )
+        : null;
+    if (resolved && !resolved.clickable) return outer;
+    const hrefAttr = resolved ? resolved.href : escapeAttr(href);
+    const targetAttr = resolved ? resolved.attrs : ` target="${target}" rel="${target === "_blank" ? "noopener noreferrer" : ""}"`;
+    return `<a href="${hrefAttr}"${targetAttr} style="display:contents;text-decoration:none;color:inherit">${outer}</a>`;
   };
 
   const fitScript = scaleFit ? scaleFitScript(uid, ICON_FIT) : "";
@@ -160,6 +175,7 @@ ${RUNTIME_ICON_RENDERER_JS}${RUNTIME_ICON_ITEMS_JS}
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody: `if (window["__wcIcon_${uid}"]) window["__wcIcon_${uid}"](data);`,
   });

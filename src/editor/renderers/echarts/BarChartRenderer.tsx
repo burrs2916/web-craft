@@ -6,6 +6,7 @@ import { useEchartOptions } from "./useEchartOptions";
 import type { ComponentRendererProps } from "../../../types/editor";
 import { useChartData } from "./useChartData";
 import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
+import { SERIES_PALETTE, resolveSeriesColor } from "../../chart/chartPalettes";
 
 /**
  * 柱状图 — 对标 sprayv2 工业风格 + 响应式字体
@@ -35,7 +36,8 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     ? []
     : (config.values as number[] | number[][]) || [120, 200, 150, 80, 70, 110, 130];
   const seriesName = (config.seriesName as string | string[]) || "数据";
-  const seriesColors = (config.seriesColors as string[]) || [];
+  // seriesColors 不在此处预处理：取色统一走 chartPalettes.resolveSeriesColor（见下方柱体颜色），
+  // 它认 null / 洞 为「未写」，与属性面板色块、发布端孪生三处同一个判据。
   const borderRadius = (config.borderRadius as number) ?? 4;
   const showLabel = (config.showLabel as boolean) ?? false;
   const gradient = (config.gradient as boolean) ?? true;
@@ -74,8 +76,9 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const fs = chartFontSizes(scale);
   const dpr = calcDevicePixelRatio(width, height);
 
-  // sprayv2 工业风多色
-  const industrialColors = ["#1089E7", "#F57474", "#56D0E3", "#F8B448", "#8B78F6"];
+  // sprayv2 工业风多色（= chartPalettes.SERIES_PALETTE，与属性面板系列色块缺省值同一张表，
+  // 三方一致性由 codegen/__test__/echart-series-colors.test.ts 锁）
+  const industrialColors = SERIES_PALETTE;
 
   // 多系列归一化
   const isMultiSeries = Array.isArray(values) && values.length > 0 && Array.isArray((values as number[][])[0]);
@@ -181,10 +184,9 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   } else {
     // 通用模式
     displaySeries.forEach((data, i) => {
-      // 柱体颜色可配：系列独立色 > 全局柱体色(barColor) > 工业五色循环
-      const color = (seriesColors[i] != null && seriesColors[i] !== "")
-        ? seriesColors[i]
-        : (barColorCfg || industrialColors[i % industrialColors.length]);
+      // 柱体颜色可配：系列独立色 > 全局柱体色(barColor) > 工业五色循环。
+      // 2026-10-30 换成共享判据 resolveSeriesColor：洞 / null / "null" 都算「没写」（面板色块同一函数）
+      const color = resolveSeriesColor(config.seriesColors, i, barColorCfg, SERIES_PALETTE);
       const barGrad = gradient
         ? createBarGradient(color, `${color}33`, orientation as "vertical" | "horizontal")
         : color;

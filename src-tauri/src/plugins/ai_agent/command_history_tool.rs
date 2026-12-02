@@ -95,7 +95,8 @@ impl AgentTool for CommandHistoryTool {
                 success: false,
                 result: format!("Unknown action '{}'. Available: list_recent, list_failed, search, get_detail", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
     }
 }
@@ -131,7 +132,8 @@ impl CommandHistoryTool {
                     results.iter().map(|r| format!("- [{}] {} (exit: {}, cwd: {})", r["id"], r["command"], r["exitStatus"], r["cwd"])).collect::<Vec<_>>().join("\n"))
             },
             metadata: json!({ "results": results }),
-        })
+        
+            images: None,})
     }
 
     async fn action_list_failed(&self, limit: usize) -> Result<ToolOutput, String> {
@@ -160,7 +162,8 @@ impl CommandHistoryTool {
                     failed.iter().map(|r| format!("- [{}] {} (exit: {}, cwd: {})", r["id"], r["command"], r["exitCode"], r["cwd"])).collect::<Vec<_>>().join("\n"))
             },
             metadata: json!({ "results": failed }),
-        })
+        
+            images: None,})
     }
 
     async fn action_search(&self, params: &Value, limit: usize) -> Result<ToolOutput, String> {
@@ -195,7 +198,8 @@ impl CommandHistoryTool {
                     results.iter().map(|r| format!("- [{}] {} (exit: {})", r["id"], r["command"], r["exitStatus"])).collect::<Vec<_>>().join("\n"))
             },
             metadata: json!({ "results": results }),
-        })
+        
+            images: None,})
     }
 
     async fn action_get_detail(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -227,6 +231,7 @@ impl CommandHistoryTool {
                 "exitCode": entry.exit_code,
                 "executedAt": entry.executed_at,
             }),
-        })
+        
+            images: None,})
     }
 }

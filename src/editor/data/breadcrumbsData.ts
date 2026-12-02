@@ -11,6 +11,14 @@ export interface BreadcrumbItem {
   href: string;
   icon?: string;
   newTab?: boolean;
+  /**
+   * 链接类型（2026-11-19 视图收口）：与 cardLink.ts 四键契约同词汇；
+   * "page" = 站内切视图（发布端 resolveCardLink 解析真实视图文件）；
+   * 缺省/非法值归一 "url"，历史 config 行为逐字节一致。
+   */
+  linkType?: "page" | "url" | "anchor";
+  /** 反推溯源：目标视图未生成时发布端回退源站 URL */
+  sourceUrl?: string;
 }
 
 /**
@@ -50,11 +58,16 @@ function mapItem(item: unknown, mapping: BreadcrumbMapping, index: number): Brea
   const href = pick(obj, mapping.hrefField ?? "") ?? obj.href ?? obj.link ?? obj.url ?? obj.path ?? "";
   const icon = pick(obj, mapping.iconField ?? "") ?? obj.icon ?? obj.iconName ?? undefined;
   const newTab = mapping.newTabField ? pick(obj, mapping.newTabField) === true : obj.newTab === true;
+  const linkTypeRaw = String(obj.linkType ?? "url");
   return {
     label: String(label),
     href: String(href),
     icon: icon != null ? String(icon) : undefined,
     newTab,
+    linkType: (["page", "url", "anchor"] as readonly string[]).includes(linkTypeRaw)
+      ? (linkTypeRaw as "page" | "url" | "anchor")
+      : "url",
+    sourceUrl: String(obj.sourceUrl ?? "").trim(),
   };
 }
 

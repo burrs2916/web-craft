@@ -6,7 +6,6 @@ import commonZh from '../locales/zh-CN/common.json';
 import terminalZh from '../locales/zh-CN/terminal.json';
 import agentZh from '../locales/zh-CN/agent.json';
 import commandZh from '../locales/zh-CN/command.json';
-import remoteDesktopZh from '../locales/zh-CN/remoteDesktop.json';
 import fileTransferZh from '../locales/zh-CN/fileTransfer.json';
 import backendZh from '../locales/zh-CN/backend.json';
 import cmsZh from '../locales/zh-CN/cms.json';
@@ -17,7 +16,6 @@ import commonEn from '../locales/en-US/common.json';
 import terminalEn from '../locales/en-US/terminal.json';
 import agentEn from '../locales/en-US/agent.json';
 import commandEn from '../locales/en-US/command.json';
-import remoteDesktopEn from '../locales/en-US/remoteDesktop.json';
 import fileTransferEn from '../locales/en-US/fileTransfer.json';
 import backendEn from '../locales/en-US/backend.json';
 import cmsEn from '../locales/en-US/cms.json';
@@ -30,7 +28,6 @@ const resources = {
     terminal: terminalZh,
     agent: agentZh,
     command: commandZh,
-    remoteDesktop: remoteDesktopZh,
     fileTransfer: fileTransferZh,
     backend: backendZh,
     cms: cmsZh,
@@ -42,7 +39,6 @@ const resources = {
     terminal: terminalEn,
     agent: agentEn,
     command: commandEn,
-    remoteDesktop: remoteDesktopEn,
     fileTransfer: fileTransferEn,
     backend: backendEn,
     cms: cmsEn,
@@ -58,7 +54,7 @@ i18n
     resources,
     fallbackLng: 'zh-CN',
     defaultNS: 'common',
-    ns: ['common', 'terminal', 'agent', 'command', 'remoteDesktop', 'fileTransfer', 'backend', 'cms', 'ops', 'automation'],
+    ns: ['common', 'terminal', 'agent', 'command', 'fileTransfer', 'backend', 'cms', 'ops', 'automation'],
     interpolation: {
       escapeValue: false,
     },

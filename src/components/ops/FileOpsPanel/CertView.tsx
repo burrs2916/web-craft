@@ -8,6 +8,7 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardActions from '@mui/material/CardActions';
 import LinearProgress from '@mui/material/LinearProgress';
+import Switch from '@mui/material/Switch';
 import {
   LockKeyIcon,
   CheckCircleIcon,
@@ -26,12 +27,26 @@ interface CertViewProps {
   certInfo: CertInfo | null;
   certLoading: boolean;
   siteDomain?: string;
+  /** 自动续期开关：null 表示无站点上下文（隐藏开关区） */
+  autoRenew: boolean | null;
+  autoRenewBusy: boolean;
+  onToggleAutoRenew: () => void;
   onRefresh: () => void;
   onCopy: (text: string) => void;
   onRenew: () => void;
 }
 
-export function CertView({ certInfo, certLoading, siteDomain, onRefresh, onCopy, onRenew }: CertViewProps) {
+export function CertView({
+  certInfo,
+  certLoading,
+  siteDomain,
+  autoRenew,
+  autoRenewBusy,
+  onToggleAutoRenew,
+  onRefresh,
+  onCopy,
+  onRenew,
+}: CertViewProps) {
   return (
     <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
       {certLoading ? (
@@ -95,6 +110,34 @@ export function CertView({ certInfo, certLoading, siteDomain, onRefresh, onCopy,
                 </Typography>
               </Box>
             </Box>
+
+            {/* 自动续期开关 */}
+            {autoRenew !== null && (
+              <>
+                <Divider sx={{ my: 2 }} />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Switch
+                    checked={autoRenew}
+                    onChange={onToggleAutoRenew}
+                    size="small"
+                    disabled={autoRenewBusy}
+                  />
+                  <Box sx={{ flex: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      自动续期
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      到期前 1 天自动执行 certbot renew（每天最多尝试一次），无需手动点击
+                    </Typography>
+                  </Box>
+                  <Chip
+                    label={autoRenew ? '已开启' : '已关闭'}
+                    size="small"
+                    color={autoRenew ? 'success' : 'default'}
+                  />
+                </Box>
+              </>
+            )}
 
             <Divider sx={{ my: 2 }} />
 

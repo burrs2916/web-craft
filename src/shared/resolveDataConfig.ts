@@ -20,6 +20,7 @@ export type EffectiveSourceShape = {
   apiDataPath?: string | null;
   apiInterval?: number | null;
   authEnabled?: boolean | null;
+  responseMapping?: import("./responseMapping").ResponseMappingItem[] | null;
 };
 
 /**
@@ -45,5 +46,7 @@ export function resolveEffectiveDataConfig<T>(
     apiDataPath: source.apiDataPath ?? "",
     apiInterval: source.apiInterval ?? 0,
     authEnabled: source.authEnabled ?? null,
+    // 字段映射随源整体接管：绑定后映射来自源（无映射 = undefined，两端零漂移）
+    responseMapping: source.responseMapping ?? undefined,
   } as T;
 }

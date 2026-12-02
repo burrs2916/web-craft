@@ -75,7 +75,7 @@ pub(super) fn scripts() -> Vec<OpsScript> {
         OpsScript {
             id: "ops-web-env-check".into(),
             name: "Web 环境检测".into(),
-            description: "检查服务器 Web 运行环境，输出结构化 JSON 报告：系统基础、Web 服务、端口监听、SSL 证书、DNS 解析".into(),
+            description: "检查服务器 Web 运行环境，输出结构化 JSON 报告：系统基础、Web 服务、端口监听、数据库与缓存、SSL 证书、DNS 解析".into(),
             category: "web".into(),
             icon: Some("magnifying-glass".into()),
             script: include_str!("web_env_check.sh").into(),

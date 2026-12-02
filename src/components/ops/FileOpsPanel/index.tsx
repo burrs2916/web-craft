@@ -5,6 +5,7 @@ import Snackbar from '@mui/material/Snackbar';
 import type { SxProps } from '@mui/material/styles';
 
 import { opsReadFile, opsWriteFile, opsListDir, opsGetCertInfo, opsRunScript, opsListScripts, opsScriptRuns } from '../../../core/services/ops.service';
+import { getSite, updateSite } from '../../../core/services/cms.service';
 import type { RemoteFileItem, RemoteFileContent, CertInfo, OpsScript, OpsDanger, RemoteExecResult, OpsScriptRun } from '../../../proto/ops';
 
 import { CATEGORIES, type OpsCategory, type NginxQuickItem } from './shared';
@@ -50,6 +51,9 @@ export default function FileOpsPanel({
   // 证书信息
   const [certInfo, setCertInfo] = useState<CertInfo | null>(null);
   const [certLoading, setCertLoading] = useState(false);
+  // SSL 自动续期开关（deploy_config_json.autoRenewSsl，缺省开启）；null = 无站点上下文
+  const [autoRenew, setAutoRenew] = useState<boolean | null>(null);
+  const [autoRenewBusy, setAutoRenewBusy] = useState(false);
 
   // Nginx 快捷入口
   const [nginxQuickItems, setNginxQuickItems] = useState<NginxQuickItem[]>([]);
@@ -122,6 +126,22 @@ export default function FileOpsPanel({
             : '/etc/letsencrypt/live/example.com/fullchain.pem';
           const info = await opsGetCertInfo(connectionId, certPath);
           setCertInfo(info);
+          // 读取自动续期开关（读不到站点上下文则隐藏开关区）
+          if (siteId) {
+            try {
+              const site = await getSite(siteId);
+              if (site) {
+                const cfg = JSON.parse(site.deploy_config_json || '{}');
+                setAutoRenew(cfg.autoRenewSsl !== false);
+              } else {
+                setAutoRenew(null);
+              }
+            } catch {
+              setAutoRenew(null);
+            }
+          } else {
+            setAutoRenew(null);
+          }
         } finally {
           setCertLoading(false);
         }
@@ -468,6 +488,25 @@ export default function FileOpsPanel({
       .catch((e) => setError(String(e)));
   }, [connectionId, siteDomain, loadCategoryContent]);
 
+  // 切换 SSL 自动续期开关（写回站点 deploy_config_json）
+  const handleToggleAutoRenew = useCallback(async () => {
+    if (!siteId || autoRenew === null || autoRenewBusy) return;
+    setAutoRenewBusy(true);
+    try {
+      const site = await getSite(siteId);
+      if (!site) throw new Error('站点不存在');
+      let cfg: Record<string, unknown> = {};
+      try { cfg = JSON.parse(site.deploy_config_json || '{}'); } catch { /* 配置损坏时重置为空对象 */ }
+      cfg.autoRenewSsl = !autoRenew;
+      await updateSite({ ...site, deploy_config_json: JSON.stringify(cfg) });
+      setAutoRenew(!autoRenew);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setAutoRenewBusy(false);
+    }
+  }, [siteId, autoRenew, autoRenewBusy]);
+
   // 面包屑
   const breadcrumbs = useMemo(() => {
     if (!currentPath || currentPath === '/') return [{ label: '/', path: '/' }];
@@ -596,6 +635,9 @@ export default function FileOpsPanel({
             certInfo={certInfo}
             certLoading={certLoading}
             siteDomain={siteDomain}
+            autoRenew={autoRenew}
+            autoRenewBusy={autoRenewBusy}
+            onToggleAutoRenew={() => void handleToggleAutoRenew()}
             onRefresh={() => void loadCategoryContent()}
             onCopy={(text) => void handleCopy(text)}
             onRenew={handleRenewCert}

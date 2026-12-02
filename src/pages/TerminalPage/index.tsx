@@ -43,6 +43,7 @@ export function TerminalPage() {
     handleReconnect,
     handleOpenSftp,
     handleTitleChange,
+    handleSpawnReady,
   } = useTerminalTabs();
 
   const {
@@ -53,14 +54,16 @@ export function TerminalPage() {
     handleFindNext,
     handleFindPrevious,
     handleSelectAll,
+    handleRevealCwd,
+    handleUploadToCwd,
     handleScrollToBottom,
     handleContextMenu,
     handleCommandExecute,
     handleOpenAiCopilot,
-    handleOpenRemoteDesktop,
   } = useTerminalActions({
     tabs,
     tabsRef,
+    activeCwd,
     getActiveTerminal,
     setFindOpen,
     setContextMenu,
@@ -99,15 +102,17 @@ export function TerminalPage() {
         onNewTab={handleNewTerminal}
         onCloseTab={() => activeTab && handleCloseTab(activeTab.id)}
         onOpenAiCopilot={handleOpenAiCopilot}
-        onOpenRemoteDesktop={handleOpenRemoteDesktop}
         onOpenSftp={handleOpenSftp}
         onClearBuffer={handleClearBuffer}
         onCopy={handleCopy}
         onPaste={handlePaste}
         onFind={handleFind}
+        onSelectAll={handleSelectAll}
+        cwd={activeCwd ?? undefined}
+        onRevealCwd={handleRevealCwd}
+        onUploadToCwd={handleUploadToCwd}
         findOpen={findOpen}
         isSshSession={!!activeTab?.ssh}
-        activeTabKind={activeTab?.kind ?? 'terminal'}
         onOpenConnections={() => navigate('/connections')}
       />
       <TabBar tabs={tabs} onSelect={handleSelectTab} onClose={handleCloseTab} />
@@ -131,13 +136,14 @@ export function TerminalPage() {
               setFindResultCount({ resultIndex, resultCount });
             }}
             onReconnect={handleReconnect}
+            onSpawnReady={handleSpawnReady}
             setTerminalRef={setTerminalRef}
           />
         ))}
       </Box>
       <TerminalStatusBar
         sessionName={activeTab?.title}
-        connected={!!activeTab && !activeTab.disconnected}
+        connStatus={activeTab?.conn?.status ?? 'disconnected'}
         cwd={activeCwd ?? undefined}
       />
       <TerminalContextMenu

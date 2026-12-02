@@ -6,13 +6,42 @@ use super::engine::{AgentTool, ToolOutput};
 
 pub struct FileTool {
     workspace_dir: PathBuf,
+    /// 写操作的额外白名单根。为 `Some(roots)` 时，写/删动作的目标必须落在其中
+    /// 之一（仍须先通过 `allowed_roots` 越界拦截）；为 `None` 时维持旧行为（允许根内任意写）。
+    /// 反推工作站代理借此把"参考目录只读"从 prompt 纪律升级为文件系统级硬闸：
+    /// 只把代理自身 workspace 放进白名单，home/tmp/var_log 对其写操作即变只读。
+    writable_roots: Option<Vec<PathBuf>>,
 }
 
 impl FileTool {
     pub fn new(workspace_dir: PathBuf) -> Self {
         let dir = workspace_dir.join("output");
         let _ = std::fs::create_dir_all(&dir);
-        FileTool { workspace_dir: dir }
+        FileTool { workspace_dir: dir, writable_roots: None }
+    }
+
+    /// 限定写操作的落点根目录（追加于 `allowed_roots` 之上的二次闸门）。
+    pub fn with_writable_roots(mut self, roots: Vec<PathBuf>) -> Self {
+        self.writable_roots = Some(roots);
+        self
+    }
+
+    /// 写操作是否被允许：先过 `allowed_roots` 越界拦截，再过 `writable_roots` 二次闸门。
+    /// 供 `execute` 的 write 分支与测试复用，避免逻辑分叉。
+    pub fn is_write_allowed(&self, path: &Path) -> bool {
+        let allowed = is_path_safe_under_roots(path, &[
+            self.workspace_dir.clone(),
+            dirs_next::home_dir().unwrap_or_default(),
+            PathBuf::from("/tmp"),
+            PathBuf::from("/var/log"),
+        ]);
+        if !allowed {
+            return false;
+        }
+        match &self.writable_roots {
+            None => true,
+            Some(roots) => is_path_safe_under_roots(path, roots),
+        }
     }
 }
 
@@ -32,6 +61,54 @@ pub fn resolve_workspace_dir(agent_workspace: &str, agent_id: &str) -> PathBuf {
         }
     }
     get_default_workspace_dir(agent_id)
+}
+
+/// 路径词法归一化（去除冗余的 `.` 与 `..`，不依赖磁盘上文件是否存在）
+pub fn normalize_path(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            c => out.push(c.as_os_str()),
+        }
+    }
+    out
+}
+
+/// 安全判定：目标路径规范化后，必须严格位于至少一个允许的根目录树下。
+/// 杜绝通过 `../` 越界读取/写入敏感目录。
+pub fn is_path_safe_under_roots(path: &Path, roots: &[PathBuf]) -> bool {
+    let normalized = normalize_path(path);
+    for root in roots {
+        let root_canon = root.canonicalize().unwrap_or_else(|_| normalize_path(root));
+        let target_canon = match normalized.canonicalize() {
+            Ok(c) => c,
+            Err(_) => {
+                // 文件尚不存在（如 write 新建文件），找到现有祖先并 canonicalize
+                let mut cur = normalized.as_path();
+                let mut suffixes = Vec::new();
+                while !cur.exists() && cur.parent().is_some() {
+                    if let Some(name) = cur.file_name() {
+                        suffixes.push(name);
+                    }
+                    cur = cur.parent().unwrap();
+                }
+                let mut resolved = cur.canonicalize().unwrap_or_else(|_| cur.to_path_buf());
+                for name in suffixes.into_iter().rev() {
+                    resolved.push(name);
+                }
+                resolved
+            }
+        };
+
+        if target_canon.starts_with(&root_canon) {
+            return true;
+        }
+    }
+    false
 }
 
 fn get_file_extension(path: &Path) -> String {
@@ -227,17 +304,22 @@ impl AgentTool for FileTool {
         };
 
         let home_dir = dirs_next::home_dir().unwrap_or_default();
-        let is_allowed = path.starts_with(&home_dir)
-            || path.starts_with("/tmp")
-            || path.starts_with("/var/log")
-            || path.starts_with(&self.workspace_dir);
+        let allowed_roots = vec![
+            self.workspace_dir.clone(),
+            home_dir,
+            PathBuf::from("/tmp"),
+            PathBuf::from("/var/log"),
+        ];
+
+        let is_allowed = is_path_safe_under_roots(&path, &allowed_roots);
 
         if !is_allowed {
             return Ok(ToolOutput {
                 success: false,
-                result: format!("Access denied: path '{}' is outside allowed directories", path_str),
+                result: format!("Access denied: path '{}' is outside allowed directories or attempts traversal", path_str),
                 metadata: Value::Null,
-            });
+            
+                images: None,});
         }
 
         match action {
@@ -247,14 +329,16 @@ impl AgentTool for FileTool {
                         success: false,
                         result: format!("File not found: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
                 if !path.is_file() {
                     return Ok(ToolOutput {
                         success: false,
                         result: format!("Path is not a file: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let max_lines = params["max_lines"].as_i64()
@@ -270,7 +354,8 @@ impl AgentTool for FileTool {
                         success: false,
                         result: format!("File too large ({} bytes). Maximum size is 5MB.", metadata.len()),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let content = tokio::fs::read_to_string(&path).await
@@ -299,7 +384,8 @@ impl AgentTool for FileTool {
                         "lines": total_lines,
                         "truncated": truncated,
                     }),
-                })
+                
+                    images: None,})
             }
             "list" => {
                 if !path.exists() {
@@ -307,14 +393,16 @@ impl AgentTool for FileTool {
                         success: false,
                         result: format!("Directory not found: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
                 if !path.is_dir() {
                     return Ok(ToolOutput {
                         success: false,
                         result: format!("Path is not a directory: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let mut entries = tokio::fs::read_dir(&path).await
@@ -364,7 +452,8 @@ impl AgentTool for FileTool {
                     success: true,
                     result: format!("Contents of {} ({} items):\n{}", path_str, items.len(), display),
                     metadata: json!({ "items": items, "total": items.len() }),
-                })
+                
+                    images: None,})
             }
             "exists" => {
                 let exists = path.exists();
@@ -384,7 +473,8 @@ impl AgentTool for FileTool {
                         "isFile": is_file,
                         "isDir": is_dir,
                     }),
-                })
+                
+                    images: None,})
             }
             "analyze" => {
                 if !path.exists() {
@@ -392,14 +482,16 @@ impl AgentTool for FileTool {
                         success: false,
                         result: format!("File not found: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
                 if !path.is_file() {
                     return Ok(ToolOutput {
                         success: false,
                         result: format!("Path is not a file: {}", path_str),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let metadata = std::fs::metadata(&path)
@@ -410,7 +502,8 @@ impl AgentTool for FileTool {
                         success: false,
                         result: format!("File too large ({} bytes). Maximum size for analysis is 20MB.", metadata.len()),
                         metadata: Value::Null,
-                    });
+                    
+                        images: None,});
                 }
 
                 let max_lines = params["max_lines"].as_i64()
@@ -430,7 +523,8 @@ impl AgentTool for FileTool {
                                     success: false,
                                     result: format!("Failed to extract text from PDF '{}': {}. Install pdftotext (poppler-utils) for PDF support.", path_str, e),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -442,7 +536,8 @@ impl AgentTool for FileTool {
                                     success: false,
                                     result: format!("Failed to extract text from DOCX '{}': {}. Python3 is required for DOCX support.", path_str, e),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -454,7 +549,8 @@ impl AgentTool for FileTool {
                                     success: false,
                                     result: format!("Failed to extract text from XLSX '{}': {}. Python3 is required for XLSX support.", path_str, e),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -466,7 +562,8 @@ impl AgentTool for FileTool {
                                     success: false,
                                     result: format!("Failed to read CSV '{}': {}", path_str, e),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -478,7 +575,8 @@ impl AgentTool for FileTool {
                                     success: false,
                                     result: format!("Failed to get image info '{}': {}", path_str, e),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -493,7 +591,8 @@ impl AgentTool for FileTool {
                                         path_str, ext
                                     ),
                                     metadata: json!({ "path": path_str, "extension": ext, "size": file_size }),
-                                });
+                                
+                                    images: None,});
                             }
                         }
                     }
@@ -524,11 +623,27 @@ impl AgentTool for FileTool {
                         "lines": total_lines,
                         "truncated": truncated,
                     }),
-                })
+                
+                    images: None,})
             }
             "write" => {
                 let content = params["content"].as_str()
                     .ok_or_else(|| "Missing 'content' parameter for write action".to_string())?;
+
+                // 二次闸门：若配置了 writable_roots，写目标必须落在其中之一。
+                // 反推工作站代理借此硬拒任何写向参考目录（含其自身 home 下其他位置）的企图。
+                if !self.is_write_allowed(&path) {
+                    return Ok(ToolOutput {
+                        success: false,
+                        result: format!(
+                            "Write denied: path '{}' is outside the agent's writable workspace. \
+                             The reference/source directory is read-only; writes are confined to the agent workspace.",
+                            path_str
+                        ),
+                        metadata: Value::Null,
+                    
+                        images: None,});
+                }
 
                 if let Some(parent) = path.parent() {
                     let _ = std::fs::create_dir_all(parent);
@@ -545,13 +660,74 @@ impl AgentTool for FileTool {
                         "path": path.display().to_string(),
                         "size": written_bytes,
                     }),
-                })
+                
+                    images: None,})
             }
             _ => Ok(ToolOutput {
                 success: false,
                 result: format!("Unknown action '{}'. Use 'read', 'write', 'list', 'exists', or 'analyze'.", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_normalize_path() {
+        assert_eq!(
+            normalize_path(Path::new("/a/b/c")),
+            PathBuf::from("/a/b/c")
+        );
+        assert_eq!(
+            normalize_path(Path::new("/a/b/../c")),
+            PathBuf::from("/a/c")
+        );
+        assert_eq!(
+            normalize_path(Path::new("/a/b/./c/../../d")),
+            PathBuf::from("/a/d")
+        );
+    }
+
+    #[test]
+    fn test_is_path_safe_under_roots_traversal_blocked() {
+        let root = std::env::temp_dir().join("webcraft_test_filetool_root");
+        let _ = std::fs::create_dir_all(&root);
+
+        let safe_sub = root.join("child.txt");
+        assert!(is_path_safe_under_roots(&safe_sub, &[root.clone()]));
+
+        // 尝试越界跳出 root
+        let unsafe_traversal = root.join("../../../etc/passwd");
+        assert!(!is_path_safe_under_roots(&unsafe_traversal, &[root.clone()]));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_writable_roots_confines_writes() {
+        // 用 /tmp 下的目录：is_write_allowed 的 allowed_roots 硬含 /tmp，
+        // 与生产一致（参考目录与代理 workspace 同处某个允许根，靠 writable_roots 区分）。
+        let ws = PathBuf::from("/tmp/webcraft_test_filetool_ws");
+        let reference = PathBuf::from("/tmp/webcraft_test_filetool_ref");
+        let _ = std::fs::create_dir_all(&ws);
+        let _ = std::fs::create_dir_all(&reference);
+
+        let tool = FileTool::new(ws.clone()).with_writable_roots(vec![ws.clone()]);
+
+        // 写到 workspace 内：allowed_roots 含 /tmp，writable_roots 含 ws ⇒ 放行
+        let in_ws = ws.join("ok.txt");
+        assert!(tool.is_write_allowed(&in_ws), "workspace 内写应放行");
+
+        // 写到参考目录（同在 /tmp 下但非 ws）：allowed_roots 通过，writable_roots 拒绝
+        let in_ref = reference.join("no.txt");
+        assert!(!tool.is_write_allowed(&in_ref), "参考目录写应拒绝");
+
+        let _ = std::fs::remove_dir_all(&ws);
+        let _ = std::fs::remove_dir_all(&reference);
     }
 }

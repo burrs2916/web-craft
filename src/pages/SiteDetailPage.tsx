@@ -30,6 +30,7 @@ import {
   RocketIcon,
   RocketLaunchIcon,
   LinkIcon,
+  XIcon,
 } from '@phosphor-icons/react';
 import { getSite } from '../core/services/cms.service';
 import { listConnections } from '../core/services/connection.service';
@@ -42,6 +43,9 @@ import { previewStart, previewStop } from '../core/services/cms.service';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useSceneStore } from '../store/sceneStore';
 import { publishBuildAndDeploy, publishScene, buildProject } from '../services/codegenService';
+import { resolveSceneFramework } from '../services/frameworkPreference';
+import { isPublishCancelledError } from '../services/codegenGuard';
+import { usePublishConflictConfirm } from '../hooks/usePublishConflictConfirm';
 import { logger } from '../utils/logger';
 import type { Site, SshConnectionInfo, PtyConfig } from '../proto';
 import type { ConnectionConfig } from '../proto';
@@ -52,14 +56,32 @@ import {
   WrenchIcon,
   PlayIcon,
   StopIcon,
+  MonitorIcon as ServerIcon,
 } from '@phosphor-icons/react';
 
 /// 站点详情页：绑定已发布网站（Scene）→ 部署到远程服务器。
 /// 服务器管理（终端/SFTP/环境检测）+ 本地预览 + 网站部署（codegen 全链路）。
-export function SiteDetailPage() {
-  const { siteId = '' } = useParams();
-  const [searchParams] = useSearchParams();
+///
+/// 支持两种形态：
+/// - standalone：路由独立页面（/sites/:id），顶部有返回按钮
+/// - embedded：嵌入 Dialog 使用，由调用方传 siteId 和 onClose
+export interface SiteDetailPageProps {
+  /** 嵌入模式：从 SitesPage Dialog 打开时传入 */
+  siteId?: string;
+  /** 嵌入模式开关 — 隐藏返回按钮、不依赖路由 */
+  embedded?: boolean;
+  /** 嵌入模式关闭回调（Dialog 关闭时调用） */
+  onClose?: () => void;
+}
+
+export function SiteDetailPage(props?: SiteDetailPageProps) {
+  const routeSiteId = useParams().siteId ?? '';
+  const siteId = props?.siteId ?? routeSiteId;
+  const isEmbedded = !!props?.embedded;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  /// 独立窗口模式（?window=1）：隐藏"返回列表"按钮，窗口本身无返回语义
+  const inStandaloneWindow = searchParams.get('window') === '1';
   const { t, i18n } = useTranslation('cms');
   const { scenes, bindSite } = useSceneStore();
 
@@ -75,6 +97,9 @@ export function SiteDetailPage() {
   const [previewBusy, setPreviewBusy] = useState(false);
   // 预览前自动构建的进度
   const [previewBuildProgress, setPreviewBuildProgress] = useState<{ message: string; percent: number } | null>(null);
+
+  // 发布写回 diff 确认（刀 2d）：部署链与预览自动构建链共用同一守卫
+  const publishConflict = usePublishConflictConfirm();
 
   // 网站部署（codegen 全链路）状态
   const [siteDeployBusy, setSiteDeployBusy] = useState(false);
@@ -235,19 +260,35 @@ export function SiteDetailPage() {
     setSiteDeployProgress(null);
     setError(null);
     try {
-      await publishBuildAndDeploy(boundScene, 'static-html', (phase, progress) => {
-        setSiteDeployProgress({ phase, message: progress.message, percent: progress.percent });
-      });
+      // guard：接管项目里将覆盖非本工具文件时先弹 diff 确认（刀 2d）；
+      // 批准 → .orig 备份后覆盖并继续构建/部署，取消 → 整链作废且项目未动。
+      // 框架跟随场景锁定模板（2026-11-23：写死 static-html 会用另一套产物
+      // 覆盖本场景真实工程，并把静态多页产物部署上线 → 线上 404）。
+      const deployFramework = resolveSceneFramework(boundScene);
+      await publishConflict.guard((confirmed) =>
+        publishBuildAndDeploy(
+          boundScene,
+          deployFramework,
+          (phase, progress) => {
+            setSiteDeployProgress({ phase, message: progress.message, percent: progress.percent });
+          },
+          { overwriteConfirmed: confirmed },
+        ),
+      );
       setToast('网站部署完成');
       refreshSite();
     } catch (e) {
-      setError(`网站部署失败: ${e}`);
-      logger.error('SiteDetailPage', `publishBuildAndDeploy failed: ${e}`);
+      if (isPublishCancelledError(e)) {
+        setToast('已取消发布：你的项目文件未被改动');
+      } else {
+        setError(`网站部署失败: ${e}`);
+        logger.error('SiteDetailPage', `publishBuildAndDeploy failed: ${e}`);
+      }
     } finally {
       setSiteDeployBusy(false);
       setSiteDeployProgress(null);
     }
-  }, [boundScene, siteDeployBusy, refreshSite]);
+  }, [boundScene, siteDeployBusy, refreshSite, publishConflict.guard]);
 
   // ─── 场景选择 ───
   // 已发布场景列表（供用户在站点侧选择绑定）
@@ -304,16 +345,27 @@ export function SiteDetailPage() {
         } catch (previewErr) {
           const errMsg = String(previewErr);
           // dist 不存在 → 自动构建后重试
-          if (errMsg.includes('dist not found') || errMsg.includes('please build first') || errMsg.includes('No such file')) {
+          if (
+            errMsg.includes('dist not found') ||
+            errMsg.includes('please build first') ||
+            errMsg.includes('No such file') ||
+            errMsg.includes('本地构建产物不存在') ||
+            errMsg.includes('先完成站点构建')
+          ) {
             if (!boundScene) {
               throw new Error('请先绑定网站，再预览');
             }
-            // Phase 1: 生成脚手架
+            // Phase 1: 生成脚手架（guard：接管项目冲突 → diff 确认后才写入，刀 2d）
+            // 框架跟随场景锁定模板（2026-11-23：产物目录=英文工程名，一个场景一个
+            // 产物目录；写死 static-html 会让另一条链路挤进同一目录并清掉真产物）。
             setPreviewBuildProgress({ message: '生成工程脚手架...', percent: 5 });
-            await publishScene(boundScene, { framework: 'static-html' });
+            const lockedFramework = resolveSceneFramework(boundScene);
+            await publishConflict.guard((confirmed) =>
+              publishScene(boundScene, { framework: lockedFramework, overwriteConfirmed: confirmed }),
+            );
             // Phase 2: 构建
             setPreviewBuildProgress({ message: '正在构建...', percent: 15 });
-            const buildResult = await buildProject(boundScene, 'static-html', (p) => {
+            const buildResult = await buildProject(boundScene, lockedFramework, (p) => {
               setPreviewBuildProgress({ message: p.message, percent: 15 + Math.round(p.percent * 0.8) });
             });
             if (!buildResult.success) {
@@ -330,12 +382,17 @@ export function SiteDetailPage() {
         }
       }
     } catch (e) {
-      setError(String(e));
+      // 用户在 diff 确认弹窗点了「取消」：不是故障，一句话回执即可
+      if (isPublishCancelledError(e)) {
+        setToast('已取消：你的项目文件未被改动');
+      } else {
+        setError(String(e));
+      }
     } finally {
       setPreviewBusy(false);
       setPreviewBuildProgress(null);
     }
-  }, [preview, previewBusy, siteId, boundScene, t]);
+  }, [preview, previewBusy, siteId, boundScene, t, publishConflict.guard]);
 
   if (!site) {
     return (
@@ -346,169 +403,138 @@ export function SiteDetailPage() {
   }
 
   return (
-    <Box sx={{ p: 3, width: '100%' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <IconButton onClick={() => navigate('/sites')} size="small">
-          <ArrowLeftIcon size={20} />
-        </IconButton>
-        <Typography variant="h6" sx={{ fontWeight: 700, flex: 1 }}>
-          {site.name}
-        </Typography>
-        {site.domain ? (
-          <Chip icon={<GlobeIcon size={14} />} label={site.domain} size="small" variant="outlined" />
+    <Box sx={{ p: isEmbedded ? 0 : 3, width: '100%' }}>
+      {/* ─── 顶部：返回/关闭 + 站点标题 ─── */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: isEmbedded ? 2 : 3 }}>
+        {isEmbedded ? (
+          <IconButton onClick={() => props?.onClose?.()} size="small" sx={{ ml: -1 }}>
+            <XIcon size={18} />
+          </IconButton>
+        ) : !inStandaloneWindow ? (
+          <IconButton onClick={() => navigate('/sites')} size="small" sx={{ ml: -1 }}>
+            <ArrowLeftIcon size={20} />
+          </IconButton>
         ) : null}
-        <Tooltip title={sshInfo ? t('contents.open_server_terminal_hint') : t('contents.no_server')}>
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<TerminalIcon size={16} weight="bold" />}
-              onClick={openServerTerminal}
-              disabled={!sshInfo}
-            >
-              {t('contents.open_server_terminal')}
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title={sshInfo ? t('contents.open_server_files_hint') : t('contents.no_server')}>
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<RemoteFolderIcon size={16} weight="bold" />}
-              onClick={openServerFiles}
-              disabled={!sshInfo}
-            >
-              {t('contents.open_server_files')}
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title={sshInfo ? t('contents.prepare_env_hint') : t('contents.no_server')}>
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<WrenchIcon size={16} weight="bold" />}
-              onClick={prepareServerEnv}
-              disabled={!sshInfo || envBusy}
-            >
-              {envBusy ? <CircularProgress size={16} /> : null}
-              {t('contents.prepare_env')}
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title={previewBuildProgress ? previewBuildProgress.message : t('contents.preview_hint')}>
-          <span>
-            <Button
-              variant={preview ? 'contained' : 'outlined'}
-              color={preview ? 'success' : 'primary'}
-              startIcon={preview ? <StopIcon size={16} weight="bold" /> : <PlayIcon size={16} weight="bold" />}
-              onClick={togglePreview}
-              disabled={previewBusy}
-            >
-              {previewBusy ? <CircularProgress size={16} /> : null}
-              {previewBuildProgress
-                ? `构建中 ${previewBuildProgress.percent}%`
-                : preview ? t('contents.preview_stop') : t('contents.preview')}
-            </Button>
-          </span>
-        </Tooltip>
-        <Tooltip title={sshInfo ? t('contents.deploy_hint') : t('contents.no_server')}>
-          <span>
-            <Button
-              variant="outlined"
-              startIcon={<RocketIcon size={16} weight="bold" />}
-              onClick={() => setDeployOpen(true)}
-              disabled={!sshInfo}
-            >
-              {t('contents.deploy')}
-            </Button>
-          </span>
-        </Tooltip>
-      </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2, ml: 5 }}>
-        {sshInfo
-          ? `${t('contents.info_local')}: ${site.local_workdir} · ${t('contents.info_server')}: ${sshInfo.username}@${sshInfo.host}${remotePath ? ` → ${remotePath}` : ''}`
-          : `${t('contents.info_local')}: ${site.local_workdir}`}
-      </Typography>
-
-      {/* ─── 场景绑定 & 网站部署 ─── */}
-      <Box sx={{ mb: 2, ml: 5 }}>
-        {boundScene ? (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.5,
-              p: 1.5,
-              borderRadius: 1,
-              bgcolor: 'action.hover',
-              border: 1,
-              borderColor: 'divider',
-              flexWrap: 'wrap',
-            }}
-          >
-            <LinkIcon size={18} weight="bold" />
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              已绑定网站：{boundScene.name || boundScene.id}
-            </Typography>
-            {boundScene.status === 'published' ? (
-              <Chip label="已发布" size="small" color="success" variant="outlined" />
-            ) : (
-              <Chip label="草稿" size="small" color="default" variant="outlined" />
-            )}
-            <Typography variant="caption" color="text.secondary">
-              工作目录：{site.local_workdir}
-            </Typography>
-            <Button
-              variant="text"
-              size="small"
-              onClick={() => setSceneSelectOpen(true)}
-              sx={{ textTransform: 'none', color: 'text.secondary' }}
-            >
-              更换
-            </Button>
-            <Button
-              variant="text"
-              size="small"
-              onClick={handleUnbindScene}
-              sx={{ textTransform: 'none', color: 'text.secondary' }}
-            >
-              解绑
-            </Button>
-            <Box sx={{ flex: 1 }} />
-            <Button
-              variant="contained"
-              color="primary"
-              size="small"
-              startIcon={
-                siteDeployBusy ? <CircularProgress size={14} color="inherit" /> : <RocketLaunchIcon size={16} weight="bold" />
-              }
-              onClick={handleSiteDeploy}
-              disabled={siteDeployBusy || !sshInfo}
-            >
-              {siteDeployBusy ? '部署中…' : '部署网站'}
-            </Button>
-            {!sshInfo ? (
-              <Typography variant="caption" color="text.secondary">
-                需先绑定服务器
-              </Typography>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+            {site.name}
+          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.25 }}>
+            {site.domain ? (
+              <Chip icon={<GlobeIcon size={12} />} label={site.domain} size="small" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
             ) : null}
+            {sshInfo ? (
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                {sshInfo.username}@{sshInfo.host}{remotePath ? ` → ${remotePath}` : ''}
+              </Typography>
+            ) : (
+              <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>
+                未绑定服务器
+              </Typography>
+            )}
+          </Box>
+        </Box>
+      </Box>
+
+      {/* ─── 卡片 1：网站绑定 + 部署（主工作流） ─── */}
+      <Box
+        sx={{
+          mb: 2.5,
+          borderRadius: 1.5,
+          border: 1,
+          borderColor: 'divider',
+          overflow: 'hidden',
+          bgcolor: 'background.paper',
+        }}
+      >
+        {/* 卡片标题栏 */}
+        <Box sx={{
+          px: 2, py: 1.25,
+          borderBottom: 1, borderColor: 'divider',
+          bgcolor: 'action.hover',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 12.5 }}>
+            网站
+          </Typography>
+          {boundScene?.status === 'published' ? (
+            <Chip label="已发布" size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+          ) : boundScene ? (
+            <Chip label="草稿" size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+          ) : null}
+        </Box>
+
+        {/* 卡片内容 */}
+        {boundScene ? (
+          <Box sx={{ p: 2 }}>
+            {/* 绑定信息行 */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
+              <LinkIcon size={14} weight="bold" style={{ color: 'text.secondary' }} />
+              <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
+                {boundScene.name || boundScene.id}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                工作目录：{site.local_workdir}
+              </Typography>
+            </Box>
+
+            {/* 部署进度 */}
+            {siteDeployProgress ? (
+              <Box sx={{ mb: 1.5 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
+                  {siteDeployProgress.phase}：{siteDeployProgress.message}
+                </Typography>
+                <LinearProgress variant="determinate" value={siteDeployProgress.percent} sx={{ mt: 0.5 }} />
+              </Box>
+            ) : null}
+
+            {/* 操作按钮：主部署 + 次预览 + 文本更换/解绑 */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={siteDeployBusy ? <CircularProgress size={14} color="inherit" /> : <RocketLaunchIcon size={15} weight="bold" />}
+                onClick={handleSiteDeploy}
+                disabled={siteDeployBusy || !sshInfo}
+                sx={{ fontWeight: 600 }}
+              >
+                {siteDeployBusy ? '部署中…' : '部署到服务器'}
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                color={preview ? 'success' : 'primary'}
+                startIcon={preview ? <StopIcon size={14} weight="bold" /> : <PlayIcon size={14} weight="bold" />}
+                onClick={togglePreview}
+                disabled={previewBusy}
+                sx={{ textTransform: 'none' }}
+              >
+                {previewBusy ? <CircularProgress size={14} sx={{ mr: 0.5 }} /> : null}
+                {previewBuildProgress
+                  ? `构建中 ${previewBuildProgress.percent}%`
+                  : preview ? '停止预览' : '本地预览'}
+              </Button>
+              <Box sx={{ flex: 1 }} />
+              <Button variant="text" size="small" onClick={() => setSceneSelectOpen(true)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+                更换网站
+              </Button>
+              <Button variant="text" size="small" onClick={handleUnbindScene} sx={{ textTransform: 'none', color: 'text.disabled' }}>
+                解绑
+              </Button>
+            </Box>
+            {!sshInfo && (
+              <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11, mt: 1, display: 'block' }}>
+                ※ 部署需要先在「服务器」卡片绑定远程服务器
+              </Typography>
+            )}
           </Box>
         ) : (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              p: 1.5,
-              borderRadius: 1,
-              bgcolor: 'action.hover',
-              border: 1,
-              borderColor: 'divider',
-              borderStyle: 'dashed',
-            }}
-          >
-            <GlobeIcon size={18} weight="bold" />
-            <Typography variant="body2" color="text.secondary">
-              未绑定网站
+          <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ p: 0.75, borderRadius: 1, bgcolor: 'action.hover' }}>
+              <GlobeIcon size={18} weight="bold" style={{ color: 'text.secondary' }} />
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+              尚未绑定网站 — 选择一个已发布的场景到此站点
             </Typography>
             <Button
               variant="outlined"
@@ -516,23 +542,96 @@ export function SiteDetailPage() {
               startIcon={<PlusIcon size={14} weight="bold" />}
               onClick={() => setSceneSelectOpen(true)}
             >
-              选择已发布网站
+              选择网站
             </Button>
           </Box>
         )}
-        {/* 部署进度条 */}
-        {siteDeployProgress ? (
-          <Box sx={{ mt: 1 }}>
-            <Typography variant="caption" color="text.secondary">
-              {siteDeployProgress.phase}：{siteDeployProgress.message}
-            </Typography>
-            <LinearProgress
-              variant="determinate"
-              value={siteDeployProgress.percent}
-              sx={{ mt: 0.5 }}
-            />
-          </Box>
-        ) : null}
+      </Box>
+
+      {/* ─── 卡片 2：服务器管理 ─── */}
+      <Box
+        sx={{
+          borderRadius: 1.5,
+          border: 1,
+          borderColor: 'divider',
+          overflow: 'hidden',
+          bgcolor: 'background.paper',
+        }}
+      >
+        <Box sx={{
+          px: 2, py: 1.25,
+          borderBottom: 1, borderColor: 'divider',
+          bgcolor: 'action.hover',
+          display: 'flex', alignItems: 'center', gap: 1,
+        }}>
+          <ServerIcon size={14} weight="bold" style={{ color: 'primary.main' }} />
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 12.5 }}>
+            服务器
+          </Typography>
+        </Box>
+        <Box sx={{ p: 2 }}>
+          {sshInfo ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Tooltip title="打开 SSH 终端" arrow>
+                <span>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<TerminalIcon size={14} weight="bold" />}
+                    onClick={openServerTerminal}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    SSH 终端
+                  </Button>
+                </span>
+              </Tooltip>
+              <Tooltip title="浏览远程文件系统" arrow>
+                <span>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<RemoteFolderIcon size={14} weight="bold" />}
+                    onClick={openServerFiles}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    文件管理
+                  </Button>
+                </span>
+              </Tooltip>
+              <Tooltip title="AI 助手探测并准备 nginx/systemd 环境" arrow>
+                <span>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    startIcon={<WrenchIcon size={14} weight="bold" />}
+                    onClick={prepareServerEnv}
+                    disabled={envBusy}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    {envBusy ? <CircularProgress size={14} sx={{ mr: 0.5 }} /> : null}
+                    准备环境
+                  </Button>
+                </span>
+              </Tooltip>
+              <Box sx={{ flex: 1 }} />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<RocketIcon size={14} weight="bold" />}
+                onClick={() => setDeployOpen(true)}
+                sx={{ textTransform: 'none' }}
+              >
+                旧版部署向导
+              </Button>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">
+                未绑定服务器 — 请先在设置里添加 SSH 连接
+              </Typography>
+            </Box>
+          )}
+        </Box>
       </Box>
 
       {/* 场景选择对话框 */}
@@ -596,6 +695,9 @@ export function SiteDetailPage() {
         message={toast ?? ''}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
+
+      {/* 发布写回 diff 确认（刀 2d）：冲突清单 + .orig 备份说明，确认后才覆盖 */}
+      {publishConflict.dialog}
     </Box>
   );
 }

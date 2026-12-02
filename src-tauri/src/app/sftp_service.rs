@@ -1,56 +1,38 @@
 //! SFTP file-transfer service.
 //!
-//! Design goals (cross-platform, zero extra dependencies):
-//! - Only the system OpenSSH toolchain is used (`ssh` + `sftp`). No sshpass,
-//!   no russh/ssh2 crates, so the app still builds and ships on Windows.
-//! - On Unix every remote operation is multiplexed over a pooled SSH
-//!   ControlMaster, so navigating directories costs one round trip instead of a
-//!   full SSH handshake. Password auth feeds the prompt through a pty (the same
-//!   proven path as `connection.rs::test_ssh_password`).
-//! - Win32-OpenSSH has no ControlMaster support (there is no Unix domain
-//!   socket multiplexing), and `sftp -b` implies `BatchMode=yes`, which makes
-//!   password authentication impossible. Windows therefore drives a *pooled
-//!   interactive* `sftp` session over a pty: the password prompt is answered
-//!   once, then commands are typed and synchronised on the `sftp>` prompt.
-//!   The same path is the fallback whenever a ControlMaster cannot be built.
-//! - Directory listings are produced by the *local* sftp client
-//!   (`ls -lan`, numeric view) instead of the server supplied `longname`,
-//!   which makes the column layout identical for Linux, BSD, Solaris,
-//!   AIX and Windows OpenSSH servers.
-//! - Transfers run inside a pty so OpenSSH prints its progress meter, which we
-//!   parse and forward to the UI.
+//! Architecture (native protocol lane, since the pty rewrite):
+//! - Every remote operation speaks the SFTP protocol directly through
+//!   [`sftp_native`] (pure-Rust `russh` + `russh-sftp`). There is no
+//!   `sftp.exe` subprocess, no pty, and no transcript parsing: results are
+//!   protocol status codes and typed attributes, not echoed console text.
+//! - One SSH session is pooled per connection with two SFTP subsystem lanes
+//!   (metadata / transfer), so navigating costs milliseconds after the first
+//!   connect instead of a full handshake per operation. Host keys are
+//!   verified against the system `known_hosts` (trust on first use, matching
+//!   the old `accept-new` behaviour).
+//! - The public surface below is unchanged from the subprocess era, so the
+//!   interface commands and the front end needed no changes.
+//! - Commands still dispatch through `spawn_blocking` (see
+//!   `interface/commands/sftp.rs`) and bridge onto the transport's dedicated
+//!   runtime via `NativeSftp::call`, so a stalled handshake can never pin the
+//!   async workers that drive IPC and window events.
 
+use crate::app::sftp_native::{CancelCheck, NativeSftp, UploadFile};
 use crate::core::types::SshConnectionInfo;
-use crate::domain::terminal::pty::Pty;
+use crate::infra::logging::debug_log;
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
-use std::io::{Read, Write};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-mod fsops;
-mod listing;
-mod locale;
-mod parse;
-mod paths;
-mod progress;
-mod session;
-mod transfer;
-mod transport;
-mod upload;
+/// Ceiling on the number of files whose size is re-checked on the far side
+/// after an upload. Recursive sends verify their first N files; a 10k-file
+/// drop must not turn into 10k extra round trips.
+pub(crate) const UPLOAD_VERIFY_CAP: usize = 20;
 
-pub(crate) use locale::*;
-pub(crate) use parse::*;
-pub(crate) use paths::*;
-pub(crate) use progress::*;
-pub(crate) use session::*;
-pub(crate) use transport::*;
-pub(crate) use upload::*;
-
-/// Message returned when the user aborted a transfer on purpose.
+/// Message returned when the user aborted a transfer on purpose. The UI
+/// matches it verbatim, so it must stay byte-identical.
 pub const CANCELLED_MESSAGE: &str = "传输已取消";
 
 #[derive(Debug, Clone, Serialize)]
@@ -66,7 +48,7 @@ pub struct SftpEntry {
     pub target_is_dir: bool,
     pub size: u64,
     /// Normalised "YYYY-MM-DD HH:MM" when the timestamp could be understood,
-    /// otherwise the raw string reported by the sftp client.
+    /// otherwise an em dash.
     pub mtime: String,
     /// Epoch seconds used for sorting. 0 when unknown.
     pub mtime_ts: i64,
@@ -80,16 +62,16 @@ pub struct SftpEntry {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct SftpListResult {
-    /// Absolute path as resolved by the remote host (`pwd`).
+    /// Absolute path as resolved by the remote host (`realpath`).
     pub path: String,
     pub entries: Vec<SftpEntry>,
 }
 
 /// A single directory's listing from a batched [`SftpService::list_dirs`] call.
 ///
-/// `error` is `None` on success. A per-path failure is recorded here rather than
-/// aborting the whole batch, so a tree expansion can still render the siblings
-/// that resolved fine while flagging the one that did not.
+/// `error` is `None` on success. A per-path failure is recorded here rather
+/// than aborting the whole batch, so a tree expansion can still render the
+/// siblings that resolved fine while flagging the one that did not.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DirListing {
@@ -98,8 +80,212 @@ pub struct DirListing {
     pub error: Option<String>,
 }
 
-/// A remote path plus the type we already know from the listing, so deletes and
-/// downloads can pick the right sftp verb without an extra stat round trip.
+/// One progress tick of a running transfer, forwarded to the UI.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferProgress {
+    pub transfer_id: String,
+    /// Name of the file currently on the wire.
+    pub file: String,
+    /// Progress of *that file*, 0-100.
+    pub percent: u8,
+    /// Progress of the whole transfer, 0-100. Equal to `percent` when the
+    /// total size could not be established.
+    pub overall_percent: u8,
+    /// True when `overall_percent` is backed by a real total rather than
+    /// mirroring the current file. The UI must not promise a completion
+    /// figure it cannot stand behind.
+    pub overall_known: bool,
+    /// 1-based index of the file being moved.
+    pub file_no: u32,
+    /// Files the transfer expects to move, 0 when unknown.
+    pub total_files: u32,
+    /// Bytes moved so far across every file of this transfer.
+    pub transferred_bytes: u64,
+    /// Bytes the transfer expects to move, 0 when unknown.
+    pub total_bytes: u64,
+    pub transferred: String,
+    pub rate: String,
+    pub eta: String,
+}
+
+pub type ProgressSink = Arc<dyn Fn(TransferProgress) + Send + Sync>;
+
+/// One connection-lifecycle beat pushed to the UI in real time. The phases
+/// mirror what the pool actually does: a connect begins, it lands, or a live
+/// session was found dead and dropped (the next op reconnects automatically).
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SftpStatus {
+    /// One of "connecting" | "ready" | "dropped".
+    pub phase: String,
+    /// `host:port` for connect beats, the error digest for a drop.
+    pub detail: Option<String>,
+}
+
+pub type StatusSink = Arc<dyn Fn(SftpStatus) + Send + Sync>;
+
+/// Cross-file aggregation state for one transfer.
+///
+/// The remote side gives us exact byte offsets, so the running total here is
+/// arithmetic rather than a guess: a folder upload reports one honest
+/// "overall %" instead of redrawing 0→100 once per file.
+#[derive(Default)]
+struct ProgressState {
+    total_bytes: u64,
+    total_files: u32,
+    /// Bytes belonging to files that have already been handed off.
+    done_bytes: u64,
+    /// Files that have already been handed off.
+    done_files: u32,
+    current_file: String,
+    /// High-water mark for the file on the wire; the total must never walk
+    /// backwards.
+    current_bytes: u64,
+    started: Option<Instant>,
+    last_at: Option<Instant>,
+    last_bytes: u64,
+}
+
+struct ProgressInner {
+    transfer_id: String,
+    sink: ProgressSink,
+    state: Mutex<ProgressState>,
+}
+
+/// Progress reporter for one transfer. `Clone` (shared inner state) so the
+/// native transport can own it inside its spawned future while the command
+/// layer keeps its reference.
+#[derive(Clone)]
+pub struct ProgressCtx {
+    inner: Arc<ProgressInner>,
+}
+
+impl ProgressCtx {
+    pub fn new(transfer_id: String, sink: ProgressSink) -> Self {
+        ProgressCtx {
+            inner: Arc::new(ProgressInner {
+                transfer_id,
+                sink,
+                state: Mutex::new(ProgressState::default()),
+            }),
+        }
+    }
+
+    /// Declare how much work the transfer represents. Both values are best
+    /// effort: 0 means "unknown", which downgrades the UI to per-file
+    /// reporting instead of inventing a percentage.
+    pub fn set_totals(&self, bytes: u64, files: u32) {
+        let mut st = lock(&self.inner.state);
+        st.total_bytes = bytes;
+        st.total_files = files;
+    }
+
+    /// Fold one byte-position report into the running total and forward it.
+    /// Rate and ETA are derived here from the report interval, so no meter
+    /// text has to be parsed off the wire.
+    pub fn report(&self, file: &str, percent: u8, moved: u64) {
+        let computed = {
+            let mut st = lock(&self.inner.state);
+            if st.current_file != file {
+                // A new name on the wire is the only "file finished" signal.
+                if !st.current_file.is_empty() {
+                    st.done_bytes += st.current_bytes;
+                    st.done_files += 1;
+                }
+                st.current_file = file.to_string();
+                st.current_bytes = 0;
+            }
+            if moved > st.current_bytes {
+                st.current_bytes = moved;
+            }
+            if st.started.is_none() {
+                st.started = Some(Instant::now());
+            }
+            let moved_total = st.done_bytes.saturating_add(st.current_bytes);
+            let (overall, known) = if st.total_bytes > 0 {
+                (
+                    ((moved_total.min(st.total_bytes) * 100) / st.total_bytes) as u8,
+                    true,
+                )
+            } else if st.total_files > 0 {
+                // No byte total but the file count is known: each file
+                // contributes an equal slice.
+                let done = st.done_files.min(st.total_files);
+                (
+                    ((done as u64 * 100 + percent as u64) / st.total_files as u64).min(100) as u8,
+                    true,
+                )
+            } else {
+                (percent, false)
+            };
+            let now = Instant::now();
+            let (dt, db) = match st.last_at {
+                Some(prev) => (
+                    now.saturating_duration_since(prev).as_secs_f64().max(0.1),
+                    moved_total.saturating_sub(st.last_bytes),
+                ),
+                None => (
+                    st.started
+                        .map_or(0.1, |s| now.saturating_duration_since(s).as_secs_f64())
+                        .max(0.1),
+                    moved_total,
+                ),
+            };
+            let rate_bps = db as f64 / dt;
+            st.last_at = Some(now);
+            st.last_bytes = moved_total;
+            let eta = if st.total_bytes > 0 && rate_bps > 0.0 {
+                Some(st.total_bytes.saturating_sub(moved_total) as f64 / rate_bps)
+            } else {
+                None
+            };
+            (
+                overall,
+                known,
+                st.done_files + 1,
+                st.total_files,
+                moved_total,
+                st.total_bytes,
+                human_bytes(moved_total),
+                format_rate(rate_bps),
+                eta.map(|s| format_eta(s as u64)).unwrap_or_default(),
+            )
+        };
+        let (
+            overall,
+            known,
+            file_no,
+            total_files,
+            moved_total,
+            total_bytes,
+            transferred,
+            rate,
+            eta,
+        ) = computed;
+        (self.inner.sink)(TransferProgress {
+            transfer_id: self.inner.transfer_id.clone(),
+            file: file.to_string(),
+            percent,
+            overall_percent: overall,
+            overall_known: known,
+            file_no,
+            total_files,
+            transferred_bytes: moved_total,
+            total_bytes,
+            transferred,
+            rate,
+            eta,
+        });
+    }
+
+    fn is_cancelled_in(&self, registry: &TransferRegistry) -> bool {
+        registry.is_cancelled(&self.inner.transfer_id)
+    }
+}
+
+/// A remote path plus the type we already know from the listing, so deletes
+/// and downloads can pick the right protocol verb without an extra stat.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteItem {
@@ -108,35 +294,64 @@ pub struct RemoteItem {
     pub is_dir: bool,
 }
 
-pub struct SftpService {
-    masters: Mutex<HashMap<String, PooledMaster>>,
-    sessions: Mutex<HashMap<String, InteractiveSession>>,
-    lane_locks: Mutex<HashMap<String, Arc<Mutex<()>>>>,
+/// Transfer bookkeeping shared between the service (which decides) and the
+/// transport's spawned futures (which observe).
+#[derive(Default)]
+pub struct TransferRegistry {
     /// Every transfer the service has accepted and not yet finished, claimed
-    /// *before* anything can block. A transfer spends real time queued behind
-    /// its lane and inside the SSH handshake; without this registry `cancel`
-    /// cannot tell "still waiting to start" from "already over" and refuses
-    /// both.
+    /// *before* anything can block, so a cancel can never arrive for an id
+    /// the service is not working on.
     inflight: Mutex<HashSet<String>>,
-    /// Transfers that own a live child process, so the UI can kill them.
-    running: Mutex<HashMap<String, Arc<Pty>>>,
+    /// Transfers the user called off. Metadata operations are never claimed,
+    /// so they can never be cancelled mid-flight — they are bounded by the
+    /// transport's own op timeout instead.
     cancelled: Mutex<HashSet<String>>,
 }
 
-/// Holds one transfer id in [`SftpService::inflight`] for the duration of an
-/// operation and guarantees the bookkeeping is released on every exit path,
-/// including a panic.
+impl TransferRegistry {
+    fn is_cancelled(&self, id: &str) -> bool {
+        lock(&self.cancelled).contains(id)
+    }
+
+    fn claim(&self, id: &str) {
+        lock(&self.inflight).insert(id.to_string());
+        // A retry reuses the id: drop the verdict from the previous attempt,
+        // otherwise the replay would abort on a cancel the user already saw.
+        lock(&self.cancelled).remove(id);
+    }
+
+    fn release(&self, id: &str) {
+        lock(&self.inflight).remove(id);
+        lock(&self.cancelled).remove(id);
+    }
+}
+
+/// Holds one transfer id in the registry for the duration of an operation and
+/// guarantees the bookkeeping is released on every exit path, including a
+/// panic.
 struct TransferSlot<'a> {
-    service: &'a SftpService,
+    registry: &'a TransferRegistry,
     id: String,
 }
 
 impl Drop for TransferSlot<'_> {
     fn drop(&mut self) {
-        lock(&self.service.inflight).remove(&self.id);
-        lock(&self.service.running).remove(&self.id);
-        lock(&self.service.cancelled).remove(&self.id);
+        self.registry.release(&self.id);
     }
+}
+
+/// Lock a mutex, recovering from poisoning: a panicked transfer must not make
+/// every later operation fail on `PoisonError`.
+pub(crate) fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    match m.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    }
+}
+
+pub struct SftpService {
+    native: Arc<NativeSftp>,
+    registry: Arc<TransferRegistry>,
 }
 
 impl Default for SftpService {
@@ -145,455 +360,803 @@ impl Default for SftpService {
     }
 }
 
-impl Drop for SftpService {
-    fn drop(&mut self) {
-        self.shutdown_all();
-    }
-}
-
-/// Poison-tolerant lock: a panicking worker must never brick the pool.
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    match m.lock() {
-        Ok(g) => g,
-        Err(p) => p.into_inner(),
-    }
-}
-
 impl SftpService {
     pub fn new() -> Self {
         SftpService {
-            masters: Mutex::new(HashMap::new()),
-            sessions: Mutex::new(HashMap::new()),
-            lane_locks: Mutex::new(HashMap::new()),
-            inflight: Mutex::new(HashSet::new()),
-            running: Mutex::new(HashMap::new()),
-            cancelled: Mutex::new(HashSet::new()),
+            native: Arc::new(NativeSftp::new()),
+            registry: Arc::new(TransferRegistry::default()),
         }
     }
 
-    fn lane_lock(&self, key: &str) -> Arc<Mutex<()>> {
-        let mut locks = lock(&self.lane_locks);
-        locks
-            .entry(key.to_string())
-            .or_insert_with(|| Arc::new(Mutex::new(())))
-            .clone()
+    /// Wire the connection-lifecycle emitter (called once from setup, where
+    /// the `AppHandle` lives). Without a sink the pool stays fully functional
+    /// and simply does not broadcast status.
+    pub fn set_status_sink(&self, sink: StatusSink) {
+        self.native.set_status_sink(sink);
     }
 
-    fn reap_idle(&self) {
-        {
-            let mut map = lock(&self.masters);
-            let stale: Vec<String> = map
-                .iter()
-                .filter(|(_, m)| m.last_used.elapsed() > MASTER_IDLE_TTL)
-                .map(|(k, _)| k.clone())
-                .collect();
-            for k in stale {
-                if let Some(m) = map.remove(&k) {
-                    let _ = m.pty.kill();
-                    let _ = std::fs::remove_file(&m.control_path);
-                }
-            }
+    // ---- public API ----
+
+    /// List a remote directory, resolving which entries can be entered.
+    /// `path` of "" / "." means the user's home.
+    pub fn list_dir(&self, ssh: &SshConnectionInfo, path: &str) -> Result<SftpListResult, String> {
+        let started = Instant::now();
+        let out = {
+            let native = self.native.clone();
+            let ssh = ssh.clone();
+            let path = path.to_string();
+            native.call(move |native| async move { native.list_dir(&ssh, &path).await })
+        };
+        match &out {
+            Ok(r) => debug_log::term(
+                "DEBUG",
+                "sftp",
+                "sftp-list",
+                &format!(
+                    "path={} entries={} elapsed_ms={}",
+                    r.path,
+                    r.entries.len(),
+                    started.elapsed().as_millis()
+                ),
+            ),
+            Err(e) => debug_log::term(
+                "ERROR",
+                "sftp",
+                "sftp-list-failed",
+                &format!(
+                    "path={} err={} elapsed_ms={}",
+                    path,
+                    e,
+                    started.elapsed().as_millis()
+                ),
+            ),
         }
-        let mut sessions = lock(&self.sessions);
-        let stale: Vec<String> = sessions
-            .iter()
-            .filter(|(_, s)| s.last_used.elapsed() > MASTER_IDLE_TTL)
-            .map(|(k, _)| k.clone())
-            .collect();
-        for k in stale {
-            if let Some(s) = sessions.remove(&k) {
-                s.close();
-            }
-        }
+        out
     }
 
-    fn store_master(&self, key: &str, mut master: PooledMaster) {
-        master.last_used = Instant::now();
-        let mut map = lock(&self.masters);
-        map.insert(key.to_string(), master);
-    }
-
-    /// Returns a usable master plus whether it came from the pool.
-    fn acquire_master(
+    /// List several directories concurrently. The directory tree expands an
+    /// ancestor chain at once; batching the listings into one round of
+    /// concurrent protocol requests keeps a deep expansion from serialising
+    /// behind the meta lane.
+    pub fn list_dirs(
         &self,
         ssh: &SshConnectionInfo,
-        key: &str,
-    ) -> Result<(PooledMaster, bool), String> {
-        let cached = lock(&self.masters).remove(key);
-        if let Some(m) = cached {
-            let alive = Path::new(&m.control_path).exists() && matches!(m.pty.try_wait(), Ok(None));
-            if alive {
-                return Ok((m, true));
-            }
-            let _ = m.pty.kill();
-            let _ = std::fs::remove_file(&m.control_path);
+        paths: &[String],
+    ) -> Result<Vec<DirListing>, String> {
+        if paths.is_empty() {
+            return Ok(vec![]);
         }
-        let fresh = self.create_master(ssh)?;
-        Ok((fresh, false))
+        let started = Instant::now();
+        let out = {
+            let native = self.native.clone();
+            let ssh = ssh.clone();
+            let paths = paths.to_vec();
+            native.call(move |native| async move { native.list_dirs(&ssh, &paths).await })
+        };
+        if let Err(e) = &out {
+            debug_log::term(
+                "ERROR",
+                "sftp",
+                "sftp-list-many-failed",
+                &format!(
+                    "n={} err={} elapsed_ms={}",
+                    paths.len(),
+                    e,
+                    started.elapsed().as_millis()
+                ),
+            );
+        }
+        out
     }
 
-    /// Run one sftp batch, transparently (re)establishing the multiplexed
-    /// connection and retrying once if a pooled master turned out to be stale.
-    fn exec(
+    /// Upload local files/directories into a remote directory.
+    ///
+    /// `remote_names` lets the UI keep both copies on a name clash by
+    /// uploading the incoming file under a fresh name (`report (1).pdf`)
+    /// instead of clobbering the original. `resume` skips files the far side
+    /// already holds at full length and continues the rest from the last
+    /// confirmed byte.
+    pub fn upload(
         &self,
         ssh: &SshConnectionInfo,
-        lane: &str,
-        batch: &[String],
+        local_paths: &[String],
+        remote_dir: &str,
         progress: Option<&ProgressCtx>,
-    ) -> Result<String, String> {
-        let sftp_bin = crate::core::platform::resolve_sftp_binary()
-            .map_err(|e| format!("无法定位 sftp 程序: {}", e))?;
-
-        let key = pool_key(ssh, lane);
-        let lane_lock = self.lane_lock(&key);
-        let _guard = match lane_lock.lock() {
-            Ok(g) => g,
-            Err(p) => p.into_inner(),
-        };
-        // The wait for this lane is where a queued transfer spends most of its
-        // life. Honour a cancel issued during it instead of starting work the
-        // user has already called off.
-        if self.cancel_requested(progress) {
-            return Err(CANCELLED_MESSAGE.to_string());
+        remote_names: Option<&[String]>,
+        resume: bool,
+    ) -> Result<(), String> {
+        if local_paths.is_empty() {
+            return Ok(());
         }
-        self.reap_idle();
-
-        // Windows (and any host without control-socket multiplexing) types the
-        // commands into a live sftp session instead.
-        if !supports_multiplexing() {
-            return self.exec_interactive(ssh, &key, batch, progress);
-        }
-
-        // `sftp -b <file>` implies BatchMode, and BatchMode switches the
-        // progress meter *off* — so a transfer driven from a batch file used to
-        // emit no ticks at all and the UI sat at 0% until the whole thing
-        // finished, which is indistinguishable from a hang on a large file.
-        // Re-arming it from inside the batch is the one lever that does not
-        // give up batch semantics (abort-on-error and a meaningful exit code).
-        let batch_file = if progress.is_some() {
-            let mut lines = Vec::with_capacity(batch.len() + 1);
-            lines.push(PROGRESS_ON.to_string());
-            lines.extend(batch.iter().cloned());
-            write_temp_batch(&lines)?
-        } else {
-            write_temp_batch(batch)?
-        };
-        let base_args = base_sftp_args(ssh, &batch_file.to_string_lossy());
-
-        let mut attempt = 0u8;
-        let result = loop {
-            // Also covers a cancel that arrived while the previous attempt was
-            // tearing down a dead master.
-            if self.cancel_requested(progress) {
-                break Err(CANCELLED_MESSAGE.to_string());
-            }
-            match self.acquire_master(ssh, &key) {
-                Ok((master, reused)) => {
-                    let mut args: Vec<String> = vec![
-                        "-o".to_string(),
-                        format!("ControlPath={}", master.control_path),
-                        "-o".to_string(),
-                        "ControlMaster=no".to_string(),
-                    ];
-                    args.extend(base_args.iter().cloned());
-
-                    match self.run_tracked(&sftp_bin, &args, progress) {
-                        Ok(out) => {
-                            self.store_master(&key, master);
-                            break Ok(out);
-                        }
-                        Err(e) => {
-                            if is_connection_error(&e) {
-                                shutdown_master(&master, ssh);
-                                if reused && attempt == 0 {
-                                    attempt += 1;
-                                    continue;
-                                }
-                                break Err(e);
-                            }
-                            self.store_master(&key, master);
-                            break Err(e);
-                        }
-                    }
-                }
-                Err(e) => {
-                    // `sftp -b` implies BatchMode=yes, which forbids password
-                    // prompts — so a password connection without a master has
-                    // to fall back to the interactive session. Key/agent auth
-                    // can still talk to the host directly.
-                    if ssh.auth_method == "password" {
-                        tracing::warn!("[SFTP] control master unavailable, interactive mode: {}", e);
-                        break self.exec_interactive(ssh, &key, batch, progress);
-                    }
-                    tracing::warn!("[SFTP] control master unavailable, direct mode: {}", e);
-                    break self.run_tracked(&sftp_bin, &base_args, progress);
-                }
-            }
-        };
-
-        let _ = std::fs::remove_file(&batch_file);
-        result
-    }
-
-    /// Run a one-shot sftp process, registering it so the transfer stays
-    /// cancellable from the UI.
-    fn run_tracked(
-        &self,
-        bin: &str,
-        args: &[String],
-        progress: Option<&ProgressCtx>,
-    ) -> Result<String, String> {
-        let ctx = match progress {
-            None => return run_sftp_process(bin, args, None),
-            Some(c) => c,
-        };
-        // Last gate before a child exists: the SSH handshake that just
-        // completed can have taken tens of seconds.
-        if self.cancel_requested(progress) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
-        let pty = Arc::new(spawn_sftp_pty(
-            bin,
-            args,
-            200,
-            &[("TERM", "xterm-256color")],
-        )?);
-        self.register_running(&ctx.transfer_id, pty.clone());
-        let out = drive_transfer_pty(&pty, ctx);
-        self.unregister_running(&ctx.transfer_id);
-        match out {
-            Ok(v) => Ok(v),
-            Err(e) => {
-                if self.cancel_requested(progress) {
-                    Err(CANCELLED_MESSAGE.to_string())
-                } else {
-                    Err(e)
-                }
-            }
-        }
-    }
-
-    fn exec_interactive(
-        &self,
-        ssh: &SshConnectionInfo,
-        key: &str,
-        batch: &[String],
-        progress: Option<&ProgressCtx>,
-    ) -> Result<String, String> {
-        let mut attempt = 0u8;
-        loop {
-            // Spawning a session means a full password handshake; skip it
-            // entirely when the transfer has already been called off.
-            if self.cancel_requested(progress) {
+        // Claimed before any blocking work so the row the user just saw appear
+        // can be cancelled straight away.
+        let _slot = self.claim_transfer(progress);
+        if let Some(p) = progress {
+            if p.is_cancelled_in(&self.registry) {
                 return Err(CANCELLED_MESSAGE.to_string());
             }
-            let cached = lock(&self.sessions).remove(key);
-            let (mut session, reused) = match cached {
-                Some(s) if s.is_alive() => (s, true),
-                Some(s) => {
-                    s.close();
-                    (InteractiveSession::spawn(ssh)?, false)
-                }
-                None => (InteractiveSession::spawn(ssh)?, false),
-            };
-
-            if let Some(ctx) = progress {
-                self.register_running(&ctx.transfer_id, session.pty.clone());
-            }
-
-            let mut collected = String::new();
-            let mut failure: Option<(String, bool)> = None; // (message, session_broken)
-            let mut last_cmd = String::new();
-            for cmd in batch {
-                last_cmd = cmd.clone();
-                if let Err(e) = session.send(cmd) {
-                    failure = Some((e, true));
-                    break;
-                }
-                match session.pump(None, progress, SESSION_IDLE_TIMEOUT) {
-                    Ok(text) => {
-                        // A leading `-` is the sftp convention for "this
-                        // command is allowed to fail". `sftp -b` honours it on
-                        // the batch lane; the interactive lane has to honour it
-                        // too, or an optional probe would abort the operation
-                        // it was only meant to enrich.
-                        let tolerant = cmd.trim_start().starts_with('-');
-                        if !tolerant {
-                            if let Some(err) = interactive_error(&text, cmd) {
-                                failure = Some((err, false));
-                                break;
-                            }
-                        }
-                        collected.push_str(&text);
-                    }
-                    Err(e) => {
-                        failure = Some((e, true));
-                        break;
-                    }
-                }
-            }
-
-            if let Some(ctx) = progress {
-                self.unregister_running(&ctx.transfer_id);
-            }
-
-            match failure {
-                None => {
-                    session.last_used = Instant::now();
-                    lock(&self.sessions).insert(key.to_string(), session);
-                    return Ok(collected);
-                }
-                Some((msg, broken)) => {
-                    tracing::warn!(
-                        "[SFTP] interactive op failed (cmd=\"{}\", broken={}, recent: {})",
-                        last_cmd,
-                        broken,
-                        session.diag_tail()
-                    );
-                    if self.cancel_requested(progress) {
-                        session.close();
-                        return Err(CANCELLED_MESSAGE.to_string());
-                    }
-                    if broken || !session.is_alive() {
-                        session.close();
-                        // A pooled session can die between two operations; one
-                        // silent reconnect keeps that invisible to the user.
-                        if reused && attempt == 0 && progress.is_none() {
-                            attempt += 1;
-                            continue;
-                        }
-                    } else {
-                        session.last_used = Instant::now();
-                        lock(&self.sessions).insert(key.to_string(), session);
-                    }
-                    return Err(msg);
-                }
-            }
         }
+
+        let started = Instant::now();
+        let dir = normalize_remote_dir(remote_dir);
+        let plan = build_upload_plan(local_paths, &dir, remote_names)?;
+        if plan.is_empty() {
+            return Ok(());
+        }
+        debug_log::term(
+            "DEBUG",
+            "sftp",
+            "sftp-upload-begin",
+            &format!("dir={} files={} resume={}", dir, plan.len(), resume),
+        );
+
+        let plan_bytes = plan_bytes(&plan);
+        let out = {
+            let native = self.native.clone();
+            let ssh = ssh.clone();
+            let ctx = progress.cloned();
+            let registry = self.registry.clone();
+            let transfer_id = ctx
+                .as_ref()
+                .map(|c| c.inner.transfer_id.clone())
+                .unwrap_or_default();
+            native.call(move |native| async move {
+                let cancel = if transfer_id.is_empty() {
+                    CancelCheck::Off
+                } else {
+                    CancelCheck::Watch(Box::new(move || registry.is_cancelled(&transfer_id)))
+                };
+                native.upload_files(&ssh, plan, resume, ctx, cancel).await
+            })
+        };
+        self.log_transfer("sftp-upload", &out, started, plan_bytes);
+        out
     }
 
-    /// Spawn `ssh -M -N user@host` through a pty (no `-f`: backgrounding
-    /// detaches ssh from the pty and breaks password-fed masters), answer the
-    /// password prompt, and wait for the control socket — ssh only creates it
-    /// after a *successful* authentication, which is our readiness signal.
-    fn create_master(&self, ssh: &SshConnectionInfo) -> Result<PooledMaster, String> {
-        for attempt in 0..=1 {
-        let control_path = unique_temp_path("bsp-cp");
-        let pty = Pty::spawn_ssh_master(ssh, &control_path)
-            .map_err(|e| format!("无法启动 SSH 主连接进程: {}", e))?;
-
-        let reader = pty.reader();
-        let writer = pty.writer_clone();
-        let password = ssh.password.clone().unwrap_or_default();
-        let has_password = !password.is_empty();
-
-        let diag: Arc<Mutex<String>> = Arc::new(Mutex::new(String::with_capacity(512)));
-        let diag_feeder = diag.clone();
-        let prompt_without_password = Arc::new(AtomicBool::new(false));
-        let prompt_flag = prompt_without_password.clone();
-
-        thread::spawn(move || {
-            let mut buf = [0u8; 4096];
-            let mut trailing = String::with_capacity(256);
-            let mut answered = false;
-            let mut guard = match reader.lock() {
-                Ok(g) => g,
-                Err(_) => return,
-            };
-            let deadline = Instant::now() + MASTER_READY_TIMEOUT;
-            while Instant::now() < deadline {
-                match guard.read(&mut buf) {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        let chunk = String::from_utf8_lossy(&buf[..n]).to_string();
-                        if let Ok(mut d) = diag_feeder.lock() {
-                            d.push_str(&chunk);
-                            if d.len() > 1536 {
-                                *d = d[d.len() - 1536..].to_string();
-                            }
-                        }
-                        if answered {
-                            continue;
-                        }
-                        trailing.push_str(&chunk);
-                        if trailing.len() > 256 {
-                            trailing = trailing[trailing.len() - 256..].to_string();
-                        }
-                        let wants_password = crate::domain::terminal::pty::is_password_prompt(&trailing);
-                        if wants_password {
-                            if !has_password {
-                                prompt_flag.store(true, Ordering::Relaxed);
-                                break;
-                            }
-                            let bytes = format!("{}\n", password).into_bytes();
-                            if let Ok(mut w) = writer.lock() {
-                                let _ = w.write_all(&bytes);
-                                let _ = w.flush();
-                            }
-                            answered = true;
-                            trailing.clear();
-                        }
-                    }
-                    Err(_) => break,
-                }
-            }
-        });
-
-        let socket = PathBuf::from(&control_path);
-        let start = Instant::now();
-        let mut child_exited = false;
-        while start.elapsed() < MASTER_READY_TIMEOUT {
-            if socket.exists() {
-                break;
-            }
-            if prompt_without_password.load(Ordering::Relaxed) {
-                break;
-            }
-            match pty.try_wait() {
-                Ok(Some(_)) => {
-                    child_exited = true;
-                    break;
-                }
-                Ok(None) => thread::sleep(Duration::from_millis(120)),
-                Err(_) => {
-                    child_exited = true;
-                    break;
-                }
+    /// Download remote files/directories into a local directory.
+    ///
+    /// `resume` continues an interrupted download: a missing local file is
+    /// fetched in full, a short one is continued from its last byte, a
+    /// complete one is left alone.
+    pub fn download(
+        &self,
+        ssh: &SshConnectionInfo,
+        items: &[RemoteItem],
+        local_dir: &str,
+        progress: Option<&ProgressCtx>,
+        resume: bool,
+    ) -> Result<(), String> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let _slot = self.claim_transfer(progress);
+        if let Some(p) = progress {
+            if p.is_cancelled_in(&self.registry) {
+                return Err(CANCELLED_MESSAGE.to_string());
             }
         }
 
-        if socket.exists() {
-            tracing::info!("[SFTP] control master ready ({})", control_path);
-            return Ok(PooledMaster {
-                control_path,
-                pty,
-                last_used: Instant::now(),
+        let started = Instant::now();
+        debug_log::term(
+            "DEBUG",
+            "sftp",
+            "sftp-download-begin",
+            &format!("items={} dir={} resume={}", items.len(), local_dir, resume),
+        );
+        let out = {
+            let native = self.native.clone();
+            let ssh = ssh.clone();
+            let items = items.to_vec();
+            let local_dir = local_dir.to_string();
+            let ctx = progress.cloned();
+            let registry = self.registry.clone();
+            let transfer_id = ctx
+                .as_ref()
+                .map(|c| c.inner.transfer_id.clone())
+                .unwrap_or_default();
+            let moved: Result<u64, String> = native.call(move |native| async move {
+                let cancel = if transfer_id.is_empty() {
+                    CancelCheck::Off
+                } else {
+                    CancelCheck::Watch(Box::new(move || registry.is_cancelled(&transfer_id)))
+                };
+                native
+                    .download_items(&ssh, items, local_dir, resume, ctx, cancel)
+                    .await
+            });
+            moved
+        };
+        // Split bytes from the verdict once: the log needs both, the caller
+        // only the verdict.
+        let (bytes, res) = match out {
+            Ok(n) => (n, Ok(())),
+            Err(e) => (0, Err(e)),
+        };
+        self.log_transfer("sftp-download", &res, started, bytes);
+        res
+    }
+
+    /// Delete remote files and directories. Directories are removed
+    /// recursively (the tree is walked first).
+    pub fn remove(&self, ssh: &SshConnectionInfo, items: &[RemoteItem]) -> Result<(), String> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let started = Instant::now();
+        let out = {
+            let native = self.native.clone();
+            let ssh = ssh.clone();
+            let items = items.to_vec();
+            native.call(move |native| async move { native.remove(&ssh, &items).await })
+        };
+        if let Err(e) = &out {
+            debug_log::term(
+                "ERROR",
+                "sftp",
+                "sftp-remove-failed",
+                &format!(
+                    "items={} err={} elapsed_ms={}",
+                    items.len(),
+                    e,
+                    started.elapsed().as_millis()
+                ),
+            );
+        }
+        out
+    }
+
+    pub fn rename(&self, ssh: &SshConnectionInfo, from: &str, to: &str) -> Result<(), String> {
+        let native = self.native.clone();
+        let ssh = ssh.clone();
+        let (from, to) = (from.to_string(), to.to_string());
+        native.call(move |native| async move { native.rename(&ssh, &from, &to).await })
+    }
+
+    pub fn mkdir(&self, ssh: &SshConnectionInfo, remote_path: &str) -> Result<(), String> {
+        let native = self.native.clone();
+        let ssh = ssh.clone();
+        let remote_path = remote_path.to_string();
+        native.call(move |native| async move { native.mkdir(&ssh, &remote_path).await })
+    }
+
+    /// Create an empty file at `path` on the remote. The frontend is
+    /// responsible for the existence check, exactly as it is for `mkdir`.
+    pub fn create_file(&self, ssh: &SshConnectionInfo, remote_path: &str) -> Result<(), String> {
+        if remote_path.trim().is_empty() {
+            return Err("目标路径为空".to_string());
+        }
+        let native = self.native.clone();
+        let ssh = ssh.clone();
+        let remote_path = remote_path.to_string();
+        native.call(move |native| async move { native.create_file(&ssh, &remote_path).await })
+    }
+
+    /// Apply a POSIX permission mode to remote paths.
+    ///
+    /// `mode` is an octal string ("755", "0644"). Windows servers answer
+    /// SETSTAT with a failure or silently ignore the mode bits — the error is
+    /// surfaced rather than pretended away.
+    pub fn chmod(
+        &self,
+        ssh: &SshConnectionInfo,
+        paths: &[String],
+        mode: &str,
+    ) -> Result<(), String> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        let normalized = normalize_octal_mode(mode)?;
+        let native = self.native.clone();
+        let ssh = ssh.clone();
+        let paths = paths.to_vec();
+        native.call(move |native| async move { native.chmod(&ssh, &paths, normalized).await })
+    }
+
+    /// Tear down the pooled session for a connection (called when the SFTP
+    /// window closes) so no half-open SSH session is left behind.
+    pub fn disconnect(&self, ssh: &SshConnectionInfo) {
+        self.native.disconnect(ssh);
+    }
+
+    /// Drop every pooled session regardless of connection (app shutdown).
+    pub fn shutdown_all(&self) {
+        self.native.shutdown_all();
+    }
+
+    /// Abort a transfer, whether or not it has started.
+    ///
+    /// A transfer spends real time queued before its first byte and then
+    /// waits on the network; recording the verdict makes the cancel stick
+    /// across both windows. The transport's copy loop observes the flag
+    /// between chunks, so an in-flight transfer stops within one chunk.
+    ///
+    /// Returns false only for ids the service is not working on, so a stale
+    /// cancel cannot leave an unread verdict behind forever.
+    pub fn cancel(&self, transfer_id: &str) -> bool {
+        if !lock(&self.registry.inflight).contains(transfer_id) {
+            return false;
+        }
+        lock(&self.registry.cancelled).insert(transfer_id.to_string());
+        true
+    }
+
+    // ---- internals ----
+
+    /// Claim a transfer id for one operation. Called before any blocking
+    /// work, so the transfer is cancellable from the instant the UI queues it.
+    fn claim_transfer(&self, progress: Option<&ProgressCtx>) -> Option<TransferSlot<'_>> {
+        let ctx = progress?;
+        self.registry.claim(&ctx.inner.transfer_id);
+        Some(TransferSlot {
+            registry: &self.registry,
+            id: ctx.inner.transfer_id.clone(),
+        })
+    }
+
+    fn log_transfer(&self, evt: &str, out: &Result<(), String>, started: Instant, bytes: u64) {
+        match out {
+            Ok(()) => debug_log::term(
+                "DEBUG",
+                "sftp",
+                evt,
+                &format!(
+                    "ok bytes={} elapsed_ms={}",
+                    bytes,
+                    started.elapsed().as_millis()
+                ),
+            ),
+            Err(e) => debug_log::term(
+                "ERROR",
+                "sftp",
+                &format!("{}-failed", evt),
+                &format!("err={} elapsed_ms={}", e, started.elapsed().as_millis()),
+            ),
+        }
+    }
+}
+
+fn plan_bytes(plan: &[UploadFile]) -> u64 {
+    plan.iter().map(|f| f.size).sum()
+}
+
+// ---- local walk (runs on the blocking pool) ----
+
+/// Flatten the local selection into upload targets.
+///
+/// A directory merges into its destination (the same rule the old
+/// `put -r <dir>/.` batch implemented): `data` uploaded into `/srv` lands at
+/// `/srv/data/...`, never `/srv/data/data/...`. Symlinks are transferred as
+/// regular files — the SFTP protocol has no client verb for recreating one.
+fn build_upload_plan(
+    local_paths: &[String],
+    remote_dir: &str,
+    remote_names: Option<&[String]>,
+) -> Result<Vec<UploadFile>, String> {
+    let mut plan: Vec<UploadFile> = Vec::new();
+    for (i, local) in local_paths.iter().enumerate() {
+        let p = Path::new(local);
+        let name = p
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .ok_or_else(|| format!("无法解析本地文件名: {}", local))?;
+        let size_of = |path: &Path| std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+        if p.is_dir() {
+            // A directory's contents are merged under a subfolder named after
+            // the local folder. An explicit remote name overrides it: "." means
+            // "flatten" — drop the contents straight into remote_dir with no
+            // extra nesting. Deployment relies on this to upload dist/ into an
+            // already-dist-suffixed target (.../releases/<ts>/dist/index.html);
+            // ignoring it produced .../dist/dist/index.html and a 403 at nginx.
+            let override_name: Option<&str> = remote_names
+                .and_then(|names| names.get(i))
+                .map(|n| n.as_str())
+                .filter(|n| !n.is_empty());
+            let dest_root = match override_name {
+                Some(".") => remote_dir.to_string(),
+                Some(n) => join_remote(remote_dir, n),
+                None => join_remote(remote_dir, &name),
+            };
+            let mut files: Vec<(PathBuf, String)> = Vec::new();
+            walk_local_files(p, "", &mut files)
+                .map_err(|e| format!("无法读取本地目录 {}: {}", local, e))?;
+            for (abs, rel) in files {
+                plan.push(UploadFile {
+                    local: abs.clone(),
+                    remote: join_remote(&dest_root, &rel),
+                    size: size_of(&abs),
+                });
+            }
+        } else {
+            // `remote_names` keeps both copies on a name clash.
+            let dest_name = match remote_names {
+                Some(names) if i < names.len() && !names[i].is_empty() => names[i].clone(),
+                _ => name,
+            };
+            let abs = p.to_path_buf();
+            plan.push(UploadFile {
+                local: abs.clone(),
+                remote: join_remote(remote_dir, &dest_name),
+                size: size_of(&abs),
             });
         }
+    }
+    Ok(plan)
+}
 
-        let _ = pty.kill();
-        let _ = std::fs::remove_file(&control_path);
-        let diag_out = diag.lock().map(|d| d.clone()).unwrap_or_default();
-        tracing::error!(
-            "[SFTP] control master failed (exited={}): {}",
-            child_exited,
-            diag_out.replace(['\n', '\r'], " ")
-        );
-        // 远程重装系统后 host key 变更：accept-new 对"已存在但 key 变了"的主机直接拒绝，
-        // 此时清掉旧 key 并重连一次即可（与终端连接行为一致）。最多重试一次，避免死循环。
-        if attempt == 0 && crate::core::platform::is_host_key_error(&diag_out) {
-            let _ = crate::core::platform::clear_known_host(&ssh.host, ssh.port);
-            tracing::info!("[SFTP] host key changed; cleared known_hosts and retrying once");
-            continue;
+/// Depth-first walk that never follows a symlinked directory (loop safety),
+/// collecting `(absolute local path, '/'-separated relative path)` pairs.
+fn walk_local_files(
+    root: &Path,
+    prefix: &str,
+    out: &mut Vec<(PathBuf, String)>,
+) -> std::io::Result<()> {
+    let mut stack: Vec<(PathBuf, String)> = vec![(root.to_path_buf(), prefix.to_string())];
+    while let Some((dir, rel)) = stack.pop() {
+        let entries = std::fs::read_dir(&dir)?;
+        for entry in entries.flatten() {
+            let ep = entry.path();
+            let fname = entry.file_name().to_string_lossy().to_string();
+            let child_rel = if rel.is_empty() {
+                fname
+            } else {
+                format!("{}/{}", rel, fname)
+            };
+            let meta = match entry.metadata() {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            if meta.is_dir() {
+                stack.push((ep, child_rel));
+            } else if meta.is_file() {
+                out.push((ep, child_rel));
+            }
+            // Anything else (symlink, socket, …) is transferred by content
+            // through the parent's read path; skipping exotic types keeps a
+            // broken link from failing a whole-tree upload.
         }
-        return Err(format!(
-            "SSH 连接建立失败：{}",
-            classify_master_failure(&diag_out, child_exited, prompt_without_password.load(Ordering::Relaxed))
-        ));
-        }
-        Err("SSH 连接建立失败：未知错误".to_string())
+    }
+    Ok(())
+}
+
+// ---- pure helpers ----
+
+/// True for a Win32-OpenSSH drive root: `/C:/` or `C:/`.
+///
+/// The distinction matters because `cd "/C:"` (no trailing slash) means "the
+/// working directory of drive C" in Win32 semantics, which is *not* the root
+/// of the drive. Keeping the slash makes "go up from /C:/Users" land where a
+/// user expects.
+fn is_drive_root(p: &str) -> bool {
+    let t = p.strip_prefix('/').unwrap_or(p);
+    let b = t.as_bytes();
+    b.len() == 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'/'
+}
+
+pub(crate) fn normalize_remote_dir(path: &str) -> String {
+    let t = path.trim();
+    if t.is_empty() || t == "." {
+        ".".to_string()
+    } else if is_drive_root(t) {
+        t.to_string()
+    } else if t.len() > 1 && t.ends_with('/') {
+        t.trim_end_matches('/').to_string()
+    } else {
+        t.to_string()
+    }
+}
+
+/// Windows local paths use backslashes; SFTP and our own joiners use `/`.
+pub(crate) fn normalize_local_path(p: &str) -> String {
+    if cfg!(target_os = "windows") {
+        p.replace('\\', "/")
+    } else {
+        p.to_string()
+    }
+}
+
+pub(crate) fn remote_basename(path: &str) -> String {
+    path.trim_end_matches('/')
+        .rsplit('/')
+        .next()
+        .unwrap_or(path)
+        .to_string()
+}
+
+pub(crate) fn join_remote(base: &str, name: &str) -> String {
+    if base == "." || base.is_empty() {
+        name.to_string()
+    } else if base.ends_with('/') {
+        format!("{}{}", base, name)
+    } else {
+        format!("{}/{}", base, name)
+    }
+}
+
+/// Validate and canonicalise a permission mode for the SFTP SETSTAT request.
+/// Only octal digits are accepted: anything else would be parsed as a number
+/// from user input and silently mis-applied.
+fn normalize_octal_mode(mode: &str) -> Result<u32, String> {
+    let t = mode.trim();
+    let digits: &str = t.strip_prefix("0o").unwrap_or(t);
+    if digits.is_empty()
+        || digits.len() > 4
+        || !digits.chars().all(|c| ('0'..='7').contains(&c))
+    {
+        return Err(format!("无效的权限值: {}", mode));
+    }
+    u32::from_str_radix(digits, 8).map_err(|_| format!("无效的权限值: {}", mode))
+}
+
+/// Render an SFTP mode word as the familiar 10-character permission string.
+pub(crate) fn format_perms(mode: Option<u32>) -> String {
+    let mode = match mode {
+        Some(m) => m,
+        None => return "----------".to_string(),
+    };
+    let type_char = match mode & 0o170000 {
+        0o040000 => 'd',
+        0o120000 => 'l',
+        0o020000 => 'c',
+        0o060000 => 'b',
+        0o010000 => 'p',
+        0o140000 => 's',
+        _ => '-',
+    };
+    let mut s = String::with_capacity(10);
+    s.push(type_char);
+    for shift in [6, 3, 0] {
+        let bits = (mode >> shift) & 7;
+        s.push(if bits & 4 != 0 { 'r' } else { '-' });
+        s.push(if bits & 2 != 0 { 'w' } else { '-' });
+        s.push(if bits & 1 != 0 { 'x' } else { '-' });
+    }
+    s
+}
+
+/// Render an mtime as "YYYY-MM-DD HH:MM". The SFTP protocol only carries
+/// epoch seconds, so the rendering is UTC — deterministic across servers,
+/// unlike the old `ls` output which used whatever timezone the far side was
+/// set to.
+pub(crate) fn format_mtime(secs: Option<u32>) -> String {
+    match secs.and_then(|s| chrono::DateTime::from_timestamp(s as i64, 0)) {
+        Some(dt) => dt.format("%Y-%m-%d %H:%M").to_string(),
+        None => "—".to_string(),
+    }
+}
+
+/// Human byte count in the same 1000-based units the OpenSSH meter used.
+fn human_bytes(b: u64) -> String {
+    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    if b < 1000 {
+        return format!("{}B", b);
+    }
+    let mut v = b as f64 / 1000.0;
+    let mut i = 1;
+    while v >= 1000.0 && i < UNITS.len() - 1 {
+        v /= 1000.0;
+        i += 1;
+    }
+    format!("{:.1}{}", v, UNITS[i])
+}
+
+fn format_rate(bps: f64) -> String {
+    if bps <= 0.0 {
+        "0B/s".to_string()
+    } else {
+        format!("{}/s", human_bytes(bps as u64))
+    }
+}
+
+fn format_eta(secs: u64) -> String {
+    let h = secs / 3600;
+    let m = (secs % 3600) / 60;
+    let s = secs % 60;
+    if h > 0 {
+        format!("{}:{:02}:{:02}", h, m, s)
+    } else {
+        format!("{:02}:{:02}", m, s)
     }
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+
+    fn ctx_with_sink(sink: ProgressSink) -> ProgressCtx {
+        ProgressCtx::new("t1".to_string(), sink)
+    }
+
+    #[test]
+    fn remote_path_helpers() {
+        assert_eq!(normalize_remote_dir(""), ".");
+        assert_eq!(normalize_remote_dir("."), ".");
+        assert_eq!(normalize_remote_dir("/home/dfy/"), "/home/dfy");
+        assert_eq!(normalize_remote_dir("/"), "/");
+        assert_eq!(normalize_remote_dir("/C:/"), "/C:/");
+        assert_eq!(normalize_remote_dir("/C:"), "/C:");
+        assert_eq!(remote_basename("/home/dfy/report.pdf"), "report.pdf");
+        assert_eq!(remote_basename("/home/dfy/"), "dfy");
+        assert_eq!(join_remote(".", "a"), "a");
+        assert_eq!(join_remote("/srv", "a"), "/srv/a");
+        assert_eq!(join_remote("/srv/", "a"), "/srv/a");
+    }
+
+    #[test]
+    fn octal_modes_are_validated() {
+        assert_eq!(normalize_octal_mode("755").unwrap(), 0o755);
+        assert_eq!(normalize_octal_mode("0644").unwrap(), 0o644);
+        assert_eq!(normalize_octal_mode("7").unwrap(), 0o007);
+        assert_eq!(normalize_octal_mode("0o600").unwrap(), 0o600);
+        assert!(normalize_octal_mode("").is_err());
+        assert!(normalize_octal_mode("888").is_err());
+        assert!(normalize_octal_mode("75555").is_err());
+        assert!(normalize_octal_mode("rwx").is_err());
+    }
+
+    #[test]
+    fn perms_render_like_ls() {
+        assert_eq!(format_perms(Some(0o040755)), "drwxr-xr-x");
+        assert_eq!(format_perms(Some(0o100644)), "-rw-r--r--");
+        assert_eq!(format_perms(Some(0o120777)), "lrwxrwxrwx");
+        assert_eq!(format_perms(Some(0o040700)), "drwx------");
+        assert_eq!(format_perms(None), "----------");
+    }
+
+    #[test]
+    fn mtime_renders_utc() {
+        // 2026-01-01 00:00:00 UTC
+        assert_eq!(format_mtime(Some(1767225600)), "2026-01-01 00:00");
+        assert_eq!(format_mtime(None), "—");
+    }
+
+    #[test]
+    fn human_sizes_and_eta() {
+        assert_eq!(human_bytes(0), "0B");
+        assert_eq!(human_bytes(999), "999B");
+        assert_eq!(human_bytes(1_000), "1.0KB");
+        assert_eq!(human_bytes(1_500_000), "1.5MB");
+        assert_eq!(format_eta(0), "00:00");
+        assert_eq!(format_eta(83), "01:23");
+        assert_eq!(format_eta(3723), "1:02:03");
+        assert_eq!(format_rate(0.0), "0B/s");
+    }
+
+    #[test]
+    fn progress_folds_files_into_one_total() {
+        let seen: Arc<Mutex<Vec<TransferProgress>>> = Arc::new(Mutex::new(Vec::new()));
+        let sink_seen = seen.clone();
+        let ctx = ctx_with_sink(Arc::new(move |p| sink_seen.lock().unwrap().push(p)));
+
+        ctx.set_totals(300, 2);
+        ctx.report("a.bin", 50, 150);
+        ctx.report("a.bin", 100, 300); // file 1 complete
+        ctx.report("b.bin", 0, 0); // file 2 starts
+
+        let ticks = seen.lock().unwrap();
+        assert_eq!(ticks.len(), 3);
+        // First tick: half of a 300-byte transfer.
+        assert_eq!(ticks[0].overall_percent, 50);
+        assert_eq!(ticks[0].file_no, 1);
+        assert_eq!(ticks[0].overall_known, true);
+        // Second tick: file 1 done, still 100% of the total.
+        assert_eq!(ticks[1].overall_percent, 100);
+        assert_eq!(ticks[1].percent, 100);
+        // Third tick: banking moves to file 2 without the total walking back.
+        assert_eq!(ticks[2].file_no, 2);
+        assert_eq!(ticks[2].transferred_bytes, 300);
+        assert!(!ticks[0].rate.is_empty());
+    }
+
+    #[test]
+    fn progress_without_totals_mirrors_the_file() {
+        let seen: Arc<Mutex<Vec<TransferProgress>>> = Arc::new(Mutex::new(Vec::new()));
+        let sink_seen = seen.clone();
+        let ctx = ctx_with_sink(Arc::new(move |p| sink_seen.lock().unwrap().push(p)));
+        ctx.report("only.bin", 40, 40);
+        let ticks = seen.lock().unwrap();
+        assert_eq!(ticks[0].overall_percent, 40);
+        assert_eq!(ticks[0].overall_known, false);
+        assert_eq!(ticks[0].total_files, 0);
+    }
+
+    #[test]
+    fn cancel_only_answers_for_claimed_transfers() {
+        let svc = SftpService::new();
+        // Unknown id: nothing to cancel.
+        assert!(!svc.cancel("nope"));
+        // Claimed, then cancelled.
+        svc.registry.claim("job-1");
+        assert!(svc.cancel("job-1"));
+        assert!(svc.registry.is_cancelled("job-1"));
+        // Releasing clears the verdict so a retry of the same id starts clean.
+        svc.registry.release("job-1");
+        assert!(!svc.registry.is_cancelled("job-1"));
+        assert!(!svc.cancel("job-1"));
+    }
+
+    #[test]
+    fn upload_plan_dot_name_flattens_dist_without_double_nesting() {
+        // Deployment upload: local dist/ into a target that already ends in
+        // /dist, with remote_names=["."]. Without flattening the files land at
+        // .../dist/dist/index.html and nginx 403s (root is .../dist).
+        let dir = std::env::temp_dir().join(format!("biosphere-flatten-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("dist/assets")).unwrap();
+        std::fs::write(dir.join("dist/index.html"), b"html").unwrap();
+        std::fs::write(dir.join("dist/assets/app.js"), b"js").unwrap();
+
+        let plan = build_upload_plan(
+            &[dir.join("dist").to_string_lossy().to_string()],
+            "/var/www/site/releases/ts/dist",
+            Some(&[".".to_string()]),
+        )
+        .unwrap();
+        let remotes: Vec<&str> = plan.iter().map(|f| f.remote.as_str()).collect();
+        assert!(
+            remotes.contains(&"/var/www/site/releases/ts/dist/index.html"),
+            "index.html must flatten into remote_dir root, got {:?}",
+            remotes
+        );
+        assert!(
+            remotes.contains(&"/var/www/site/releases/ts/dist/assets/app.js"),
+            "nested assets must keep their relative path, got {:?}",
+            remotes
+        );
+        assert!(
+            remotes.iter().all(|r| !r.contains("/dist/dist")),
+            "must never double-nest dist, got {:?}",
+            remotes
+        );
+
+        // No override keeps the historical merge-under-folder behaviour.
+        let plan = build_upload_plan(
+            &[dir.join("dist").to_string_lossy().to_string()],
+            "/srv",
+            None,
+        )
+        .unwrap();
+        let remotes: Vec<&str> = plan.iter().map(|f| f.remote.as_str()).collect();
+        assert!(remotes.contains(&"/srv/dist/index.html"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn upload_plan_merges_directories_and_honours_overrides() {
+        let dir = std::env::temp_dir().join(format!("biosphere-plan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("data/sub")).unwrap();
+        std::fs::write(dir.join("data/a.txt"), b"aa").unwrap();
+        std::fs::write(dir.join("data/sub/b.txt"), b"bbbb").unwrap();
+        std::fs::write(dir.join("top.bin"), b"0123456789").unwrap();
+
+        let plan = build_upload_plan(
+            &[
+                dir.join("data").to_string_lossy().to_string(),
+                dir.join("top.bin").to_string_lossy().to_string(),
+            ],
+            "/srv",
+            None,
+        )
+        .unwrap();
+        let remotes: Vec<&str> = plan.iter().map(|f| f.remote.as_str()).collect();
+        // The folder merges into /srv/data instead of nesting /srv/data/data.
+        assert!(remotes.contains(&"/srv/data/a.txt"));
+        assert!(remotes.contains(&"/srv/data/sub/b.txt"));
+        assert!(remotes.contains(&"/srv/top.bin"));
+        let sizes: Vec<u64> = plan.iter().map(|f| f.size).collect();
+        assert!(sizes.contains(&2) && sizes.contains(&4) && sizes.contains(&10));
+
+        // Name-clash override renames the incoming file only.
+        let plan = build_upload_plan(
+            &[dir.join("top.bin").to_string_lossy().to_string()],
+            "/srv",
+            Some(&["top (1).bin".to_string()]),
+        )
+        .unwrap();
+        assert_eq!(plan[0].remote, "/srv/top (1).bin");
+        assert_eq!(plan.len(), 1);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

@@ -17,6 +17,7 @@ import { buildContext } from "./utils";
 import { generateReactProject } from "./react";
 import { generateVueProject } from "./vue";
 import { generateAngularProject } from "./angular";
+import { generateSvelteProject } from "./svelte";
 import { generateStaticHtmlProject } from "./static-html";
 
 /**
@@ -41,6 +42,8 @@ export function generateProjectScaffold(
       return generateVueProject(ctx);
     case "angular":
       return generateAngularProject(ctx);
+    case "svelte":
+      return generateSvelteProject(ctx);
     case "static-html":
       return generateStaticHtmlProject(ctx);
     default:

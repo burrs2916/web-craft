@@ -110,6 +110,7 @@ impl AgentEngine {
                     reasoning_content: None,
                     tool_calls: None,
                     tool_call_id: None,
+                    images: None,
                 }], &options).await {
                     Ok(response) => {
                         if let Some(summary) = response.content {

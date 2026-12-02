@@ -98,6 +98,37 @@ pub fn ops_script_runs(
         .map_err(|e| e.to_string())
 }
 
+/// L2: 删除单条脚本运行记录。
+#[tauri::command]
+pub fn ops_delete_script_run(
+    run_id: String,
+    db: State<'_, Arc<Database>>,
+    ops: State<'_, Arc<OpsService>>,
+) -> Result<usize, String> {
+    ops.delete_script_run(&db, &run_id).map_err(|e| e.to_string())
+}
+
+/// L2: 清空脚本运行历史。`script_id` 为空时清空全部。
+#[tauri::command]
+pub fn ops_clear_script_runs(
+    script_id: Option<String>,
+    db: State<'_, Arc<Database>>,
+    ops: State<'_, Arc<OpsService>>,
+) -> Result<usize, String> {
+    ops.clear_script_runs(&db, script_id.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+/// L2: 清理 N 天前的旧脚本运行记录（数据管理）。
+#[tauri::command]
+pub fn ops_prune_script_runs(
+    keep_days: i64,
+    db: State<'_, Arc<Database>>,
+    ops: State<'_, Arc<OpsService>>,
+) -> Result<usize, String> {
+    ops.prune_script_runs_before(&db, keep_days).map_err(|e| e.to_string())
+}
+
 fn resolve_ssh(db: &Database, connection_id: &str) -> Result<SshConnectionInfo, String> {
     let conn = ConnectionRepo::get_by_id(db, connection_id)
         .map_err(|e| e.to_string())?

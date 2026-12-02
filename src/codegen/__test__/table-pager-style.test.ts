@@ -303,7 +303,6 @@ describe("表格分页栏：发布端产物 == resolveTablePagerStyle（逐值�
 
   test("接口分页参数名：默认 page/pageSize 烧进 loader，自定义跟着 config 走", () => {
     const def = renderAll({ showPagination: true, pagingFetch: "server", dataMode: "api", apiUrl: "http://a/api" });
-    expect(def).toContain("wcAppendPagingQuery");
     expect(def).toContain('"page"');
     expect(def).toContain('"pageSize"');
     const custom = renderAll({

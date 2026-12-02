@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
+import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
 
 /**
  * auth-api-key-config 组件 → HTML
@@ -24,6 +25,8 @@ import { escapeHTML } from "../../layout";
  */
 export const apiKeyConfigCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
+  // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
 
   // ─── 配置取值（字符串用 || 穿透空字符串，数值用 || 穿透 0） ───
   const headerName = String(c.headerName || "X-API-Key");
@@ -68,6 +71,17 @@ export const apiKeyConfigCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── input flex ───
   const inputFlex = fullWidth ? "flex:1;min-width:0" : "flex:none;min-width:120px";
+
+  // 静态站：视觉保留（输入框无害），保存禁用 + 说明条，不注入保存/注入脚本
+  if (staticSite) {
+    return `<div id="${wrapperId}" style="width:100%;height:100%;display:flex;flex-direction:column;gap:6px;background:${bgColor};color:${textColor};padding:8px;box-sizing:border-box">` +
+      `<div style="display:flex;align-items:center;gap:8px;min-height:0">` +
+      `<input type="password" id="${wrapperId}-input" disabled placeholder="${escapeHTML(placeholder)}" style="${inputFlex};padding:8px 12px;border:1px solid ${borderColor};border-radius:${borderRadius}px;font-size:${fontSize}px;outline:none;background:${bgColor};color:${textColor};opacity:0.6" />` +
+      `<button disabled style="${btnStyle};opacity:0.5" title="此组件需要后端 API，当前站点为静态站">${escapeHTML(buttonText)}</button>` +
+      `</div>` +
+      `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:4px;padding:8px 12px;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>` +
+      `</div>`;
+  }
 
   let html = `<div id="${wrapperId}" style="width:100%;height:100%;display:flex;align-items:center;gap:8px;background:${bgColor};color:${textColor};padding:8px;box-sizing:border-box;overflow:hidden">`;
   html += `<input type="password" id="${wrapperId}-input" placeholder="${escapeHTML(placeholder)}" style="${inputFlex};padding:8px 12px;border:1px solid ${borderColor};border-radius:${borderRadius}px;font-size:${fontSize}px;outline:none;background:${bgColor};color:${textColor}" />`;

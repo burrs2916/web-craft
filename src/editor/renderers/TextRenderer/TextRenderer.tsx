@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../../types/editor";
+import { useEditorStore } from "../../../store/editorStore";
+import { useSceneVariableStore } from "../../../store/sceneVariableStore";
+import { normalizeCardLink, cardLinkEditorProps } from "../../data/cardLink";
+import { getPathValue } from "../../../shared/responseMapping";
 import { LOOP_ANIM_KEYFRAMES, getGradientDirection } from "./keyframes";
 import { useInstanceSuffix } from "./useInstanceSuffix";
 import { useTypewriter } from "./useTypewriter";
@@ -11,9 +15,40 @@ import { useFadeCarousel } from "./useFadeCarousel";
 import { useAutoFit } from "./useAutoFit";
 import type { EnterAnimation, LoopAnimation, OverflowMode, HoverEffect } from "./types";
 
-export function TextRenderer({ config, onConfigChange }: ComponentRendererProps) {
+export function TextRenderer({ config, mode, onConfigChange }: ComponentRendererProps) {
+  // 声明式跳转：与 ImageRenderer 同一约定——page 链接编辑态即可点（switchView），
+  // url/anchor 仅预览态可点；link 留空 = 纯文本（历史行为逐字不变）。
+  const isEdit = mode !== "preview";
+  const cardLink = normalizeCardLink(config);
+  const switchView = useEditorStore((st) => st.switchView);
+  const { clickable: linkClickable, ...linkDomProps } = cardLinkEditorProps(cardLink, isEdit, switchView);
   const instanceSuffix = useInstanceSuffix();
+  // ── 场景变量直读 ──
+  // bindVar 有值：变量非空即覆盖文本内容（与发布端 wc:sceneVar 订阅同语义）；
+  // 变量是对象时按 bindVarPath 点号路径取值。变量未写入时回落静态 content（占位）。
+  const bindVar = String(config.bindVar ?? "").trim();
+  const bindVarPath = String(config.bindVarPath ?? "").trim();
+  const boundRaw = useSceneVariableStore((s) => (bindVar ? s.variables[bindVar] : undefined));
+  const boundText = useMemo(() => {
+    if (!bindVar || boundRaw == null) return null;
+    const v = bindVarPath ? getPathValue(boundRaw, bindVarPath) : boundRaw;
+    return v == null ? null : String(v);
+  }, [bindVar, bindVarPath, boundRaw]);
   const content = (config.content as string) || "文本内容";
+  // 多色片段：可选，缺键/空数组时逐字走老路径（历史产物零漂移）。
+  // 每段独立 pill 样式；有值时覆盖 content，并跳过文字级动画，避免逐字/逐行动画切碎片段。
+  // 必须 useMemo 稳定引用：segments 被塞进 useAutoFit 的 deps，若每次渲染新建数组，
+  // useAutoFit 会反复重置 fittedRef → 反复写 _autoFitSize → store 更新 → 重渲染 → 无限循环
+  // （Maximum update depth exceeded，rev_en-about_n2 实测）。config.segments 不变即复用。
+  const segments = useMemo(
+    () => (Array.isArray(config.segments)
+      ? (config.segments as Array<Record<string, unknown>>).filter(
+          (s) => s && typeof s === "object" && typeof s.text === "string",
+        )
+      : []),
+    [config.segments],
+  );
+  const hasSegments = segments.length > 0;
   const autoFit = (config.autoFit as boolean) ?? true;
 
   const fontFamily = (config.fontFamily as string) || "inherit";
@@ -29,6 +64,8 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
   const gradientEnabled = (config.gradientEnabled as boolean) || false;
   const gradientFrom = (config.gradientFrom as string) || "#2196F3";
   const gradientTo = (config.gradientTo as string) || "#FF9800";
+  // 第三停点（中间色）：留空 = 两色（与 codegen 同口径，产物逐字一致）
+  const gradientMid = ((config.gradientMid as string) || "").trim();
   const gradientDirection = getGradientDirection((config.gradientDirection as string) || "to-right");
 
   const textDecoration = (config.textDecoration as string) || "none";
@@ -46,6 +83,9 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
   const borderWidth = (config.borderWidth as number) || 1;
   const borderRadius = (config.borderRadius as number) || 4;
   const padding = (config.padding as number) ?? 8;
+  // 分轴内边距：留空沿用 padding 单值；填值则 X/Y 优先（与 codegen 同口径）
+  const paddingX = config.paddingX === undefined || config.paddingX === "" ? padding : Number(config.paddingX);
+  const paddingY = config.paddingY === undefined || config.paddingY === "" ? padding : Number(config.paddingY);
 
   const cursor = (config.cursor as string) || "default";
   const hoverEffect = (config.hoverEffect as HoverEffect) || "none";
@@ -125,7 +165,7 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
     (marqueeContentRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
   }, [marqueeContentRef]);
 
-  useAutoFit(contentRef, containerRef, autoFit, onConfigChange, padding, borderEnabled ? borderWidth : 0, [content, fontSize, fontFamily, fontWeight, fontStyle, lineHeight, letterSpacing]);
+  useAutoFit(contentRef, containerRef, autoFit, onConfigChange, paddingX, paddingY, borderEnabled ? borderWidth : 0, [content, segments, fontSize, fontFamily, fontWeight, fontStyle, lineHeight, letterSpacing, boundText]);
 
   const handleMouseEnter = useCallback(() => setHovered(true), []);
   const handleMouseLeave = useCallback(() => setHovered(false), []);
@@ -142,9 +182,11 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
   const justifyMap: Record<string, string> = { left: "flex-start", center: "center", right: "flex-end", justify: "flex-start" };
 
   const colorStyle = useMemo(() => {
-    if (gradientEnabled) {
+    // 多色片段自己带字色；渐变文字会让 -webkit-text-fill-color:transparent 盖掉逐段色。
+    if (gradientEnabled && !hasSegments) {
+      const stops = gradientMid ? `${gradientFrom}, ${gradientMid}, ${gradientTo}` : `${gradientFrom}, ${gradientTo}`;
       return {
-        background: `linear-gradient(${gradientDirection}, ${gradientFrom}, ${gradientTo})`,
+        background: `linear-gradient(${gradientDirection}, ${stops})`,
         WebkitBackgroundClip: "text",
         WebkitTextFillColor: "transparent",
         backgroundClip: "text",
@@ -152,7 +194,7 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
       };
     }
     return { color };
-  }, [gradientEnabled, gradientFrom, gradientTo, gradientDirection, color]);
+  }, [gradientEnabled, hasSegments, gradientFrom, gradientTo, gradientMid, gradientDirection, color]);
 
   const textShadowValue = useMemo(() => {
     if (!textShadowEnabled) return "none";
@@ -223,8 +265,41 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
   const isLineAnim = enterAnimation === "lineSlideUp";
 
   const renderedText = useMemo(() => {
+    // 场景变量直读优先：变量有值即覆盖一切文字内容（segments/文字级动画都让位，
+    // 与发布端"变量到达后 textContent 整体替换"同语义）
+    if (boundText !== null) return boundText;
     let text = enterAnimation === "typewriter" ? typewriterText : content;
     if (loopAnimation === "fadeCarousel") text = carouselResult.text;
+
+    // 多色片段优先：每段独立 inline-block pill，段间一个普通空格。
+    // 文字级动画（打字机/逐字/逐行/跑马灯/轮播）对片段无意义，自动跳过；容器级动画照常。
+    if (hasSegments) {
+      return segments.map((s, i) => {
+        const segColor = typeof s.color === "string" && s.color ? s.color : color;
+        const segBg = typeof s.backgroundColor === "string" && s.backgroundColor ? s.backgroundColor : "transparent";
+        const segRadius = typeof s.borderRadius === "number" ? s.borderRadius : 0;
+        const segPX = typeof s.paddingX === "number" ? s.paddingX : 0;
+        const segPY = typeof s.paddingY === "number" ? s.paddingY : 0;
+        return (
+          <Box
+            key={i}
+            component="span"
+            sx={{
+              display: "inline-block",
+              color: segColor,
+              backgroundColor: segBg,
+              borderRadius: `${segRadius}px`,
+              pl: `${segPX}px`,
+              pr: `${segPX}px`,
+              pt: `${segPY}px`,
+              pb: `${segPY}px`,
+            }}
+          >
+            {s.text as string}
+          </Box>
+        );
+      });
+    }
 
     if (isCharAnim && text) {
       const totalChars = text.length;
@@ -260,7 +335,7 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
     }
 
     return text;
-  }, [enterAnimation, typewriterText, content, carouselResult.text, loopAnimation, isCharAnim, isLineAnim, animationDuration]);
+  }, [boundText, enterAnimation, typewriterText, content, carouselResult.text, loopAnimation, isCharAnim, isLineAnim, animationDuration, hasSegments, segments, color]);
 
   const allKeyframes = useMemo(() => {
     const parts = [enterKfStyle, loopKfStyle, marqueeKfStyle];
@@ -298,9 +373,9 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
       && (loopAnimation === "flowingGradient" || loopAnimation === "shineSweep")
       && (loopAnimStyle.background);
 
-    const usesBackgroundClipText = hasLoopGradient
+    const usesBackgroundClipText = !hasSegments && (hasLoopGradient
       || (gradientEnabled && !hasLoopGradient)
-      || (enterComplete && (loopAnimation === "breathing" || loopAnimation === "blink" || loopAnimation === "pulse") && gradientEnabled);
+      || (enterComplete && (loopAnimation === "breathing" || loopAnimation === "blink" || loopAnimation === "pulse") && gradientEnabled));
 
     if (usesBackgroundClipText) {
       sx.textShadow = "none";
@@ -344,7 +419,7 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
     }
 
     return sx;
-  }, [isHorizontalMarquee, fontFamily, fontSize, fontWeight, fontStyle, lineHeight, letterSpacing, textAlign, textDecoration, textShadowValue, colorStyle, loopAnimStyle, marqueeStyle, loopAnimation, carouselResult.animStyle, enterComplete, hovered, hoverEffect, gradientEnabled, gradientFrom, overflow]);
+  }, [isHorizontalMarquee, hasSegments, fontFamily, fontSize, fontWeight, fontStyle, lineHeight, letterSpacing, textAlign, textDecoration, textShadowValue, colorStyle, loopAnimStyle, marqueeStyle, loopAnimation, carouselResult.animStyle, enterComplete, hovered, hoverEffect, gradientEnabled, gradientFrom, overflow]);
 
   const containerAnimStyle = useMemo(() => {
     if (!enterComplete) {
@@ -368,7 +443,10 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
           display: "flex",
           alignItems: alignMap[verticalAlign] || "flex-start",
           justifyContent: justifyMap[textAlign] || "flex-start",
-          p: `${padding}px`,
+          pl: `${paddingX}px`,
+          pr: `${paddingX}px`,
+          pt: `${paddingY}px`,
+          pb: `${paddingY}px`,
           backgroundColor: bgColorResolved,
           border: borderStyleValue,
           borderRadius: `${borderRadius}px`,
@@ -384,9 +462,25 @@ export function TextRenderer({ config, onConfigChange }: ComponentRendererProps)
           "&::-webkit-scrollbar-track": { backgroundColor: "transparent" },
         }}
       >
-        <Box ref={mergedContentRef} sx={contentSx}>
-          {renderedText}
-        </Box>
+        {linkClickable ? (
+          <Box
+            component="a"
+            {...linkDomProps}
+            sx={{
+              display: "block",
+              width: "100%",
+              textDecoration: "none",
+            }}
+          >
+            <Box ref={mergedContentRef} sx={contentSx}>
+              {renderedText}
+            </Box>
+          </Box>
+        ) : (
+          <Box ref={mergedContentRef} sx={contentSx}>
+            {renderedText}
+          </Box>
+        )}
       </Box>
     </>
   );

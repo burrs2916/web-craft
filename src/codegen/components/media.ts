@@ -1,8 +1,10 @@
 import type { ComponentCodegenFn, CodegenContext } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { resolveEffectiveDataConfig } from "../../shared/resolveDataConfig";
 import { resolveMediaStyle } from "../../editor/data/mediaStyle";
+import { resolveCardLink } from "./cardLinkCodegen";
 import { readAuthEnabled } from "../../editor/data/authMode";
 
 // NOTE: iframeCodegen 已拆出至 embed.ts（外部嵌入组件分类 ccat_embed），
@@ -86,8 +88,10 @@ export const imageCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
   const showImg = isApi || !!staticSrc;
 
   const alt = String(c.alt ?? "").trim() || component.name || "";
-  const link = String(c.link ?? "").trim();
-  const target = String(c.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
+  // 整图链接：与 card/container/link-button 同四键契约 —— linkType=page 时由
+  // resolveCardLink 解析成真实视图文件（预览态 data-view-link 切视图）；
+  // 旧 config 无 linkType 时按 url 归一，历史产物逐字节一致；空链接保持裸图。
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
   const lazy = c.lazyLoading === true;
 
   const wrapCss = mediaWrapCss({
@@ -110,13 +114,17 @@ export const imageCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
     } style="${imgStyle}" />`;
   }
   // 空态：静态无资源时恒显示；接口模式下先显示，数据到达/失败由脚本切换
+  // emptyText 显式空串 = 不提供空态兜底（不输出空态层，图片失败时只剩浏览器破图标记）
+  const hasEmptyLayer = s.emptyText !== "";
   const emptyDisplay = showImg && !isApi ? "none" : "flex";
-  inner +=
-    `<div class="${uid}-empty" id="${uid}e" style="position:absolute;inset:0;display:${emptyDisplay};` +
-    `align-items:center;justify-content:center;background:${s.emptyBg};color:${s.emptyColor};` +
-    `border:2px dashed rgba(0,0,0,0.12);border-radius:${s.radiusCss};` +
-    `background-image:repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(0,0,0,0.02) 8px,rgba(0,0,0,0.02) 16px);` +
-    `font-size:12px;user-select:none">${escapeHTML(s.emptyText)}</div>`;
+  if (hasEmptyLayer) {
+    inner +=
+      `<div class="${uid}-empty" id="${uid}e" style="position:absolute;inset:0;display:${emptyDisplay};` +
+      `align-items:center;justify-content:center;background:${s.emptyBg};color:${s.emptyColor};` +
+      `border:2px dashed rgba(0,0,0,0.12);border-radius:${s.radiusCss};` +
+      `background-image:repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(0,0,0,0.02) 8px,rgba(0,0,0,0.02) 16px);` +
+      `font-size:12px;user-select:none">${escapeHTML(s.emptyText)}</div>`;
+  }
   if (s.caption) {
     inner +=
       `<div class="${uid}-cap" style="position:absolute;left:0;right:0;bottom:0;padding:6px 10px;` +
@@ -124,8 +132,8 @@ export const imageCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
       `pointer-events:none;user-select:none">${escapeHTML(s.caption)}</div>`;
   }
 
-  const body = link
-    ? `<a href="${escapeHTML(link)}" target="${target}"${target === "_blank" ? ' rel="noopener noreferrer"' : ""} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
+  const body = link.clickable
+    ? `<a href="${link.href}"${link.attrs} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
     : inner;
 
   const extraCss = hoverZoomCss(uid, s.hoverScale, s.transitionCss);
@@ -141,6 +149,7 @@ export const imageCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var f=${JSON.stringify(String(eff.apiSrcField ?? c.apiSrcField ?? ""))};`,
@@ -203,8 +212,8 @@ export const videoCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
 
   const src = String(c.source ?? "").trim();
   const poster = String(c.poster ?? "").trim();
-  const link = String(c.link ?? "").trim();
-  const linkTarget = String(c.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
+  // 整视频链接：四键契约同 image（resolveCardLink 单源）
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
   const attrs: string[] = [];
   if (c.autoplay === true) {
     attrs.push("autoplay");
@@ -271,6 +280,7 @@ export const videoCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var f=${JSON.stringify(String(eff.apiSrcField ?? c.apiSrcField ?? ""))};`,
@@ -310,8 +320,8 @@ export const videoCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
       `})();</script>`
     : "";
 
-  const body = link
-    ? `<a href="${escapeHTML(link)}" target="${linkTarget}"${linkTarget === "_blank" ? ' rel="noopener noreferrer"' : ""} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
+  const body = link.clickable
+    ? `<a href="${link.href}"${link.attrs} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
     : inner;
 
   return (
@@ -369,8 +379,8 @@ export const audioCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
   const padding = Number(c.padding ?? 12) || 12;
   const alignMap: Record<string, string> = { left: "flex-start", center: "center", right: "flex-end" };
   const align = alignMap[String(c.align ?? "left")] ?? "flex-start";
-  const link = String(c.link ?? "").trim();
-  const linkTarget = String(c.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
+  // 整条音频链接：四键契约同 image/video（resolveCardLink 单源）
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
 
   const innerRadius = Math.max(0, s.radius * 10 - 2);
 
@@ -467,6 +477,7 @@ export const audioCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
         apiBody: typeof eff.apiBody === "string" ? eff.apiBody : JSON.stringify(eff.apiBody ?? {}),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: [
           `var f=${JSON.stringify(String(eff.apiSrcField ?? c.apiSrcField ?? ""))};`,
@@ -492,8 +503,8 @@ export const audioCodegen: ComponentCodegenFn = (component, ctx: CodegenContext)
     : "";
 
   const inner = `${left}${meta}${audioEl}${emptyEl}`;
-  const body = link
-    ? `<a href="${escapeHTML(link)}" target="${linkTarget}"${linkTarget === "_blank" ? ' rel="noopener noreferrer"' : ""} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
+  const body = link.clickable
+    ? `<a href="${link.href}"${link.attrs} style="display:block;width:100%;height:100%;text-decoration:none">${inner}</a>`
     : inner;
 
   return `<div class="${uid}" style="${wrapCss}">${body}</div>` + apiScript;

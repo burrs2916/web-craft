@@ -109,8 +109,12 @@ export async function deleteMessagesAfter(conversationId: string, afterMessageId
   return invoke('delete_messages_after', { conversationId, afterMessageId });
 }
 
-export async function runAgent(agentId: string, message: string, conversationId?: string, disableTools?: boolean): Promise<string> {
-  return invoke('run_agent', { agentId, message, conversationId: conversationId ?? null, disableTools: disableTools ?? null });
+export async function runAgent(agentId: string, message: string, conversationId?: string, disableTools?: boolean, modelId?: string | null): Promise<string> {
+  return invoke('run_agent', { agentId, message, conversationId: conversationId ?? null, disableTools: disableTools ?? null, modelId: modelId ?? null });
+}
+
+export async function setConversationModel(id: string, modelId: string | null): Promise<{ metadata: string }> {
+  return invoke('set_conversation_model', { id, modelId });
 }
 
 export async function stopAgent(conversationId: string): Promise<boolean> {
@@ -140,18 +144,32 @@ export async function appendEnvOpsLog(
   }
 }
 
+/**
+ * 刀 99 · 写入 AI 执行流调试日志（scope=ai-exec，与后端引擎打点同格式、同文件）。
+ * 工作台的人手动作（开工探针 / 落库 / 出码）经此进 debug.log，与后端 `[ai-exec]` 引擎行
+ * 合成一条完整故事 —— 出问题时 `grep '\[ai-exec\]' logs/debug.log` 一眼看到"人点了什么、AI 跑了什么"。
+ * fire-and-forget：命令层已吞异常，这里再兜一层，记账永不打断用户操作。
+ */
+export async function appendAiExecLog(
+  level: 'INFO' | 'WARN' | 'ERROR' | 'DEBUG',
+  runId: string,
+  phase: string,
+  event: string,
+  detail: string,
+): Promise<void> {
+  try {
+    return await invoke('append_ai_exec_log', { level, runId, phase, event, detail });
+  } catch {
+    console.log(`[ai-exec][${level}][${runId}][${phase}][${event}] ${detail}`);
+  }
+}
+
 export async function respondPermission(conversationId: string, approved: boolean, alwaysAllow: boolean): Promise<void> {
   return invoke('respond_permission', { conversationId, approved, alwaysAllow });
 }
 
 export async function updateAgentAllowedTools(agentId: string, alwaysAllowedTools: string[]): Promise<void> {
   return invoke('update_agent_allowed_tools', { agentId, alwaysAllowedTools });
-}
-
-/// 确保「远程桌面安装助手」专用 Agent 存在（后端幂等播种），返回其固定 id。
-/// lang：用户界面语言（如 'zh-CN' / 'en-US'），决定播种时写入的提示词语言版本。
-export async function ensureRemoteDesktopSetupAgent(modelId?: string, lang?: string): Promise<string> {
-  return invoke('ensure_remote_desktop_setup_agent', { modelId: modelId ?? null, lang: lang ?? null });
 }
 
 /// 确保「服务器环境安装助手」专用 Agent 存在（后端幂等播种），返回其固定 id。

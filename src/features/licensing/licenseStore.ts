@@ -8,14 +8,12 @@ import { localizeBackendError } from '../../core/backendError';
 ///
 /// 商业模式：试用期 14 天内全部开放，试用结束后需 $9.99 一次性买断解锁。
 export const PRO_FEATURES: ProFeature[] = [
-  'remote_desktop',
   'sftp',
   'ai_copilot',
 ];
 
 /// Human-readable labels for each Pro feature, used in the upgrade dialog.
 export const PRO_FEATURE_LABELS: Record<ProFeature, string> = {
-  remote_desktop: 'Remote desktop (VNC)',
   sftp: 'SFTP file transfer',
   ai_copilot: 'AI Copilot & Agent chat',
 };

@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 import { listen } from '@tauri-apps/api/event';
 import { useAgentStore } from '../../store/agentStore';
+import { useAiHandoffStore, resolveHandoffDisplay } from '../../../../store/aiHandoffStore';
 import type { MessageDto } from '../../../../proto/agent';
 import { useNotify } from '../../../../core/notification';
 import { runAgent, saveMessage, stopAgent, respondPermission, cleanupOldConversations } from '../../../../core/services/agent.service';
 import { localizeBackendError } from '../../../../core/backendError';
+import { effectiveConversationModel } from '../../utils/conversationModel';
 import type { ToolCallDisplay } from '../../../../components/chat/ChatComponents';
 import type { FileAttachment } from '../../../../components/chat/ChatComponents';
 import type { RepairPlanData } from '../RepairProgressPanel';
@@ -16,14 +18,29 @@ import type {
   PermissionRequestPayload, AgentStatus, AgentStatusPayload,
 } from './types';
 
-export function useAgentChat() {
+export function useAgentChat(options?: { boundAgentId?: string }) {
   const {
-    messages, activeConversationId, activeAgentId,
+    messages, activeConversationId, activeAgentId: storeActiveAgentId,
     agents, conversations, models,
     loadMessages, addMessage, updateMessage, createConversation, deleteConversation,
     updateConversationTitle, loadConversations, loadAgents, loadModels, deleteMessagesAfter,
   } = useAgentStore();
+  /**
+   * 刀 92 · ㉕①：专属助手绑定（AI 反推工作台用；其余宿主全部不传 = undefined）。
+   * 传了 ⇒ 本面板的会话列表/自动建会话/发送/清理全部认它，且**不读不写**全局
+   * activeAgentId —— 主编辑器“头部换助手”的既有的语义一字不动（红线）。
+   * 不传 ⇒ activeAgentId === storeActiveAgentId，所有行为与既往逐帧相同。
+   * （下文所有对 activeAgentId 的引用因此自动认绑定值，无需逐处改 = 最小改动面。）
+   */
+  const activeAgentId = options?.boundAgentId ?? storeActiveAgentId;
   const notify = useNotify().notify;
+  /** 刀 77a：本会话的模型覆盖 → run_agent 的 model_id 参数。
+   *  只传"override 且模型仍在册"的 id；其余传 null 让 Rust 回退链（助手绑定模型）裁决 —— 单一判据，两处发送点共用。 */
+  const conversationModelArg = (convId: string): string | null => {
+    const conv = useAgentStore.getState().conversations.find((c) => c.id === convId);
+    return effectiveConversationModel(conv?.metadata, null, useAgentStore.getState().models.map((m) => m.id));
+  };
+
   const { t } = useTranslation('agent');
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -45,6 +62,9 @@ export function useAgentChat() {
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const streamingMsgIdRef = useRef<string | null>(null);
+  /* 刀 57 的"重试账本"随该层一起退役（刀 109）：系统不再自动换模，也就无需记"试到第几枚"。 */
+  // 错误监听要调"重新生成"，但后者定义在后面 → 用 ref 常鲜，避免闭包拿到旧函数/声明顺序死结
+  const handleRegenerateRef = useRef<(id: string) => Promise<void>>(async () => undefined);
   const toolCallCounterRef = useRef(0);
 
   // 合并流式工具调用和正式工具调用，流式的在前（正在生成中），正式的在后（正在执行/已完成）
@@ -71,21 +91,36 @@ export function useAgentChat() {
     loadModels();
   }, [loadAgents, loadModels]);
 
+  /**
+   * 刀 111（李先生口径「不要每次开窗都新建会话，要续上次工作」）：
+   * 反推工作台是独立 Tauri 窗，每次开窗 store 全新、conversations=[] —— 旧逻辑在
+   * loadConversations 异步回来之前就因 length===0 建了一条空白会话并落库，于是每次开窗
+   * 口袋里多一条空会话、还回不到上次真干活的那条（history 菜单自己按 updatedAt 排序，
+   * 恰恰证明 store 数组本身无序，旧代码取 conversations[0] 不保证最近）。
+   * 修法：先异步 load，load 回来后再裁决 —— 零会话才新建（首次使用），否则按 updatedAt
+   * 降序取**最近一条**续用；activeAgentId 切换时作废上一轮的待选，避免串台。
+   */
   useEffect(() => {
-    if (activeAgentId) {
-      loadConversations(activeAgentId);
-    } else {
+    if (!activeAgentId) {
       useAgentStore.getState().setActiveConversation(null);
+      return;
     }
-  }, [activeAgentId, loadConversations]);
-
-  useEffect(() => {
-    if (activeAgentId && conversations.length === 0 && !activeConversationId) {
-      createConversation(activeAgentId, t('chat.new_conversation_title'));
-    } else if (activeAgentId && !activeConversationId && conversations.length > 0) {
-      useAgentStore.getState().setActiveConversation(conversations[0].id);
-    }
-  }, [activeAgentId, conversations.length, activeConversationId, createConversation]);
+    let cancelled = false;
+    void loadConversations(activeAgentId).then(() => {
+      if (cancelled) return;
+      const st = useAgentStore.getState();
+      if (st.activeConversationId) return; // 用户已选 / 上一轮已建，不动
+      if (st.conversations.length === 0) {
+        void createConversation(activeAgentId, t('chat.new_conversation_title'));
+      } else {
+        const recent = [...st.conversations].sort((a, b) =>
+          String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')),
+        )[0];
+        st.setActiveConversation(recent.id);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [activeAgentId, loadConversations, createConversation, t]);
 
   useEffect(() => {
     if (activeConversationId) {
@@ -186,7 +221,7 @@ export function useAgentChat() {
               if (firstUserMsg) {
                 const autoTitle = firstUserMsg.content.replace(/\[(?:附件|Attachment):.*?\]\s*/g, '').trim().slice(0, 40);
                 if (autoTitle) {
-                  updateConversationTitle(activeConversationId, autoTitle).catch((e) => notify(localizeBackendError(e)));
+                  updateConversationTitle(activeConversationId, autoTitle).catch((e) => { console.error('AgentChat: conversation title update', e); });
                 }
               }
             }
@@ -211,6 +246,16 @@ export function useAgentChat() {
         setStreamingToolCalls([]);
         setLoading(false);
         streamingMsgIdRef.current = null;
+
+        // 刀 57 → 刀 109 撤销：这里原本"自动挑一枚备用 → 写进会话 override → 自动重新生成"。
+        // 两件都不该由系统替用户做：
+        //   · override 是**用户数据**，自动写 ⇒ 应急态永久化（运行前健康轮转在 override 存在时
+        //     刻意跳过 ⇒ 主模型额度恢复了这条会话也不回头，只能手动点「跟随助手」）；
+        //   · 「重新生成」第一步是 deleteMessagesAfter —— 历史删得掉，那一轮**已落地的画布/文件
+        //     /命令效果删不掉** ⇒ 同一个站再写一遍，在 AI 直控画布的工作台里是数据事故。
+        // 现在：模型故障的唯一出口是顶部横幅（ModelNoticeBridge）—— 分型说清哪坏了 +
+        // 给可点的「切到 X」（用户点才写 override）+ 重发由用户自己按「重新生成」。
+        // 引擎侧容灾（无上限有序链 + 健康账 TTL + 容量降级）不受影响，它本来就是每轮临时裁决。
       }
     });
 
@@ -280,6 +325,30 @@ export function useAgentChat() {
       }
     });
 
+    // 刀 58（李先生口径：「切了哪个模型要立刻联动，别让我还看到旧模型」）：
+    // 后端容灾链换模的事件 → 记入 runtimeModelByConv（头部/工作台/徽标**五处同源显示**）。
+    // 刀 109 收口：这里**不再把换模结果持久化成会话 override**。原注释的理由是
+    // "不再每次先撞死模型再空耗一轮容灾"——而那件事服务端已经做了（运行前健康轮转 刀 98 +
+    // 30min TTL 刀 108）：每轮临时裁决、有保质期、会自愈、且不写用户数据。
+    // 用永久写库去重复一个本来有界的机制，代价就是应急态棘轮 —— 已拆。
+    const unlistenModelSwitch = listen<{ conversationId?: string; fromModel?: string; toModel?: string }>(
+      'agent-model-switch',
+      (event) => {
+        const { conversationId: scConvId, fromModel, toModel } = event.payload;
+        if (!scConvId || !toModel) return;
+        useAgentStore.getState().setRuntimeModel(scConvId, {
+          toModel, fromModel: fromModel ?? '', at: Date.now(),
+        });
+        if (scConvId === activeConversationId) {
+          const st = useAgentStore.getState();
+          const name = st.models.find((m) => m.id === toModel)?.name ?? toModel;
+          // 刀 59 → 刀 108 收口：横幅**只由 ModelNoticeBridge 写**（那里有故障分型文案）。
+          // 此前两处都写同一个单值 modelNotice，谁后到谁赢 ⇒ 精细文案会被这句笼统的覆盖掉。
+          notify(`模型不可用已自动切换：现在用「${name}」（顶栏下拉与工作台标题已联动）`, 'info');
+        }
+      },
+    );
+
     return () => {
       unlistenChunk.then((fn) => fn());
       unlistenDone.then((fn) => fn());
@@ -288,6 +357,7 @@ export function useAgentChat() {
       unlistenPermission.then((fn) => fn());
       unlistenRepairProgress.then((fn) => fn());
       unlistenStatus.then((fn) => fn());
+      unlistenModelSwitch.then((fn) => fn());
     };
   }, [activeConversationId, updateMessage]);
 
@@ -300,20 +370,38 @@ export function useAgentChat() {
     }
   }, [permissionRequest]);
 
-  const handleSend = useCallback(async () => {
-    if (!input.trim() || !activeConversationId || !activeAgentId) return;
+  /**
+   * 发送一轮对话（刀1 起参数化）：displayContent 进消息流/落库，runContent 交给
+   * agent（历史行为：附件前缀只展示不转发）；convId 由调用方显式传入，
+   * 让程序化接手（aiHandoffStore）可以指定"刚新建的会话"而不受闭包状态时序影响。
+   */
+  const dispatchRun = useCallback(async (displayContent: string, runContent: string, convId: string, agentIdOverride?: string) => {
+    const runAgentId = agentIdOverride ?? activeAgentId;
+    if (!runAgentId) return;
 
-    let messageContent = input.trim();
-    if (attachments.length > 0) {
-      const attachmentText = attachments.map((f) => `[${t('agent.attachment')}: ${f.path}]`).join('\n');
-      messageContent = `${attachmentText}\n\n${messageContent}`;
+    // 未绑模型闸门（2026-12 李先生口径：模型由用户自己绑，没绑提示，绝不静默替挑）：
+    // 会话 override 与助手绑定都解析不出在册模型 ⇒ 不发送、不落消息，窗口横幅指路。
+    // 后端此时也会拒绝（resolve_run_model_id），但那是一句英文报错 —— 闸门给出的是行动指引。
+    {
+      const st = useAgentStore.getState();
+      const agent = st.agents.find((a) => a.id === runAgentId);
+      const conv = st.conversations.find((c) => c.id === convId);
+      const effective = effectiveConversationModel(conv?.metadata, agent?.modelId, st.models.map((m) => m.id));
+      if (!effective) {
+        st.setModelNotice({
+          tone: 'unavailable',
+          text: `助手「${agent?.name ?? runAgentId}」尚未绑定模型：先到「设置 → AI 模型」完成接入，再到 AI 助手页为该助手选择模型。`,
+          at: Date.now(),
+        });
+        return;
+      }
     }
 
     const userMsg: MessageDto = {
       id: crypto.randomUUID(),
-      conversationId: activeConversationId,
+      conversationId: convId,
       role: 'user',
-      content: messageContent,
+      content: displayContent,
       toolCalls: '',
       isError: 0,
       createdAt: Date.now(),
@@ -328,14 +416,14 @@ export function useAgentChat() {
     setRepairPlan(null);
     toolCallCounterRef.current = 0;
 
-    try { await saveMessage(userMsg); } catch (err) { console.error('AgentChat: failed to save message', err); notify(t('chat.message_save_failed')); }
+    try { await saveMessage(userMsg); } catch (err) { console.error('AgentChat: failed to save message', err); notify(t('chat.message_save_failed'), 'error'); }
 
     const assistantMsgId = crypto.randomUUID();
     streamingMsgIdRef.current = assistantMsgId;
 
     const assistantMsg: MessageDto = {
       id: assistantMsgId,
-      conversationId: activeConversationId,
+      conversationId: convId,
       role: 'assistant',
       content: '',
       toolCalls: '',
@@ -347,7 +435,7 @@ export function useAgentChat() {
     setStreamingReasoning('');
 
     try {
-      await runAgent(activeAgentId, input.trim(), activeConversationId);
+      await runAgent(runAgentId, runContent, convId, undefined, conversationModelArg(convId));
     } catch (e) {
       updateMessage(assistantMsgId, `❌ ${localizeBackendError(e)}`);
       setStreamingContent('');
@@ -355,7 +443,53 @@ export function useAgentChat() {
       setLoading(false);
       streamingMsgIdRef.current = null;
     }
-  }, [input, activeConversationId, activeAgentId, addMessage, updateMessage]);
+  }, [activeAgentId, addMessage, updateMessage, notify, t]);
+
+  const handleSend = useCallback(async () => {
+    if (!input.trim() || !activeConversationId || !activeAgentId) return;
+
+    let messageContent = input.trim();
+    if (attachments.length > 0) {
+      const attachmentText = attachments.map((f) => `[${t('agent.attachment')}: ${f.path}]`).join('\n');
+      messageContent = `${attachmentText}\n\n${messageContent}`;
+    }
+
+    await dispatchRun(messageContent, input.trim(), activeConversationId);
+  }, [input, attachments, activeConversationId, activeAgentId, dispatchRun, t]);
+
+  /**
+   * AI 接通道消费端（刀1 地基）：向导 / 作业看板卡 / 编辑器属性栏经
+   * handoffToAi() 投递的指令在这里自动发送。守卫：agent 未就绪或正在回答时
+   * 不取件（pending 保留，loading 落回后本 effect 重跑），避免打断进行中的会话。
+   */
+  const pendingHandoff = useAiHandoffStore((s) => s.pending);
+  useEffect(() => {
+    // 刀 92：交接点名了助手就用点名的（工作台专属助手）；没点名 ⇒ 旧口径不变。
+    const handoffAgentId = pendingHandoff?.agentId ?? activeAgentId;
+    if (!pendingHandoff || !handoffAgentId || loading) return;
+    const req = useAiHandoffStore.getState().consumeHandoff();
+    if (!req) return;
+    void (async () => {
+      try {
+        let convId = useAgentStore.getState().activeConversationId;
+        if (!convId || req.newConversation) {
+          const conv = await createConversation(handoffAgentId, req.title || '任务交接');
+          if (!conv) return;
+          convId = conv.id;
+          // 等切会话的副作用（清流式态/载入消息）就位，再向新会话投递
+          for (let i = 0; i < 40 && useAgentStore.getState().activeConversationId !== convId; i++) {
+            await new Promise((r) => setTimeout(r, 25));
+          }
+        }
+        if (!convId) return;
+        // 刀 78：display 进消息流/落库（人话一句），run 交整本任务书（后台提示词不再打印给用户）。
+        // 刀 92：run 侧同认 handoffAgentId —— 会话建在谁名下，就在谁身上跑（不允许 A 名下会话 B 来跑）。
+        await dispatchRun(resolveHandoffDisplay(req), req.prompt, convId, handoffAgentId);
+      } catch (err) {
+        notify(`交接指令发送失败：${localizeBackendError(err)}`);
+      }
+    })();
+  }, [pendingHandoff, activeAgentId, loading, createConversation, dispatchRun, notify]);
 
   const handleStop = async () => {
     if (activeConversationId) {
@@ -405,6 +539,20 @@ export function useAgentChat() {
 
   const handleRegenerate = useCallback(async (assistantMsgId: string) => {
     if (!activeConversationId || !activeAgentId || loading) return;
+    // 未绑模型闸门（口径同 dispatchRun）：重发同样不该无声撞后端英文报错。
+    {
+      const st = useAgentStore.getState();
+      const agent = st.agents.find((a) => a.id === activeAgentId);
+      const conv = st.conversations.find((c) => c.id === activeConversationId);
+      if (!effectiveConversationModel(conv?.metadata, agent?.modelId, st.models.map((m) => m.id))) {
+        st.setModelNotice({
+          tone: 'unavailable',
+          text: `助手「${agent?.name ?? activeAgentId}」尚未绑定模型：先到「设置 → AI 模型」完成接入，再到 AI 助手页为该助手选择模型。`,
+          at: Date.now(),
+        });
+        return;
+      }
+    }
     const msgIdx = messages.findIndex((m) => m.id === assistantMsgId);
     if (msgIdx < 0) return;
     const prevUserMsg = [...messages].slice(0, msgIdx).reverse().find((m) => m.role === 'user');
@@ -429,7 +577,7 @@ export function useAgentChat() {
     setStreamingContent('');
     setStreamingReasoning('');
     try {
-      await runAgent(activeAgentId, prevUserMsg.content.replace(/\[(?:附件|Attachment):.*?\]\s*/g, '').trim(), activeConversationId);
+      await runAgent(activeAgentId, prevUserMsg.content.replace(/\[(?:附件|Attachment):.*?\]\s*/g, '').trim(), activeConversationId, undefined, conversationModelArg(activeConversationId));
     } catch (e) {
       updateMessage(newAssistantMsgId, `❌ ${localizeBackendError(e)}`);
       setStreamingContent('');
@@ -438,6 +586,8 @@ export function useAgentChat() {
       streamingMsgIdRef.current = null;
     }
   }, [activeConversationId, activeAgentId, loading, messages, deleteMessagesAfter, loadMessages, addMessage, updateMessage]);
+  // 刀 57：让错误监听永远调到最新的重新生成实现（内部走 conversationModelArg，切换后的模型即刻生效）
+  handleRegenerateRef.current = handleRegenerate;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {

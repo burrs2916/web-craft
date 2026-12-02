@@ -91,7 +91,14 @@
     "runAt": "Run At",
     "command": "Rendered Command",
     "params": "Params",
-    "noOutput": "(no output)"
+    "noOutput": "(no output)",
+    "clearHistory": "Clear History",
+    "clearConfirmTitle": "Clear Run History",
+    "clearConfirmText": "All run records (including output details) will be deleted. This cannot be undone. Continue?",
+    "cleared": "Cleared {{count}} records",
+    "clearFail": "Failed to clear",
+    "clearOldBtn": "Clean Records Older Than 30 Days",
+    "clearHint": "The app auto-cleans records older than 90 days on startup (keeping the latest 200 runs per task). You can also clean manually here."
   },
   "taskDeleteTitle": "Delete task",
   "taskDeleteMessage": "Delete task 「{{name}}」? Its run history will also be removed.",
@@ -132,5 +139,7 @@
     "save": "Save",
     "saving": "Saving…",
     "saved": "Script saved"
-  }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete"
 }

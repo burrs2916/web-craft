@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -11,6 +11,7 @@ import { CollapsibleSection } from '../property/CollapsibleSection';
 import { SensorSprayConfigSection } from '../property/SensorSprayConfigSection';
 import { SchemaFieldRow } from './ConfigFieldRenderer';
 import { resolveConfigFieldValue } from './shared';
+import { resolveComponentConfigForDefinition } from '../../data/resolveComponentConfig';
 
 /**
  * 属性栏要不要渲染这个字段 —— 数据源类的字段一律不给，结构内容编辑器例外。
@@ -58,6 +59,20 @@ const AXIS_SLOT_X_KEYS = ['showXAxis', 'xAxisName'];
 const AXIS_SLOT_Y_KEYS = ['showYAxis', 'yAxisName'];
 const AXIS_CAT_KEYS = ['axisLabelRotate', 'catLabelColor'];
 const AXIS_VAL_KEYS = ['valueLabelColor', 'yAxisMin', 'yAxisMax', 'showSplitLine'];
+// 双数值轴（涟漪散点/散点）与双类目轴（热力图）的专属键：这两类图表没有「类目↔数值」换槽
+// 概念，X/Y 是同一种轴，因此各节挂各自的量程与标签色，不能套柱状图那一套（否则子节标题
+// 会说「当前：类目」而实际上是数值轴 = 面板说了假话）。
+const AXIS_DUAL_VALUE_X_KEYS = ['xAxisMin', 'xAxisMax', 'xAxisLabelColor', 'axisLabelRotate'];
+const AXIS_DUAL_VALUE_Y_KEYS = ['yAxisMin', 'yAxisMax', 'yAxisLabelColor'];
+const AXIS_DUAL_CAT_KEYS = ['axisLabelRotate', 'catLabelColor', 'showSplitLine'];
+
+/** 该图表坐标系组的轴形态：从**声明出来的字段**推，不另立配置（少一个能写错的口子） */
+function axisFormOf(fields: ConfigField[]): 'cat-value' | 'dual-cat' | 'dual-value' {
+  const keys = new Set(fields.map((f) => String(f.key)));
+  if (keys.has('xAxisMin') || keys.has('xAxisLabelColor')) return 'dual-value';
+  if (!keys.has('yAxisMin') && !keys.has('valueLabelColor')) return 'dual-cat';
+  return 'cat-value';
+}
 
 /** 子节标题：颜色与示意图轴线一一对应（X 蓝 / Y 绿 / 通用灰） */
 function AxisSectionHead({ color, text }: { color: string; text: string }) {
@@ -77,8 +92,8 @@ function AxisSectionHead({ color, text }: { color: string; text: string }) {
  * orientation 换槽 —— 标签文案跟着换，与两端渲染层（commonXAxis/commonYAxis）同口径。
  * 纯示意组件，不消费任何数据、不影响真实渲染。
  */
-function CoordinateSystemPreview({ config }: { config: Record<string, unknown> }) {
-  const horizontal = config.orientation === 'horizontal';
+function CoordinateSystemPreview({ config, form = 'cat-value' }: { config: Record<string, unknown>; form?: 'cat-value' | 'dual-cat' | 'dual-value' }) {
+  const horizontal = form === 'cat-value' && config.orientation === 'horizontal';
   const showX = config.showXAxis !== false;
   const showY = config.showYAxis !== false;
   const showSplit = config.showSplitLine !== false;
@@ -92,8 +107,12 @@ function CoordinateSystemPreview({ config }: { config: Record<string, unknown> }
   const BAR = '#378ADD';
   const SPLIT = '#B4B2A9';
 
-  const xLabel = xName ? `X · ${xName}` : horizontal ? 'X · 数值（横向）' : 'X · 类目（纵向）';
-  const yLabel = yName ? `Y · ${yName}` : horizontal ? 'Y · 类目（横向）' : 'Y · 数值（纵向）';
+  const xFallback = horizontal ? 'X · 数值（横向）'
+    : form === 'dual-value' ? 'X · 数值轴' : form === 'dual-cat' ? 'X · 类目轴' : 'X · 类目（纵向）';
+  const yFallback = horizontal ? 'Y · 类目（横向）'
+    : form === 'dual-value' ? 'Y · 数值轴' : form === 'dual-cat' ? 'Y · 类目轴' : 'Y · 数值（纵向）';
+  const xLabel = xName ? `X · ${xName}` : xFallback;
+  const yLabel = yName ? `Y · ${yName}` : yFallback;
 
   const bars = horizontal
     ? [70, 110, 150].map((w, i) => (
@@ -148,10 +167,15 @@ function CoordinateAxisSection({ config, fields, renderField }: {
   fields: ConfigField[];
   renderField: (field: ConfigField) => ReactNode;
 }) {
-  const horizontal = config.orientation === 'horizontal';
+  const form = axisFormOf(fields);
+  const horizontal = form === 'cat-value' && config.orientation === 'horizontal';
   const byKey = (key: string) => fields.find((f) => f.key === key);
-  const xKeys = horizontal ? [...AXIS_SLOT_X_KEYS, ...AXIS_VAL_KEYS] : [...AXIS_SLOT_X_KEYS, ...AXIS_CAT_KEYS];
-  const yKeys = horizontal ? [...AXIS_SLOT_Y_KEYS, ...AXIS_CAT_KEYS] : [...AXIS_SLOT_Y_KEYS, ...AXIS_VAL_KEYS];
+  const xKeys = form === 'dual-value' ? [...AXIS_SLOT_X_KEYS, ...AXIS_DUAL_VALUE_X_KEYS]
+    : form === 'dual-cat' ? [...AXIS_SLOT_X_KEYS, ...AXIS_DUAL_CAT_KEYS]
+    : horizontal ? [...AXIS_SLOT_X_KEYS, ...AXIS_VAL_KEYS] : [...AXIS_SLOT_X_KEYS, ...AXIS_CAT_KEYS];
+  const yKeys = form === 'dual-value' ? [...AXIS_SLOT_Y_KEYS, ...AXIS_DUAL_VALUE_Y_KEYS]
+    : form === 'dual-cat' ? [...AXIS_SLOT_Y_KEYS]
+    : horizontal ? [...AXIS_SLOT_Y_KEYS, ...AXIS_CAT_KEYS] : [...AXIS_SLOT_Y_KEYS, ...AXIS_VAL_KEYS];
   const covered = [...xKeys, ...yKeys];
   const leftover = fields.filter((f) => !covered.includes(f.key));
   const renderKeys = (keys: string[]) => keys.map((k) => {
@@ -160,10 +184,10 @@ function CoordinateAxisSection({ config, fields, renderField }: {
   });
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pt: 0.5, px: 0.25 }}>
-      <CoordinateSystemPreview config={config} />
-      <AxisSectionHead color="#185FA5" text={`X 轴（底部横轴 · 当前：${horizontal ? '数值' : '类目'}）`} />
+      <CoordinateSystemPreview config={config} form={form} />
+      <AxisSectionHead color="#185FA5" text={`X 轴（底部横轴 · 当前：${form === 'dual-value' ? '数值' : form === 'dual-cat' ? '类目' : horizontal ? '数值' : '类目'}）`} />
       {renderKeys(xKeys)}
-      <AxisSectionHead color="#3B6D11" text={`Y 轴（左侧纵轴 · 当前：${horizontal ? '类目' : '数值'}）`} />
+      <AxisSectionHead color="#3B6D11" text={`Y 轴（左侧纵轴 · 当前：${form === 'dual-value' ? '数值' : form === 'dual-cat' ? '类目' : horizontal ? '类目' : '数值'}）`} />
       {renderKeys(yKeys)}
       {leftover.map(renderField)}
     </Box>
@@ -177,6 +201,12 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
   const updateComponentTransform = useEditorStore((s) => s.updateComponentTransform);
   const allComponents = useEditorStore((s) => s.components);
   const definition = componentRegistry.get(component.type);
+  // 属性栏必须显示“实际生效值”，不是稀疏 raw config。写入仍只 patch 用户改的键，
+  // 保留“清空 = 跟随默认”；读取经统一 resolver 看得到 defaultConfig/legacy/类型归一。
+  const resolvedConfig = useMemo(
+    () => resolveComponentConfigForDefinition(definition, component.config),
+    [definition, component.config],
+  );
 
   const handleChange = useCallback(
     (key: string, value: unknown) => {
@@ -244,6 +274,10 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     // 图表（柱状图等直角坐标图）按「图表认知模型」分组：数据 / 坐标系 / 系列与对比 / 视觉样式 / 辅助元素 / 主题与动效
     '数据', '坐标系', '坐标轴', '系列与对比', '视觉样式', '辅助元素', '主题与动效',
     '数据源', '样式',  // 其他图表常用分组
+    // 图表「形态类」分组（2026-10-29 补）：这几组装的是该图表区别于其它图的独有几何/语义
+    // （饼图内外半径与玫瑰图、散点符号、雷达网格、折线极坐标与 Dataset…），
+    // 不在白名单就会被默认折叠 —— 面板「加了但用户永远看不到」等于没加。
+    '形态', '符号', '网格与轴名', '系列样式', '极坐标', 'Dataset', 'Sparkline',
     'API 配置', '表单字段', 'UI 样式', '注册后行为',  // 认证表单基础分组
     'SSO 配置', 'Token 交换', '认证联动', '登录后行为', 'OAuth 配置',  // SSO/OAuth 基础分组
     'API Key 配置', '基本配置', '行为',  // API Key / LogoutButton 基础分组
@@ -262,9 +296,9 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     <SchemaFieldRow
       key={field.key}
       field={field}
-      value={resolveConfigFieldValue(component.config, field)}
+      value={resolveConfigFieldValue(resolvedConfig, field)}
       onChange={handleChange}
-      config={component.config}
+      config={resolvedConfig}
       allComponents={allComponents}
       componentId={component.id}
     />

@@ -22,6 +22,8 @@ import {
   categoryEdit,
   categoryAppend,
   categoryRemoveAt,
+  categoryRemoveParallel,
+  seriesRemoveParallel,
   parseNumText,
 } from "../../editor/panels/EditorPropertyPanel/fields/SeriesValuesEditor";
 
@@ -117,7 +119,10 @@ describe("SeriesValuesEditor：分类增删改（共享 X 轴）", () => {
     expect(categoryRemoveAt(["A", "B", "C"], 0)).toEqual(["B", "C"]);
   });
 
-  test("删分类后：组件写回会把每系列同步截断到新类目数（syncSeriesToCategories 配合）", () => {
+  test("删分类后：syncSeriesToCategories 的职责只是「长度对齐」（短补 0 / 长截尾），不负责按位删除", () => {
+    // ⚠ 2026-10-30：本函数过去被组件当成「删分类」的收尾手段，于是删中间类目 = 尾部截断 =
+    // 整条曲线静默错位一格。按了下标删的职责已上交 categoryRemoveParallel（见下方 G 组），
+    // 这里只锁它自身的长度对齐语义（加分类补 0 那条路径仍在用它）。
     const cats = categoryRemoveAt(["A", "B", "C"], 2); // ["A","B"]
     const series = [
       [1, 2, 3],
@@ -130,8 +135,80 @@ describe("SeriesValuesEditor：分类增删改（共享 X 轴）", () => {
   });
 });
 
-describe("SeriesValuesEditor：数值解析中间态（与 CategoryValuesEditor 同语义）", () => {
-  test("合法数字转 number，中间态原样保留（不丢输入）", () => {
+/**
+ * G 组（2026-10-30）：并行键按下标同步 —— 用户报「基础折线图设置的颜色和编辑预览对不上」的根因锁。
+ *
+ * 三方对拍（面板色块 / 编辑区 option / 发布端 option）在 11 个静态场景全部逐字相同，
+ * 说明取色判据没问题；真凶在**写回侧**：values / names / colors 是同一张表的三列，
+ * 旧实现删系列只删 values、删分类只删 cats（长度差交给 slice(0,n) 尾截断）→
+ * 幸存系列顶着被删系列的名字与颜色、数据与类目整体错位一格。
+ */
+describe("SeriesValuesEditor：G 组 并行键按下标同步", () => {
+  const S = [[1, 2, 3], [4, 5, 6], [7, 8, 9]];
+  const N = ["今年", "去年", "前年"];
+  const C = ["#ff0000", "#00ff00", "#0000ff"];
+
+  test("G1 删中间系列：三列同下标移除，幸存者的名字与颜色跟着自己走", () => {
+    const r = seriesRemoveParallel(S, N, C, 1);
+    expect(r.series).toEqual([[1, 2, 3], [7, 8, 9]]);
+    expect(r.names).toEqual(["今年", "前年"]);
+    expect(r.colors).toEqual(["#ff0000", "#0000ff"]);
+  });
+
+  test("G2 删第 1 个系列（用户实测那一条）：剩下的是「去年 + 绿」，不是「今年 + 红」", () => {
+    const r = seriesRemoveParallel([[120, 200], [90, 140]], ["今年", "去年"], ["#ff0000", "#00ff00"], 0);
+    expect(r.series).toEqual([[90, 140]]);
+    expect(r.names).toEqual(["去年"]);
+    expect(r.colors).toEqual(["#00ff00"]);
+  });
+
+  test("G3 names 历史比 values 长（旧缺陷留下的形态）→ 先对齐系列数再删，写回不留尾巴", () => {
+    const r = seriesRemoveParallel([[1], [2]], ["A", "B", "多余"], ["#aaa", "#bbb"], 0);
+    expect(r.names).toEqual(["B"]);
+    expect(r.colors).toEqual(["#bbb"]);
+  });
+
+  test("G4 names 历史比 values 短 → 缺位补「系列N」（与两端渲染器无名兜底同一个串，画面零变化）", () => {
+    const r = seriesRemoveParallel([[1], [2], [3]], ["A"], ["#aaa", "#bbb", "#ccc"], 2);
+    expect(r.names).toEqual(["A", "系列2"]);
+    expect(r.colors).toEqual(["#aaa", "#bbb"]);
+  });
+
+  test("G5 colors 比系列数长 / 短：先按删前系列数归一，结果长度恒等于删后系列数", () => {
+    expect(seriesRemoveParallel(S, N, ["#aaa"], 0).colors).toEqual(["", ""]);
+    expect(seriesRemoveParallel(S, N, ["#a", "#b", "#c", "#d", "#e"], 2).colors).toEqual(["#a", "#b"]);
+  });
+
+  test("G6 图未声明 colors（本编辑器服务无系列色入口的图）→ 不无中生有写出颜色键", () => {
+    expect(seriesRemoveParallel(S, N, null, 0).colors).toBeNull();
+  });
+
+  test("G7 稀疏/含 null 的历史 colors 也按同下标删（洞仍是「未写」，不会挪位冒充别的系列）", () => {
+    const r = seriesRemoveParallel(S, N, [null, "#00ff00", undefined] as unknown[], 1);
+    expect(r.colors).toEqual(["", ""]);
+  });
+
+  test("G8 删中间分类：每一行都删同一个下标（旧实现尾截断 → Tue 拿 Mon 的值）", () => {
+    const r = categoryRemoveParallel(["Mon", "Tue", "Wed"], [[1, 2, 3], [4, 5, 6]], 1);
+    expect(r.cats).toEqual(["Mon", "Wed"]);
+    expect(r.series).toEqual([[1, 3], [4, 6]]);
+  });
+
+  test("G9 删中间分类：行比类目短（历史形态）也只删该下标，删不到就保持原样不报错", () => {
+    const r = categoryRemoveParallel(["A", "B", "C"], [[1, 2], [9, 8, 7]], 1);
+    expect(r.series).toEqual([[1], [9, 7]]);
+  });
+
+  test("G10 每列长度恒等：随机形态删完再核一遍（values/names/colors 长度一致）", () => {
+    for (let si = 0; si < 3; si++) {
+      const r = seriesRemoveParallel(S, N, C, si);
+      expect(r.names.length).toBe(r.series.length);
+      expect(r.colors!.length).toBe(r.series.length);
+    }
+  });
+});
+
+describe("SeriesValuesEditor：数值解析中间态（与 CategoryValuesEditor 同语义）", () => {  test("合法数字转 number，中间态原样保留（不丢输入）", () => {
     expect(parseNumText("42")).toBe(42);
     expect(parseNumText("")).toBe("");
     expect(parseNumText("-")).toBe("-");

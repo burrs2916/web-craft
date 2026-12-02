@@ -86,12 +86,12 @@ describe("image codegen：内容 / 链接 / 空态 / 样式", () => {
     expect(imgTag(renderImg({ source: "/a.png" }))).not.toContain("loading=");
   });
 
-  test("跳转链接包装：新窗口补 rel=noopener noreferrer", () => {
+  test("跳转链接包装：新窗口补 rel=noopener noreferrer（resolveCardLink 单源，_self 不写 target 属性）", () => {
     const blank = renderImg({ source: "/a.png", link: "https://x.com", linkTarget: "_blank" });
-    expect(blank).toContain('<a href="https://x.com" target="_blank"');
-    expect(blank).toContain('rel="noopener noreferrer"');
+    expect(blank).toContain('href="https://x.com"');
+    expect(blank).toContain('target="_blank" rel="noopener noreferrer"');
     const self = renderImg({ source: "/a.png", link: "/detail" });
-    expect(self).toContain('<a href="/detail" target="_self"');
+    expect(self).toContain('<a href="/detail"');
     expect(self).not.toContain("noopener");
     // 无链接时不做包装
     expect(renderImg({ source: "/a.png" })).not.toContain("<a ");
@@ -156,7 +156,7 @@ describe("image codegen：动态取图（认证 / 非认证）", () => {
 
   test("接口模式接入统一取数骨架并写入 img.src", () => {
     const out = renderImg(apiCfg);
-    expect(out).toContain("fetch(");
+    expect(out).toContain("__wc_http.request");
     expect(out).toContain("var f=\"data.cover\"");
     // 未取到数据前不渲染静态 src（避免先闪一张破图）
     expect(imgTag(out)).not.toContain("src=");
@@ -168,7 +168,6 @@ describe("image codegen：动态取图（认证 / 非认证）", () => {
     expect(renderImg(apiCfg)).toContain("var authEnabled = false");
     const unset = renderImg({ dataMode: "api", apiUrl: "https://api.example.com/cover" });
     expect(unset).toContain("var authEnabled = null");
-    expect(unset).toContain("__WC_AUTH_ENABLED");
   });
 
   test("字段留空时依次尝试通用图片字段名", () => {
@@ -179,7 +178,7 @@ describe("image codegen：动态取图（认证 / 非认证）", () => {
   test("静态模式不受接口配置影响（静态与接口互斥）", () => {
     const out = renderImg({ source: "/a.png", dataMode: "static", apiUrl: "https://x/y" });
     expect(imgTag(out)).toContain('src="/a.png"');
-    expect(out).not.toContain("fetch(");
+    expect(out).not.toContain("__wc_http.request");
   });
 });
 

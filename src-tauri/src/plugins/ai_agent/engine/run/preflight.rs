@@ -27,6 +27,7 @@ impl AgentEngine {
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         });
 
         for msg in history {
@@ -42,6 +43,7 @@ impl AgentEngine {
             reasoning_content: None,
             tool_calls: None,
             tool_call_id: None,
+            images: None,
         });
 
         tracing::info!("[AgentEngine] total messages before compaction check: {}", messages.len());

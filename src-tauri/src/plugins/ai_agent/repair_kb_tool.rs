@@ -140,7 +140,8 @@ impl AgentTool for RepairKbTool {
                 success: false,
                 result: format!("Unknown action '{}'. Available: search, save, stats, list_service", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
     }
 }
@@ -166,7 +167,8 @@ impl RepairKbTool {
                 success: true,
                 result: format!("No past repair experiences found for '{}'. This is a fresh start — whatever method you try will be recorded for future reference.", service),
                 metadata: json!({ "count": 0, "results": [] }),
-            });
+            
+                images: None,});
         }
 
         let formatted = format_experiences_for_prompt(&experiences);
@@ -182,7 +184,8 @@ impl RepairKbTool {
                     "outcome": format!("{:?}", e.outcome).to_lowercase(),
                 })).collect::<Vec<_>>(),
             }),
-        })
+        
+            images: None,})
     }
 
     async fn action_save(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -246,7 +249,8 @@ impl RepairKbTool {
                 "service": service,
                 "outcome": outcome_label,
             }),
-        })
+        
+            images: None,})
     }
 
     async fn action_stats(&self) -> Result<ToolOutput, String> {
@@ -270,7 +274,8 @@ impl RepairKbTool {
                 "failed": stats.failed_count,
                 "services": stats.services_count,
             }),
-        })
+        
+            images: None,})
     }
 
     async fn action_list_service(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -283,7 +288,8 @@ impl RepairKbTool {
                 success: true,
                 result: format!("No repair experiences for '{}' yet.", service),
                 metadata: json!({ "count": 0 }),
-            });
+            
+                images: None,});
         }
 
         let mut result = format!("Repair experiences for '{}' ({} total):\n\n", service, experiences.len());
@@ -305,7 +311,8 @@ impl RepairKbTool {
                 "service": service,
                 "count": experiences.len(),
             }),
-        })
+        
+            images: None,})
     }
 }
 

@@ -31,6 +31,11 @@ export function buildLoginFormScriptSetup(v: LoginFormScriptVars): string {
   var smsBtn = document.getElementById("login-sms-btn-${cid}");
   var rememberSmsInput = document.getElementById("login-remember-sms-${cid}");
 
+  // ─── 相对路径拼全局根地址（完整 URL 豁免）——与事件层 callApi / 数据层同一个
+  // __wc_buildUrl（apiClient 注入），否则引用「接口定义」的相对路径会打到当前域名，
+  // 与发布产物的数据层/事件层行为分叉（三端同步）。
+  function authUrl(p) { return (typeof window.__wc_buildUrl === "function") ? window.__wc_buildUrl(String(p || "")) : String(p || ""); }
+
   // v5 配置
   var SHOW_TENANT = ${showTenantField && !useDynamicParams};
   var TENANT_HEADER = ${JSON.stringify(tenantHeaderName)};
@@ -179,7 +184,7 @@ export function buildLoginFormScriptSetup(v: LoginFormScriptVars): string {
   function refreshCaptchaImage() {
     if (!captchaImg || !CAPTCHA_ENDPOINT) return;
     var sep = CAPTCHA_ENDPOINT.includes("?") ? "&" : "?";
-    captchaImg.src = CAPTCHA_ENDPOINT + sep + "_t=" + Date.now();
+    captchaImg.src = authUrl(CAPTCHA_ENDPOINT) + sep + "_t=" + Date.now();
   }
   if (captchaImg) {
     refreshCaptchaImage();
@@ -223,7 +228,7 @@ export function buildLoginFormScriptSetup(v: LoginFormScriptVars): string {
       if (tv) headers[TENANT_HEADER] = tv;
     }
     if (smsBtn) { smsBtn.disabled = true; smsBtn.textContent = "\u53d1\u9001\u4e2d..."; }
-    fetch(SMS_ENDPOINT, {
+    fetch(authUrl(SMS_ENDPOINT), {
       method: "POST",
       headers: headers,
       body: JSON.stringify({ phone: smsPhoneInput.value })

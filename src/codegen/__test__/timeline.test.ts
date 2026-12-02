@@ -66,7 +66,7 @@ describe("timelineCodegen", () => {
     expect(html).toContain(">2024-01-01<");
     expect(html).toContain(">审核<");
     expect(html).toContain(">2024-03-15<");
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
     expect(html).not.toContain("doFetch");
   });
 
@@ -120,7 +120,7 @@ describe("timelineCodegen", () => {
       apiDataPath: "data",
       items: [{ title: "占位事件", content: "加载前占位" }],
     });
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain('window["__wcTl_');
     // 三种响应形态：数组 / 对象 {items|list|data|timeline} / JSON 字符串

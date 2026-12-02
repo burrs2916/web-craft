@@ -43,7 +43,8 @@ export function AuthGuardRenderer({ config, componentId, mode }: ComponentRender
   const fallbackText = (config.fallbackText as string) || "请先登录后查看内容";
   const fallbackButtonText = (config.fallbackButtonText as string) || "去登录";
   const loginRedirectUrl = (config.loginRedirectUrl as string) || "/login";
-  const showLoginButton = (config.showLoginButton as boolean) ?? true;
+  // Explicit false is the only opt-out; missing/null follow the registered default.
+  const showLoginButton = (config.showLoginButton as boolean) !== false;
   const onUnauthenticatedAction = (config.onUnauthenticatedAction as string) || "none";
   const loginFormId = (config.loginFormId as string) || "";
   const autoRedirect = (config.autoRedirect as boolean) ?? false;

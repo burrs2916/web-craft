@@ -31,6 +31,16 @@ impl ReadPollState {
     }
 }
 
+/// Windows ConPTY only submits a command on CR; a bare LF sits in the input
+/// buffer and the Agent tool silently times out waiting for output.
+fn command_line(command: &str) -> String {
+    if cfg!(target_os = "windows") {
+        format!("{}\r", command)
+    } else {
+        format!("{}\n", command)
+    }
+}
+
 pub struct TerminalSessionTool {
     terminal: Arc<TerminalService>,
     /// 每个 session 的操作锁，确保同一 session 的写操作（write/exec/file操作）串行化
@@ -338,7 +348,8 @@ impl AgentTool for TerminalSessionTool {
                             resolved
                         ),
                         metadata: json!({ "error": "session_not_alive", "session_id": resolved }),
-                    });
+                    
+                        images: None,});
                 }
                 debug_log::env_ops("DEBUG", &call_id, "terminal_tool", "session_alive",
                     &format!("session_id={}", resolved));
@@ -383,7 +394,8 @@ impl TerminalSessionTool {
                 success: false,
                 result: format!("Unknown action '{}'. Available: write, read_output, list_sessions, exec, file_read, file_write", action),
                 metadata: Value::Null,
-            }),
+            
+                images: None,}),
         }
     }
     /// 检测命令是否包含危险模式
@@ -452,10 +464,11 @@ impl TerminalSessionTool {
                     "blocked": true,
                     "reason": description,
                 }),
-            });
+            
+                images: None,});
         }
 
-        let data = format!("{}\n", command);
+        let data = command_line(command);
         self.terminal.write(session_id, data.as_bytes())
             .map_err(|e| format!("Failed to write to session: {}", e))?;
 
@@ -472,7 +485,8 @@ impl TerminalSessionTool {
                 "sessionId": session_id,
                 "command": command,
             }),
-        })
+        
+            images: None,})
     }
 
     async fn action_read_output(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -571,7 +585,8 @@ impl TerminalSessionTool {
                 "consecutiveSame": new_consecutive_same,
                 "autoBackoffMs": auto_backoff_ms,
             }),
-        })
+        
+            images: None,})
     }
 
     async fn action_list_sessions(&self) -> Result<ToolOutput, String> {
@@ -618,7 +633,8 @@ impl TerminalSessionTool {
                 format!("Active sessions ({}):\n{}", results.len(), lines.join("\n"))
             },
             metadata: json!({ "results": results }),
-        })
+        
+            images: None,})
     }
 
     /// 智能截断输出：保留头部+尾部+关键行，删除中间冗余内容
@@ -743,7 +759,8 @@ impl TerminalSessionTool {
                     "blocked": true,
                     "reason": description,
                 }),
-            });
+            
+                images: None,});
         }
 
         // 生成唯一的结束标记（避免与命令输出混淆）
@@ -751,7 +768,8 @@ impl TerminalSessionTool {
 
         // 发送命令 + 退出码标记
         // 使用 printf 而不是 echo 避免换行问题
-        let full_command = format!("{}; printf '{}%s' $?\n", command, marker);
+        let full_command = format!("{}; printf '{}%s' $?", command, marker);
+        let full_command = command_line(&full_command);
         self.terminal.write(session_id, full_command.as_bytes())
             .map_err(|e| format!("Failed to write to session: {}", e))?;
 
@@ -821,7 +839,8 @@ impl TerminalSessionTool {
                         "outputLength": actual_output.len(),
                         "durationMs": duration,
                     }),
-                });
+                
+                    images: None,});
             }
 
             collected_output = clean;
@@ -852,7 +871,8 @@ impl TerminalSessionTool {
                             "durationMs": duration,
                             "outputLength": collected_output.len(),
                         }),
-                    });
+                    
+                        images: None,});
                 }
             }
         }
@@ -884,7 +904,8 @@ impl TerminalSessionTool {
                 "timeout": timeout_secs,
                 "durationMs": duration,
             }),
-        })
+        
+            images: None,})
     }
 
     /// 读取远程文件内容
@@ -931,7 +952,8 @@ impl TerminalSessionTool {
                 "path": path,
                 "exitCode": exit_code,
             }),
-        })
+        
+            images: None,})
     }
 
     /// 写入远程文件（带自动备份）
@@ -970,7 +992,8 @@ impl TerminalSessionTool {
                     success: false,
                     result: format!("Failed to create backup for '{}': {}", path, backup_result.result),
                     metadata: json!({ "sessionId": session_id, "path": path }),
-                });
+                
+                    images: None,});
             }
         }
 
@@ -1015,7 +1038,8 @@ impl TerminalSessionTool {
                 "bytesWritten": content.len(),
                 "backup": backup,
             }),
-        })
+        
+            images: None,})
     }
 }
 

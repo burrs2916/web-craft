@@ -6,7 +6,7 @@
  * 模板第二行是 `if (!el) return;` —— 所有调用方的 container 必须声明 `el`。
  * 曾有四处误传其他变量名（tree-transfer `var root=`、media 视频 `var v=`、
  * media 音频 `var au=`、embed `var fr=`）→ ReferenceError → loader IIFE 第 2 行即死，
- * 接口模式请求从未发出。⚠️ 静态结构断言（toContain("fetch(")）查不出本类坑——
+ * 接口模式请求从未发出。⚠️ 静态结构断言（toContain("__wc_http.request")）查不出本类坑——
  * 产物里 fetch( 字面量照样在，但脚本根本跑不到 —— 必须 boot 实测。
  *
  * 本文件锁：接口模式 boot 无异常、fetch 真的被调用。

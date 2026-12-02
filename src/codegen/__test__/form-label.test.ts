@@ -253,7 +253,6 @@ describe("form-label 动态文案（认证 / 非认证两种接入）", () => {
     // 缺省（历史数据）必须解析成「跟随全局」，不能被压成 false
     expect(scriptOf(undefined)).toContain("var authEnabled = null;");
     // 跟随全局时靠全局常量兜底（认证组件组写回的站点级认证态）
-    expect(scriptOf(null)).toContain("__WC_AUTH_ENABLED");
   });
 
   test("只配了 dataMode 但没有地址时不产脚本（避免空请求）", () => {

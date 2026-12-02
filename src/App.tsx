@@ -10,10 +10,13 @@ import i18n from './core/i18n';
 import { LicenseProvider, UpgradeDialog } from './features/licensing';
 
 // 布局级代码分割：主窗口与独立窗口各自按需加载。
-// 独立窗口（site-ops / sftp / remote-desktop / ai-copilot）不再加载
+// 独立窗口（site-ops / sftp / ai-copilot）不再加载
 // 主窗口的编辑器、终端、站点管理等全部页面模块与 90 个组件注册。
 const AppLayout = lazy(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
 const StandaloneLayout = lazy(() => import('./components/layout/StandaloneLayout').then((m) => ({ default: m.StandaloneLayout })));
+// 反推管线常驻执行端（M4-B）：顶层只有事件监听壳，注册表/管线在首个
+// reverse-pipeline-request 到达时才动态加载——AI 通道与导入向导共用一条管线。
+const ReversePipelineHost = lazy(() => import('./reverse/pipeline/host').then((m) => ({ default: m.ReversePipelineHost })));
 
 function RootLoading() {
   return (
@@ -29,7 +32,7 @@ function RootRouter() {
   // WebviewWindow urls (e.g. "/#/category-notes") are loaded as pathname "/<any>" with hash "#/category-notes"
   // So we need to inspect both pathname AND hash to determine if we are in a standalone window.
   const checkPath = (location.hash.replace(/^#/, '') || location.pathname);
-  const isStandalone = checkPath.startsWith('/ai-copilot') || checkPath.startsWith('/ai-editor') || checkPath.startsWith('/remote-desktop') || checkPath.startsWith('/sftp') || checkPath.startsWith('/site-ops');
+  const isStandalone = checkPath.startsWith('/ai-copilot') || checkPath.startsWith('/ai-editor') || checkPath.startsWith('/sftp') || checkPath.startsWith('/site-ops') || checkPath.startsWith('/reverse-studio');
 
   return (
     <Suspense fallback={<RootLoading />}>
@@ -60,6 +63,9 @@ export default function App() {
             <ErrorBoundary>
               <RootRouter />
               <UpgradeDialog />
+              <Suspense fallback={null}>
+                <ReversePipelineHost />
+              </Suspense>
             </ErrorBoundary>
           </NotificationProvider>
         </LicenseProvider>

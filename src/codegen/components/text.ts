@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../types";
-import { escapeHTML } from "../layout";
+import { escapeHTML, escapeStyleAttr } from "../layout";
+import { resolveCardLink } from "./cardLinkCodegen";
 
 /**
  * text 组件 → HTML
@@ -11,11 +12,30 @@ import { escapeHTML } from "../layout";
  * - hover 效果（scale/glow/highlight）
  * - marquee 跑马灯（left/right/up/down）
  * - fadeCarousel 淡入淡出轮播
+ * - 声明式跳转（四键契约）：resolveCardLink 可解析时整块包 <a>；link 留空/不可解析
+ *   诚实落 <div>（不造假 href），历史无链接产物逐字节不变。
  */
-export const textCodegen: ComponentCodegenFn = (component) => {
+export const textCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   const content = String(c.content ?? "文本内容");
   const escapedContent = escapeHTML(content);
+  // 多色片段：可选，缺键/空数组时逐字走老路径（历史产物零漂移）。
+  // 与编辑态 TextRenderer 同口径：每段独立 inline-block pill，有值时覆盖 content，
+  // 并跳过文字级动画（打字机/逐字/逐行/跑马灯/轮播），容器级动画照常。
+  const rawSegments = Array.isArray(c.segments)
+    ? (c.segments as Array<Record<string, unknown>>).filter(
+        (s) => s && typeof s === "object" && typeof s.text === "string",
+      )
+    : [];
+  const hasSegments = rawSegments.length > 0;
+
+  // ── 场景变量直读 ──
+  // bindVar 有值：运行时订阅 wc:sceneVar 广播，变量有值即整体替换文本内容（与编辑端
+  // TextRenderer 的 boundText 覆盖同语义）；文字级动画/segments/跑马灯/轮播都让位。
+  // 编译期不知道变量值：首屏回落 content 原文（可写占位文案），变量到达后替换。
+  const bindVar = String(c.bindVar ?? "").trim();
+  const bindVarPath = String(c.bindVarPath ?? "").trim();
+  const hasVarBinding = bindVar !== "";
 
   // ── 排版 ──
   const fontFamily = String(c.fontFamily ?? "inherit");
@@ -35,6 +55,9 @@ export const textCodegen: ComponentCodegenFn = (component) => {
   const gradientEnabled = Boolean(c.gradientEnabled);
   const gradientFrom = String(c.gradientFrom ?? "#2196F3");
   const gradientTo = String(c.gradientTo ?? "#FF9800");
+  // 第三停点（中间色）：留空 = 两色渐变，产物与历史逐字一致；
+  // 填值 = 三色渐变（起点 → 中间 → 终点），承接源站三色渐变字（如 hero 标题）。
+  const gradientMid = String(c.gradientMid ?? "").trim();
   const gradientDirection = gradientDirCSS(String(c.gradientDirection ?? "to-right"));
 
   // ── 阴影 ──
@@ -55,6 +78,11 @@ export const textCodegen: ComponentCodegenFn = (component) => {
   const borderWidth = Number(c.borderWidth ?? 1);
   const borderRadius = Number(c.borderRadius ?? 4);
   const padding = Number(c.padding ?? 8);
+  // 分轴内边距：留空沿用 padding 单值（老组件产物逐字不变）；填值则 X/Y 优先，
+  // 承接源站上下/左右不等的胶囊文字块（text-padding-axis-flattened 降级修复）。
+  const paddingX = c.paddingX === undefined || c.paddingX === "" ? padding : Number(c.paddingX);
+  const paddingY = c.paddingY === undefined || c.paddingY === "" ? padding : Number(c.paddingY);
+  const paddingCss = paddingX === paddingY ? `padding: ${paddingX}px` : `padding: ${paddingY}px ${paddingX}px`;
 
   // ── 动画 ──
   const enterAnimation = String(c.animation ?? "none");
@@ -83,17 +111,23 @@ export const textCodegen: ComponentCodegenFn = (component) => {
     `letter-spacing: ${letterSpacing}px`,
     `text-decoration: ${textDecoration}`,
     `cursor: ${cursor}`,
-    `padding: ${padding}px`,
+    paddingCss,
     `border-radius: ${borderRadius}px`,
     "box-sizing: border-box",
     "transition: transform 0.2s ease, filter 0.2s ease",
   ];
 
-  // vertical align
+  // 对齐：编辑区 TextRenderer 是 display:flex（默认 row）——
+  //   justifyContent = 水平（textAlign）、alignItems = 垂直（verticalAlign）。
+  // 发布端容器是 flex-direction:column，两根轴正好互换：
+  //   align-items = 水平、justify-content = 垂直。
+  // 旧口径把编辑区的映射原样搬进 column 容器，导致「居中文字在发布产物里靠左、
+  // 顶部对齐变成水平靠左」——两端视觉不一致。这里按发布端自身的轴取值，
+  // 与编辑区**视觉**对齐（方向恒发布端跟编辑区），flex 结构不动以免波及跑马灯/动画。
   const alignMap: Record<string, string> = { top: "flex-start", middle: "center", bottom: "flex-end" };
   const justifyMap: Record<string, string> = { left: "flex-start", center: "center", right: "flex-end", justify: "flex-start" };
-  containerStyles.push(`align-items: ${alignMap[verticalAlign] ?? "center"}`);
-  containerStyles.push(`justify-content: ${justifyMap[textAlign] ?? "center"}`);
+  containerStyles.push(`align-items: ${justifyMap[textAlign] ?? "center"}`);
+  containerStyles.push(`justify-content: ${alignMap[verticalAlign] ?? "center"}`);
 
   // background
   if (backgroundEnabled) {
@@ -126,13 +160,16 @@ export const textCodegen: ComponentCodegenFn = (component) => {
   const isHorizontalMarquee = isMarquee && (marqueeDirection === "left" || marqueeDirection === "right");
 
   // color / gradient
-  const usesBackgroundClipText = gradientEnabled
+  const usesBackgroundClipText = !hasSegments && (gradientEnabled
     || (loopAnimation === "flowingGradient" && enterAnimation === "none")
     || (loopAnimation === "shineSweep" && enterAnimation === "none")
-    || ((loopAnimation === "breathing" || loopAnimation === "blink" || loopAnimation === "pulse") && gradientEnabled);
+    || ((loopAnimation === "breathing" || loopAnimation === "blink" || loopAnimation === "pulse") && gradientEnabled));
 
   if (usesBackgroundClipText && !isMarquee && !isFadeCarousel) {
-    contentStyles.push(`background: linear-gradient(${gradientDirection}, ${gradientFrom}, ${gradientTo})`);
+    const gradientStops = gradientMid
+      ? `${gradientFrom}, ${gradientMid}, ${gradientTo}`
+      : `${gradientFrom}, ${gradientTo}`;
+    contentStyles.push(`background: linear-gradient(${gradientDirection}, ${gradientStops})`);
     contentStyles.push("-webkit-background-clip: text");
     contentStyles.push("-webkit-text-fill-color: transparent");
     contentStyles.push("background-clip: text");
@@ -186,22 +223,32 @@ export const textCodegen: ComponentCodegenFn = (component) => {
   let contentHtml = "";
   let needsJs = false;
 
-  if (enterAnimation === "typewriter") {
+  if (hasSegments) {
+    // 段间一个普通空格；颜色 escape 防 Agent 直写带引号的脏值破属性。
+    contentHtml = rawSegments.map((s) => {
+      const segColor = typeof s.color === "string" && s.color ? s.color : color;
+      const segBg = typeof s.backgroundColor === "string" && s.backgroundColor ? s.backgroundColor : "transparent";
+      const segRadius = typeof s.borderRadius === "number" ? s.borderRadius : 0;
+      const segPX = typeof s.paddingX === "number" ? s.paddingX : 0;
+      const segPY = typeof s.paddingY === "number" ? s.paddingY : 0;
+      return `<span style="display:inline-block;color:${escapeHTML(segColor)};background-color:${escapeHTML(segBg)};border-radius:${segRadius}px;padding:${segPY}px ${segPX}px;">${escapeHTML(String(s.text))}</span>`;
+    }).join(" ");
+  } else if (enterAnimation === "typewriter" && !hasVarBinding) {
     contentHtml = `<span class="${uid}-typewriter">${escapeHTML("")}</span>`;
     needsJs = true;
-  } else if (enterAnimation === "charFadeIn") {
+  } else if (enterAnimation === "charFadeIn" && !hasVarBinding) {
     const chars = content.split("");
     const maxStagger = Math.min(40, animationDuration / Math.max(chars.length, 1));
     contentHtml = chars.map((char, i) =>
       `<span style="display:inline-block;opacity:0;animation:textCharFadeIn ${animationDuration}ms ease-out ${i * maxStagger}ms forwards;">${char === " " ? "&nbsp;" : escapeHTML(char)}</span>`
     ).join("");
-  } else if (enterAnimation === "lineSlideUp") {
+  } else if (enterAnimation === "lineSlideUp" && !hasVarBinding) {
     const lines = content.split("\n");
     const maxStagger = Math.min(120, animationDuration / Math.max(lines.length, 1));
     contentHtml = lines.map((line, i) =>
       `<div style="opacity:0;animation:textLineSlideUp ${animationDuration}ms ease-out ${i * maxStagger}ms forwards;">${escapeHTML(line) || "&nbsp;"}</div>`
     ).join("");
-  } else if (isFadeCarousel) {
+  } else if (isFadeCarousel && !hasVarBinding) {
     const lines = content.split("\n").filter((l) => l.length > 0);
     if (lines.length > 1) {
       contentHtml = `<span class="${uid}-carousel">${escapeHTML(lines[0])}</span>`;
@@ -209,7 +256,7 @@ export const textCodegen: ComponentCodegenFn = (component) => {
     } else {
       contentHtml = escapedContent;
     }
-  } else if (isMarquee) {
+  } else if (isMarquee && !hasVarBinding) {
     contentHtml = `<span class="${uid}-marquee-content" style="display:inline-block;">${escapedContent}</span>`;
     needsJs = true;
   } else {
@@ -329,11 +376,50 @@ export const textCodegen: ComponentCodegenFn = (component) => {
     jsCode = `<script>${scripts.join("\n")}</script>`;
   }
 
-  // ── 组装 ──
-  const containerStyleStr = containerStyles.join("; ");
-  const contentStyleStr = contentStyles.length > 0 ? ` style="${contentStyles.join("; ")}"` : "";
+  // ── 场景变量订阅 ──
+  // 变量有值即整体替换文本内容（含首屏已落 window.__wc_sceneVars 的初始值）；
+  // 编辑端 TextRenderer 走 useSceneVariableStore 订阅，两端同语义。
+  const varScript = !hasVarBinding
+    ? ""
+    : `<script>
+(function(){
+  var el = document.querySelector(".${uid}-content");
+  if (!el) return;
+  var VAR = ${JSON.stringify(bindVar)};
+  var PATH = ${JSON.stringify(bindVarPath)};
+  function applyVar(v) {
+    if (v == null) return;
+    if (PATH) {
+      var parts = PATH.split(".");
+      for (var i = 0; i < parts.length; i++) {
+        if (v == null || typeof v !== "object") { v = undefined; break; }
+        v = v[parts[i]];
+      }
+      if (v == null) return;
+    }
+    el.textContent = String(v);
+  }
+  try { if (window.__wc_sceneVars) applyVar(window.__wc_sceneVars[VAR]); } catch(e) {}
+  window.addEventListener("wc:sceneVar", function(e) {
+    try { var d = e.detail || {}; if (d.name === VAR) applyVar(d.value); } catch(e2) {}
+  });
+})();
+</script>`;
 
-  return `${styleTag}<div id="${uid}" style="${containerStyleStr}"><span class="${uid}-content"${contentStyleStr}>${contentHtml}</span></div>${jsCode}`;
+  // ── 组装 ──
+  // 整段 CSS 经 escapeStyleAttr：任何配置值里的双引号（典型为带引号的 font-family）
+  // 都必须转义，否则会提前闭合 style 属性，令其后的 font-size/渐变等声明全部失效。
+  // 无双引号的历史样式串逐字节不变。
+  const containerStyleStr = escapeStyleAttr(containerStyles.join("; "));
+  const contentStyleStr = contentStyles.length > 0 ? ` style="${escapeStyleAttr(contentStyles.join("; "))}"` : "";
+
+  const html = `${styleTag}<div id="${uid}" style="${containerStyleStr}"><span class="${uid}-content"${contentStyleStr}>${contentHtml}</span></div>${jsCode}${varScript}`;
+
+  // 声明式跳转：与 card / link-button / icon 同一发布裁决（page/anchor 由 resolveMenuLink
+  // 解析成真实视图文件，url 走 safeCardHref 白名单）；不可解析 → 原样返回 <div>。
+  const resolvedLink = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
+  if (!resolvedLink.clickable) return html;
+  return `<a href="${resolvedLink.href}"${resolvedLink.attrs} style="display:contents;text-decoration:none;color:inherit">${html}</a>`;
 };
 
 // ── 辅助函数 ──

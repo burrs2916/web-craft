@@ -105,6 +105,34 @@ impl AgentService {
         AiModelRepo::get_by_id(&self.db, id)
     }
 
+    /// 视觉回读闸门（纯函数语义）：agent 的有效模型集（主模型 + 备用链）中只要**任一**支持 image 输入，
+    /// 即视为视觉可用。`model_id` / `fallback_model_ids` 任一解析失败都按"非视觉"保守处理，
+    /// 不因此阻断运行。返回 true ⇒ preview_screenshot 才会真的截图并把图送上线路。
+    pub fn agent_supports_vision(&self, agent: &AiAgentRow) -> bool {
+        let mut ids: Vec<String> = Vec::new();
+        if let Some(id) = agent.model_id.as_ref().filter(|s| !s.is_empty()) {
+            ids.push(id.clone());
+        }
+        for id in &agent.fallback_model_ids {
+            if !id.is_empty() && !ids.contains(id) {
+                ids.push(id.clone());
+            }
+        }
+        if let Some(legacy) = agent.fallback_model_id.as_ref().filter(|s| !s.is_empty()) {
+            if !ids.contains(legacy) {
+                ids.push(legacy.clone());
+            }
+        }
+        for id in &ids {
+            if let Ok(Some(model)) = self.get_model_by_id(id) {
+                if model.input_types.iter().any(|t| t.eq_ignore_ascii_case("image")) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub fn list_models_by_endpoint(&self, endpoint_id: &str) -> Result<Vec<AiModelRow>, String> {
         AiModelRepo::list_by_endpoint(&self.db, endpoint_id)
     }
@@ -152,6 +180,13 @@ impl AgentService {
             let body = resp.text().await.unwrap_or_default();
             Err(format!("Connection failed (HTTP {}): {}", status, body.chars().take(200).collect::<String>()))
         }
+    }
+
+    /// 刀 98 · 引擎运行期按 ref_key 报健康（调用现场只有模型名）。
+    /// 同名模型跨接入点时一并记账 —— 宁可错杀一枚好模型（手动测试一枚就清账），
+    /// 不可漏记一枚死模型（那会让用户替 AI 陪等一串 15s 超时）。
+    pub fn set_model_health_by_ref_key(&self, ref_key: &str, status: &str, error: &str) -> Result<(), String> {
+        AiModelRepo::set_health_by_ref_key(&self.db, ref_key, status, error)
     }
 
     pub async fn test_model_chat(&self, model_id: &str) -> Result<String, String> {
@@ -206,15 +241,27 @@ impl AgentService {
             _ => {}
         }
 
-        let resp = req.send().await.map_err(|e| format!("Request failed: {}", e))?;
+        // 刀 98 · 手动测试同为健康账的写入方：成功清账 / 失败记死。
+        // 「模型配置页测试通过」由此成为用户手动修复后的唯一清账动作。
+        let resp = match req.send().await {
+            Ok(r) => r,
+            Err(e) => {
+                let msg = format!("Request failed: {}", e);
+                let _ = AiModelRepo::set_health(&self.db, model_id, "unreachable", &msg);
+                return Err(msg);
+            }
+        };
         let status = resp.status();
 
         if status.is_success() {
             let _text = resp.text().await.unwrap_or_default();
+            let _ = AiModelRepo::set_health(&self.db, model_id, "", "");
             Ok(format!("Model test successful (HTTP {})", status))
         } else {
             let body = resp.text().await.unwrap_or_default();
-            Err(format!("Model test failed (HTTP {}): {}", status, body.chars().take(200).collect::<String>()))
+            let msg = format!("Model test failed (HTTP {}): {}", status, body.chars().take(200).collect::<String>());
+            let _ = AiModelRepo::set_health(&self.db, model_id, "unreachable", &msg);
+            Err(msg)
         }
     }
 
@@ -445,5 +492,9 @@ impl AgentService {
 
     pub fn update_compaction_summary(&self, id: &str, summary: &str) -> Result<(), String> {
         AiConversationRepo::update_compaction_summary(&self.db, id, summary)
+    }
+    /// 刀 77a：更新会话 metadata（承载 modelOverride 等会话级设置）。
+    pub fn update_conversation_metadata(&self, id: &str, metadata: &str) -> Result<(), String> {
+        AiConversationRepo::update_conversation_metadata(&self.db, id, metadata)
     }
 }

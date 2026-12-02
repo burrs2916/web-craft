@@ -134,14 +134,16 @@ function mountControl(props: {
   return { host, changes, patches };
 }
 
-// ItemFieldControl 在 beforeAll 动态 import 后赋值（冷加载 MUI barrel 吃 hookTimeout，
-// 显式放宽到 30s —— 全量并行下 10s 默认值必超时，见 2026-10-17 实锤）
+// ItemFieldControl 在 beforeAll 动态 import 后赋值（冷加载 MUI barrel 吃 hookTimeout）。
+// 2026-11-09 全量实测：单 worker 跑满 26 分钟、import 累计 833s，原先写死的 30s
+// 仍被冷加载打穿（330 文件 329 passed / 1 failed；单跑本文件 13/13 绿 = 环境假红）。
+// 放宽到 120s；这里显式写死的值优先于 CLI --hookTimeout，改全局参数救不了它。
 let ItemFieldControl: any = (props: any) => null;
 
 describe("ItemFieldControl freeSolo 数据感知（控件级，方案 A）", () => {
   beforeAll(async () => {
     ItemFieldControl = (await import("../components/ObjectListEditor")).ItemFieldControl;
-  }, 30_000);
+  }, 120_000);
 
   test("配置了 suggestionsOf + config → 渲染 Autocomplete（freeSolo）", () => {
     const config = { data: TREE_DATA };

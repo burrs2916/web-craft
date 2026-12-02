@@ -27,6 +27,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import DesktopIcon from "@mui/icons-material/DesktopWindows";
 import TabletIcon from "@mui/icons-material/TabletMac";
 import PhoneIcon from "@mui/icons-material/PhoneIphone";
+import PaletteIcon from "@mui/icons-material/Palette";
+import { createStarterTheme } from "../../reverse/theme/deriveTheme";
+import type { SceneTheme } from "../../types/scene";
 
 // --- 常量 ---
 
@@ -113,7 +116,7 @@ function SectionHeader({
   );
 }
 
-const SettingRow = forwardRef<HTMLDivElement, {
+const SettingRow = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & {
   label: string;
   children: React.ReactNode;
   labelWidth?: number;
@@ -121,9 +124,11 @@ const SettingRow = forwardRef<HTMLDivElement, {
   label,
   children,
   labelWidth = 72,
+  ...other
 }, ref) {
+  // Tooltip 注入的事件/aria props 必须与 ref spread 到同一元素，否则 dev 警告且 hover 失效。
   return (
-    <Box ref={ref} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
+    <Box ref={ref} {...other} sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 34 }}>
       <Typography
         variant="caption"
         sx={{ color: "text.secondary", width: labelWidth, flexShrink: 0, fontSize: 12, lineHeight: "34px" }}
@@ -171,6 +176,8 @@ export function EditorCanvasPanel() {
 
   const [sizeExpanded, setSizeExpanded] = useState(true);
   const [bgExpanded, setBgExpanded] = useState(true);
+  // 站点主题默认收起：未开启主题的老场景不添噪音（开启后由用户自行展开维护）
+  const [themeExpanded, setThemeExpanded] = useState(false);
 
   // 本地输入暂存：onChange 只更新本地 state，onBlur 才提交到 store（避免每按键 pushHistory）
   const [minHeightInput, setMinHeightInput] = useState(String(canvasConfig.minHeight));
@@ -472,12 +479,207 @@ export function EditorCanvasPanel() {
             </Box>
           </Collapse>
         </Box>
+
+        {/* === 站点主题（S2 令牌层：画布/编辑区/发布产物共词表） === */}
+        <Box>
+          <SectionHeader title="站点主题" icon={<PaletteIcon sx={{ fontSize: 16 }} />} expanded={themeExpanded} onToggle={() => setThemeExpanded(!themeExpanded)} />
+          <Collapse in={themeExpanded} unmountOnExit>
+            <SiteThemeSection />
+          </Collapse>
+        </Box>
       </Box>
 
       {/* 素材选择器 */}
       {assetPickerOpen && (
         <AssetPicker mode={assetPickerMode} open={assetPickerOpen} onClose={() => setAssetPickerOpen(false)} onSelect={handleAssetSelected} />
       )}
+    </Box>
+  );
+}
+
+
+// ─── 站点主题区（S2 令牌层，账本第二十六轮）─────────────────────────
+//
+// 设计约束（与面板诚实性同律）：
+// - 只编辑"产物链真会消费"的令牌；字号/行高/阴影/间距展示为只读——
+//   现阶段没有任何组件属性默认引用它们，做成可编辑就是假控件；
+//   复刻导入会带上真实值，这里先给出可见性（needs-review 时肉眼可核）。
+// - 令牌生效面 = 画布作用域变量 + 发布产物 :root 注入（同一词表 shared/themeVars）。
+//   组件属性值里写 var(--wc-primary) 即随主题联动。
+
+const THEME_BRAND_ROWS: { key: keyof SceneTheme["brand"]; label: string }[] = [
+  { key: "primary", label: "主色" },
+  { key: "primaryHover", label: "悬停" },
+  { key: "primaryActive", label: "按下" },
+  { key: "onPrimary", label: "主上文字" },
+  { key: "secondary", label: "辅底" },
+  { key: "accent", label: "强调" },
+  { key: "link", label: "链接" },
+];
+
+const THEME_SURFACE_ROWS: { key: keyof SceneTheme["surface"]; label: string }[] = [
+  { key: "background", label: "页面底" },
+  { key: "surface", label: "卡片面" },
+  { key: "surfaceAlt", label: "交替区" },
+  { key: "border", label: "描边" },
+  { key: "borderStrong", label: "强描边" },
+];
+
+const THEME_TEXT_ROWS: { key: keyof SceneTheme["text"]; label: string }[] = [
+  { key: "heading", label: "标题" },
+  { key: "body", label: "正文" },
+  { key: "muted", label: "次要" },
+  { key: "inverse", label: "深底字" },
+];
+
+const HEX6 = /^#[0-9a-fA-F]{6}$/;
+
+/** 令牌颜色行：色块（仅标准 #rrggbb 时给色-picker）+ 文本值（本地暂存，失焦提交） */
+function ThemeColorRow({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
+  const [local, setLocal] = useState(value);
+  useEffect(() => setLocal(value), [value]);
+  const commit = useCallback(() => {
+    const next = local.trim();
+    if (next !== value) onCommit(next);
+  }, [local, value, onCommit]);
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+      <Typography variant="caption" sx={{ fontSize: 11, color: "text.secondary", width: 58, flexShrink: 0 }}>
+        {label}
+      </Typography>
+      {HEX6.test(local) && (
+        <input
+          type="color"
+          value={local}
+          onChange={(e) => setLocal(e.target.value)}
+          onBlur={commit}
+          style={{ width: 24, height: 24, border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", padding: 0, flexShrink: 0 }}
+        />
+      )}
+      <TextField
+        size="small"
+        value={local}
+        onChange={(e) => setLocal(e.target.value)}
+        onBlur={commit}
+        sx={{ flex: 1, minWidth: 0, ...inputSx }}
+      />
+    </Box>
+  );
+}
+
+/** 数字令牌行（圆角梯子等）：本地暂存，失焦提交整数 */
+function ThemeNumberRow({ label, value, onCommit }: { label: string; value: number; onCommit: (v: number) => void }) {
+  const [local, setLocal] = useState(String(value));
+  useEffect(() => setLocal(String(value)), [value]);
+  const commit = useCallback(() => {
+    const n = parseInt(local, 10);
+    if (!isNaN(n) && n !== value) onCommit(n);
+    else setLocal(String(value));
+  }, [local, value, onCommit]);
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+      <Typography variant="caption" sx={{ fontSize: 11, color: "text.secondary", width: 58, flexShrink: 0 }}>
+        {label}
+      </Typography>
+      <TextField size="small" type="number" value={local} onChange={(e) => setLocal(e.target.value)} onBlur={commit} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
+      <Typography variant="caption" sx={{ fontSize: 11, color: "text.disabled" }}>px</Typography>
+    </Box>
+  );
+}
+
+function ThemeGroupLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 700, color: "text.secondary", mt: 0.5 }}>
+      {children}
+    </Typography>
+  );
+}
+
+function SiteThemeSection() {
+  const theme = useEditorStore((s) => s.theme);
+  const setSceneTheme = useEditorStore((s) => s.setSceneTheme);
+  const updateTheme = useEditorStore((s) => s.updateTheme);
+
+  const [starterColor, setStarterColor] = useState("#2f6bf6");
+  const starter = createStarterTheme(starterColor);
+
+  // ── 未开启：起手路径（复刻导入为另一入口，此处给手工最小面） ──
+  if (!theme) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1, pl: 0.5, pt: 0.75 }}>
+        <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.6 }}>
+          主题令牌未开启。复刻导入网站时自动生成；也可从一个品牌色起手创建——开启后组件属性可引用 var(--wc-primary) 等令牌，改一处联动全站。
+        </Typography>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+          <input
+            type="color"
+            value={HEX6.test(starterColor) ? starterColor : "#2f6bf6"}
+            onChange={(e) => setStarterColor(e.target.value)}
+            style={{ width: 24, height: 24, border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", padding: 0, flexShrink: 0 }}
+          />
+          <TextField size="small" value={starterColor} onChange={(e) => setStarterColor(e.target.value)} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
+          <Button size="small" variant="outlined" disabled={!starter} onClick={() => starter && setSceneTheme(starter)} sx={{ textTransform: "none", fontSize: 12, flexShrink: 0 }}>
+            生成
+          </Button>
+        </Box>
+        {!starter && starterColor.trim() !== "" && (
+          <Typography variant="caption" sx={{ fontSize: 10.5, color: "error.main" }}>色值不合法（支持 #hex / rgb() / 常用色名）</Typography>
+        )}
+      </Box>
+    );
+  }
+
+  // ── 已开启：令牌编辑（可编 = 产物真消费；只读 = 展示复刻事实，不造假控件） ──
+  const patch = (group: "brand" | "surface" | "text" | "shape" | "type", key: string, value: string | number) =>
+    updateTheme({ [group]: { [key]: value } });
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, pl: 0.5, pt: 0.75 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+        <Chip size="small" label={theme.scheme === "dark" ? "深色底" : "浅色底"} sx={{ fontSize: 11, height: 20 }} />
+        <Box sx={{ flex: 1 }} />
+        <Tooltip title="清空后组件已写入的 var(--wc-*) 引用会失效回落，慎用" arrow>
+          <Button size="small" color="error" variant="text" onClick={() => setSceneTheme(null)} sx={{ textTransform: "none", fontSize: 12, minWidth: 0 }}>
+            清空主题
+          </Button>
+        </Tooltip>
+      </Box>
+
+      <ThemeGroupLabel>品牌色</ThemeGroupLabel>
+      {THEME_BRAND_ROWS.map((r) => (
+        <ThemeColorRow key={r.key} label={r.label} value={theme.brand[r.key]} onCommit={(v) => patch("brand", r.key, v)} />
+      ))}
+
+      <ThemeGroupLabel>表面与描边</ThemeGroupLabel>
+      {THEME_SURFACE_ROWS.map((r) => (
+        <ThemeColorRow key={r.key} label={r.label} value={theme.surface[r.key]} onCommit={(v) => patch("surface", r.key, v)} />
+      ))}
+
+      <ThemeGroupLabel>文字层级</ThemeGroupLabel>
+      {THEME_TEXT_ROWS.map((r) => (
+        <ThemeColorRow key={r.key} label={r.label} value={theme.text[r.key]} onCommit={(v) => patch("text", r.key, v)} />
+      ))}
+
+      <ThemeGroupLabel>圆角梯子</ThemeGroupLabel>
+      <ThemeNumberRow label="radius-sm" value={theme.shape.radiusSm} onCommit={(v) => patch("shape", "radiusSm", v)} />
+      <ThemeNumberRow label="radius-md" value={theme.shape.radiusMd} onCommit={(v) => patch("shape", "radiusMd", v)} />
+      <ThemeNumberRow label="radius-lg" value={theme.shape.radiusLg} onCommit={(v) => patch("shape", "radiusLg", v)} />
+      <ThemeNumberRow label="radius-pill" value={theme.shape.radiusPill} onCommit={(v) => patch("shape", "radiusPill", v)} />
+
+      <ThemeGroupLabel>字体</ThemeGroupLabel>
+      <ThemeColorRow label="正文族" value={theme.type.fontSans} onCommit={(v) => patch("type", "fontSans", v)} />
+      <ThemeColorRow label="标题族" value={theme.type.fontDisplay} onCommit={(v) => patch("type", "fontDisplay", v)} />
+
+      <ThemeGroupLabel>只读令牌（复刻事实，组件引用即生效）</ThemeGroupLabel>
+      <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
+        字号 {Object.values(theme.type.fontSize).join(" / ")}px · 行高 {theme.type.lineHeightTight} / {theme.type.lineHeightNormal} / {theme.type.lineHeightRelaxed}
+      </Typography>
+      <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
+        间距 {theme.shape.space.join(" / ")}px
+      </Typography>
+      <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
+        阴影 {theme.shape.shadow1} · {theme.shape.shadow2} · {theme.shape.shadow3}
+      </Typography>
     </Box>
   );
 }

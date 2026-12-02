@@ -4,6 +4,7 @@ import { deepClone, DEFAULT_VIEWPORT } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
 import { generateResponsiveCSS } from "../../../editor/utils/responsiveCSS";
 import { createDefaultLayer } from "../../../types/editor";
+import { createDefaultApiConfig } from "../../../types/scene";
 import { DEFAULT_CANVAS_CONFIG, normalizeCanvasConfig } from "../../../types/canvasConfig";
 import logger from "../../../utils/logger";
 
@@ -64,6 +65,11 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       draft.views = [{ id: "default", name: "默认视图", components: [], layers: [defaultLayer], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
       draft.activeViewId = "default";
       draft.globalComponents = [];
+      // 站点级配置随场景清空（否则切场景会串台：旧主题/API/数据源泄漏到新场景）
+      draft.theme = null;
+      draft.apiConfig = createDefaultApiConfig();
+      draft.dataSources = [];
+      draft.eventDefinitions = [];
     });
   },
 

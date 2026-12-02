@@ -64,6 +64,59 @@ export interface SiteSummary extends Site {
   connection_online: boolean | null;
 }
 
+/// ── 站点项目绑定（M5：本地工作目录 → 反向绑定已有项目）──────────────
+/// wire 契约为 camelCase，与 Rust 侧 interface/commands/site_binding.rs 的
+/// SiteBindingDto / ProjectProbeDto 一一对应（该命令族与 reverse/automation 同族，
+/// 不走 proto/cms.ts 主体的 snake_case 约定）。
+
+/// 绑定模式：managed = 目录归工具全权托管；adopted = 接管用户已有项目（源码只读）
+export type SiteBindingMode = 'managed' | 'adopted';
+
+export interface SiteBindingDto {
+  siteId: string;
+  bindingMode: SiteBindingMode | string;
+  /// adopted 下已有源码位置（只读，永不删除）；managed 下为空串
+  sourceDir: string;
+  /// 允许写入区（当前 = 项目根，产物写 {outputDir}/{framework}/）
+  outputDir: string;
+  /// 写策略：manifest_only（只增删清单登记文件）| ask-diff | three-way（后两者预留）
+  writePolicy: string;
+  /// 绑定时探测到的框架：static-html | vue | react | angular | ''（unknown）
+  detectedFramework: string;
+}
+
+export interface ProjectProbeDto {
+  /// 规范化后的绝对根路径（无尾部分隔符）
+  root: string;
+  /// static-html | vue | react | angular | ''（unknown）
+  framework: string;
+  /// 包管理器回显（第三十四轮）：npm/pnpm/yarn/bun（锁文件优先规则与构建引擎同源）；
+  /// '' = 无 package.json（原生站没有包管理器概念）
+  packageManager?: string;
+  hasPackageJson: boolean;
+  hasIndexHtml: boolean;
+  /// 外来文件/目录标记（.git / src / node_modules / package.json）；非空 ⇒ 禁 managed
+  foreignMarkers: string[];
+  /// 静态产物候选（M9）：可反推/可预览的静态根，已排序，**首项 = 推荐项**
+  candidates: StaticCandidateDto[];
+  /// 可作采集入口的 HTML 相对路径（含候选目录内部，已去重排序，上限 200）
+  htmlEntries: string[];
+}
+
+/// 静态产物候选目录（M9：反推第三来源 / 本地预览的可用根）
+export interface StaticCandidateDto {
+  /// 相对项目根的路径；'' = 项目根自身
+  rel: string;
+  /// 绝对路径（可直接当本地静态根交给反推采集）
+  path: string;
+  /// 目录标签：root | dist | build | out | _site | public | docs | www
+  label: string;
+  exists: boolean;
+  hasIndexHtml: boolean;
+  /// 浅层 .html 文件数（0 且无 index.html ⇒ 这个根不能直接反推）
+  htmlCount: number;
+}
+
 /// 站点域名记录（site_domains 表）。一个站点可绑定多个域名。
 export interface SiteDomain {
   id: string;

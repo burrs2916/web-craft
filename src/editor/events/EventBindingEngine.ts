@@ -5,6 +5,18 @@ import { logger } from "../../utils/logger";
 import type { ComponentTree } from "../utils/componentTree";
 import { getParentChain } from "../utils/componentTree";
 import { recordExecution } from "./eventExecutionLog";
+import { endpointOfDataSource } from "../data/endpointRef";
+import { resolveEffectiveSiteMode } from "../data/siteModeEffective";
+/**
+ * P1-10 甲 · 组件级动作：编辑区侧的执行原语。
+ * 这些函数与发布端各 `build*SwitcherScript()` 里的实现是同一套 DOM 操作
+ * （data-modal-id / data-drawer-id / data-tabs-id 寻址口径两端一致），
+ * 引擎这里只做派发，绝不另写第二份动作语义。
+ */
+import { openModal, closeModal } from "../utils/modalSwitcher";
+import { openDrawer, closeDrawer } from "../utils/drawerSwitcher";
+import { switchTab } from "../utils/tabSwitcher";
+import { parseTabs } from "../utils/tabsConfig";
 
 type EventBindingActionHandler = (targetComponentId: string, action: string, params?: Record<string, unknown>, payload?: unknown) => void;
 
@@ -488,6 +500,16 @@ export class EventBindingEngine {
   }
 
   /**
+   * 刀 50b：AI/host 直调运行期动作的**显式接缝入口** —— 委托给事件触发用的同一条
+   * `runActionStep`（占位符注入 → 编辑态 handler → 引擎内置 switch），
+   * 不在接缝外另写第二套动作语义。动作名的安全/拒执行裁决在 `canvasops/invoker.ts`，
+   * 到这里的 action 已被闸门放行；本方法不重复裁决，只保证"与用户点了绑定一样"。
+   */
+  invokeAction(targetComponentId: string, targetAction: string, params?: Record<string, unknown>): void {
+    this.runActionStep(targetComponentId, targetAction, params, undefined);
+  }
+
+  /**
    * 引擎内置动作执行器 —— 发布端 codegen/scaffold/events.ts 动作集的编辑态同实现。
    *
    * 公开（public）是为了让 SceneEditorContext 注入的 actionHandler 在 default 分支
@@ -617,6 +639,8 @@ export class EventBindingEngine {
       case 'callApi': {
         const url = params?.url as string;
         const method = (params?.method as string) ?? 'GET';
+        // 接口定义引用（dataSourceId 优先级高于手填 url）：编辑器预览与发布产物同一解析优先级
+        const refDsId = typeof params?.dataSourceId === 'string' ? (params.dataSourceId as string) : '';
         const body = params?.body;
         const headers = (params?.headers as Record<string, string> | undefined) ?? {};
         const responsePath = (params?.responsePath as string | undefined) ?? '';
@@ -624,7 +648,7 @@ export class EventBindingEngine {
         const refreshSources = Array.isArray(params?.refreshSourceIds)
           ? (params.refreshSourceIds as string[]).filter(Boolean)
           : [];
-        if (!url) {
+        if (!url && !refDsId) {
           recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: "缺少 url 参数" });
           break;
         }
@@ -639,12 +663,44 @@ export class EventBindingEngine {
           const authState = authStore.getWebsiteAuthState();
           const authHeaders = authState.isAuthenticated ? authState.buildAuthHeaders() : {};
 
-          let fullUrl = url;
-          if (!/^https?:\/\//i.test(url)) {
+          // ─── 站点性质闸门（三端同步）：静态站不发请求，与发布产物 events.ts 的
+          // "callApi skipped: siteMode=static" 降级告警同口径 —— 否则编辑器里点按钮
+          // 真发请求、发布出去却静默跳过，用户看到的行为不一致。判据用生效值
+          //（显式声明直接采纳，auto 推断；活动视图旧副本排除，与画布/顶栏同函数）。
+          const es = editorStore.useEditorStore.getState();
+          const { effective: effectiveSiteMode } = resolveEffectiveSiteMode({
+            siteMode: es.apiConfig?.siteMode,
+            dataSources: es.dataSources,
+            activeComponents: es.components,
+            views: es.views,
+            activeViewId: es.activeViewId,
+            globalComponents: es.globalComponents,
+          });
+          if (effectiveSiteMode === "static") {
+            recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "info", message: "callApi skipped: siteMode=static（静态站不发请求，与发布产物同口径）" });
+            return;
+          }
+
+          // 解析接口定义引用：引用失效（定义被删/未填地址）如实报错，不静默发空请求
+          let reqUrl = url;
+          let reqMethod = method;
+          if (refDsId) {
+            const ds = editorStore.useEditorStore.getState().dataSources?.find((d) => d.id === refDsId);
+            const resolved = endpointOfDataSource(ds);
+            if (!resolved) {
+              recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: "接口定义引用失效（定义不存在或未填地址）" });
+              return;
+            }
+            reqUrl = resolved.path;
+            reqMethod = resolved.method;
+          }
+
+          let fullUrl = reqUrl;
+          if (!/^https?:\/\//i.test(reqUrl)) {
             const baseUrl = editorStore.useEditorStore.getState().apiConfig?.baseUrl ?? '';
             const baseNoSlash = baseUrl.replace(/\/+$/, '');
             if (baseNoSlash) {
-              fullUrl = baseNoSlash + (url.startsWith('/') ? url : '/' + url);
+              fullUrl = baseNoSlash + (reqUrl.startsWith('/') ? reqUrl : '/' + reqUrl);
             }
           }
 
@@ -654,7 +710,7 @@ export class EventBindingEngine {
           };
 
           fetch(fullUrl, {
-            method,
+            method: reqMethod,
             headers: requestHeaders,
             body: body && method !== 'GET' ? JSON.stringify(body) : undefined,
           })
@@ -672,8 +728,19 @@ export class EventBindingEngine {
               // 响应落地：写场景变量 + 刷新组件接口
               const extracted = responsePath ? resolveField(data, responsePath) : data;
               if (writeVar) {
+                // 变量持久化（与发布端 setSceneVar 同语义）：显式声明存储区时写穿透，
+                // 键名 wc_var_<name>，发布端启动按同名回种
+                const persistArea = params?.onSuccessVarPersist as string | undefined;
                 import("../../store/sceneVariableStore").then(({ setSceneVariable }) => {
                   setSceneVariable(writeVar, extracted);
+                  if (persistArea === "localStorage" || persistArea === "sessionStorage") {
+                    try {
+                      const store = persistArea === "sessionStorage" ? window.sessionStorage : window.localStorage;
+                      store.setItem(`wc_var_${writeVar}`, typeof extracted === "string" ? extracted : JSON.stringify(extracted));
+                    } catch (err) {
+                      logger.warn('EventBindingEngine', 'persist scene variable failed', { writeVar, error: err });
+                    }
+                  }
                 });
               }
               if (refreshSources.length > 0 && this.dataOrchestrator) {
@@ -705,6 +772,42 @@ export class EventBindingEngine {
         }
         break;
       }
+      case 'showToast': {
+        const message = params?.message as string;
+        if (!message) break;
+        const type = (params?.type as 'info' | 'success' | 'warning' | 'error') ?? 'info';
+        const duration = Number(params?.duration ?? 3000);
+        // 复用发布端同名 DOM 实现（两端一致：编辑端预览时也弹 Toast）
+        const COLORS: Record<string, { bg: string; icon: string }> = {
+          info: { bg: '#1890ff', icon: 'ℹ️' },
+          success: { bg: '#52c41a', icon: '✅' },
+          warning: { bg: '#faad14', icon: '⚠️' },
+          error: { bg: '#ff4d4f', icon: '❌' },
+        };
+        const t = COLORS[type] ?? COLORS.info;
+        let container = document.getElementById('__wc_toast_container');
+        if (!container) {
+          container = document.createElement('div');
+          container.id = '__wc_toast_container';
+          container.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;';
+          document.body.appendChild(container);
+        }
+        const el = document.createElement('div');
+        el.style.cssText = `pointer-events:auto;min-width:200px;max-width:360px;padding:10px 14px;border-radius:6px;background:${t.bg};color:#fff;font-size:13px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s;display:flex;align-items:center;gap:8px;`;
+        const safeMsg = String(message).replace(/[<>]/g, (c) => (c === '<' ? '&lt;' : '&gt;'));
+        el.innerHTML = `<span style="font-size:14px;">${t.icon}</span><span>${safeMsg}</span>`;
+        container.appendChild(el);
+        requestAnimationFrame(() => {
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        });
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+        }, duration || 3000);
+        break;
+      }
       case 'navigate':
         if (params?.url && typeof params.url === 'string') {
           window.open(params.url, '_blank', 'noopener,noreferrer');
@@ -723,6 +826,32 @@ export class EventBindingEngine {
           });
         }
         break;
+      // ── 组件级动作（P1-10 甲）──
+      // ⚠️ 参数是「条目 id」不是「组件 id」：一个 content-modal 组件含多个弹窗
+      // （config.modals 数组），data-modal-id 标的是弹窗条目；tabs 的 tabId 同理。
+      // 闸门已保证这些参数必填且类型对得上；这里只做最后一道空值守卫。
+      case 'openModal':
+        if (params?.modalId) openModal(String(params.modalId));
+        break;
+      case 'closeModal':
+        if (params?.modalId) closeModal(String(params.modalId));
+        break;
+      case 'openDrawer':
+        if (params?.drawerId) openDrawer(String(params.drawerId));
+        break;
+      case 'closeDrawer':
+        if (params?.drawerId) closeDrawer(String(params.drawerId));
+        break;
+      case 'switchTab': {
+        if (!params?.tabId) break;
+        // 编辑区版 switchTab 要带 tabs 列表（按 __tabId 判每个子组件属于哪一页）；
+        // 发布端版只需 tabsRoot + tabId —— 两端实现不同，但语义与寻址口径一致。
+        import("../../store/editorStore").then(({ useEditorStore }) => {
+          const comp = useEditorStore.getState().components.find((c) => c.id === targetComponentId);
+          switchTab(targetComponentId, String(params.tabId), parseTabs((comp?.config ?? {}) as Record<string, unknown>));
+        }).catch(() => {});
+        break;
+      }
       default:
         this.dataOrchestrator.getBridge().updateComponent(targetComponentId, targetAction, params ?? true);
         break;

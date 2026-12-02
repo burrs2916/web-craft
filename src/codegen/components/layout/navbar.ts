@@ -246,7 +246,12 @@ export const navbarCodegen: ComponentCodegenFn = (component, ctx) => {
           hrefAttr = ` href="#${item.href}"`;
           extraAttrs = ` data-view-link="${item.href}"`;
         } else {
-          const fileHref = resolveHref(item, (ctx.scene.views ?? []).map(v => ({ id: v.id, name: v.name })));
+          const fileHref = resolveHref(
+            item,
+            // path 必须一起投影过来：漏掉它等于把视图的站内路径信息丢在链接解析之前，
+            // 反推导入的多页站点（view.path 由源站 URL 写入）会退回 legacy 命名并断链
+            (ctx.scene.views ?? []).map((v) => ({ id: v.id, name: v.name, path: v.path })),
+          );
           if (fileHref) {
             tag = "a";
             hrefAttr = ` href="${escapeHTML(fileHref)}"`;
@@ -282,7 +287,17 @@ export const navbarCodegen: ComponentCodegenFn = (component, ctx) => {
     return html;
   }
 
-  const itemsHTML = items.map((item, i) => renderItem(item, 0, i === (c.activeIndex ?? 0))).join("");
+  // 高亮判定（与 navbarHorizontal 同口径）：路由模式跟随当前视图，静态模式沿用 activeIndex。
+  // 未显式配 activeMode 时按内容推断：菜单里只要有站内 page 链接就是多页导航，
+  // 必须按路由高亮，否则 activeIndex 会把「首页」钉死在每一个页面。显式配置永远优先。
+  const activeModeRaw = String(c.activeMode ?? "").trim();
+  const activeMode = activeModeRaw || (items.some((i) => i.linkType === "page") ? "route" : "static");
+  const currentViewId = ctx.view?.id;
+  const isItemActive = (item: MenuItem, i: number): boolean => {
+    if (activeMode === "route") return item.linkType === "page" && String(item.href) === String(currentViewId);
+    return i === (c.activeIndex ?? 0);
+  };
+  const itemsHTML = items.map((item, i) => renderItem(item, 0, isItemActive(item, i))).join("");
   return `<div style="${outerStyles.filter(Boolean).join("; ")}">${itemsHTML}</div>`;
 };
 

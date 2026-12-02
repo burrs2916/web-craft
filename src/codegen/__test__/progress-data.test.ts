@@ -52,7 +52,7 @@ describe("progress 动态数据链路", () => {
     expect(out).toContain("var authEnabled = null"); // readAuthEnabled(undefined) → 跟随全局
     expect(out).toContain('apiUrl = "https://api.example.com/metrics"');
     expect(out).toContain('apiDataPath = "data.cpu"');
-    expect(out).toContain("buildFetchUrl");
+    expect(out).toContain("window.__wc_http.request");
     expect(out).toContain("setInterval(doFetch");
   });
 
@@ -87,14 +87,14 @@ describe("progress 动态数据链路", () => {
     expect(out).toContain('d["load"] !== undefined');
     expect(out).toContain('addEventListener("data-update"');
     // datasource 非 api 模式：不产取数骨架
-    expect(out).not.toContain("buildFetchUrl");
+    expect(out).not.toContain("window.__wc_http.request");
   });
 
   test("static 模式：零运行时脚本、零钩子（历史产物不变）", () => {
     const out = render({ shape: "line", value: 40 });
     expect(out).not.toContain("__wcPrg_");
     expect(out).not.toContain("-fill\"");
-    expect(out).not.toContain("buildFetchUrl");
+    expect(out).not.toContain("window.__wc_http.request");
     const circle = render({ shape: "circle", value: 40 });
     expect(circle).not.toContain("__wcPrg_");
     expect(circle).not.toContain("-ring\"");
@@ -102,7 +102,7 @@ describe("progress 动态数据链路", () => {
 
   test("api 但未配地址：不产取数骨架（与 metric isApi 判定同口径）", () => {
     const out = render({ shape: "line", dataMode: "api", apiUrl: "" });
-    expect(out).not.toContain("buildFetchUrl");
+    expect(out).not.toContain("window.__wc_http.request");
   });
 
   test("运行时容器兜底：动态模式线性分支带 id 容器（包装层缺失时脚本不哑火）", () => {

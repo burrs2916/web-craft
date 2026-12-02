@@ -3,7 +3,9 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
 import { getAllAuthPresets } from "./presets";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerLoginForm(): void {
   // ─── 登录表单 ───
@@ -14,6 +16,7 @@ export function registerLoginForm(): void {
     description: "支持 Session / JWT / Basic Auth 三种模式，每个元素可独立配置样式",
     category: "ccat_auth",
     version: "2.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-login-form"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 380, height: 420 },
@@ -264,7 +267,7 @@ export function registerLoginForm(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/LoginFormRenderer").then(m => ({ default: m.LoginFormRenderer }))),
+    renderer: lazy(() => import("../renderers/LoginFormRenderer").then(m => ({ default: withStaticSiteAuthGate(m.LoginFormRenderer) }))),
     configSchema: [
       // ═══════════════════════════════════════════════════════════
       // 第一层：基本配置（始终可见，最少必填）
@@ -283,7 +286,7 @@ export function registerLoginForm(): void {
         ],
         help: "JWT 最通用；OAuth2 用于 accessToken/refreshToken 风格；Session 依赖 Cookie；Basic 适合简单 API",
       },
-      { key: "apiUrl", label: "登录 API 地址", type: "text", placeholder: "https://api.example.com/login 或 /system/auth/login", help: "登录接口的完整 URL 或相对路径" , group: "快速开始" },
+      { key: "apiUrl", label: "登录 API 地址", type: "text", placeholder: "https://api.example.com/login 或 /system/auth/login", help: "登录接口的完整 URL 或相对路径；推荐在「端点配置」里引用接口定义（API Tab 先定义、此处引用，改定义全端点生效）", group: "快速开始" },
       { key: "method", label: "请求方法", type: "select", options: [{ label: "POST", value: "POST" }, { label: "GET", value: "GET" }], help: "绝大多数登录接口用 POST" , group: "快速开始" },
       { key: "savePresetName", label: "预设名称", type: "text", placeholder: "my-backend", help: "将当前配置保存为自定义预设，下次可直接选择" , group: "快速开始" },
         { key: "_savePresetAction", label: "保存为自定义预设", type: "action", group: "快速开始",        action: "saveAuthPreset",
@@ -302,15 +305,6 @@ export function registerLoginForm(): void {
         itemFields: [
           { key: "id", label: "ID", type: "text", defaultValue: "" },
           { key: "name", label: "名称", type: "text", defaultValue: "" },
-          { key: "path", label: "路径", type: "text", defaultValue: "" },
-            { key: "method", label: "方法", type: "select", defaultValue: "POST",            options: [
-              { label: "GET", value: "GET" },
-              { label: "POST", value: "POST" },
-              { label: "PUT", value: "PUT" },
-              { label: "PATCH", value: "PATCH" },
-              { label: "DELETE", value: "DELETE" },
-            ],
-          },
             { key: "endpointType", label: "类型", type: "select", defaultValue: "login",            options: [
               { label: "登录", value: "login" },
               { label: "登出", value: "logout" },
@@ -318,6 +312,18 @@ export function registerLoginForm(): void {
               { label: "用户信息", value: "userInfo" },
               { label: "注册", value: "register" },
               { label: "其他", value: "other" },
+            ],
+          },
+          { key: "dataSourceId", label: "接口定义", type: "select", defaultValue: "", optionsSource: "apiDataSources",
+            help: "引用 API Tab「接口定义」处已定义的接口：路径与方法随定义自动跟随；改定义即全端点生效。不引用则手填下方路径",
+          },
+          { key: "path", label: "路径", type: "text", defaultValue: "", help: "未引用接口定义时手填；完整 URL 或相对路径（相对路径拼全局根地址）" },
+            { key: "method", label: "方法", type: "select", defaultValue: "POST",            options: [
+              { label: "GET", value: "GET" },
+              { label: "POST", value: "POST" },
+              { label: "PUT", value: "PUT" },
+              { label: "PATCH", value: "PATCH" },
+              { label: "DELETE", value: "DELETE" },
             ],
           },
             { key: "contentType", label: "请求体类型", type: "select", defaultValue: "",            options: [
@@ -542,7 +548,8 @@ export function registerLoginForm(): void {
       },
       { key: "captchaLabel", label: "标签文字", type: "text", hidden: (c) => !c.showCaptcha , group: "验证码" },
       { key: "captchaPlaceholder", label: "占位提示", type: "text", hidden: (c) => !c.showCaptcha || (c.captchaType as string) !== "image" , group: "验证码" },
-      { key: "captchaEndpoint", label: "验证码图片 API", type: "text", placeholder: "/api/captcha/image", help: "获取验证码图片的接口地址，返回图片或 base64", hidden: (c) => !c.showCaptcha , group: "验证码" },
+      { key: "captchaEndpoint", label: "验证码图片 API", type: "text", placeholder: "/api/captcha/image", help: "获取验证码图片的接口地址，返回图片或 base64；建议改用上方「接口定义引用」", hidden: (c) => !c.showCaptcha , group: "验证码" },
+      { key: "captchaDataSourceId", label: "接口定义引用", type: "select", optionsSource: "apiDataSources", hidden: (c) => !c.showCaptcha, group: "验证码", help: "引用 API Tab 定义的接口（相对路径进 apiPath、完整 URL 进 apiUrl），选中后地址随定义；不引用则用手填地址" },
       { key: "captchaWidth", label: "图片宽度", type: "slider", min: 60, max: 200, step: 5, hidden: (c) => !c.showCaptcha , group: "验证码" },
       { key: "captchaHeight", label: "图片高度", type: "slider", min: 30, max: 80, step: 2, hidden: (c) => !c.showCaptcha , group: "验证码" },
       { key: "captchaBgColor", label: "输入框背景色", type: "color", hidden: (c) => !c.showCaptcha || (c.captchaType as string) !== "image" , group: "验证码" },
@@ -566,7 +573,8 @@ export function registerLoginForm(): void {
       { key: "smsCodePlaceholder", label: "验证码占位提示", type: "text", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
       { key: "smsCodeLength", label: "验证码长度", type: "slider", min: 4, max: 8, step: 1, hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
       { key: "smsButtonText", label: "发送按钮文字", type: "text", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
-      { key: "smsEndpoint", label: "发送验证码 API", type: "text", placeholder: "/api/sms/send", help: "发送短信验证码的接口地址", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
+      { key: "smsEndpoint", label: "发送验证码 API", type: "text", placeholder: "/api/sms/send", help: "发送短信验证码的接口地址；建议改用上方「接口定义引用」", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
+      { key: "smsDataSourceId", label: "接口定义引用", type: "select", optionsSource: "apiDataSources", hidden: (c) => (c.loginType as string) === "password", group: "短信登录", help: "引用 API Tab 定义的接口，选中后地址随定义；不引用则用手填地址" },
       { key: "smsCooldown", label: "冷却秒数", type: "slider", min: 10, max: 120, step: 5, help: "发送后倒计时秒数", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
       { key: "smsBgColor", label: "手机号背景色", type: "color", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },
       { key: "smsTextColor", label: "手机号文字色", type: "color", hidden: (c) => (c.loginType as string) === "password" , group: "短信登录" },

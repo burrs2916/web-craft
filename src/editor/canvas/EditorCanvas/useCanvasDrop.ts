@@ -4,6 +4,7 @@ import { componentRegistry } from '../../registry';
 import { parseTabs, getActiveTabId } from '../../utils/tabsConfig';
 import { getDragInfo, computeGuides } from '../../utils/alignmentGuides';
 import { getEffectiveTransform, type SceneComponent } from '../../../types/editor';
+import { isComponentBlockedBySiteMode, SITE_MODE_STATIC_BLOCK_TEXT } from '../../data/backendRequirement';
 import { getAbsoluteBounds, hitTestContainer } from './hitTest';
 import type { DragPreview, DropTargetPreview, GuideLine } from './types';
 
@@ -142,6 +143,12 @@ export function useCanvasDrop({
       const definition = componentRegistry.get(compType);
       if (!definition) {
         console.warn(`[EditorCanvas] Drop rejected: "${compType}" not found in componentRegistry. Did pluginLoader.initialize() run?`);
+        return;
+      }
+
+      // 防御性双保险：siteMode=static 下后端依赖组件不允许拖入（面板已置灰拦截）
+      if (isComponentBlockedBySiteMode(definition, storeState.apiConfig?.siteMode)) {
+        console.warn(`[EditorCanvas] Drop rejected: "${compType}" ${SITE_MODE_STATIC_BLOCK_TEXT}`);
         return;
       }
 

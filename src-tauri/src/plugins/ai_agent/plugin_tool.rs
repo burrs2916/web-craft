@@ -119,6 +119,7 @@ impl AgentTool for PluginAgentTool {
             success: result.success,
             result: result.output,
             metadata: result.metadata,
-        })
+        
+            images: None,})
     }
 }

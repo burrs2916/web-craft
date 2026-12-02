@@ -1,9 +1,11 @@
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
+import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio, numOr } from "./echartsCore";
 import { useEchartOptions, SENSOR_PRESETS } from "./useEchartOptions";
 import type { ComponentRendererProps } from "../../../types/editor";
-import { useChartData } from "./useChartData";
+import { useChartApiView, ChartApiFrame } from "./chartApiEmptyState";
+import { applyGaugeText } from "./chartGaugeTextConfig";
+import { CHART_API_DATA_KEYS } from "../../chart/chartApiState";
 
 /** 从嵌套对象中按路径取值 */
 function getNestedValue(obj: Record<string, unknown>, path: string): unknown {
@@ -21,7 +23,10 @@ function getNestedValue(obj: Record<string, unknown>, path: string): unknown {
  * 仪表盘 — 对标 sprayv2 工业风格 + 响应式字体 + 数据源联动
  */
 export function GaugeChartRenderer({ config, width, height }: ComponentRendererProps) {
-  config = useChartData(config).config;
+  const { config: apiView, overlay, status } = useChartApiView(config, {
+    dataKeys: CHART_API_DATA_KEYS["echart-gauge-basic"],
+  });
+  config = apiView;
   const isDark = (config.theme as string) !== "light";
 
   // 数据源联动
@@ -49,7 +54,15 @@ export function GaugeChartRenderer({ config, width, height }: ComponentRendererP
   const startAngle = (config.startAngle as number) ?? 220;
   const endAngle = (config.endAngle as number) ?? -40;
   const radius = (config.radius as string) ?? "68%";
-  const center = (config.center as [string, string]) ?? ["50%", "60%"];
+  // 圆心（2026-10-29 P2 去 JSON 化，沿用饼图已定稿口径）：历史 center 数组仍**优先**
+  // （老实例逐像素零变化），没写过才认 centerX/centerY 两个数字键，两者皆空才回原兜底 50%/60%。
+  // 判据与发布端 echart-gauge-* 分支逐字一致 —— 两端各写一套口径必然漂移。
+  const centerLegacy = Array.isArray(config.center) ? (config.center as [string, string]) : null;
+  const cxSet = config.centerX != null && config.centerX !== "";
+  const cySet = config.centerY != null && config.centerY !== "";
+  const center: [string, string] = centerLegacy ?? ((cxSet || cySet)
+    ? [`${numOr(config.centerX, 50)}%`, `${numOr(config.centerY, 60)}%`]
+    : ["50%", "60%"]);
   const style = (config.gaugeStyle as string) ?? "industrial"; // industrial | modern
   const showProgress = (config.showProgress as boolean) ?? true;
   const progressWidth = (config.progressWidth as number) ?? 18;
@@ -205,9 +218,15 @@ export function GaugeChartRenderer({ config, width, height }: ComponentRendererP
     }],
   };
 
+  // 文字与刻度（2026-10-30 按柱状图「数值标签四项」同格补齐）：读数 / 名称 / 刻度数字的颜色、字号、
+  // 纵向位置与分段线、细分刻度的显隐此前全部写死，想改只能去写「自定义配置」。四个键组都没写过 →
+  // applyGaugeText 一个键都不加，老实例画面零变化；发布端 echart-gauge-* 分支同位置同函数（孪生实现）。
+  applyGaugeText(config as Record<string, unknown>, baseOption.series);
+
   const option = useEchartOptions(config, baseOption, scale);
 
   return (
+    <ChartApiFrame overlay={overlay} status={status}>
     <Box sx={CHART_BOX_SX}>
       <ReactEChartsCore
         echarts={echarts}
@@ -218,6 +237,7 @@ export function GaugeChartRenderer({ config, width, height }: ComponentRendererP
         opts={{ devicePixelRatio: dpr }}
         style={{ width: "100%", height: "100%" }}
       />
-    </Box>
+      </Box>
+    </ChartApiFrame>
   );
 }

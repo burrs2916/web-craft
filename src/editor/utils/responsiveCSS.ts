@@ -7,6 +7,7 @@
 
 import type { SceneComponent, BreakpointId, Transform } from "../../types/editor";
 import { getBreakpointConfig } from "../../types/editor";
+import { formatCSSValue } from "../../shared/cssValue";
 
 /**
  * 生成单个组件在指定断点下的 CSS 规则（仅包含与 base 不同的属性）。
@@ -14,29 +15,33 @@ import { getBreakpointConfig } from "../../types/editor";
 function componentRule(comp: SceneComponent, bp: BreakpointId): string | null {
   if (bp === "desktop") return null;
   const override = comp.responsiveOverrides?.[bp];
-  if (!override?.transform) return null;
+  // 刀 93：原来只认 transform 覆盖（`if (!override?.transform) return null`），
+  // 纯 style 覆盖被静默丢掉 —— 而下面第 60 行的 hasOverride 却把 style 覆盖算作"有覆盖"。
+  // 与产物端孪生（scaffold/responsive.ts 两种都认）对不上，件级响应式样式因此写不进预览。
+  if (!override?.transform && !override?.style) return null;
 
   const t: Transform = { ...comp.transform, ...override.transform };
   const lines: string[] = [];
 
   // transform: translate + rotate
-  const hasXY = override.transform.x !== undefined || override.transform.y !== undefined;
-  const hasRot = override.transform.rotation !== undefined;
+  const hasXY = override.transform?.x !== undefined || override.transform?.y !== undefined;
+  const hasRot = override.transform?.rotation !== undefined;
   if (hasXY || hasRot) {
     lines.push(`    transform: translate(${t.x}px, ${t.y}px) rotate(${t.rotation}deg);`);
   }
-  if (override.transform.width !== undefined) {
+  if (override.transform?.width !== undefined) {
     lines.push(`    width: ${t.width}px;`);
   }
-  if (override.transform.height !== undefined) {
+  if (override.transform?.height !== undefined) {
     lines.push(`    height: ${t.height}px;`);
   }
 
-  // style 覆盖
+  // style 覆盖（单位判据与画布/产物/写侧闸门同源，见 shared/cssValue）
   if (override.style) {
     for (const [key, val] of Object.entries(override.style)) {
+      if (val == null || val === "") continue;
       const cssKey = key.replace(/([A-Z])/g, "-$1").toLowerCase();
-      lines.push(`    ${cssKey}: ${typeof val === "number" ? val + "px" : val};`);
+      lines.push(`    ${cssKey}: ${formatCSSValue(key, val)};`);
     }
   }
 

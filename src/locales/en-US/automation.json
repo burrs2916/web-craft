@@ -28,7 +28,9 @@
     "delay": "Wait",
     "deploy": "Deploy site",
     "directionUpload": "Upload",
-    "directionDownload": "Download"
+    "directionDownload": "Download",
+    "agent_task": "AI agent task",
+    "http": "HTTP request"
   },
   "condition": {
     "none": "Default (on success)",
@@ -41,13 +43,16 @@
     "success": "Success",
     "failed": "Failed",
     "cancelled": "Cancelled",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "interrupted": "Interrupted"
   },
   "stepStatus": {
     "running": "Running",
     "success": "Success",
     "failed": "Failed",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "reused": "Inherited",
+    "interrupted": "Interrupted"
   },
   "editor": {
     "newTitle": "New task",
@@ -84,6 +89,32 @@
     "expectStderr": "Expected stderr contains",
     "expectExitCode": "Expected exit code",
     "conditionHint": "\"On failure\" steps only run when a prior step fails; \"Always\" runs regardless; default follows the success path.",
+    "dataFlow": "Step data flow (continuity)",
+    "dataFlowHint": "After a step succeeds, built-in outputs stdout / stderr / exit_code are injected automatically, and named outputs stack on top. Downstream command/path/URL fields can reference them with double-brace variables (click a variable chip to copy the full reference); input bindings may declare an alias as a shorter form.",
+    "outputs": "Outputs (referenced downstream)",
+    "addOutput": "Add output",
+    "outputName": "Output name",
+    "outputSource": "Source channel",
+    "outputPath": "JSON dot path (empty = whole output)",
+    "outputLenient": "Skip on extract failure",
+    "inputs": "Input bindings (upstream outputs)",
+    "addInput": "Add input",
+    "inputFromStep": "From step",
+    "inputKey": "Output key",
+    "inputAs": "Alias (optional)",
+    "inputAsHint": "Leave empty to reference by the full step key",
+    "noUpstream": "No upstream steps yet: add and save prior steps first, then configure input bindings",
+    "varCopyHint": "Click to copy the full reference",
+    "varCopied": "Copied",
+    "dataFlowChip": "flow: {{out}} out / {{in}} ref",
+    "requireOutputName": "Each output needs a name",
+    "badOutputName": "Output names cannot contain whitespace, dots or braces",
+    "reservedOutputName": "Output names cannot shadow built-in keys stdout / stderr / exit_code",
+    "dupOutputName": "Output names must be unique",
+    "requireInputFrom": "Each input binding needs a source step",
+    "requireInputKey": "Each input binding needs an output key",
+    "badInputAlias": "Aliases cannot contain whitespace, dots or braces",
+    "inputFromUnknown": "The input binding's source step no longer exists (deleted or reordered); please reselect",
     "save": "Save",
     "confirm": "OK",
     "requireName": "Please enter a task name",
@@ -110,7 +141,22 @@
     "scheduleDailyHint": "0=00:00, 90=01:30, 1410=23:30",
     "scheduleHourlyMinute": "Minute of hour (0-59)",
     "scheduleHourlyHint": "e.g. 30 fires at :30 of every hour",
-    "scheduleHint": "The scheduler polls every 30s. 'Run on startup' fires once after launch; scheduled tasks run continuously for work continuity."
+    "scheduleHint": "The scheduler polls every 30s. 'Run on startup' fires once after launch; scheduled tasks run continuously for work continuity.",
+    "agent": "AI agent",
+    "agentHint": "Pick a built-in agent (model & tools configured in the AI agents page)",
+    "agentNoModel": "No model configured",
+    "agentAutoPermission": "Auto permission",
+    "agentConfirmPermission": "Confirm required (avoid unattended)",
+    "agentInstruction": "Instruction for the AI agent",
+    "agentInstructionHint": "e.g. Advance reverse jobs: call job_list first, continue per resumeQueue, then ledger_write",
+    "agentTaskHint": "Runs on the same engine as the chat window: the instruction supports {{step.output}} variables; the final reply goes to stdout and can be extracted as outputs; each run creates a reviewable audit conversation. For reverse pipelines, set 'Linked reverse job' above so run results append to the job LEDGER.",
+    "agentTimeoutSecs": "AI timeout (secs, default 1800)",
+    "requireAgent": "Pick an AI agent for this step",
+    "requireInstruction": "Fill in the instruction for the AI agent",
+    "reverseJob": "Linked reverse job ID (optional)",
+    "reverseJobPlaceholder": "e.g. site-a-import",
+    "reverseJobHint": "When linked, runs reconcile both ways: before each run the job's LEDGER + disk digest is mechanically injected (the AI step's first action is locked to ledger_read — no re-capture, no recompute), and the run result is appended to the LEDGER LOG (.webcraft/reverse/<jobId>/) — one continuity chain shared by the AI assistant and automation",
+    "reverseJobNoOptions": "No reverse jobs found: set a working directory or start a capture in My Websites first, or type a jobId directly"
   },
   "history": {
     "empty": "No runs yet. Run a task to see results here",
@@ -119,7 +165,8 @@
     "triggerType": {
       "manual": "Manual",
       "schedule": "Scheduled",
-      "startup": "Startup"
+      "startup": "Startup",
+      "resume": "Resume"
     },
     "duration": "Duration",
     "cancel": "Cancel run",
@@ -162,7 +209,19 @@
       "7d": "Last 7 days"
     },
     "viewAllOutput": "View all",
-    "collapseOutput": "Collapse"
+    "collapseOutput": "Collapse",
+    "resume": "Resume from checkpoint",
+    "resumeHint": "Skip completed steps, inherit their outputs and continue from the breakpoint",
+    "resumeStarted": "Resumed from checkpoint",
+    "resumeFail": "Resume failed",
+    "clearHistory": "Clear History",
+    "clearConfirmTitle": "Clear Run History",
+    "clearConfirmText": "All run records (including output details) will be deleted. This cannot be undone. Continue?",
+    "cleared": "Cleared {{count}} records",
+    "clearFail": "Failed to clear",
+    "cancelBtn": "Cancel",
+    "clearOldBtn": "Clean Records Older Than 30 Days",
+    "clearHint": "The app auto-cleans records older than 90 days on startup (keeping the latest 200 runs per task). You can also clean manually here."
   },
   "stat": {
     "totalRuns": "Total runs",

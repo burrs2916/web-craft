@@ -1,5 +1,6 @@
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML, toJsString } from "../../layout";
+import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
 
 /**
  * auth-sso-button 组件 → HTML (v2)
@@ -22,6 +23,8 @@ import { escapeHTML, toJsString } from "../../layout";
  */
 export const ssoButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
+  // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
+  const staticSite = ctx.scene.apiConfig?.siteMode === "static";
   const text = String(c.text ?? "SSO 登录");
   const ssoUrl = String(c.ssoUrl ?? "");
   const protocol = String(c.protocol ?? "oidc");
@@ -79,6 +82,12 @@ export const ssoButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     btnStyle.push("background: transparent");
     btnStyle.push(`color: ${bgColor}`);
     btnStyle.push(`border: 1px solid ${borderColor}`);
+  }
+
+  // 静态站：按钮禁用 + 说明条，不产出 SSO 脚本（回调处理链依赖 token/userInfo 后端端点）
+  if (staticSite) {
+    return `<button id="${btnId}" disabled title="此组件需要后端 API，当前站点为静态站" style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>` +
+      `<div id="${errorId}" style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:4px;padding:8px 12px;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center;margin-top:4px">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;
   }
 
   let html = `<button id="${btnId}" style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>`;

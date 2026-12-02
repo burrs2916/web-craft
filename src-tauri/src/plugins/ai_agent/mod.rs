@@ -13,4 +13,6 @@ pub mod memory_tool;
 pub mod repair_plan;
 pub mod repair_kb;
 pub mod repair_kb_tool;
+pub mod site_reverse_tool;
+pub mod canvas_ops_tool;
 pub mod command_audit;

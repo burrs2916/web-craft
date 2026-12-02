@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>可行性分析 · Deskcraft：面向 Tauri 2 的可视化组装器</title>
+<style>
+  :root{
+    --ink:#12161c; --ink-2:#2c3542; --muted:#5b6472; --faint:#8a929e;
+    --line:#e3e6eb; --line-strong:#ccd2da;
+    --bg:#fbfbfc; --surface:#ffffff; --surface-2:#f6f7f9;
+    --teal:#0f766e; --teal-bg:#e6f4f1;
+    --amber:#b45309; --amber-bg:#fdf3e3;
+    --blue:#1d4ed8; --blue-bg:#eef2ff;
+    --red:#b91c1c; --red-bg:#fdecec;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:15.5px; line-height:1.78; letter-spacing:.01em;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:0 28px 96px}
+  header.hero{padding:56px 0 28px; border-bottom:1px solid var(--line)}
+  .kicker{font-size:12.5px; letter-spacing:.16em; color:var(--teal); font-weight:600; text-transform:uppercase}
+  h1{font-size:34px; line-height:1.32; margin:12px 0 14px; letter-spacing:-.01em; font-weight:700}
+  .sub{font-size:16px; color:var(--muted); max-width:780px}
+  .meta{margin-top:22px; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--faint)}
+  .meta b{color:var(--ink-2); font-weight:600}
+
+  .verdict{margin:32px 0 0; background:var(--surface); border:1px solid var(--line-strong); border-left:4px solid var(--teal); border-radius:4px; padding:22px 26px}
+  .verdict h2{margin:0 0 8px; font-size:15px; letter-spacing:.04em; color:var(--teal)}
+  .verdict p{margin:0 0 10px; font-size:16px}
+  .verdict p:last-child{margin-bottom:0}
+  .score{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:3px; margin:20px 0 0}
+  .score div{background:var(--surface); padding:14px 16px}
+  .score span{display:block; font-size:12.5px; color:var(--faint); margin-bottom:4px}
+  .score strong{font-size:17px; font-weight:700}
+  .s-high{color:var(--teal)} .s-mid{color:var(--amber)} .s-new{color:var(--blue)}
+
+  nav.toc{margin:34px 0 0; padding:16px 20px; background:var(--surface-2); border:1px solid var(--line); border-radius:4px; font-size:14px}
+  nav.toc ol{margin:0; padding-left:20px; columns:2; column-gap:36px}
+  nav.toc li{margin:2px 0}
+  nav.toc a{color:var(--ink-2); text-decoration:none; border-bottom:1px solid transparent}
+  nav.toc a:hover{border-bottom-color:var(--teal); color:var(--teal)}
+
+  section{margin-top:52px; scroll-margin-top:20px}
+  h2{font-size:23px; line-height:1.4; margin:0 0 6px; font-weight:700; letter-spacing:-.005em}
+  h2 .num{color:var(--faint); font-weight:600; margin-right:10px; font-size:19px}
+  .lead{color:var(--muted); margin:0 0 20px; font-size:15px}
+  h3{font-size:16.5px; margin:30px 0 8px; font-weight:700; color:var(--ink)}
+  h4{font-size:14.5px; margin:20px 0 6px; font-weight:700; color:var(--ink-2)}
+  p{margin:0 0 14px}
+  strong{font-weight:700}
+  em{font-style:normal; background:linear-gradient(transparent 62%, #d9f0eb 62%); padding:0 1px}
+  code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.6px; background:var(--surface-2); border:1px solid var(--line); border-radius:3px; padding:1px 5px; color:var(--ink-2)}
+  ul,ol{margin:0 0 14px; padding-left:22px}
+  li{margin:5px 0}
+  li::marker{color:var(--faint)}
+
+  .table-wrap{overflow-x:auto; margin:16px 0 8px; border:1px solid var(--line); border-radius:4px; background:var(--surface)}
+  table{border-collapse:collapse; width:100%; font-size:13.6px; line-height:1.62}
+  th,td{text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{background:var(--surface-2); font-weight:600; color:var(--ink-2); font-size:13px; white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.n{white-space:nowrap; color:var(--muted)}
+  .tag{display:inline-block; font-size:11.5px; line-height:1.6; padding:0 7px; border-radius:3px; border:1px solid; white-space:nowrap}
+  .t-keep{color:var(--teal); background:var(--teal-bg); border-color:#bfe3dc}
+  .t-mod{color:var(--amber); background:var(--amber-bg); border-color:#f0d9b5}
+  .t-new{color:var(--blue); background:var(--blue-bg); border-color:#cfd8fb}
+  .t-no{color:var(--red); background:var(--red-bg); border-color:#f3cccc}
+
+  figure{margin:22px 0 10px}
+  figure svg{display:block; width:100%; height:auto; background:var(--surface); border:1px solid var(--line); border-radius:4px}
+  figcaption{font-size:12.8px; color:var(--faint); margin-top:8px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:4px; padding:18px 20px}
+  .card h4{margin-top:0}
+  .card p:last-child, .card ul:last-child{margin-bottom:0}
+  .card.warn{border-left:3px solid var(--amber)}
+  .card.risk{border-left:3px solid var(--red)}
+  .card.good{border-left:3px solid var(--teal)}
+
+  .callout{background:var(--surface-2); border:1px solid var(--line); border-radius:4px; padding:16px 20px; margin:18px 0; font-size:14.4px}
+  .callout b{color:var(--teal)}
+  .callout.amber{background:var(--amber-bg); border-color:#f0d9b5}
+  .callout.amber b{color:var(--amber)}
+
+  .pill-row{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 18px}
+  .pill{font-size:12.8px; color:var(--ink-2); background:var(--surface); border:1px solid var(--line-strong); border-radius:999px; padding:3px 12px}
+
+  pre.snippet{margin:14px 0 8px; background:#f7f9fb; border:1px solid var(--line); border-left:3px solid var(--ink-2); border-radius:4px; padding:14px 16px; overflow-x:auto; font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:12.4px; line-height:1.72; color:#25303d}
+  pre.snippet .c{color:#8a929e}
+  pre.snippet .k{color:#b45309}
+  pre.snippet .s{color:#0f766e}
+
+  ol.roadmap{list-style:none; padding:0; margin:18px 0 0; border-left:2px solid var(--line-strong); margin-left:8px}
+  ol.roadmap li{position:relative; padding:0 0 20px 26px; margin:0}
+  ol.roadmap li::before{content:""; position:absolute; left:-7px; top:9px; width:12px; height:12px; border-radius:50%; background:var(--surface); border:2px solid var(--teal)}
+  ol.roadmap li.new::before{border-color:var(--blue)}
+  ol.roadmap .t{font-weight:700; font-size:14.6px}
+  ol.roadmap .w{font-size:12.6px; color:var(--faint); margin-left:10px; font-weight:400}
+  ol.roadmap .d{font-size:14px; color:var(--ink-2); margin-top:3px}
+
+  ol.qs{list-style:none; padding:0; margin:16px 0 0; counter-reset:q}
+  ol.qs li{counter-increment:q; position:relative; padding:14px 18px 14px 52px; background:var(--surface); border:1px solid var(--line); border-radius:4px; margin:0 0 10px; font-size:14.2px}
+  ol.qs li::before{content:"Q" counter(q); position:absolute; left:16px; top:14px; font-weight:700; color:var(--faint); font-size:13px}
+  ol.qs b{display:block; margin-bottom:2px}
+
+  footer{margin-top:64px; padding-top:22px; border-top:1px solid var(--line); font-size:12.8px; color:var(--faint)}
+  footer code{font-size:12px}
+
+  @media (max-width:760px){
+    .wrap{padding:0 18px 64px}
+    h1{font-size:26px}
+    .score{grid-template-columns:1fr}
+    nav.toc ol{columns:1}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="kicker">Feasibility Study · 2026-11-06</div>
+  <h1>Deskcraft：给 Tauri 2 的抽象代码<br>装一个可视化组装器</h1>
+  <p class="sub">不是把网页编辑器搬到桌面，而是把 Tauri 2 里那些「声明式、可枚举、有固定写法」的抽象代码（插件初始化、窗口、菜单、托盘、快捷键、权限、打包配置）物化成带类型端口的积木，在装配图上接线成套，再生成一个可编译、可校验、可打包的标准 Tauri 2 工程。</p>
+  <div class="meta">
+    <span>技术底座：<b>Tauri 2.12.3</b>（2026-10-10，最低 Rust 1.90）</span>
+    <span>证据来源：<b>本机 crate 源码 + 官方 schema</b></span>
+    <span>参照对象：<b>web-craft</b>（仅作资产参照，非迁移主体）</span>
+  </div>
+</header>
+
+  <div class="verdict">
+    <h2>可行性判定</h2>
+    <p><b>成立，且比「桌面版网页编辑器」这个命题更收敛、更容易做成。</b>原因是一句反直觉的事实：Tauri 2 里绝大多数「抽象代码」根本不在 Rust 里——插件参数走 <code>tauri.conf.json</code>，授权走 <code>capabilities/*.json</code>，命令清单走 <code>build.rs</code>。这三样都是纯数据，天生适合可视化装配。</p>
+    <p>真正的产品价值也不在画布，而在一件人工必然做错的事：<em>同一条命令必须在三个地方同时成立</em>——进 <code>generate_handler!</code>、进 <code>AppManifest::commands</code>、进目标窗口的 capability。漏一处，运行时静默拒绝。组装器把这件事变成静态断言。</p>
+    <div class="score">
+      <div><span>可组装面（声明式能力）</span><strong class="s-high">可行 · 覆盖约 80% 常用用法</strong></div>
+      <div><span>一致性保证（三处 + 权限拼写）</span><strong class="s-high">可行 · 是本产品的地基</strong></div>
+      <div><span>任意 Rust 逻辑可视化</span><strong class="s-new">不可行 · 划为用户区段</strong></div>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <ol>
+      <li><a href="#s1">这是一个组装器，不是编辑器</a></li>
+      <li><a href="#s2">「抽象代码」到底抽象在哪一层</a></li>
+      <li><a href="#s3">单元契约：让「能不能连」变成类型问题</a></li>
+      <li><a href="#s4">装配图与三视图：一次装配，四处同源</a></li>
+      <li><a href="#s5">目标架构</a></li>
+      <li><a href="#s6">能力注册表：从 crate 里自动长出积木</a></li>
+      <li><a href="#s7">ACL 悬崖：最容易被忽略的运行时边界</a></li>
+      <li><a href="#s8">产物形态：生成工程，而不是运行时壳</a></li>
+      <li><a href="#s9">生成与手改的边界</a></li>
+      <li><a href="#s10">与 web-craft 的关系：复用、改造、不带走</a></li>
+      <li><a href="#s11">七个会真正咬人的坑</a></li>
+      <li><a href="#s12">路线图与 Go/No-Go</a></li>
+    </ol>
+  </nav>
+
+<!-- ============ 01 ============ -->
+<section id="s1">
+  <h2><span class="num">01</span>这是一个组装器，不是编辑器</h2>
+  <p class="lead">定位必须先钉死，否则后面每一个功能都会长歪：一边滑向「又一个 UI 设计器」，一边滑向「可视化写 Rust」。</p>
+
+  <p>一句话定义：<strong>Deskcraft 是把 Tauri 2 的声明式抽象代码装箱成积木、用类型化连线装配成应用骨架、并保证生成结果在运行时真的被授权通过的组装器。</strong>它的输入是「我要一个带托盘、能读文件、主窗口只能读不能删的桌面应用」，输出是一个标准 Tauri 2 工程 + 一份「每条命令都被授权」的证明。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">它是什么</th><th style="width:34%">判据</th><th>为什么这条判据成立</th></tr>
+    <tr><td><b>抽象代码的积木台</b></td><td>每个积木背后对应一段可枚举、写法固定的代码或配置</td><td>插件 init、菜单结构、窗口属性、capability 条目都有唯一正确写法，可以被模板化</td></tr>
+    <tr><td><b>类型化接线板</b></td><td>连线两端必须是兼容端口，不兼容就连不上</td><td>现在这件事靠人记：<code>EventBinding</code> 是点对点字符串（<code>src/types/editor.ts:130-162</code>），没有任何类型检查</td></tr>
+    <tr><td><b>生成前校验器</b></td><td>十条静态断言，全过才允许生成</td><td>悬空命令、未注册、未授权、拼错权限、空 scope 在运行时全是静默失败</td></tr>
+    <tr><td><b>受控区段生成器</b></td><td>只写自己拥有的那几段，用户代码永不被覆盖</td><td>不做 Rust AST 双向 round-trip，宏、泛型、条件编译会把解析器打穿</td></tr>
+  </table>
+  </div>
+
+  <div class="grid2" style="margin-top:18px">
+    <div class="card risk">
+      <h4>不是 UI 设计器</h4>
+      <p>界面单元只是积木的一个子类（<code>kind: "ui"</code>）。画布是它的编辑视图，不是产品本体。如果把它当设计器做，会得到「又一个 web-craft」，而 Tauri 的窗口、托盘、权限一条都装不进去。</p>
+    </div>
+    <div class="card risk">
+      <h4>不是逻辑编排引擎</h4>
+      <p>节点不是 <code>if</code>/<code>loop</code>，是<em>能力</em>与<em>授权</em>。允许用户在图里编排业务分支，等于承诺一个运行时解释器，而 Tauri 的命令体是编译期 Rust——承诺兑现不了。</p>
+    </div>
+    <div class="card risk">
+      <h4>不是 IDE</h4>
+      <p>不接管完整源码编辑，只接管「生成区段」与「注册面」。用户可以随时用 VS Code 打开生成工程继续写业务逻辑，组装器不因此失效。</p>
+    </div>
+    <div class="card good">
+      <h4>是「应用骨架的编译器」</h4>
+      <p>最贴切的类比：<b>IR + 代码生成 + 静态校验</b>，目标语言是 Tauri 工程（Rust / JSON / TS 三种输出）。骨架能编译，业务留空。</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <b>一条硬边界，写进产品说明书第一页：</b>组装器只组装<strong>声明式代码</strong>。命令体内的业务逻辑属于用户区段，可被模板初始化，但生成器永不覆盖。这条边界不是能力缺陷，是产品能活三年的前提——见 <a href="#s9" style="color:var(--teal)">§09</a>。
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2">
+  <h2><span class="num">02</span>「抽象代码」到底抽象在哪一层</h2>
+  <p class="lead">先把可拼面切开，否则会误以为「组装器 = 生成 Rust」。事实相反：绝大多数抽象代码是数据。</p>
+
+  <p>拿最典型的能力包 <code>fs</code> 做样本：插件在 <code>tauri-plugin-fs-2.7.1/permissions/autogenerated/commands/</code> 下发布了 <strong>27 个命令权限文件</strong>（<code>copy_file</code>、<code>create</code>、<code>exists</code>、<code>read_text_file</code> …），每个文件形如 <code>identifier = "allow-read-text-file"</code> + <code>commands.allow = ["read_text_file"]</code>。而 Rust 侧要写的只有一行：<code>.plugin(tauri_plugin_fs::init())</code>——因为 <code>init</code> 内部已经用 <code>generate_handler!</code> 注册了全部 27 条命令（<code>tauri-plugin-fs-2.7.1/src/lib.rs:559</code>）。参数则从 <code>tauri.conf.json &gt; plugins.fs</code> 读（同文件 <code>api.config()</code>）。</p>
+
+  <p>结论：<strong>越「系统级」的能力，越不在 Rust 里。</strong>把它们做成积木，实质是把三个 JSON/TOML 面装配起来。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">档位</th><th style="width:26%">包含什么</th><th style="width:26%">组装器怎么处理</th><th>判据 / 样本</th></tr>
+    <tr><td><b>A · 纯参数</b><br><span class="tag t-keep">全自动</span></td><td>插件配置、窗口属性、bundle 与签名、capability 条目、菜单与托盘结构、快捷键组合、更新源</td><td>直接写配置 IR → 生成 JSON。零 Rust 输出。</td><td>窗口有 66+ 个键（<code>decorations</code>/<code>transparent</code>/<code>titleBarStyle</code>/<code>windowEffects</code>…），配置 schema 共 <b>73 个定义</b></td></tr>
+    <tr><td><b>B · 固定片段 + 参数</b><br><span class="tag t-mod">模板生成</span></td><td><code>.plugin(x::init())</code>、<code>Builder</code> 链式参数、<code>generate_handler!</code> 装配、state 注册、<code>AppManifest::commands([...])</code></td><td>参数化片段：只有声明插槽可被填，其余是常量字符串</td><td>插件 <code>init</code> 是固定契约：<code>dialog</code> 甚至是无参签名（<code>lib.rs:188</code>），没有任何可填的洞</td></tr>
+    <tr><td><b>C · 用户区段</b><br><span class="tag t-no">不可视化</span></td><td>命令体内的业务逻辑、复杂异步编排、自定义协议、sidecar 内部实现、签名凭据</td><td>首生成填模板，之后永不覆盖；UI 只显示只读预览</td><td>函数体是任意 Rust，无法用表单表达，也不该尝试</td></tr>
+    <tr><td><b>D · 不参与</b></td><td>CI、代码签名密钥、商店上架文案、崩溃上报服务</td><td>只声明「需要它」，给出清单与校验，不代做</td><td>凭据不落盘，只记录「它存在、应该放哪」</td></tr>
+  </table>
+  </div>
+
+  <h3>用比例说话：装配一个「读文件」能力，谁在干活</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">产物</th><th style="width:12%">行数</th><th style="width:18%">由谁写</th><th>内容</th></tr>
+    <tr><td><code>tauri.conf.json &gt; plugins.fs</code></td><td class="n">1–4 行</td><td><span class="tag t-keep">组装器</span></td><td><code>requireLiteralLeadingDot</code> 等参数，全部来自表单</td></tr>
+    <tr><td><code>capabilities/main.json</code></td><td class="n">4–8 行</td><td><span class="tag t-keep">组装器</span></td><td><code>permissions: ["fs:allow-read-text-file"]</code> + <code>windows: ["main"]</code></td></tr>
+    <tr><td><code>src/lib.rs</code></td><td class="n">1 行</td><td><span class="tag t-mod">模板</span></td><td><code>.plugin(tauri_plugin_fs::init())</code>（去重、位置固定）</td></tr>
+    <tr><td><code>src/commands/read_config.rs</code></td><td class="n">8–20 行</td><td><span class="tag t-no">用户</span></td><td>函数签名由组装器给，函数体是用户的</td></tr>
+    <tr><td><code>build.rs</code> + <code>generate_handler!</code></td><td class="n">2 行变更</td><td><span class="tag t-keep">组装器</span></td><td>命令名一致性的两处，机械生成</td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">→ 五个落点里，<strong>三个完全自动、一个模板、只有一个是人的</strong>。这就是「组装器」的真实工作量分布，也是它值得做的原因：人只该写那个真正独特的东西。</p>
+
+  <div class="callout amber">
+    <b>反过来说，判死线也在这里：</b>如果一个能力包超过 20% 的常见用法需要生成非模板的 Rust 片段，说明抽象粒度选错了——应该退回去做「配置与能力组装器」（只生成 conf + capabilities，命令手写），而不是硬做通用代码生成。
+  </div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3">
+  <h2><span class="num">03</span>单元契约：让「能不能连」变成类型问题</h2>
+  <p class="lead">现有组件契约是视觉契约——它管「多大、能不能旋转、怎么渲染」，不管「连上去语义对不对」。组装器要补的正是后者。</p>
+
+  <p><code>ComponentDefinition</code>（<code>src/types/editor.ts:279-321</code>）已经是一套很成熟的「一类可拖入画布的东西」的描述：<code>defaultSize / minSize / defaultConfig / configSchema / renderer / events / actions / dataSchema / defaultChildren</code>。它唯一的缺口是<strong>语义端口</strong>。所以单元契约不是重写，而是在同一形状上外挂三样东西：<code>ports</code>、<code>requires</code>、<code>provides</code>。</p>
+
+  <h3>3.1 统一字段（三类单元共用）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:18%">字段</th><th style="width:26%">类型</th><th style="width:30%">作用</th><th>校验含义</th></tr>
+    <tr><td><code>kind</code></td><td><code>"ui" | "capability" | "assembly"</code></td><td>决定可落哪个视图</td><td>落错视图直接报错（界面单元不许出现在能力矩阵里）</td></tr>
+    <tr><td><code>id</code></td><td>命名空间路径，如 <code>plugin.fs.read_text_file</code></td><td>唯一标识与引用解析键</td><td>全局唯一；被引用却不存在即悬空</td></tr>
+    <tr><td><code>paramsSchema</code></td><td><code>ConfigField[]</code></td><td>属性面板表单，<b>复用现有 48 种字段类型</b>（<code>:323-326</code>）</td><td>参数非法阻断生成</td></tr>
+    <tr><td><code>ports</code></td><td><code>{ in: Port[], out: Port[] }</code></td><td>语义端口，见 3.2</td><td>连线合法性判定</td></tr>
+    <tr><td><code>provides</code></td><td><code>CapabilityRef[]</code></td><td>本单元贡献的命令 / 权限 ident</td><td>全局唯一，且必须被注册</td></tr>
+    <tr><td><code>requires</code></td><td><code>CapabilityRef[]</code></td><td>本单元运行所需授权（含 scope）</td><td>必须被某窗口 capability 覆盖</td></tr>
+    <tr><td><code>emits / consumes</code></td><td><code>EventRef[]</code>（名 + payload schema）</td><td>事件通道</td><td>事件名唯一；payload 可赋值</td></tr>
+    <tr><td><code>resources</code></td><td><code>ResourceRef[]</code></td><td>图标、schema、sidecar 二进制</td><td>缺失阻断打包</td></tr>
+    <tr><td><code>code</code></td><td><code>CodeFragment[]</code>（含命名插槽）</td><td>参数化片段：init / register / 签名</td><td>只有声明插槽可被填充</td></tr>
+    <tr><td><code>constraints</code></td><td><code>Constraint[]</code></td><td>局部约束：唯一性、非空 scope、顺序</td><td>生成前静态校验</td></tr>
+  </table>
+  </div>
+
+  <h3>3.2 八种端口，四种连线规则</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">端口</th><th style="width:30%">载荷</th><th style="width:24%">产出方</th><th>消费方</th></tr>
+    <tr><td><code>command</code></td><td><code>{ name, params, returns }</code></td><td>能力单元</td><td>界面单元、菜单、托盘、快捷键</td></tr>
+    <tr><td><code>event</code></td><td><code>{ name, payload }</code></td><td>能力单元、装配单元</td><td>任意单元</td></tr>
+    <tr><td><code>state</code></td><td><code>{ key, schema, persistent }</code></td><td>装配单元（state 容器）</td><td>store 能力单元、界面单元</td></tr>
+    <tr><td><code>grant</code></td><td><code>{ capabilityIdent, scope? }</code></td><td>能力单元</td><td><b>窗口</b>的 capability 槽（唯一合法终点）</td></tr>
+    <tr><td><code>window</code></td><td><code>{ label, url, decorations }</code></td><td>装配单元（窗口）</td><td>菜单、托盘、授权目标</td></tr>
+    <tr><td><code>resource</code></td><td><code>{ path, kind }</code></td><td>任意</td><td>打包器、sidecar、资源加载</td></tr>
+    <tr><td><code>component</code></td><td><code>componentId</code></td><td>界面单元</td><td>界面单元（容器嵌套）</td></tr>
+    <tr><td><code>datasource</code></td><td><code>{ sourceType, schema }</code></td><td>装配单元（sqlite / http / ws）</td><td>界面单元的 <code>dataSchema</code> 兼容位</td></tr>
+  </table>
+  </div>
+
+  <div class="pill-row">
+    <span class="pill">command 只接 command</span>
+    <span class="pill">grant 只接窗口的 capability 槽</span>
+    <span class="pill">datasource 只接类型兼容位</span>
+    <span class="pill">event 两端 payload 必须可赋值</span>
+  </div>
+
+  <h3>3.3 一条最省事、也最关键的解耦</h3>
+  <p><strong>界面单元不声明权限，只声明「我要调哪个命令」。</strong>授权发生在它所在的窗口上。这一条把「界面」与「授权」彻底分开：同一个按钮组件放进 <code>main</code> 窗口能读文件、放进 <code>preview</code> 窗口不能，差别只在那条 <code>grant</code> 连到了哪个窗口。若让界面单元自带权限，等价于把权限散落到每个组件里，权限矩阵立刻不可读了。</p>
+
+  <h3>3.4 三类单元的必填差异</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">类别</th><th style="width:34%">必填</th><th>关键约束</th></tr>
+    <tr><td><code>ui.*</code><br>界面单元</td><td><code>renderer</code>（edit/preview 同源）、<code>configSchema</code>、<code>events</code>、<code>requires</code>（前端要调的 invoke 命令）</td><td>声明了 <code>dataConfigMixin</code> 就必须有兼容 datasource 端口；「用户配了不生效比没有更糟」（<code>editor.ts:310-320</code>）这条教训继续沿用</td></tr>
+    <tr><td><code>plugin.*</code><br><code>core.*</code><br>能力单元</td><td><code>provides</code>（命令 ident）、<code>requires</code>（权限 ident + scope）、<code>paramsSchema</code>、三段 <code>code</code>（init / handler / register）</td><td>scope 不得为空；命令名不得与已存在冲突；同一插件不得被两个单元重复 init</td></tr>
+    <tr><td><code>assembly.*</code><br>装配单元</td><td>窗口 → <code>out: window</code>；菜单/托盘/快捷键 → <code>out: command</code>；state 容器 → <code>out: state</code>；sqlite → <code>out: datasource</code></td><td>窗口 label 唯一且 capability 集合非空（否则自绘标题栏点了没反应）；组合键冲突与平台保留键黑名单；托盘必须有图标资源</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4">
+  <h2><span class="num">04</span>装配图与三视图：一次装配，四处同源</h2>
+  <p class="lead">"视图联动"这件事在组装器里比在编辑器里更硬：联动错了不是排版难看，是生成出来的应用运行时被拒。</p>
+
+  <h3>4.1 四个视图，一张 IR</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:16%">视图</th><th style="width:34%">看什么</th><th>回答的问题</th></tr>
+    <tr><td><b>装配图</b><br><span class="tag t-new">核心视图</span></td><td>积木 + 类型化连线（能力 → 窗口、事件 → 命令、数据源 → 组件）</td><td>这个应用的骨架长什么样、谁依赖谁</td></tr>
+    <tr><td><b>界面画布</b></td><td>界面单元的实际渲染（复用现有渲染器，P1 毫秒级）</td><td>用户看到的界面是不是对的</td></tr>
+    <tr><td><b>能力矩阵</b></td><td>行 = 窗口，列 = 能力；格子 = 已授权 / 未授权 / 需求冲突</td><td>哪个窗口能干什么，权限是不是给宽了</td></tr>
+    <tr><td><b>代码视图</b></td><td>生成后的 <code>tauri.conf.json</code>、<code>capabilities/*.json</code>、<code>lib.rs</code> 片段，区段着色</td><td>我到底生成了什么，哪段不是我的</td></tr>
+  </table>
+  </div>
+
+  <h3>4.2 三条不变量（写进架构，不许破）</h3>
+  <div class="grid2">
+    <div class="card good">
+      <h4>① 单一 IR</h4>
+      <p>所有视图共享同一份 <code>AppDSL</code>。任何视图都不许持有私有状态副本——一旦有副本，就必然出现「画布上连了、矩阵里没连」。</p>
+    </div>
+    <div class="card good">
+      <h4>② 派生是纯函数</h4>
+      <p>能力矩阵、运行视图、生成产物都是 <code>f(IR)</code>。派生结果不可反向写回 IR；要改只能改 IR。</p>
+    </div>
+    <div class="card good">
+      <h4>③ 写只经动作面</h4>
+      <p>唯一的写入口是动作集合（沿用 web-craft 的 <code>canvas_ops</code> 模式），因此 AI 与人类走同一条门，审核闸门只需守一处。</p>
+    </div>
+    <div class="card warn">
+      <h4>④ IR 第一天带版本号</h4>
+      <p><code>SceneDSL</code> 没有 <code>schemaVersion</code>（<code>scene.ts:129-172</code>）是现成的教训。组装器的 IR 变更频率只会更高，必须有版本 + 迁移器。</p>
+    </div>
+  </div>
+
+  <h3>4.3 走一遍：给主窗口加一个「读配置」按钮</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">#</th><th style="width:26%">动作</th><th style="width:34%">IR 变化</th><th>联动到的视图</th></tr>
+    <tr><td class="n">1</td><td>从积木库拖入 <code>plugin.fs.read_text_file</code></td><td>新增能力单元 + <code>provides.command</code></td><td>装配图出现节点；能力矩阵出现新行候选</td></tr>
+    <tr><td class="n">2</td><td>把它的 <code>grant</code> 连到 <code>main</code> 窗口</td><td>窗口 <code>capabilities[]</code> 追加 <code>fs:allow-read-text-file</code></td><td>矩阵格子由灰变绿；代码视图 <code>capabilities/main.json</code> 增行</td></tr>
+    <tr><td class="n">3</td><td>画布里给按钮加事件，连到该 <code>command</code> 端口</td><td>新增类型化边 <code>{from: portRef, to: portRef}</code></td><td>按钮出现「已接线」标记；悬空检查通过</td></tr>
+    <tr><td class="n">4</td><td>点「校验」</td><td>无（只读）</td><td>十条断言全过 → 允许生成；若第 2 步没做，第 3 步当场标红「未授权」</td></tr>
+    <tr><td class="n">5</td><td>点「生成」</td><td>无（读）</td><td>产出工程 → P3 真机 <code>tauri dev</code></td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">关键在<b>第 4 步之前就能看见错</b>：现有工作流里，「忘了授权」这个错要等到运行时点了按钮没反应、翻 ACL 报错文案才被发现。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5">
+  <h2><span class="num">05</span>目标架构</h2>
+  <p class="lead">五层，层间只传数据不传状态；红色虚线是校验失败的回写路径。</p>
+
+  <figure>
+    <svg viewBox="0 0 1000 492" role="img" aria-label="Deskcraft 目标架构示意图">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8a929e"/>
+        </marker>
+        <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e"/>
+        </marker>
+        <marker id="ar-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/>
+        </marker>
+      </defs>
+
+      <rect x="0" y="0" width="1000" height="492" fill="#ffffff"/>
+
+      <!-- Band 1 -->
+      <rect x="8" y="14" width="984" height="82" rx="4" fill="#f6f7f9" stroke="#e3e6eb"/>
+      <text x="22" y="36" font-family="PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#12161c">① 事实源</text>
+      <text x="22" y="54" font-family="PingFang SC, sans-serif" font-size="10" fill="#8a929e">可离线、可版本化</text>
+
+      <rect x="150" y="28" width="196" height="54" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="162" y="46" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#2c3542">crate 注册表</text>
+      <text x="162" y="63" font-family="SF Mono, monospace" font-size="9.5" fill="#5b6472">permissions/*.toml · schemas</text>
+      <text x="162" y="76" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">163 条 core allow + 插件命令</text>
+
+      <rect x="358" y="28" width="176" height="54" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="370" y="46" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#2c3542">配置 schema</text>
+      <text x="370" y="63" font-family="SF Mono, monospace" font-size="9.5" fill="#5b6472">schema.tauri.app/config/2</text>
+      <text x="370" y="76" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">73 个定义 / 172,879 字节</text>
+
+      <rect x="546" y="28" width="196" height="54" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="558" y="46" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#2c3542">现有工程 gen/schemas</text>
+      <text x="558" y="63" font-family="SF Mono, monospace" font-size="9.5" fill="#5b6472">acl-manifests · desktop-schema</text>
+      <text x="558" y="76" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">81 KB / 148 KB</text>
+
+      <rect x="754" y="28" width="222" height="54" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="766" y="46" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#2c3542">官方脚手架基线</text>
+      <text x="766" y="63" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">create-tauri-app / tauri init</text>
+      <text x="766" y="76" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">不自造模板矩阵</text>
+
+      <!-- arrow band1 -> band2 -->
+      <line x1="250" y1="96" x2="250" y2="116" stroke="#8a929e" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="620" y1="96" x2="620" y2="116" stroke="#8a929e" stroke-width="1.4" marker-end="url(#ar)"/>
+      <text x="258" y="110" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">抽取积木</text>
+      <text x="628" y="110" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">读工程现状</text>
+
+      <!-- Band 2 -->
+      <rect x="8" y="120" width="984" height="96" rx="4" fill="#eef2ff" stroke="#cfd8fb"/>
+      <text x="22" y="142" font-family="PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#1d4ed8">② 编辑面</text>
+      <text x="22" y="160" font-family="PingFang SC, sans-serif" font-size="10" fill="#5b6472">只产生动作，不改文件</text>
+
+      <rect x="150" y="132" width="196" height="60" rx="3" fill="#ffffff" stroke="#1d4ed8"/>
+      <text x="162" y="152" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#1d4ed8">装配图</text>
+      <text x="162" y="169" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">积木 + 八种类型化端口</text>
+      <text x="162" y="183" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">连线不兼容则连不上</text>
+
+      <rect x="358" y="132" width="176" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="370" y="152" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">属性面板</text>
+      <text x="370" y="169" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">paramsSchema → 表单</text>
+      <text x="370" y="183" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">复用 48 种字段类型</text>
+
+      <rect x="546" y="132" width="196" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="558" y="152" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">能力矩阵</text>
+      <text x="558" y="169" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">窗口 × 能力 的授权表</text>
+      <text x="558" y="183" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">给宽了会标出来</text>
+
+      <rect x="754" y="132" width="222" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="766" y="152" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">界面画布 / 代码视图</text>
+      <text x="766" y="169" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">ui 单元渲染 · 生成预览</text>
+      <text x="766" y="183" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">均为 IR 的纯函数派生</text>
+
+      <!-- feedback dashed: 校验器 -> 装配图 -->
+      <path d="M 600 254 L 600 230 L 250 230 L 250 196" fill="none" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#ar-red)"/>
+      <text x="300" y="224" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#b91c1c">校验失败 → 回写出错单元</text>
+
+      <!-- arrow band2 -> band3 -->
+      <line x1="800" y1="216" x2="800" y2="250" stroke="#0f766e" stroke-width="1.4" marker-end="url(#ar-teal)"/>
+      <text x="808" y="238" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#0f766e">提交动作</text>
+
+      <!-- Band 3 -->
+      <rect x="8" y="242" width="984" height="96" rx="4" fill="#e6f4f1" stroke="#bfe3dc"/>
+      <text x="22" y="264" font-family="PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#0f766e">③ 中枢</text>
+      <text x="22" y="282" font-family="PingFang SC, sans-serif" font-size="10" fill="#5b6472">单一真源 + 唯一写入口</text>
+
+      <rect x="150" y="254" width="256" height="60" rx="3" fill="#ffffff" stroke="#0f766e"/>
+      <text x="162" y="274" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="700" fill="#0f766e">AppDSL · 单一 IR</text>
+      <text x="162" y="291" font-family="SF Mono, monospace" font-size="9.5" fill="#5b6472">windows / units / edges / grants / plugins</text>
+      <text x="162" y="305" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">首日带 schemaVersion + 迁移器</text>
+
+      <rect x="418" y="254" width="256" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="430" y="274" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">校验器 · 十条静态断言</text>
+      <text x="430" y="291" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">悬空 / 未注册 / 未授权 / 拼错</text>
+      <text x="430" y="305" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">空 scope / 重复 init / 唯一性冲突</text>
+
+      <rect x="686" y="254" width="290" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="698" y="274" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">动作面 + 五档闸门</text>
+      <text x="698" y="291" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">人改与 AI 改走同一条入口</text>
+      <text x="698" y="305" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">高风险动作需确认 · 可回滚</text>
+
+      <!-- arrow band3 -> band4 -->
+      <line x1="280" y1="338" x2="280" y2="360" stroke="#0f766e" stroke-width="1.4" marker-end="url(#ar-teal)"/>
+      <text x="288" y="354" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#0f766e">校验通过后生成</text>
+      <line x1="760" y1="338" x2="760" y2="360" stroke="#8a929e" stroke-width="1.4" marker-end="url(#ar)"/>
+      <text x="768" y="354" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">只读派生</text>
+
+      <!-- Band 4 -->
+      <rect x="8" y="364" width="984" height="86" rx="4" fill="#f6f7f9" stroke="#e3e6eb"/>
+      <text x="22" y="386" font-family="PingFang SC, sans-serif" font-size="12.5" font-weight="700" fill="#12161c">④ 产出</text>
+      <text x="22" y="404" font-family="PingFang SC, sans-serif" font-size="10" fill="#8a929e">工程是真源</text>
+
+      <rect x="150" y="374" width="196" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="162" y="394" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">生成器 · 多目标</text>
+      <text x="162" y="411" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">JSON / Rust / TS 三种输出</text>
+      <text x="162" y="425" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">区段所有权 + 哈希守卫</text>
+
+      <rect x="358" y="374" width="176" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="370" y="394" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">Tauri 2 工程</text>
+      <text x="370" y="411" font-family="SF Mono, monospace" font-size="9" fill="#5b6472">conf · capabilities</text>
+      <text x="370" y="424" font-family="SF Mono, monospace" font-size="9" fill="#5b6472">build.rs · lib.rs · cmds</text>
+
+      <rect x="546" y="374" width="196" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="558" y="394" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">P1 / P2 / P3 预览</text>
+      <text x="558" y="411" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">毫秒 · 秒级 · 分钟级</text>
+      <text x="558" y="425" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">P3 是唯一权威</text>
+
+      <rect x="754" y="374" width="222" height="60" rx="3" fill="#ffffff" stroke="#ccd2da"/>
+      <text x="766" y="394" font-family="PingFang SC, sans-serif" font-size="11.5" font-weight="600" fill="#2c3542">安装包 / 分发</text>
+      <text x="766" y="411" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#5b6472">三平台 target · 图标集</text>
+      <text x="766" y="425" font-family="PingFang SC, sans-serif" font-size="9.5" fill="#8a929e">签名与凭据只校验不代管</text>
+
+      <!-- Band 5 -->
+      <rect x="8" y="458" width="984" height="30" rx="4" fill="#fdf3e3" stroke="#f0d9b5"/>
+      <text x="22" y="478" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#b45309">⑤ 守卫</text>
+      <text x="150" y="478" font-family="PingFang SC, sans-serif" font-size="10.2" fill="#5b6472">用户区段永不被覆盖 · 生成区段哈希校验 · 删除单元保留 .orphan.rs · IR 版本迁移 · 模板跟随 Tauri 大版本升级</text>
+    </svg>
+    <figcaption>架构图。三条约束：层间只传数据；编辑面不直接写文件（只提交动作）；工程是唯一真源，预览是它的派生物。</figcaption>
+  </figure>
+
+  <h3>5.1 为什么「工程是真的、预览是假的」顺序不能反</h3>
+  <p>因为 Tauri 的授权是<strong>编译期固化</strong>的：<code>capabilities/*.json</code> 在构建时生成 ACL 清单，<code>build.rs</code> 里 <code>AppManifest</code> 决定的命令权限也只在编译期生效。任何「运行时再决定谁能调什么」的设计都会撞上这条，除非用运行时 ACL 注入（<code>Manager::add_capability</code>，<code>tauri-2.11.1/src/lib.rs:813</code>，<code>dynamic-acl</code> 默认开启）——而那条路只适合做预览壳，不适合当主产物，理由见 <a href="#s8" style="color:var(--teal)">§08</a>。</p>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6">
+  <h2><span class="num">06</span>能力注册表：从 crate 里自动长出积木</h2>
+  <p class="lead">积木库不能手写。手写的词表三个月就会和 Tauri 上游脱节，而脱节的后果是「面板里有的权限运行时不存在」——最坏的一类错。</p>
+
+  <h3>6.1 三处可机读的权威来源（本机已核验）</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">来源</th><th style="width:22%">形态</th><th style="width:14%">规模</th><th>能长出什么</th></tr>
+    <tr><td><code>tauri-2.11.1/permissions/&lt;module&gt;/autogenerated/reference.md</code></td><td>九个模块（app / event / image / menu / path / resources / tray / webview / window）</td><td class="n"><b>163</b> 条 <code>allow-*</code><br>window 78 · menu 22 · webview 18 · app 15 · tray 12 · path 8 · image 5 · event 4 · resources 1</td><td>core 能力积木及其权限 ident；每条的说明文案</td></tr>
+    <tr><td><code>tauri-plugin-&lt;x&gt;/permissions/</code></td><td><code>autogenerated/commands/*.toml</code> + <code>default.toml</code> + <code>scope.toml</code> + <code>schemas/schema.json</code></td><td class="n">fs 插件 <b>27</b> 个命令 toml<br>schema.json 133,738 字节</td><td>插件能力积木、命令 ↔ 权限 ident 精确映射、scope 结构与默认值</td></tr>
+    <tr><td><code>tauri.conf.json</code> schema（<code>schema.tauri.app/config/2</code>）</td><td>JSON Schema Draft-07 风格</td><td class="n"><b>73</b> 个定义<br><b>172,879</b> 字节</td><td>配置类积木的参数表单（窗口 66+ 键、bundle、插件配置开放映射）</td></tr>
+  </table>
+  </div>
+
+  <p>插件侧是一个<b>有限集</b>，这让「一次把能力库做全」变得可行：官方插件目录共 <b>30</b> 个插件页面（autostart、barcode-scanner、biometric、cli、clipboard-manager、deep-link、dialog、fs、geolocation、global-shortcut、haptics、http、localhost、log、nfc、notification、opener、os、persisted-scope、positioner、process、shell、single-instance、sql、store、stronghold、updater、upload、websocket、window-state），官方支持表按 crate 列 <b>33</b> 行（另含 torch、system-tray、window-customization），全部标 Rust 1.90。本机 registry 实装了其中 6 个——clipboard-manager、dialog、fs、global-shortcut、notification、opener——而这 6 个恰好就是 §12 排给 MVP 的那 6 个能力包，意味着积木库第一天就能做全，不必等上游补齐。</p>
+
+  <p>工程里已有的 <code>gen/schemas/</code> 是第四个来源，而且更贴近实际：<code>acl-manifests.json</code>（81,019 字节）直接给出「本项目当前可用的全部命令与权限」，<code>capabilities.json</code>（823 字节）是当前 capability 的解析结果，<code>desktop-schema.json</code>（148,318 字节）是平台裁剪后的配置 schema。组装器读它，就能知道「这个工程现在到底能调什么」——这是做增量装配（往现有工程里加东西）的入口。</p>
+
+  <h3>6.2 两级抽象，解决「面板爆炸」</h3>
+  <p>如果按「一条命令一个积木」，光 <code>fs</code> 就 27 个、加上 core 的 163 条，面板首页就是两百多个格子，没人能用。所以面板必须是两级：</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>L1 · 能力包（插件 / 模块）</h4>
+      <p>面板上看到的是「文件系统」「对话框」「全局快捷键」这样的包。<b>拖入即声明依赖</b>，但不授予任何权限——这一步只是「我要用它」。</p>
+    </div>
+    <div class="card">
+      <h4>L2 · 命令开关（包内展开）</h4>
+      <p>展开后是 27 个命令，每个带说明与 scope 输入。开关一开就是一个 <code>grant</code> 端口，拖到窗口即完成授权。</p>
+    </div>
+  </div>
+  <p style="margin-top:14px">这个结构还有第二个好处：<strong>「装了什么」与「允许什么」在 UI 上是两个动作</strong>，正好对应 Tauri 的两层（依赖 vs capability）。把它们合成一个开关的产品，最终一定会做出「默认全开」——那是安全事故，不是便利。</p>
+
+  <h3>6.3 无法自动发现的部分（必须承认的缺口）</h3>
+  <ul>
+    <li><b>应用自有命令</b>：只能靠用户声明或扫描 <code>#[tauri::command]</code> 得到，权限 ident 由 <code>build.rs</code> 的 <code>AppManifest::commands</code> 在编译期生成（<code>tauri-build-2.7.3/src/acl.rs:91</code>），组装器可以预演但无法在生成前拿到真实清单。</li>
+    <li><b>sidecar 与外部二进制</b>：<code>externalBin</code> 只声明路径，行为完全不可知，只能做存在性与平台三元组校验。</li>
+    <li><b>第三方插件</b>：只要它按官方结构发布 <code>permissions/</code>，就能自动发现；不按的话就退化为手工登记，必须有这个兜底入口。</li>
+  </ul>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7">
+  <h2><span class="num">07</span>ACL 悬崖：最容易被忽略的运行时边界</h2>
+  <p class="lead">这条事实决定了产品必须有两种模式，也决定了「授权校验」为什么是组装器的地基而不是附加功能。</p>
+
+  <p>先看代码。判定发生在 IPC 入口（<code>tauri-2.12.3/src/webview/mod.rs:2080-2107</code>）：</p>
+  <pre class="snippet"><span class="k">if</span> (plugin_command.is_some() || has_app_acl_manifest || !is_local)
+   &amp;&amp; request.cmd != FETCH_CHANNEL_DATA_COMMAND
+   &amp;&amp; invoke.acl.is_none()
+{
+    <span class="c">// reject: "Command {} not allowed by ACL"</span>
+}</pre>
+
+  <p>把它翻译成人话，是一个<strong>悬崖</strong>而不是斜坡：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:22%">应用是否声明 AppManifest</th><th style="width:26%">自定义命令（本地来源）</th><th style="width:22%">插件命令</th><th>后果</th></tr>
+    <tr><td>不声明<br><span style="font-size:12.5px;color:var(--muted)">（web-craft 现状：<code>build.rs</code> 只有 <code>tauri_build::build()</code>）</span></td><td><b>默认放行</b></td><td>永远走 ACL</td><td>两百多条命令照常可调，迁移友好；但多窗口隔离与远程内容风险裸奔</td></tr>
+    <tr><td>声明<br><span style="font-size:12.5px;color:var(--muted)"><code>AppManifest::commands([...])</code></span></td><td><b>立刻必须被 capability 覆盖</b></td><td>永远走 ACL</td><td>逐窗口逐命令授权，上架与隔离必需；漏一条就是运行时全拒</td></tr>
+  </table>
+  </div>
+
+  <p>这就是为什么「宽松 / 严格」不能是一个隐藏设置，必须是产品上可见的一次性选择，且切换时由组装器<strong>自动补齐</strong>：</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:14%">模式</th><th style="width:26%">build.rs</th><th style="width:26%">命令调用</th><th>适用</th></tr>
+    <tr><td><b>宽松</b></td><td>不声明 AppManifest</td><td>本地命令全部可用</td><td>MVP 默认；把现有项目接进来时不必先补一百条授权</td></tr>
+    <tr><td><b>严格</b></td><td>声明 AppManifest + 全部命令进 capability</td><td>逐窗口逐命令</td><td>要上架、要多窗口隔离、要加载远程内容</td></tr>
+  </table>
+  </div>
+
+  <div class="callout">
+    <b>切换时组装器必须做的三件事：</b>① 生成 <code>AppManifest::commands([...])</code>（snake_case，自动派生 <code>allow-$command</code> / <code>deny-$command</code>）；② 给每个窗口生成 capability 文件；③ 跑「每条命令至少被一个窗口覆盖」的断言，并列出覆盖为空的命令让用户处置。<b>人手做这件事必然漏，漏了就是全拒</b>——这是本产品价值最扎实的一处。
+  </div>
+
+  <h3>7.1 三条可以写进帮助文案的报错，来自真实运行时</h3>
+  <ul>
+    <li><code>Command {} not allowed by ACL</code> —— 命令没被任何 capability 覆盖。</li>
+    <li><code>{command} not allowed on window "{label}", webview "{label}", URL: {origin}… allowed on: … referenced by: capability: maincap, permission: allow-command</code> —— 覆盖了，但覆盖在别的窗口上。这条文案本身就在教用户「矩阵」这个概念，可以直接作为 UI 文案。</li>
+    <li><code>Command not found</code> —— 权限 ident 拼错或插件没装，最典型的是「面板里有、运行时没有」。</li>
+  </ul>
+
+  <p style="font-size:14px;color:var(--muted)">还有一条容易被忽略的语义：<em>如果一个窗口没有匹配任何 capability，它对 IPC 层完全没有访问权</em>（<code>tauri-utils-2.10.1/src/acl/capability.rs:79-105</code>）。所以「窗口必须有至少一个 capability」不是建议，是硬约束——这条应该做成窗口单元的非空校验。</p>
+</section>
+
+<!-- ============ 08 ============ -->
+<section id="s8">
+  <h2><span class="num">08</span>产物形态：生成工程，而不是运行时壳</h2>
+  <p class="lead">最诱人的方案是「做一个通用运行时，配置即应用」——启动快、不用装 Rust。它不能当主产物，四个理由都是硬的。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:26%">否决理由</th><th>依据</th></tr>
+    <tr><td>自定义命令体是任意 Rust</td><td>壳无法在运行时解释执行。组装器几乎必然要支持用户自己的业务命令，一支持就断。</td></tr>
+    <tr><td><code>build.rs</code> 是编译期脚本</td><td><code>AppManifest</code> 只能在编译期生效。壳要支持逐命令授权，就得预置全部命令实现——等于把用户的应用提前写死。</td></tr>
+    <tr><td>打包分发只对真工程成立</td><td><code>bundle.externalBin / resources / icon / targets / 签名 / 更新产物</code>，壳没有这些概念。</td></tr>
+    <tr><td>第二个语义消费者</td><td>壳与生成器是两套翻译器，长期漂移成本高于每次多编译一遍。</td></tr>
+  </table>
+  </div>
+
+  <h3>8.1 但预览必须是三段，而不是一段</h3>
+  <p>「快」和「真」是矛盾的，解法是分开做、分别标注可信度，而不是拿一个折中方案骗自己。</p>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:12%">段</th><th style="width:28%">机制</th><th style="width:14%">延迟</th><th style="width:26%">能验证什么</th><th>不能验证什么</th></tr>
+    <tr><td><b>P1 界面</b></td><td>直接渲染 UI 子集 IR（复用现有画布渲染器）</td><td class="n">毫秒</td><td>布局、样式、交互态、数据绑定</td><td>任何原生行为</td></tr>
+    <tr><td><b>P2 装配</b></td><td>预编译通用壳（预置 8–12 个常用插件 + 窗口/菜单/托盘通用指令），加载同一份 IR</td><td class="n">秒级</td><td>窗口与能力接线是否自洽；插件命令在授权后是否真能调</td><td>自定义命令、sidecar、打包差异</td></tr>
+    <tr><td><b>P3 真机</b></td><td>生成工程 + <code>tauri dev</code></td><td class="n">冷启 30–90s<br>增量数秒</td><td>全部</td><td>—（唯一权威）</td></tr>
+  </table>
+  </div>
+
+  <div class="callout amber">
+    <b>P2 的漂移防线（缺了就变成谎报器，比没有更糟）：</b>壳与生成器必须共用同一张「IR → 动作语义表」，两者都只是翻译器；并用 fixture 断言同一份 IR 在壳里与生成工程里的可观察行为一致——同一组 <code>invoke</code> 成功、同一组被 ACL 拒绝。<b>这条断言是 P2 的准入条件，不是优化项。</b>
+  </div>
+
+  <p>顺带一个正面事实：预置壳这条路在技术上是被支持的——<code>dynamic-acl</code> 默认开启，<code>Manager::add_capability</code> 允许运行时注入 capability（<code>tauri-2.11.1/src/lib.rs:813</code>，<code>CapabilityBuilder</code> 在 <code>src/ipc/capability_builder.rs:27</code>）。所以 P2 能真的验证「授权后才通」，而不是假装通。这也是它值得做的原因。</p>
+</section>
+
+<!-- ============ 09 ============ -->
+<section id="s9">
+  <h2><span class="num">09</span>生成与手改的边界</h2>
+  <p class="lead">决定这个产品能不能用三年的，不是生成得多漂亮，而是「用户手改之后会发生什么」。</p>
+
+  <div class="grid2">
+    <div class="card risk">
+      <h4>不做：Rust AST 双向 round-trip</h4>
+      <p>维护成本随语法覆盖面爆炸；用户手写的宏、泛型、条件编译会把解析器打穿。一旦开始做，就变成「维护一个不完整的 Rust 编译器」。</p>
+    </div>
+    <div class="card good">
+      <h4>要做：区段所有权</h4>
+      <p>每个生成文件顶部带 <code>// @generated … do not edit</code>；文件内只有标记区段由生成器写，用户代码只能落在 <code>// &gt;&gt;&gt; user</code> 与 <code>// &lt;&lt;&lt; user</code> 之间。</p>
+    </div>
+    <div class="card good">
+      <h4>要做：命令单元一文件</h4>
+      <p><code>src/commands/&lt;unit_id&gt;.rs</code>：签名与注册由生成器写，函数体默认是用户区段——首次生成填模板，之后永不覆盖。</p>
+    </div>
+    <div class="card good">
+      <h4>要做：哈希守卫 + orphan</h4>
+      <p>记录上次写出区段的哈希；被手改则拒绝覆盖并进入冲突视图（不静默吞掉）。单元被删时保留 <code>.orphan.rs</code> 并提示，不直接删用户可能写过逻辑的文件。</p>
+    </div>
+  </div>
+
+  <h3>9.1 五个必须写进说明书的失败模式</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:34%">用户行为</th><th style="width:26%">后果</th><th>产品的正确反应</th></tr>
+    <tr><td>把业务逻辑写进生成区段</td><td>下次生成被覆盖</td><td>生成前对比哈希；不一致就中止并展示差异，而不是覆盖后道歉</td></tr>
+    <tr><td>绕过编辑器手改 capability</td><td>严格模式下运行时拒绝</td><td>重新导入工程时解析 <code>gen/schemas/capabilities.json</code> 与手改文件，标记「IR 之外的手改」</td></tr>
+    <tr><td>升级 Tauri 大版本</td><td>模板与权限词表同时漂移</td><td>这是长期成本不是一次性成本：模板库必须版本化，IR 迁移器与模板版本绑定</td></tr>
+    <tr><td>删掉仍被引用的单元</td><td>悬空命令、编译失败</td><td>删除前跑悬空检查；拒绝并列出引用链</td></tr>
+    <tr><td>在多个窗口复用同一 label</td><td>运行时窗口创建失败</td><td>label 唯一性在单元层强校验，通配 label（<code>preview-*</code>）要显式声明为模式</td></tr>
+  </table>
+  </div>
+
+  <p style="font-size:14px;color:var(--muted)">补充一条工程基线策略：<b>不自己造模板矩阵</b>。用官方脚手架（<code>create-tauri-app</code> / <code>tauri init</code>）产出空工程作为基线，组装器只覆盖受控文件。这样 Tauri 上游的前端模板演进（Vite / React / Vue / Svelte 各种组合）不需要组装器跟进。</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <h2><span class="num">10</span>与 web-craft 的关系：复用、改造、不带走</h2>
+  <p class="lead">web-craft 的价值是「已经证明过的一套编辑器工程范式」，不是「一个等着被搬走的成品」。判据只有一条：这个资产面向的是「网页」还是「Tauri 工程」。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:30%">现有资产</th><th style="width:12%">处置</th><th>理由（带定位）</th></tr>
+    <tr><td><code>ComponentDefinition</code> + 48 种 <code>ConfigField</code></td><td><span class="tag t-keep">复用</span></td><td><code>src/types/editor.ts:279-321</code>、<code>:323-326</code>；外挂 <code>ports/requires/provides</code> 即可成为单元契约</td></tr>
+    <tr><td>属性面板与表单渲染</td><td><span class="tag t-keep">复用</span></td><td>参数表单本质是 schema → 控件，与「网页/桌面」无关</td></tr>
+    <tr><td><code>canvas_ops</code> 动作面 + 五档权限闸门</td><td><span class="tag t-keep">复用</span></td><td>AI 装配动作走同一条门；「写只经动作面」这条不变量直接沿用</td></tr>
+    <tr><td>面板诚实性扫描（<code>panel-honesty-scan</code>）</td><td><span class="tag t-keep">复用</span></td><td>「配了不生效」是同一个病，在组装器里更致命（配了权限不生效 = 运行时拒）</td></tr>
+    <tr><td><code>EventBinding</code> 点对点字符串连线</td><td><span class="tag t-mod">改造</span></td><td><code>:130-162</code> 无类型检查；要变成类型化边 <code>{from: portRef, to: portRef, mapping}</code></td></tr>
+    <tr><td><code>ComponentCapabilities</code>（可旋转/可拖拽…）</td><td><span class="tag t-mod">改造</span></td><td><code>:22-28</code> 是视觉能力，降为界面单元的内部字段；语义端口另立</td></tr>
+    <tr><td><code>SceneDSL.views[]</code> + codegen <code>toString()</code></td><td><span class="tag t-mod">改造</span></td><td><code>scene.ts:129-172</code> 是「页面集合」，要扩成 <code>AppDSL</code>（窗口 + 装配图 + 权限）；生成从单端 HTML 变成多目标 + 区段</td></tr>
+    <tr><td>布局模型（等比 <code>contain</code> 缩放）</td><td><span class="tag t-no">换骨</span></td><td><code>canvasConfig.ts:38-43</code> 的 <code>fitMode</code> 只适合固定画幅；桌面窗口要 anchor + dock + 流式</td></tr>
+    <tr><td>SSH/SFTP 发布链路</td><td><span class="tag t-no">不带走</span></td><td>产物是安装包，不是站点；这条链路在本产品里没有对应物</td></tr>
+    <tr><td>站点 SEO / 站点地图体系</td><td><span class="tag t-no">不带走</span></td><td>无对应概念</td></tr>
+    <tr><td>反推工作站（<code>src/reverse</code>）</td><td><span class="tag t-no">不带走</span></td><td>把网站反推成组件是另一个产品线</td></tr>
+  </table>
+  </div>
+
+  <p style="margin-top:16px"><strong>量级判断：</strong>组件契约、属性面板、动作面、渲染器这几块是成熟资产，可直接搬（约占总工作量的一半以下）；而 IR、校验器、生成器、区段守卫、能力注册表抽取，是<em>这个产品真正的新东西</em>，也是排期的主体。把 web-craft 当「起跑线」而不是「半成品」，是这份可行性判断的基本口径。</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="s11">
+  <h2><span class="num">11</span>七个会真正咬人的坑</h2>
+  <p class="lead">按「出现概率 × 破坏力」排序，前三个是必须在 M1 就定方案的。</p>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:26%">坑</th><th style="width:32%">为什么一定会遇到</th><th>对策</th></tr>
+    <tr><td class="n">1</td><td><b>抽象粒度选错</b></td><td>按命令做积木 → 面板两百格不可用；按插件做积木 → 无法表达「只允许读、不允许删」这种真实需求</td><td>两级抽象（§6.2）：包是依赖、命令是授权。粒度判据用「20% 规则」（§02）</td></tr>
+    <tr><td class="n">2</td><td><b>三处一致性漏一处</b></td><td><code>generate_handler!</code> / <code>AppManifest</code> / capability 是三个文件三种语法，人工维护必漂</td><td>一致性由生成器单点产出 + 十条断言；不允许用户编辑这三处</td></tr>
+    <tr><td class="n">3</td><td><b>IR 无版本</b></td><td>一旦上线就有存量工程；<code>SceneDSL</code> 的现状就是反面教材（<code>scene.ts:129-172</code>）</td><td>首日 <code>schemaVersion</code> + 迁移器；迁移器本身要有 fixture 回归</td></tr>
+    <tr><td class="n">4</td><td><b>P2 壳谎报</b></td><td>壳与生成器是两套实现，必然漂移；用户会拿 P2 的结果当结论</td><td>共用语义表 + fixture 断言；P2 UI 上显式标注「未覆盖命令」清单</td></tr>
+    <tr><td class="n">5</td><td><b>默认权限过宽</b></td><td>空 scope 或默认全开能让所有 demo 都跑通，代价是安全事故</td><td>空 scope 直接报错；<code>fs/http/shell</code> 必须有 scope 才能生成；矩阵给「过宽」标记</td></tr>
+    <tr><td class="n">6</td><td><b>模板跟不上 Tauri 大版本</b></td><td>上游 2.x 迭代频繁（本机 registry 同时存在 2.10–2.12 多个版本），插件 API 会变</td><td>模板库版本化并与 IR 版本绑定；升级作为发布事件，不是自动跟随</td></tr>
+    <tr><td class="n">7</td><td><b>「组装器」变成第二 IDE</b></td><td>用户会要求「顺手把这个函数改一下」，功能范围于是无限扩张</td><td>用§01 的边界与§09 的区段所有权硬顶；提供「在 VS Code 中打开」而不是内嵌完整编辑器</td></tr>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section id="s12">
+  <h2><span class="num">12</span>路线图与 Go/No-Go</h2>
+  <p class="lead">先证伪三个假设，再谈排期。三个都过，MVP 约 3.5–5 个月；有一个不过，产品要收缩或改形。</p>
+
+  <h3>12.1 Go / No-Go：三个可证伪的假设</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th style="width:6%">假设</th><th style="width:30%">要验证什么</th><th style="width:40%">实验（1–2 周，可丢弃代码）</th><th>失败条件</th></tr>
+    <tr><td><b>H1</b></td><td>抽象代码真的可以模板化</td><td>拿 <code>fs</code>（27 命令）+ <code>dialog</code> + <code>global-shortcut</code> 做 3 个能力包，只用「配置 + 固定 init + capability」装配一个能跑的小应用，全程不生成自定义 Rust</td><td>&gt;20% 的常见用法需要生成非模板 Rust → 粒度错误，收缩为「配置与能力组装器」</td></tr>
+    <tr><td><b>H2</b></td><td>三处一致性可机械保证</td><td>严格模式下两条用例：未授权必拒、授权必通；零手改可编译可运行；人为删掉一条 capability 后组装器必须报出是哪条命令</td><td>无法在不读 Rust 源码的前提下判定「已注册」→ 需要放弃严格模式或引入编译期探测</td></tr>
+    <tr><td><b>H3</b></td><td>装配图能被理解</td><td>找一个不写 Rust 的人，15 分钟内完成「加读文件命令 → 授权给主窗口 → 按钮触发 → P3 跑通」</td><td>需要讲解超过 15 分钟或必须看代码才能完成 → 视图模型要重做</td></tr>
+  </table>
+  </div>
+
+  <p style="font-size:14px;color:var(--muted)">如果 H1 失败：产品收缩为「配置与能力组装器」——只生成 <code>tauri.conf.json</code> 与 <code>capabilities/*.json</code>，命令全部手写。范围约减 60%，仍然解决最痛的一致性校验问题，但价值主张从「组装应用」退为「配置与权限管理器」。</p>
+
+  <h3>12.2 路线图</h3>
+  <ol class="roadmap">
+    <li><b class="t">M0 · 证伪三假设</b><span class="w">1–2 周</span><div class="d">三个一次性 spike，代码可丢弃。产出：H1/H2/H3 的判定与一份「能力包清单」初稿。</div></li>
+    <li><b class="t">M1 · IR + 单元契约 + 能力注册表</b><span class="w">4–6 周</span><div class="d">定 <code>AppDSL</code>（带版本）、<code>UnitDefinition</code>、八种端口；从 crate 与 <code>gen/schemas</code> 自动抽取积木；<code>fs</code> 全命令 + core 九模块可浏览。</div></li>
+    <li class="new"><b class="t">M2 · 装配图 + 能力矩阵 + 校验器</b><span class="w">5–7 周</span><div class="d">类型化连线、四视图联动（同一 IR）、十条断言、错误回写定位到单元。此阶段结束应能「装配但不生成」，用 mock 导出验证 IR 正确性。</div></li>
+    <li><b class="t">M3 · 生成器 + 区段守卫 + 三段预览</b><span class="w">4–6 周</span><div class="d">多目标生成、哈希守卫、orphan 策略、宽松/严格双模式切换、P1/P2/P3。</div></li>
+    <li class="new"><b class="t">M4 · MVP 收口</b><span class="w">3–4 周</span><div class="d">6 个高频能力包（fs / dialog / notification / clipboard / global-shortcut / opener）、向导式新建工程、三平台打包配置、文档与失败模式说明。</div></li>
+  </ol>
+
+  <p style="margin-top:18px"><strong>总量判断：</strong>MVP 约 <b>3.5–5 个月</b>（单人全职，按已有 web-craft 资产可复用一半前端估）；1.0（含多窗口路由、sidecar、更新链路、模板版本化）约 <b>6–8 个月</b>。排期主体是 M2 + M3，不是画布。</p>
+
+  <h3>12.3 需要你拍板的四件事</h3>
+  <ol class="qs">
+    <li><b>抽象粒度：插件包 + 命令开关（推荐）还是只到插件包？</b>只到包级会失去「同包内差异化授权」，而那正是 fs 最常见的真实需求；只到命令级会让面板不可用。</li>
+    <li><b>是否把界面单元纳入第一版？</b>纳入 = 能交付「完整应用」；不纳入 = 先做纯能力组装器，界面用官方模板或手写，MVP 可提前 4–6 周。</li>
+    <li><b>起步方式：fork web-craft 做 spike，还是抽核重建？</b>fork 快但会继承 188 个未提交改动与 <code>codegen ↔ editor</code> 的目录级双向依赖；抽核慢但边界干净。</li>
+    <li><b>默认模式：宽松（推荐用于 MVP）还是严格？</b>宽松迁移友好，严格才能上架与多窗口隔离。建议默认宽松但首次「准备发布」时强制走一次严格化向导。</li>
+  </ol>
+</section>
+
+<footer>
+  <p><b>证据索引（全部为本机源码或官方 schema，可复核）</b></p>
+  <p>Tauri 运行时：<code>tauri-2.12.3/src/webview/mod.rs:2080-2107</code>（ACL 判定与报错文案）· <code>tauri-2.11.1/src/lib.rs:813</code>（<code>Manager::add_capability</code>）· <code>:40</code>（<code>dynamic-acl</code> 默认开启）· <code>src/ipc/capability_builder.rs:27</code>（<code>CapabilityBuilder</code>）· <code>src/ipc/authority.rs:245/355/403/430</code>（拒绝文案）。</p>
+  <p>权限与配置：<code>tauri-2.11.1/permissions/&lt;9 模块&gt;/autogenerated/reference.md</code>（163 条 allow）· <code>tauri-plugin-fs-2.7.1/permissions/autogenerated/commands/*.toml</code>（27 个）· <code>permissions/schemas/schema.json</code>（133,738 字节）· <code>https://schema.tauri.app/config/2</code>（172,879 字节 / 73 定义）· <code>tauri-utils-2.10.1/src/acl/capability.rs:79-105,150-156</code>（无 capability 即无 IPC 访问）· <code>tauri-build-2.7.3/src/acl.rs:91-118</code>（<code>AppManifest</code>）。</p>
+  <p>插件目录：<code>https://tauri.app/plugin/</code>（Official Features 30 个插件页面 · 支持表 33 行 crate，全部 Rust 1.90）· 本机 registry 实装 6 个：<code>clipboard-manager-2.3.2</code>、<code>dialog-2.7.x/2.8.3</code>、<code>fs-2.5.x/2.7.1</code>、<code>global-shortcut-2.3.2</code>、<code>notification-2.3.3/2.4.0/2.7.0</code>、<code>opener-2.5.x/2.7.2</code>。</p>
+  <p>插件契约：<code>tauri-plugin-fs-2.7.1/src/lib.rs:559-588</code>（<code>init</code> + 27 命令注册 + <code>api.config()</code>）· <code>tauri-plugin-dialog-2.7.1/src/lib.rs:188</code>（无参 <code>init</code>）。</p>
+  <p>web-craft 参照：<code>src/types/editor.ts:22-28,49-61,130-162,163-178,238-269,279-321,310-320,323-326</code> · <code>src/utils/canvasConfig.ts:38-43</code>（<code>fitMode</code>）· <code>src/types/scene.ts:129-172</code>（无 <code>schemaVersion</code>）· <code>src-tauri/src/preview_service.rs</code>（本地预览服务）· <code>src-tauri/build.rs</code>（无 <code>app_manifest</code>）· <code>src-tauri/gen/schemas/</code>（81 KB / 148 KB / 823 B）。</p>
+  <p style="margin-top:14px">Deskcraft · 可行性分析 · 2026-11-06 · 全程只读，未改动任何业务代码。</p>
+</footer>
+
+</div>
+</body>
+</html>

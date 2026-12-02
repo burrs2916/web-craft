@@ -4,6 +4,7 @@ import { parseOptionItems } from "../../../editor/data/optionItems";
 import { fieldScaleFactor } from "../../../editor/data/scaleFit";
 import { resolveEffectiveDataConfig } from "../../../shared/resolveDataConfig";
 import { dataLoaderScript } from "../../dataLoader";
+import { normalizeResponseMapping } from "../../../shared/responseMapping";
 import { EASE, FOCUS_LABEL_COLOR, liveValidateScript, reqTail, validationHTML } from "../../fieldChrome";
 import { renderMenuIcon } from "../../iconPipeline";
 import { escapeHTML } from "../../layout";
@@ -105,7 +106,16 @@ export const formSelectCodegen: ComponentCodegenFn = (component, ctx) => {
     html += `<label style="font-size:${labelFontSize || fontSize}px;line-height:1.2;color:${labelColorCss};margin-bottom:${labelGap}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;flex-shrink:0">${escapeHTML(label)}${c.required ? " *" : ""}</label>`;
   }
 
-  const padRight = clearable ? 56 : 32;
+  // 内容左右内边距：默认 14 与历史逐字一致；反推窄框（源站 select 实测 padding=0、
+  // 宽 81px）写 0 才不会被 14+32 的硬编码把 "English" 截成 "En..."。
+  // 右侧仍须给绝对定位的箭头/清空按钮留位：默认 14+18=32（clearable 14+42=56）与历史逐字一致。
+  // 窄框时下限收到 24：真机实测 81px 框里 "English" 占 44px，空图标占位 span 再吃 6px，
+  // 32px 预留只剩 43px → 差 1px 被 ellipsis 截成 "Eng..."。24px 时可用 51px 且文字不压到
+  // 三角形（三角形实际起点在右侧 14px 处，即 x=57）。
+  const rawPadX = Number(c.contentPaddingX ?? 14);
+  const contentPadX = Number.isFinite(rawPadX) ? Math.max(0, rawPadX) : 14;
+  const arrowReserve = clearable ? 56 : 24;
+  const padRight = Math.max(arrowReserve, contentPadX + (clearable ? 42 : 18));
   // 原生 <select> 仅作"值 + 校验"载体，视觉隐藏、不接收点击（点击交给自定义触发器）。
   // 保留 name/id/options：form.ts 校验收集 querySelectorAll('select[name]') 与
   // liveValidate/helper/clear 三脚本按 getElementById(uid) 读取的契约不变。
@@ -113,7 +123,7 @@ export const formSelectCodegen: ComponentCodegenFn = (component, ctx) => {
     "position:absolute", "top:0", "left:0", "width:100%", "height:100%",
     "border:none", "outline:none", "appearance:none", "-webkit-appearance:none", "-moz-appearance:none",
     "background:transparent", `color:${textColor}`, `font-family:${MUI_FONT}`, `font-size:${fontSize}px`,
-    `font-weight:${fontWeight}`, "line-height:20.125px", `padding:8.5px ${padRight}px 8.5px 14px`, "cursor:pointer",
+    `font-weight:${fontWeight}`, "line-height:20.125px", `padding:8.5px ${padRight}px 8.5px ${contentPadX}px`, "cursor:pointer",
     "opacity:0", "pointer-events:none",
   ];
   const ctrlH = 37.125;
@@ -133,7 +143,7 @@ export const formSelectCodegen: ComponentCodegenFn = (component, ctx) => {
   // 发布页整页 transform:scale 适配（viewport.ts）会让原生 <select> 弹层错位；自定义弹层挂 body 逃逸缩放。
   const triggerStyles = [
     "position:absolute", "top:0", "left:0", "width:100%", "height:100%",
-    "display:flex", "align-items:center", `padding:0 ${padRight}px 0 14px`, "box-sizing:border-box",
+    "display:flex", "align-items:center", `padding:0 ${padRight}px 0 ${contentPadX}px`, "box-sizing:border-box",
     `color:${textColor}`, `font-family:${MUI_FONT}`, `font-size:${fontSize}px`, `font-weight:${fontWeight}`,
     "line-height:20.125px", "user-select:none", "outline:none", "z-index:2",
     `cursor:${c.disabled ? "not-allowed" : "pointer"}`,
@@ -149,7 +159,7 @@ export const formSelectCodegen: ComponentCodegenFn = (component, ctx) => {
   }
   // 内置悬浮标签：左上角徽章（带背景、圆角、可调字号），底色盖住边框线段→干净缺口、文字不被边框遮挡（与 fc-flabel 同系列）
   if (showLabel && labelPlacement === "inside") {
-    html += `<label class="fc-sel-flabel" style="position:absolute;left:14px;font-size:${labelFontSize || fontSize}px;line-height:1.2;color:${labelColorCss};background:${labelBgColorCss};border-radius:${labelRadius}px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;user-select:none">${escapeHTML(label)}${reqTail(c.required)}</label>`;
+    html += `<label class="fc-sel-flabel" style="position:absolute;left:${contentPadX}px;font-size:${labelFontSize || fontSize}px;line-height:1.2;color:${labelColorCss};background:${labelBgColorCss};border-radius:${labelRadius}px;padding:0 4px;pointer-events:none;z-index:2;white-space:nowrap;user-select:none">${escapeHTML(label)}${reqTail(c.required)}</label>`;
   }
   // 边框环（borderWidth 可控）+ 悬浮徽章颜色态（默认 labelColorCss，聚焦 FOCUS_LABEL_COLOR）；徽章锚定上沿（与输入框/文本域同系列）
   html += `<style>.${uid}{box-shadow:inset 0 0 0 ${borderWidth}px ${borderColor};transition:box-shadow .2s ${EASE}}.${uid}:focus-within{box-shadow:inset 0 0 0 ${borderWidth}px ${focusColor}}.${uid} .fc-sel-flabel{color:${labelColorCss};top:0;transform:translateY(-50%);transform-origin:left center;transition:color .2s ${EASE}}.${uid}:focus-within .fc-sel-flabel{color:${FOCUS_LABEL_COLOR}}.${uid} select:disabled{cursor:not-allowed}</style>`;
@@ -204,6 +214,7 @@ ${isApi ? 'window["__wcSel_"+U]={afterOptionsUpdate:function(){if(panel&&panel.p
       apiBody,
       apiInterval,
       apiDataPath,
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `
         var sel = document.getElementById("${uid}");

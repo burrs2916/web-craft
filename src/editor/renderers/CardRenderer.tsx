@@ -1,6 +1,8 @@
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
+import { useEditorStore } from "../../store/editorStore";
+import { normalizeCardLink, cardLinkEditorProps } from "../data/cardLink";
 import { resolveIcon } from "../plugins";
 
 /**
@@ -38,7 +40,10 @@ const vAlignMap: Record<string, string> = {
   bottom: "flex-end",
 };
 
-export function CardRenderer({ config }: ComponentRendererProps) {
+export function CardRenderer({ config, mode }: ComponentRendererProps) {
+  const switchView = useEditorStore((s) => s.switchView);
+  const cardLink = normalizeCardLink(config);
+  const linkProps = cardLinkEditorProps(cardLink, mode === "edit", switchView);
   const title = (config.title as string) || "";
   const subtitle = (config.subtitle as string) || "";
   const content = (config.content as string) || "";
@@ -212,8 +217,13 @@ export function CardRenderer({ config }: ComponentRendererProps) {
     ? `${borderWidth}px ${borderStyle} ${borderColor}`
     : "none";
 
+  // Whole-card link: the SAME four-key contract as link-button / container.
+  // Without a link this is byte-for-byte the historical non-clickable <div>.
+  const { clickable, ...domLinkProps } = linkProps;
   return (
     <Box
+      component={clickable ? "a" : "div"}
+      {...(clickable ? domLinkProps : {})}
       sx={{
         width: "100%",
         height: "100%",
@@ -226,6 +236,8 @@ export function CardRenderer({ config }: ComponentRendererProps) {
         flexDirection: isHorizontal
           ? (imagePosition === "left" ? "row" : "row-reverse")
           : "column",
+        ...(clickable ? { textDecoration: "none", color: "inherit", cursor: "pointer" } : {}),
+        ...(mode === "edit" && cardLink.link !== "" && !clickable ? { pointerEvents: "none" } : {}),
       }}
     >
       {imagePosition === "top" && imageEl}

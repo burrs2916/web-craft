@@ -134,7 +134,7 @@ impl RemoteExecService {
                 let full = command;
                 let ssh_box = Box::new(ssh.clone());
                 let r = tokio::task::spawn_blocking(move || {
-                    crate::app::remote_desktop_service::run_ssh_command_with_timeout(
+                    crate::app::ssh_exec::run_ssh_command_with_timeout(
                         &ssh_box, &full, req.timeout_secs,
                     )
                 })

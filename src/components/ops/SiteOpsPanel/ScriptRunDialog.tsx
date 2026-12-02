@@ -38,7 +38,9 @@ export function ScriptRunDialog({
 }) {
   const { t } = useTranslation('ops');
   const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  // 窗口高度不足时直接全屏，防止参数+执行结果把底部按钮推出屏幕外
+  const fullScreen =
+    useMediaQuery(theme.breakpoints.down('sm')) || useMediaQuery('(max-height: 640px)');
   const [values, setValues] = useState<Record<string, string>>({});
   const [confirmed, setConfirmed] = useState(false);
   const [resultHidden, setResultHidden] = useState(false);
@@ -90,7 +92,7 @@ export function ScriptRunDialog({
         </Typography>
       </DialogTitle>
 
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ overflow: 'auto', maxHeight: fullScreen ? undefined : 'calc(100vh - 240px)' }}>
         {!confirmed && script ? (
           <Alert severity="warning" sx={{ mb: 2 }}>
             {t('confirmMessage', { level: dangerLabel(script.dangerLevel), host: host || '—' })}

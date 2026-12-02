@@ -9,6 +9,19 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 浏览器预览 mock（dev-only）：URL 带 ?mock=1 时安装 Tauri invoke polyfill，
+         供纯浏览器下开发/验证独立窗口 UI；Tauri 窗口与生产构建不受影响。
+         module script 按文档顺序求值，静态 import 保证先于 main.tsx 安装 -->
+    <script type="module">
+      import { installBrowserPreviewMock } from '/src/services/tauri/browserPreviewBootstrap.ts';
+      const on = new URLSearchParams(location.search).get('mock') === '1';
+      if (on) {
+        try { sessionStorage.setItem('__wc_browser_mock__', '1'); } catch {}
+        installBrowserPreviewMock();
+      } else {
+        try { sessionStorage.removeItem('__wc_browser_mock__'); } catch {}
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import {
-  Box, IconButton, Typography, Chip, Tooltip,
+  Box, IconButton, Typography, Chip, Tooltip, Menu,
   Select, MenuItem, FormControl, CircularProgress,
 } from '@mui/material';
 import {
   Robot, Plus as PlusIcon, TrashIcon,
-  ChatCircleDotsIcon, WarningCircle as WarningCircleIcon,
+  ChatCircleDotsIcon, ClockCounterClockwise, WarningCircle as WarningCircleIcon,
 } from '@phosphor-icons/react';
 import { useAgentStore } from '../../store/agentStore';
+import { effectiveConversationModel, parseModelOverride } from '../../utils/conversationModel';
 import type { AgentDto, ModelDto, ConversationDto } from '../../../../proto/agent';
 import type { TFunction } from 'i18next';
 
@@ -21,6 +23,7 @@ interface Props {
   cleaningUp: boolean;
   onNewChat: () => void;
   onCleanupConversations: () => void;
+  hideConversationBar?: boolean;
   onRequestDeleteConversation: (convId: string) => void;
   t: TFunction;
 }
@@ -28,8 +31,11 @@ interface Props {
 export function AgentChatHeader({
   agents, models, conversations, activeAgentId, activeConversationId,
   agentColor, isDark, cleaningUp,
-  onNewChat, onCleanupConversations, onRequestDeleteConversation, t,
+  onNewChat, onCleanupConversations, onRequestDeleteConversation, hideConversationBar, t,
 }: Props) {
+  const [historyAnchor, setHistoryAnchor] = useState<HTMLElement | null>(null);
+  // 刀 58：容灾链实际换模的实时账本（useAgentChat 收 agent-model-switch 写入）
+  const runtimeMap = useAgentStore((s) => s.runtimeModelByConv);
   return (
     <Box sx={{ px: 2, pt: 1.5, pb: 1 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
@@ -113,6 +119,157 @@ export function AgentChatHeader({
             })}
           </Select>
         </FormControl>
+        {(() => {
+          // 刀 77a：会话级模型切换 —— 反推长时作业中途换模型是常态，换完必须带着整条对话记忆走。
+          // 选择写进 conversation.metadata.modelOverride（持久，重启不丢）；清空 = 回退助手绑定模型。
+          // 无会话时不给开关：override 是会话属性，没有会话就没有落点（禁用 + 提示，不静默）。
+          const conv = conversations.find((c) => c.id === activeConversationId) || null;
+          const agent = agents.find((a) => a.id === activeAgentId) || null;
+          const override = conv ? parseModelOverride(conv.metadata) : null;
+          const activeModelId = effectiveConversationModel(conv?.metadata, agent?.modelId, models.map((m) => m.id));
+          return (
+            <FormControl size="small" sx={{ width: 118, flexShrink: 0 }}>
+              <Tooltip title={conv ? (override ? '本会话已切换模型（不影响助手默认）' : '为本会话切换模型（不影响助手默认）') : '先有会话才能切换模型'}>
+                <Box>
+                  <Select
+                    value={activeModelId || ''}
+                    displayEmpty
+                    disabled={!conv || !activeAgentId}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (conv && v) void useAgentStore.getState().setConversationModel(conv.id, v === '__agent__' ? null : v);
+                    }}
+                    size="small"
+                    renderValue={(value) => {
+                      const m = models.find((x) => x.id === value);
+                      // 刀 58：值来自容灾链自动切换时加 ⚡ 徽记（ Tooltip 说清从谁切来的，可撤销）
+                      const rt = conv ? runtimeMap[conv.id] : undefined;
+                      const autoSwitch = !!rt && !!value && rt.toModel === value && !!rt.fromModel;
+                      return (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+                          <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary', flexShrink: 0 }}>AI</Typography>
+                          {autoSwitch && (
+                            <Tooltip title={`原模型「${models.find((x) => x.id === rt!.fromModel)?.name ?? rt!.fromModel}」不可用，已自动切换。选「跟随助手」可撤销。`}>
+                              <Box component="span" sx={{ fontSize: 10, color: '#FF9800', fontWeight: 700 }}>⚡</Box>
+                            </Tooltip>
+                          )}
+                          <Typography variant="caption" noWrap sx={{ fontSize: 11, fontWeight: override ? 700 : 500 }}>
+                            {m?.name || t('chat.select_agent_placeholder')}
+                          </Typography>
+                          {override && <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: '#FF9800', flexShrink: 0 }} />}
+                        </Box>
+                      );
+                    }}
+                    sx={{
+                      borderRadius: 2, bgcolor: `${agentColor}08`,
+                      '& .MuiSelect-select': { py: 0.75, pr: 2.5, pl: 1 },
+                      '& .MuiOutlinedInput-notchedOutline': { borderColor: `${agentColor}20` },
+                      '&.Mui-disabled': { opacity: 0.45 },
+                    }}
+                  >
+                    <MenuItem value="__agent__" sx={{ fontSize: 12 }}>
+                      <Typography variant="caption" sx={{ fontStyle: 'italic' }}>
+                        跟随助手{agent ? `（${models.find((m) => m.id === agent.modelId)?.name || '默认'}）` : ''}
+                      </Typography>
+                    </MenuItem>
+                    {models.map((m) => {
+                      // 刀 111（李先生口径）：已知不可达 / 连催 3 次零 tool_calls 的模型物理上
+                      // 选不了（仍可见，尾部灰标说明原因）—— 不再让人手滑选到已死的模型。
+                      const dead = m.healthStatus === 'unreachable' || m.healthStatus === 'no_tools';
+                      return (
+                        <MenuItem
+                          key={m.id}
+                          value={m.id}
+                          disabled={dead}
+                          sx={{ fontSize: 12, opacity: dead ? 0.55 : 1 }}
+                        >
+                          <Box sx={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 0.5, width: '100%' }}>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography variant="caption" noWrap sx={{ fontSize: 12, fontWeight: m.id === activeModelId ? 700 : 400 }}>{m.name}</Typography>
+                              {m.contextWindow > 0 && (
+                                <Typography variant="caption" sx={{ fontSize: 9, color: 'text.secondary', display: 'block' }} noWrap>
+                                  上下文 {m.contextWindow >= 1000000 ? `${(m.contextWindow / 1000000).toFixed(1)}M` : `${Math.round(m.contextWindow / 1000)}K`}
+                                </Typography>
+                              )}
+                            </Box>
+                            {dead && (
+                              <Chip
+                                label={m.healthStatus === 'unreachable' ? t('model.unreachable') : t('model.no_tools')}
+                                size="small"
+                                color={m.healthStatus === 'unreachable' ? 'error' : 'warning'}
+                                sx={{ fontSize: 7, height: 12, minWidth: 12, ml: 0.5, flexShrink: 0 }}
+                              />
+                            )}
+                          </Box>
+                        </MenuItem>
+                      );
+                    })}
+                  </Select>
+                </Box>
+              </Tooltip>
+            </FormControl>
+          );
+        })()}
+        {hideConversationBar && (
+          /* 刀 84：工作台把 chips 条收掉后，"记忆"从这扇门回来 —— 只列当前助手的最近会话，
+             一条 = 一段工作现场，点开即续。 */
+          <Tooltip title="历史会话（接着上次的工作继续）">
+            <IconButton size="small" onClick={(e) => setHistoryAnchor(e.currentTarget)}>
+              <ClockCounterClockwise size={15} />
+            </IconButton>
+          </Tooltip>
+        )}
+        <Menu
+          anchorEl={historyAnchor}
+          open={Boolean(historyAnchor)}
+          onClose={() => setHistoryAnchor(null)}
+          slotProps={{ paper: { sx: { minWidth: 250, maxHeight: 380 } } }}
+        >
+          <Box sx={{ px: 1.5, py: 0.75 }}>
+            <Typography variant="overline" color="text.secondary">最近会话</Typography>
+          </Box>
+          {conversations.length === 0 && (
+            <Box sx={{ px: 1.5, pb: 1 }}><Typography variant="caption" color="text.disabled">还没有会话 —— 开工后这里会攒下工作记忆。</Typography></Box>
+          )}
+          {[...conversations]
+            .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
+            .slice(0, 12)
+            .map((c) => {
+              const active = c.id === activeConversationId;
+              // 工作台唯一的会话管理入口就是这份菜单 —— chips 条（含删除）被
+              // hideConversationBar 收掉后，删除必须从这里走（r216 李先生报）。
+              // 判据与 chips 条同一条规则：最后一条会话不给删除（两处一个口径）。
+              const canDelete = conversations.length > 1;
+              return (
+                <MenuItem
+                  key={c.id}
+                  selected={active}
+                  onClick={() => { useAgentStore.getState().setActiveConversation(c.id); setHistoryAnchor(null); }}
+                  sx={{ fontSize: 12.5, gap: 1, py: 0.6, pr: 0.5 }}
+                >
+                  <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, bgcolor: active ? 'primary.main' : 'transparent' }} />
+                  <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {c.title || '未命名会话'}
+                  </Box>
+                  {canDelete && (
+                    <IconButton
+                      size="small"
+                      aria-label={`删除会话 ${c.title || '未命名会话'}`}
+                      title="删除会话"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setHistoryAnchor(null);
+                        onRequestDeleteConversation(c.id);
+                      }}
+                      sx={{ p: 0.4, color: 'text.disabled', '&:hover': { color: '#FF7B72' } }}
+                    >
+                      <TrashIcon size={13} />
+                    </IconButton>
+                  )}
+                </MenuItem>
+              );
+            })}
+        </Menu>
         <IconButton
           size="small" onClick={onNewChat} disabled={!activeAgentId}
           sx={{
@@ -125,7 +282,7 @@ export function AgentChatHeader({
         </IconButton>
       </Box>
 
-      {conversations.length > 0 && (
+      {!hideConversationBar && conversations.length > 0 && (
         <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
           <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto', '&::-webkit-scrollbar': { height: 3 } }}>
             <Box sx={{ display: 'flex', gap: 0.5 }}>

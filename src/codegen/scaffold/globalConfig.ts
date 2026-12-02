@@ -14,6 +14,8 @@
  *   - __WC_TOKEN_PREFIX   Token 前缀（如 "Bearer "）
  *   - __WC_DEFAULT_HEADERS 全局默认请求头
  *   - __WC_TIMEOUT        请求超时（ms）
+ *   - __WC_CACHE_TTL      响应缓存 TTL（秒，0=不缓存；仅 GET 生效，http 客户端内存缓存）
+ *   - __WC_CREDENTIALS    凭证模式（omit/same-origin/include；跨域 cookie 会话用 include）
  *
  * 触发条件（任一满足即注入）：
  *   1. scene.apiConfig 存在（API 集成）
@@ -26,6 +28,7 @@
 
 import type { SceneDSL } from "../../types/scene";
 import type { SceneComponent } from "../../types/editor";
+import { inferSiteMode } from "../shared/apiClient";
 
 /** 认证组件类型全集（8 类，与 components/index.ts 注册名一致） */
 export const AUTH_COMPONENT_TYPES = [
@@ -150,17 +153,26 @@ export function generateGlobalConfigScript(
 
   const tokenConfig = resolveTokenConfig(authComponents);
 
+  // siteMode：用户显式指定 static/dynamic 则用用户值；auto（默认）时扫 scene 自动推断
+  const explicitMode = apiConfig?.siteMode;
+  const resolvedSiteMode =
+    explicitMode === "static" || explicitMode === "dynamic"
+      ? explicitMode
+      : inferSiteMode(scene);
+
   // 构建全局配置对象
   const configObj = {
     API_BASE: apiConfig?.baseUrl || "",
     AUTH_ENABLED: apiConfig?.authEnabled ?? false,
-    SITE_MODE: apiConfig?.siteMode ?? "auto",
+    SITE_MODE: resolvedSiteMode,
     TOKEN_STORAGE: tokenConfig.tokenStorage,
     TOKEN_KEY: tokenConfig.tokenKey,
     TOKEN_HEADER: tokenConfig.tokenHeader,
     TOKEN_PREFIX: tokenConfig.tokenPrefix,
     DEFAULT_HEADERS: apiConfig?.defaultHeaders ?? {},
     TIMEOUT: apiConfig?.timeout ?? 10000,
+    CACHE_TTL: apiConfig?.cacheTtl ?? 0,
+    CREDENTIALS: apiConfig?.credentials ?? "same-origin",
     LOADING: {
       enabled: apiConfig?.loadingFeedback?.enabled ?? true,
       color: apiConfig?.loadingFeedback?.color || "#0D9488",
@@ -184,6 +196,8 @@ export function generateGlobalConfigScript(
     `window.__WC_TOKEN_PREFIX = ${JSON.stringify(configObj.TOKEN_PREFIX)};`,
     `window.__WC_DEFAULT_HEADERS = ${JSON.stringify(configObj.DEFAULT_HEADERS)};`,
     `window.__WC_TIMEOUT = ${configObj.TIMEOUT};`,
+    `window.__WC_CACHE_TTL = ${configObj.CACHE_TTL};`,
+    `window.__WC_CREDENTIALS = ${JSON.stringify(configObj.CREDENTIALS)};`,
     `window.__WC_LOADING = ${JSON.stringify(configObj.LOADING)};`,
   ];
 

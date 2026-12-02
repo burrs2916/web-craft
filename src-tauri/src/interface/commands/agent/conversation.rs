@@ -31,6 +31,7 @@ pub fn save_agent(service: State<'_, Arc<AgentService>>, agent: AgentDto) -> Res
         permission_mode: agent.permission_mode,
         always_allowed_tools: agent.always_allowed_tools,
         fallback_model_id: agent.fallback_model_id,
+        fallback_model_ids: agent.fallback_model_ids,
         workspace_dir: agent.workspace_dir,
         created_at: agent.created_at,
         updated_at: agent.updated_at,
@@ -98,3 +99,67 @@ pub fn save_message(service: State<'_, Arc<AgentService>>, msg: MessageDto) -> R
 pub fn delete_messages_after(service: State<'_, Arc<AgentService>>, conversation_id: String, after_message_id: String) -> Result<(), String> {
     service.delete_messages_after(&conversation_id, &after_message_id)
 }
+
+/// 刀 77a：把会话级模型覆盖写进 conversation.metadata（JSON 对象，保留其它键如 lang）。
+/// Some(id)=设置；None/空=清除回退助手模型。metadata 坏了不许连带丢会话 —— 重建为只含本次意图的对象。
+pub fn merge_model_override(metadata: &str, model_id: Option<&str>) -> String {
+    let mut meta: serde_json::Value = serde_json::from_str(metadata)
+        .unwrap_or_else(|_e| serde_json::json!({}));
+    if !meta.is_object() {
+        meta = serde_json::json!({});
+    }
+    let obj = meta.as_object_mut().unwrap();
+    match model_id.map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        Some(m) => { obj.insert("modelOverride".to_string(), serde_json::json!(m)); }
+        None => { obj.remove("modelOverride"); }
+    }
+    meta.to_string()
+}
+
+#[tauri::command]
+pub fn set_conversation_model(
+    service: State<'_, Arc<AgentService>>,
+    id: String,
+    model_id: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let conv = service.find_conversation(&id)?.ok_or_else(|| "Conversation not found".to_string())?;
+    let merged = merge_model_override(&conv.metadata, model_id.as_ref().map(|s| s.as_str()));
+    service.update_conversation_metadata(&id, &merged)?;
+    Ok(serde_json::json!({ "metadata": merged }))
+}
+
+#[cfg(test)]
+mod model_override_persist_tests {
+    use super::*;
+
+    #[test]
+    fn sets_override_and_keeps_other_keys() {
+        let got = merge_model_override(r#"{"lang":"zh","scene":"ops"}"#, Some("m_new"));
+        let v: serde_json::Value = serde_json::from_str(&got).unwrap();
+        assert_eq!(v["modelOverride"], "m_new");
+        assert_eq!(v["lang"], "zh");
+        assert_eq!(v["scene"], "ops");
+    }
+
+    #[test]
+    fn clears_override_and_keeps_other_keys() {
+        let got = merge_model_override(r#"{"lang":"en","modelOverride":"m_old"}"#, None);
+        let v: serde_json::Value = serde_json::from_str(&got).unwrap();
+        assert!(v.get("modelOverride").is_none());
+        assert_eq!(v["lang"], "en");
+    }
+
+    #[test]
+    fn empty_string_means_clear() {
+        let got = merge_model_override(r#"{"modelOverride":"m_a"}"#, Some("   "));
+        assert!(!got.contains("modelOverride"));
+    }
+
+    #[test]
+    fn broken_metadata_does_not_eat_the_conversation() {
+        let got = merge_model_override("not-json{{{", Some("m_x"));
+        let v: serde_json::Value = serde_json::from_str(&got).unwrap();
+        assert_eq!(v["modelOverride"], "m_x");
+    }
+}
+

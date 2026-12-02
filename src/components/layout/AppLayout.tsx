@@ -5,6 +5,9 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AppShell, Sidebar, Header, StatusBar } from './index';
 import { useSettingsStore } from '../../engine';
 import { useSceneStore } from '../../store/sceneStore';
+// 刀 59：反推工作台「把落点场景打开」的受理端（只活在主窗口，独立窗口不渲染本布局）
+import { ReverseStagingHost } from '../ReverseStagingHost';
+import { ModelNoticeBridge } from '../../features/agent/components/ModelNoticeBridge';
 
 // 路由级代码分割：每个页面按需加载，
 // 避免主窗口启动时加载全部页面模块（编辑器、站点、终端等）。
@@ -111,6 +114,10 @@ export function AppLayout() {
         </Box>
       </Box>
       {showStatusBar && <StatusBar />}
+      {/* 刀 59：常驻、不渲染任何东西；反推工作台靠它把落点场景在主窗口打开 */}
+      <ReverseStagingHost />
+      {/* 刀 59(体验)：模型额度耗尽/换模的窗口顶部横幅（主窗口全页面共享一条） */}
+      <ModelNoticeBridge />
     </AppShell>
   );
 }

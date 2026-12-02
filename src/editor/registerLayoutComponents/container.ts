@@ -34,6 +34,17 @@ export function registerContainer(): void {
       showLabel: false,
       labelText: "容器",
       scaleFit: true,
+      // 路线 C · 流式栅格：默认 absolute（既有 142 组件逐字不变）；
+      // 反推命中规则多列网格时由 materialize 改写为 grid。
+      layout: "absolute",
+      gridMinColWidth: 240,
+      gridRowHeight: 200,
+      gridGap: 16,
+      // 反推整卡链接：源站卡片本身是 <a href> 时由容器壳承载跳转。
+      // 与 link-button 逐字同词汇，留空 = 纯容器（老产物零漂移）。
+      link: "",
+      linkType: "url",
+      sourceUrl: "",
     },
     capabilities: {
       resizable: true,
@@ -73,6 +84,28 @@ export function registerContainer(): void {
       { key: "showLabel", label: "显示标签", type: "toggle", group: "辅助" },
       { key: "labelText", label: "标签文字", type: "text", group: "辅助", hidden: (c) => !c.showLabel },
       { key: "scaleFit", label: "随框缩放", type: "toggle", group: "外观" },
+      // —— 路线 C · 流式栅格（与发布端/编辑区同形；默认 absolute 零漂移）——
+      { key: "layout", label: "布局方式", type: "select", group: "布局", options: [
+        { label: "绝对定位", value: "absolute" },
+        { label: "流式栅格", value: "grid" },
+      ], help: "流式栅格：子件按 CSS grid 自动换列（auto-fit），窄屏自动减列、宽屏自动增列，根治绝对像素定位不响应式。反推规则多列网格会自定落此项。" },
+      { key: "gridMinColWidth", label: "最小列宽(px)", type: "number", min: 20, max: 1000, group: "布局", hidden: (c) => c.layout !== "grid" },
+      { key: "gridRowHeight", label: "行高(px)", type: "number", min: 20, max: 4000, group: "布局", hidden: (c) => c.layout !== "grid" },
+      { key: "gridGap", label: "间距(px)", type: "number", min: 0, max: 200, group: "布局", hidden: (c) => c.layout !== "grid" },
+      // —— 整卡链接（与 link-button / 导航栏同词汇）——
+      { key: "link", label: "跳转链接", type: "text", group: "链接",
+        placeholder: "如 view_projects、/projects 或 https://…",
+        help: "链接类型=站内页面时填视图 id（如 view_home）；留空 = 整卡不可点（纯容器）" },
+      { key: "linkType", label: "链接类型", type: "select", group: "链接", hidden: (c) => !String(c.link ?? "").trim(),
+        options: [
+          { label: "站内页面（切视图）", value: "page" },
+          { label: "外部链接", value: "url" },
+          { label: "锚点滚动", value: "anchor" },
+        ],
+        help: "反推源站整卡 <a href> 时自动落此配置；站内页面与导航栏同机制" },
+      // 反推溯源字段（面板恒隐藏）：发布端目标视图缺失时回退到此真实地址。
+      { key: "sourceUrl", label: "源站 URL", type: "text", group: "链接", hidden: () => true,
+        help: "反推保留的原始站内地址；目标视图未生成时发布端回退到此地址" },
     ],
   });
 }

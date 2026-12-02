@@ -169,6 +169,10 @@ export function buildLoginFormScriptAuth(v: LoginFormScriptVars): string {
   var refreshRetryCount = 0;
   var MAX_REFRESH_RETRY = 3;
 
+  // ─── 相对路径拼全局根地址（完整 URL 豁免）——与事件层 callApi / 数据层同一个
+  // __wc_buildUrl（apiClient 注入），否则引用「接口定义」的相对路径会打到当前域名（三端同步）。
+  function authUrl(p) { return (typeof window.__wc_buildUrl === "function") ? window.__wc_buildUrl(String(p || "")) : String(p || ""); }
+
   function startRefreshTimer(expiresIn) {
     if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
     refreshRetryCount = 0;
@@ -207,7 +211,7 @@ export function buildLoginFormScriptAuth(v: LoginFormScriptVars): string {
       body = enc.body;
     }
 
-    fetch(url, { method: method, headers: headers, body: method !== "GET" ? body : undefined })
+    fetch(authUrl(url), { method: method, headers: headers, body: method !== "GET" ? body : undefined })
       .then(function(res) {
         if (!res.ok) throw new Error("Refresh failed (" + res.status + ")");
         return res.json();

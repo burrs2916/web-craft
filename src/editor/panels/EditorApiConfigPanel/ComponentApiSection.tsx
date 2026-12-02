@@ -22,14 +22,21 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import ViewColumnIcon from "@mui/icons-material/ViewColumn";
 import FilterListIcon from "@mui/icons-material/FilterList";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableRow from "@mui/material/TableRow";
+import Paper from "@mui/material/Paper";
 import { SectionHeader, Hint, SettingRow, inputSx, type HeaderRow } from "../apiPanelShared";
 import { ApiColumnsPickerField } from "../EditorPropertyPanel/ApiColumnsPicker";
 import { TreeApiColumnsPickerField } from "../EditorPropertyPanel/TreeApiColumnsPicker";
 import { RowFiltersEditorField } from "../EditorPropertyPanel/RowFiltersEditor";
+import { ChartApiMapperField } from "../EditorPropertyPanel/ChartApiMapper";
 
 /**
  * 「接口字段映射」的排除表 —— 这几个键**本面板已经渲染**（`apiFields` 生成的那批：
- * 接口地址 / 路径 / 方式 / 请求头 / 请求体 / 数据取用），不能在通用映射区重复出现。
+ * 接口地址 / 路径 / 方式 / 请求头 / 请求体 / 数据取值路径），不能在通用映射区重复出现。
  */
 const API_MAPPING_RENDERED_KEYS = new Set([
   "apiUrl", "apiPath", "apiMethod", "apiHeaders", "apiBody", "apiDataPath", "apiInterval",
@@ -55,6 +62,7 @@ interface ComponentApiSectionProps {
 export function ComponentApiSection({ componentId, onNavigateToEvent }: ComponentApiSectionProps) {
   const apiConfig = useEditorStore((s) => s.apiConfig);
   const updateComponentConfig = useEditorStore((s) => s.updateComponentConfig);
+  const selectComponent = useEditorStore((s) => s.selectComponent);
   const config = apiConfig ?? createDefaultApiConfig();
 
   // ── 当前组件（组件级接口视口）──
@@ -99,6 +107,18 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
   );
   // 数据字段键：绑定型用 field，图表族用 dataField；都没有则不渲染该输入
   const fieldKey = fieldOf("field") ? "field" : fieldOf("dataField") ? "dataField" : "";
+  /**
+   * 「数据源绑定」与「本地接口」两个区块的可见性（2026-10-30 修复两端异形）：
+   * 旧写法是一条三元链 —— 展示型组件的 dataSourceId **恒显示**（契约锁
+   * datasource-panel-contract「绑定入口不会在某些状态下消失」），于是
+   * `supportsDatasource && !isHidden(dataSourceId)` 对图表/级联等展示型**恒真**，
+   * `selMode === "api"` 那一支永远走不到：用户点了「接口读取」档位，面板却只给绑定
+   * 下拉，apiUrl/数据取值路径/图表接口映射全部不可达（能力齐、入口死）。
+   * 现拆成两个独立判据：绑定入口继续恒在（契约不动），api 档且未绑全局源时
+   * 本地接口区**叠加**出现；已绑定则 apiUrl 被字段自身 hidden 让位，与旧语义一致。
+   */
+  const bindingVisible = supportsDatasource && !isHidden("dataSourceId");
+  const apiLocalVisible = selMode === "api" && !isHidden("apiUrl");
   const compFieldValue = fieldKey ? String(selCfg[fieldKey] ?? "") : "";
   // 认证三级：null/undefined 跟随全局；true=强制认证；false=强制不认证
   const selAuthRaw = (selCfg.authEnabled as boolean | null | undefined) ?? null;
@@ -126,6 +146,9 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
 
   const [colsExpanded, setColsExpanded] = useState(true);
   const [rowFilterExpanded, setRowFilterExpanded] = useState(false);
+  // 图表「接口数据映射」默认展开：对图表族这就是接口取数的主操作区
+  // （拉真实返回 → 自动识别字段 → 出预览），折叠它等于把唯一入口藏起来。
+  const [chartMapExpanded, setChartMapExpanded] = useState(true);
   const [selExpanded, setSelExpanded] = useState(true);
 
   // ── 当前组件 · 接口可编辑（本地暂存 + blur 提交，字段与属性面板一致）──
@@ -242,7 +265,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
   return (
     <Box>
       <SectionHeader
-        title={`当前组件 · 接口`}
+        title={`当前组件 · 接口绑定`}
         icon={<LinkIcon sx={{ fontSize: 16 }} />}
         expanded={selExpanded}
         onToggle={() => setSelExpanded(!selExpanded)}
@@ -272,7 +295,12 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
       <Collapse in={selExpanded} unmountOnExit>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1, pl: 0.5, pt: 0.5 }}>
           {!selComponent ? (
-            <Hint>在画布中选择一个组件，在其接口区配置数据来源。</Hint>
+            <InterfaceOverview
+              allComponents={allComponents}
+              baseUrl={config.baseUrl}
+              onPickComponent={selectComponent}
+              onNavigateToEvent={navigateToEvent}
+            />
           ) : (
             <>
               {/* 数据来源：档位与显隐全部来自组件 schema（不再硬编码 static/api） */}
@@ -294,11 +322,11 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                 </SettingRow>
               )}
 
-              {/* 数据源绑定：显隐同 schema。展示型组件绑定后 dataMode/api* 被 isBoundToGlobal
-                  隐藏，此下拉成为唯一入口（正是此前完全不可达的那条链路）。 */}
-              {supportsDatasource && !isHidden("dataSourceId") ? (
+              {/* 组件绑定：当前组件消费顶部「接口定义」里的哪一条，并取哪个数据字段。
+                  本 Tab 的分工是「顶部定义接口 → 这里绑定组件」，不再把整站 URL 塞进组件。 */}
+              {bindingVisible && (
                 <>
-                  <SettingRow label="数据源">
+                  <SettingRow label="绑定接口">
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <GlobalDataSourceSelect
                         value={String(selCfg.dataSourceId ?? "")}
@@ -319,14 +347,47 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                     </SettingRow>
                   )}
                   <Hint>
-                    绑定后本组件数据取自该数据源，本地数据配置被忽略。
-                    {selCfg.dataSourceId ? "" : " 请先选择数据源。"}
+                    {selCfg.dataSourceId
+                      ? "本组件数据取自该接口；顶部「接口定义」改路径/方法后所有绑定组件一起生效。"
+                      : "从顶部「接口定义」选一条接口绑定，或切到「接口读取」直接填组件本地接口。"}
                   </Hint>
                 </>
-              ) : selMode === "api" && !isHidden("apiUrl") ? (
+              )}
+
+              {apiLocalVisible && (
                 <>
+              {/* 服务器根地址（只读，来自「我的网站 → 全局配置」） */}
+              <SettingRow label="服务器根地址">
+                <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 0.75 }}>
+                  <Typography
+                    variant="caption"
+                    title={config.baseUrl || "未配置"}
+                    sx={{
+                      fontFamily: "monospace",
+                      fontSize: 10.5,
+                      color: config.baseUrl ? "text.primary" : "text.disabled",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    {config.baseUrl || "未配置"}
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label="全局配置"
+                    sx={{ height: 16, fontSize: 9, "& .MuiChip-label": { px: 0.6 }, flexShrink: 0 }}
+                  />
+                </Box>
+              </SettingRow>
+              <Hint>
+                根地址在「我的网站 → 全局配置」统一维护；这里只配当前组件要调用的**具体接口路径**。
+              </Hint>
+
               {/* 接口方式 + 地址 */}
-              <SettingRow label="接口">
+              <SettingRow label="接口地址">
                 <TextField
                   select
                   size="small"
@@ -347,7 +408,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   value={compUrlInput}
                   onChange={(e) => setCompUrlInput(e.target.value)}
                   onBlur={commitCompUrl}
-                  placeholder="https://api.example.com/v1/users"
+                  placeholder="/api/users（相对根地址）或完整 URL"
                   sx={{ flex: 1, minWidth: 0, ...inputSx }}
                 />
               </SettingRow>
@@ -359,7 +420,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                     : "填写完整网址或相对路径；留空则用全局基地址兜底。"}
               </Hint>
 
-              <SettingRow label="数据取用">
+              <SettingRow label="数据取值路径">
                 <TextField
                   size="small"
                   value={compPathInput}
@@ -379,6 +440,9 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   slotProps={{ htmlInput: { min: 0 } }}
                 />
               </SettingRow>
+              <Hint>
+                数字为轮询间隔（秒）：0 = 只在页面加载时取一次；路径与「接口定义」的响应取值路径同规则，留空取整个响应。
+              </Hint>
 
               {/* 认证三级 */}
               <SettingRow label="认证方式">
@@ -490,6 +554,39 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   子级 children→items。
                 </Hint>
               )}
+
+              {/* 图表接口数据映射（schema 里 type:"chart-api-mapper" 的字段，group「数据源」）。
+                  属性栏把「数据源」整组过滤掉（产品决策：数据接入统一在 API 面板），所以图表族的
+                  「把后端任意返回 JSON 对应到本图」这一步在本面板落地。字段自身 hidden 已含
+                  `dataMode!=="api" || dataSourceId 已绑` 的判据，与属性栏同源；非图表组件无此字段
+                  → mapperField 为空整段不渲染（不给别的组件放假控件）。写回走 config 的
+                  chartMap* 三键，编辑区与发布端两端同构消费（见 chartMappingShapes.ts /
+                  applyChartMapping.ts）。 */}
+              {(() => {
+                const mapperField = schemaFields.find(
+                  (f) => f.type === "chart-api-mapper" && !(f.hidden && f.hidden(selCfg)),
+                );
+                if (!mapperField) return null;
+                return (
+                  <Box sx={{ mt: 1 }}>
+                    <SectionHeader
+                      title={mapperField.label || "接口数据映射"}
+                      icon={<TuneIcon sx={{ fontSize: 16 }} />}
+                      expanded={chartMapExpanded}
+                      onToggle={() => setChartMapExpanded(!chartMapExpanded)}
+                    />
+                    <Collapse in={chartMapExpanded} unmountOnExit>
+                      <Box sx={{ pl: 0.5, pt: 0.5 }}>
+                        <ChartApiMapperField
+                          field={mapperField}
+                          config={selCfg}
+                          onChange={(key, value) => compUpdate({ [key]: value })}
+                        />
+                      </Box>
+                    </Collapse>
+                  </Box>
+                );
+              })()}
 
               {/* 高级请求：请求头 / 请求体。schema 里这两键是 group「数据源」的 text 字段，
                   而属性栏把「数据源」整组过滤 → 此处是唯一可编辑入口（与下方全局「默认请求头」段同一范式）。
@@ -614,11 +711,13 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               )}
 
                 </>
-              ) : (
+              )}
+
+              {!bindingVisible && !apiLocalVisible && (
                 <Hint>
                   {modeOptions.length === 0 && !supportsDatasource
                     ? "该组件不支持数据接入配置。"
-                    : "静态数据：使用组件自身默认值。切换到「接口读取」或「数据源绑定」以接入动态数据。"}
+                    : "静态数据：使用组件自身默认值。切到「接口读取」为当前组件配置具体 API（服务器根地址在「我的网站 → 全局配置」）。"}
                 </Hint>
               )}
 
@@ -639,6 +738,260 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
         </Box>
       </Collapse>
       <Divider sx={{ mt: 1.5 }} />
+    </Box>
+  );
+}
+
+// ─── InterfaceOverview ───────────────────────────────────────────────────────────
+// 未选组件时展示的「当前视图接口一览（具体 API）」。
+// 目的：让用户一眼看到哪些组件接了 API、各 endpoint 被多少组件消费、
+//       认证/轮询状态如何，点击行直接选中对应组件跳到右侧编辑视口。
+// 完整地址 = 全局根地址 + 组件里的相对路径，与 API Tab 的「具体接口」同一口径。
+
+interface InterfaceOverviewProps {
+  allComponents: { id: string; type: string; name: string; config: Record<string, unknown> }[];
+  baseUrl: string;
+  onPickComponent: (id: string) => void;
+  /** 跳转到事件 Tab 定位指定 binding（全局图谱也需要这个入口） */
+  onNavigateToEvent?: (bindingId: string) => void;
+}
+
+interface EndpointRow {
+  method: string;
+  endpoint: string;
+  consumers: { id: string; name: string; type: string }[];
+  authEnabled: boolean | null;
+  interval: number;
+  boundToSource: boolean;
+  /** 被多少事件 callApi 引用（endpoint 匹配或 refreshSourceIds 命中消费者组件） */
+  linkedEventCount: number;
+  /** 其中任意一个 bindingId（用于跳转） */
+  sampleBindingId?: string;
+}
+
+function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigateToEvent }: InterfaceOverviewProps) {
+  const dataSources = useEditorStore((s) => s.dataSources) ?? [];
+  const eventBindings = useEditorStore((s) => s.eventBindings);
+
+  // 1. 筛出有 API 相关配置的组件（有 apiUrl/apiPath/dataSourceId 或 dataMode==="api"）
+  const apiComponents = useMemo(() => {
+    return allComponents.filter((c) => {
+      const cfg = c.config ?? {};
+      const hasLocalApi = Boolean(cfg.apiUrl || cfg.apiPath) || String(cfg.dataMode ?? "") === "api";
+      const hasBinding = Boolean(cfg.dataSourceId);
+      return hasLocalApi || hasBinding;
+    });
+  }, [allComponents]);
+
+  // 2. 按 endpoint 聚合（去重），同一 endpoint 可能被多组件消费
+  const endpointGroups = useMemo<Record<string, EndpointRow>>(
+    () => {
+      const groups: Record<string, EndpointRow> = {};
+      for (const comp of apiComponents) {
+        const cfg = comp.config ?? {};
+        const boundSourceId = String(cfg.dataSourceId ?? "");
+        let method = String(cfg.apiMethod ?? "GET");
+        let endpoint = "";
+        let authRaw = cfg.authEnabled as boolean | null | undefined;
+        let interval = Number(cfg.apiInterval ?? 0);
+
+        if (boundSourceId) {
+          // 优先从绑定的全局数据源取接口配置
+          const src = dataSources.find((d) => d.id === boundSourceId);
+          if (src) {
+            method = String(src.apiMethod ?? method);
+            endpoint = String(src.apiUrl ?? src.apiPath ?? "");
+            authRaw = src.authEnabled ?? authRaw;
+            interval = Number(src.apiInterval ?? interval);
+          }
+        } else {
+          endpoint = String(cfg.apiUrl ?? cfg.apiPath ?? "");
+        }
+
+        // 计算完整 endpoint（相对路径拼 baseUrl）
+        const displayEndpoint = (() => {
+          if (!endpoint) return "";
+          if (/^https?:\/\//i.test(endpoint)) return endpoint;
+          if (baseUrl) {
+            const b = baseUrl.replace(/\/+$/, "");
+            const e = endpoint.replace(/^\/+/, "");
+            return `${b}/${e}`;
+          }
+          return endpoint;
+        })();
+
+        if (!displayEndpoint) continue; // 没有实际 endpoint 的跳过
+
+        const key = `${method} ${displayEndpoint}`;
+        if (!groups[key]) {
+          groups[key] = {
+            method,
+            endpoint: displayEndpoint,
+            consumers: [],
+            authEnabled: authRaw ?? null,
+            interval,
+            boundToSource: Boolean(boundSourceId),
+            linkedEventCount: 0,
+          };
+        }
+        groups[key].consumers.push({ id: comp.id, name: comp.name, type: comp.type });
+      }
+
+      // 计算每个 endpoint 被多少事件 callApi 引用
+      for (const row of Object.values(groups)) {
+        const consumerIds = row.consumers.map((c) => c.id);
+        let count = 0;
+        let sample: string | undefined;
+        for (const b of eventBindings) {
+          if (b.targetAction !== "callApi") continue;
+          const bUrl = typeof b.params?.url === "string" ? (b.params.url as string) : "";
+          const refreshIds = Array.isArray(b.params?.refreshSourceIds)
+            ? (b.params.refreshSourceIds as string[])
+            : [];
+          const urlMatch = bUrl && (bUrl === row.endpoint || bUrl.endsWith(row.endpoint));
+          const refreshMatch = refreshIds.some((rid) => consumerIds.includes(rid));
+          if (urlMatch || refreshMatch) {
+            count++;
+            if (!sample) sample = b.id;
+          }
+        }
+        row.linkedEventCount = count;
+        row.sampleBindingId = sample;
+      }
+
+      return groups;
+    },
+    [apiComponents, dataSources, baseUrl, eventBindings],
+  );
+
+  const endpointList = Object.values(endpointGroups).sort((a, b) => a.endpoint.localeCompare(b.endpoint));
+
+  // 3. 统计数字
+  const totalWithApi = apiComponents.length;
+  const totalEndpoints = endpointList.length;
+  const totalBound = apiComponents.filter((c) => Boolean(c.config?.dataSourceId)).length;
+
+  // 4. 空态
+  if (totalWithApi === 0) {
+    return (
+      <Box sx={{ p: 2, textAlign: "center" }}>
+        <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary", display: "block", mb: 1 }}>
+          尚未接入任何接口
+        </Typography>
+        <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.6 }}>
+          选择一个组件 → 切到「接口读取」，填它要调用的具体接口路径（服务器根地址在「我的网站 → 全局配置」）。
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      {/* 统计 chips */}
+      <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+        <Chip
+          size="small"
+          label={`${totalWithApi} 组件已接接口`}
+          sx={{ fontSize: 10, height: 22, bgcolor: "action.selected" }}
+        />
+        <Chip
+          size="small"
+          label={`${totalEndpoints} 个独立 endpoint`}
+          sx={{ fontSize: 10, height: 22 }}
+        />
+        {totalBound > 0 && (
+          <Chip
+            size="small"
+            label={`${totalBound} 复用已定义接口`}
+            color="info"
+            variant="outlined"
+            sx={{ fontSize: 10, height: 22 }}
+          />
+        )}
+      </Box>
+
+      {/* endpoint 表格 */}
+      <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 320 }}>
+        <Table size="small" stickyHeader sx={{ "& .MuiTableCell-root": { py: 0.5, fontSize: 11 } }}>
+          <TableBody>
+            {endpointList.map((row) => {
+              const authLabel = row.authEnabled === null ? "跟随" : row.authEnabled ? "开" : "关";
+              const authColor = row.authEnabled === true ? "warning.main" : row.authEnabled === false ? "text.disabled" : "primary.main";
+              return (
+                <TableRow
+                  key={`${row.method}-${row.endpoint}`}
+                  hover
+                  sx={{ cursor: "pointer" }}
+                  onClick={() => {
+                    // 点击行 → 选中第一个消费者组件
+                    if (row.consumers.length > 0) onPickComponent(row.consumers[0].id);
+                  }}
+                >
+                  <TableCell sx={{ width: 60, fontWeight: 700, color: row.method === "GET" ? "success.main" : "warning.main" }}>
+                    {row.method}
+                  </TableCell>
+                  <TableCell sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="caption" sx={{ fontFamily: "monospace", fontSize: 10.5, color: "text.primary", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 280 }}>
+                      {row.endpoint}
+                    </Typography>
+                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.25, mt: 0.25 }}>
+                      {row.consumers.map((c) => (
+                        <Chip
+                          key={c.id}
+                          size="small"
+                          label={c.name}
+                          onClick={(e) => { e.stopPropagation(); onPickComponent(c.id); }}
+                          sx={{ fontSize: 9, height: 18, cursor: "pointer" }}
+                        />
+                      ))}
+                    </Box>
+                  </TableCell>
+                  <TableCell sx={{ width: 56, textAlign: "center" }}>
+                    <Typography variant="caption" sx={{ fontSize: 10, color: authColor, fontWeight: 600 }}>
+                      {authLabel}
+                    </Typography>
+                  </TableCell>
+                  <TableCell sx={{ width: 50, textAlign: "center" }}>
+                    {row.interval > 0 ? (
+                      <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
+                        {row.interval}s
+                      </Typography>
+                    ) : (
+                      <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ width: 44, textAlign: "center" }}>
+                    {row.boundToSource && (
+                      <Chip size="small" label="源" sx={{ fontSize: 8, height: 16, bgcolor: "info.dark", color: "white" }} />
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ width: 60, textAlign: "center" }}>
+                    {row.linkedEventCount > 0 ? (
+                      <Tooltip title={`${row.linkedEventCount} 个事件调用此接口 — 点击查看`} arrow placement="top">
+                        <IconButton
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (row.sampleBindingId) onNavigateToEvent?.(row.sampleBindingId);
+                          }}
+                          sx={{ p: 0.25 }}
+                        >
+                          <BoltIcon sx={{ fontSize: 14, color: "primary.main" }} />
+                        </IconButton>
+                      </Tooltip>
+                    ) : (
+                      <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled" }}>—</Typography>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Hint>
+        点击 endpoint 行或消费者 chip 可选中对应组件；端点相同的组件会被合并显示。
+      </Hint>
     </Box>
   );
 }

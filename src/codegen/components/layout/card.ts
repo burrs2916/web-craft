@@ -1,7 +1,9 @@
 import type { ComponentCodegenFn } from "../../types";
 import { renderMenuIcon } from "../../iconPipeline";
 import { escapeHTML } from "../../layout";
+import { generateChildHTML } from "../../engine";
 import { applyOpacity } from "./shared";
+import { resolveCardLink } from "../cardLinkCodegen";
 
 /**
  * card 组件 → HTML
@@ -85,7 +87,33 @@ export const cardCodegen: ComponentCodegenFn = (component, ctx) => {
     outerStyles.push(`box-shadow: ${shadowOffsetX}px ${shadowOffsetY}px ${shadowBlur}px ${shadowSpread}px ${shadowColor}`);
   }
 
-  let html = `<div style="${outerStyles.join("; ")}">`;
+  // —— 嵌套子组件（card 也是容器：可在卡内放 CTA 按钮）——
+  // engine 只渲染顶层组件，子件必须由父容器 codegen 自行递归渲染，与
+  // container / grid / columns / tabs / form-container / auth-guard 同一范式。
+  // 无子件时下面整段为空 ⇒ 历史产物逐字不变。
+  const children = ctx.childrenByParent?.get(component.id) ?? [];
+  const hasChildren = children.length > 0;
+  // 子件的 transform 是相对父容器内容盒的绝对坐标，父容器必须提供定位上下文。
+  if (hasChildren) outerStyles.push("position: relative");
+
+  // Whole-card link: the SAME four-key contract as container / link-button.
+  // Empty / unsafe / unresolvable links keep the historical <div> shell, so
+  // every hand-built card stays byte-identical. `<a>` inherits display:flex
+  // from outerStyles, so its geometry matches the <div> it replaces.
+  const link = resolveCardLink(c, ctx.scene?.views ?? [], !!ctx.preview);
+  // `<a>` 里再套 `<a>` 是非法 HTML：浏览器会提前闭合外层，整卡链接与卡内按钮
+  // 互相打断。有子件时改用「空覆盖层 <a>」——它铺满卡片承接整卡点击，
+  // 子件用 z-index:1 压在其上，各自的链接照常生效。
+  const overlayLink = link.clickable && hasChildren;
+  const cardTag = link.clickable && !overlayLink ? "a" : "div";
+  const linkOpen = link.clickable && !overlayLink ? ` href="${link.href}"${link.attrs}` : "";
+  const linkStyle = link.clickable && !overlayLink
+    ? "; text-decoration: none; color: inherit; cursor: pointer"
+    : "";
+  let html = `<${cardTag}${linkOpen} style="${outerStyles.join("; ")}${linkStyle}">`;
+  if (overlayLink) {
+    html += `<a href="${link.href}"${link.attrs} style="position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;cursor:pointer"></a>`;
+  }
 
   // —— 图片（top 位置） ——
   if (imageSource && imagePosition === "top") {
@@ -159,7 +187,13 @@ export const cardCodegen: ComponentCodegenFn = (component, ctx) => {
     html += `<img src="${escapeHTML(imageSource)}" style="width:100%;height:${imageHeight}px;object-fit:cover;flex-shrink:0;display:block;${imgRadius}" />`;
   }
 
-  html += `</div>`;
+  // 子件最后渲染：z-index:1 保证在整卡覆盖链接之上（有链接时）；无链接时
+  // 只是多一条无害的层叠声明，坐标仍由各子件 transform 决定。
+  if (hasChildren) {
+    html += children.map((child) => generateChildHTML(child, ctx, "z-index: 1")).join("\n");
+  }
+
+  html += `</${cardTag}>`;
   return html;
 };
 

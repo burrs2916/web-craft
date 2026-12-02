@@ -1,21 +1,27 @@
 import { useEffect, useMemo, useState } from "react";
 import type { EventBinding, EventActionStep, SceneComponent } from "../../../types/editor";
+import type { SceneEventDefinition } from "../../../types/scene";
 import { useEditorStore } from "../../../store/editorStore";
 import { useSceneVariableStore } from "../../../store/sceneVariableStore";
 import {
   getEventsForComponent,
   getActionsForTarget,
+  getAllActions,
   BUILTIN_ACTIONS,
   type ActionInfo,
 } from "../../utils/eventActionRegistry";
 
-// 动作按类别分组，避免 15 项平铺难选（按钮点击配置更清晰）
+// 动作按类别分组，避免平铺难选。组件动作归「组件动作」一组（P1-10 甲）—
+// 它们只对特定组件类型成立，混进「交互」会让人以为任何组件都能绑。
 const ACTION_CATEGORY: Record<string, string> = {
   navigateToScene: "导航", navigate: "导航",
   highlight: "显示控制", hide: "显示控制", show: "显示控制", toggleVisible: "显示控制",
   setData: "数据", toggleData: "数据", setVariable: "数据", callApi: "接口",
   switchView: "视图", playSound: "交互", openDialog: "交互", closeDialog: "交互",
-  executeScript: "脚本",
+  showToast: "交互", executeScript: "脚本",
+  openModal: "组件动作", closeModal: "组件动作",
+  openDrawer: "组件动作", closeDrawer: "组件动作",
+  switchTab: "组件动作",
 };
 
 export interface EventBindingForm {
@@ -30,6 +36,13 @@ export interface EventBindingForm {
   currentActionDef: ActionInfo | undefined;
   apiTargetComponents: SceneComponent[];
   sceneVarNames: string[];
+
+  /** 站点级事件定义（先定义、再绑定） */
+  definitions: SceneEventDefinition[];
+  definitionId: string;
+  setDefinitionId: (v: string) => void;
+  /** 选定义后把定义里的触发/动作默认值带进表单（不覆盖已手填？这里按"选中即带入"处理） */
+  applyDefinition: (id: string) => void;
 
   sourceEvent: string;
   setSourceEvent: (v: string) => void;
@@ -63,12 +76,18 @@ export interface EventBindingForm {
   setApiBody: (v: string) => void;
   bindCompApi: boolean;
   setBindCompApi: (v: boolean) => void;
+  /** 接口定义引用（空 = 不引用）：callApi 地址取 API Tab「接口定义」，随定义活引用刷新 */
+  apiDataSourceId: string;
+  setApiDataSourceId: (v: string) => void;
   apiHeadersText: string;
   setApiHeadersText: (v: string) => void;
   apiResponsePath: string;
   setApiResponsePath: (v: string) => void;
   apiWriteVar: string;
   setApiWriteVar: (v: string) => void;
+  /** 写入变量的持久化区（""=不持久化 | localStorage | sessionStorage；发布端启动回种 + 跨标签页广播） */
+  apiVarPersist: string;
+  setApiVarPersist: (v: string) => void;
   apiRefreshSources: string[];
   setApiRefreshSources: (v: string[]) => void;
 
@@ -82,8 +101,10 @@ export function useEventBindingForm(
   onSave: (binding: EventBinding) => void,
 ): EventBindingForm {
   const components = useEditorStore((s) => s.components);
+  const eventDefinitions = useEditorStore((s) => s.eventDefinitions);
   const sourceComponent = components.find((c) => c.id === binding.sourceComponentId);
 
+  const [definitionId, setDefinitionId] = useState<string>(binding.definitionId ?? "");
   const [sourceEvent, setSourceEvent] = useState<string>(binding.sourceEvent);
   const [targetComponentId, setTargetComponentId] = useState<string>(binding.targetComponentId);
   const [targetAction, setTargetAction] = useState<string>(binding.targetAction);
@@ -106,6 +127,8 @@ export function useEventBindingForm(
   const [apiBody, setApiBody] = useState<string>((binding.params?.body as string) ?? "");
   // 是否绑定"事件源组件的接口"（true 时接口地址/方式跟随源组件配置）
   const [bindCompApi, setBindCompApi] = useState<boolean>(Boolean(binding.params?.boundCompApi));
+  // 接口定义引用（与 boundCompApi 互斥）：dataSourceId 优先级高于手填 url/method
+  const [apiDataSourceId, setApiDataSourceId] = useState<string>(String(binding.params?.dataSourceId ?? ""));
 
   // ── callApi 请求定义扩展 ──
   // headers：以 "key: value" 多行文本暂存
@@ -120,6 +143,7 @@ export function useEventBindingForm(
   });
   const [apiResponsePath, setApiResponsePath] = useState<string>(String(binding.params?.responsePath ?? ""));
   const [apiWriteVar, setApiWriteVar] = useState<string>(String(binding.params?.onSuccessWriteVar ?? ""));
+  const [apiVarPersist, setApiVarPersist] = useState<string>(String(binding.params?.onSuccessVarPersist ?? ""));
   const [apiRefreshSources, setApiRefreshSources] = useState<string[]>(
     Array.isArray(binding.params?.refreshSourceIds) ? (binding.params?.refreshSourceIds as string[]) : []
   );
@@ -162,8 +186,9 @@ export function useEventBindingForm(
     [targetComponent?.type]
   );
 
-  // A3：序列步动作查找（与目标组件无关的恒定清单）
-  const allActions = useMemo(() => getActionsForTarget(), []);
+  // A3：序列步动作查找 —— 每步各有自己的目标组件，所以这里给**完整词表**
+  // （内置 + 全部组件动作）；类型是否匹配由写侧闸门逐步裁决（doc 与闸门同源）。
+  const allActions = useMemo(() => getAllActions(), []);
 
   const currentActionDef: ActionInfo | undefined = actions.find((a) => a.name === targetAction);
 
@@ -176,6 +201,22 @@ export function useEventBindingForm(
     });
     return Array.from(map.entries());
   }, [actions]);
+
+  /** 选中定义 → 把定义里的触发/动作/参数作为表单初始值带入（绑定侧仍可再改） */
+  const applyDefinition = (id: string) => {
+    setDefinitionId(id);
+    if (!id) return;
+    const def = eventDefinitions.find((d) => d.id === id);
+    if (!def) return;
+    if (def.triggerSource) setTriggerSource(def.triggerSource);
+    if (def.sourceEvent) setSourceEvent(def.sourceEvent);
+    if (def.targetComponentId) setTargetComponentId(def.targetComponentId);
+    if (def.targetAction) setTargetAction(def.targetAction);
+    if (def.params) setParams({ ...def.params });
+    if (def.condition !== undefined) setCondition(def.condition);
+    if (def.throttle !== undefined) setThrottle(String(def.throttle));
+    if (def.debounce !== undefined) setDebounce(String(def.debounce));
+  };
 
   const handleSave = () => {
     if (actionType === "sequence") {
@@ -205,6 +246,7 @@ export function useEventBindingForm(
       if (clean.length === 0) return;
       onSave({
         ...binding,
+        definitionId: definitionId || undefined,
         sourceEvent,
         actions: clean,
         condition: condition.trim() || undefined,
@@ -217,15 +259,22 @@ export function useEventBindingForm(
     }
     if (actionType === "callApi") {
       if (!sourceEvent) return;
+      // 三种请求来源互斥（boundCompApi / dataSourceId / 手填 url）：绑定组件接口时引用残留不落参，
+      // 否则运行时引用优先级更高，会让"绑定本组件接口"静默失效
+      const useDef = !bindCompApi && Boolean(apiDataSourceId);
       if (bindCompApi && !sourceCompApi) return;
       const finalUrl = bindCompApi ? (sourceCompApi?.url ?? "") : apiUrl.trim();
-      if (!finalUrl) return;
+      if (!finalUrl && !useDef) return;
       let bodyVal: unknown = apiBody.trim() ? apiBody.trim() : undefined;
       if (bodyVal) {
         try { bodyVal = JSON.parse(apiBody); } catch { /* 保留原文当字符串 */ }
       }
       const finalMethod = bindCompApi ? (sourceCompApi?.method ?? "GET") : apiMethod;
-      const p: Record<string, unknown> = { __kind: "callApi", url: finalUrl, method: finalMethod };
+      // 引用接口定义：只存引用 id（url/method 运行时随定义解析，编辑器与发布端同一优先级）；
+      // 自定义/绑定组件：存实体地址（既有行为，向后兼容）
+      const p: Record<string, unknown> = useDef
+        ? { __kind: "callApi", dataSourceId: apiDataSourceId }
+        : { __kind: "callApi", url: finalUrl, method: finalMethod };
       if (bindCompApi) p.boundCompApi = true;
       if (bodyVal !== undefined) p.body = bodyVal;
       if (apiAuth) p.authEnabled = true;
@@ -242,9 +291,14 @@ export function useEventBindingForm(
       if (Object.keys(parsedHeaders).length > 0) p.headers = parsedHeaders;
       if (apiResponsePath.trim()) p.responsePath = apiResponsePath.trim();
       if (apiWriteVar.trim()) p.onSuccessWriteVar = apiWriteVar.trim();
+      // 变量持久化：仅显式选择存储区时落参（发布端据此写穿透 + 启动回种）
+      if (apiWriteVar.trim() && (apiVarPersist === "localStorage" || apiVarPersist === "sessionStorage")) {
+        p.onSuccessVarPersist = apiVarPersist;
+      }
       if (apiRefreshSources.length > 0) p.refreshSourceIds = apiRefreshSources;
       onSave({
         ...binding,
+        definitionId: definitionId || undefined,
         sourceEvent,
         targetAction: "callApi",
         targetComponentId: "",
@@ -260,6 +314,7 @@ export function useEventBindingForm(
     if (!sourceEvent || !targetComponentId || !targetAction) return;
     onSave({
       ...binding,
+      definitionId: definitionId || undefined,
       sourceEvent,
       targetComponentId,
       targetAction,
@@ -275,7 +330,7 @@ export function useEventBindingForm(
 
   const validStepCount = steps.filter((s) => s.targetComponentId && s.targetAction).length;
   const isValid = actionType === "callApi"
-    ? Boolean(sourceEvent && (bindCompApi ? !!sourceCompApi : apiUrl.trim()))
+    ? Boolean(sourceEvent && (bindCompApi ? !!sourceCompApi : apiDataSourceId ? true : apiUrl.trim()))
     : actionType === "sequence"
       ? Boolean(sourceEvent && validStepCount > 0)
       : Boolean(sourceEvent && targetComponentId && targetAction);
@@ -292,6 +347,8 @@ export function useEventBindingForm(
     currentActionDef,
     apiTargetComponents,
     sceneVarNames,
+    definitions: eventDefinitions,
+    definitionId, setDefinitionId, applyDefinition,
     sourceEvent, setSourceEvent,
     targetComponentId, setTargetComponentId,
     targetAction, setTargetAction,
@@ -308,9 +365,11 @@ export function useEventBindingForm(
     apiAuth, setApiAuth,
     apiBody, setApiBody,
     bindCompApi, setBindCompApi,
+    apiDataSourceId, setApiDataSourceId,
     apiHeadersText, setApiHeadersText,
     apiResponsePath, setApiResponsePath,
     apiWriteVar, setApiWriteVar,
+    apiVarPersist, setApiVarPersist,
     apiRefreshSources, setApiRefreshSources,
     handleSave,
     isValid,

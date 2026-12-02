@@ -5,6 +5,8 @@ import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import DeleteIcon from '@mui/icons-material/Delete';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import LockIcon from '@mui/icons-material/Lock';
@@ -17,11 +19,15 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
 import { useEditorStore } from '../../../store/editorStore';
 import { componentRegistry } from '../../registry';
+import { isComponentBlockedBySiteMode, SITE_MODE_STATIC_BLOCK_TEXT } from '../../data/backendRequirement';
+import { useEffectiveSiteMode } from '../apiPanelShared';
 import { getEffectiveTransform } from '../../../types/editor';
 import { PanelWrapper } from '../../components/PanelWrapper';
 import { CollapsibleSection } from '../property/CollapsibleSection';
 import { fieldSx } from '../property/sharedStyles';
 import { ComponentConfigPanel } from './ComponentConfigPanel';
+import { ComponentStyleSection } from './ComponentStyleSection';
+import { ComponentLinksSection } from '../ComponentLinksSection';
 import { CompactNumberInput, ZIndexInput } from './inputs';
 
 export { HANDLED_FIELD_TYPES, assertAllFieldTypesHandled } from './fieldTypes';
@@ -31,7 +37,15 @@ interface EditorPropertyPanelProps {
   onToggle: () => void;
 }
 
-export function EditorPropertyPanelContent() {
+export function EditorPropertyPanelContent({
+  onNavigateToEvent,
+  onNavigateToApi,
+}: {
+  /** bindingId 非空 → 切 Events Tab 高亮定位；null → 切过去新建（源组件预填） */
+  onNavigateToEvent?: (bindingId: string | null) => void;
+  /** 切 API Tab 并进入该组件接口编辑 */
+  onNavigateToApi?: (compId: string) => void;
+}) {
   const selectedIds = useEditorStore((s) => s.selection.selectedIds);
   const components = useEditorStore((s) => s.components);
   const updateComponent = useEditorStore((s) => s.updateComponent);
@@ -40,6 +54,11 @@ export function EditorPropertyPanelContent() {
   const duplicateComponent = useEditorStore((s) => s.duplicateComponent);
   const reorderComponent = useEditorStore((s) => s.reorderComponent);
   const activeBreakpoint = useEditorStore((s) => s.activeBreakpoint);
+  // 后端依赖组件 × 静态站：属性面板如实提示"当前站点用不了"（装配层闭环，与面板置灰/产物降级同口径）
+  const siteMode = useEditorStore((s) => s.apiConfig?.siteMode);
+  const setApiConfig = useEditorStore((s) => s.setApiConfig);
+  // 生效站点性质（显式声明直接采纳，auto 扫全站推断）——form-container 的行为级警示按生效值提示
+  const { effective: effectiveSiteMode } = useEffectiveSiteMode();
 
   const selectedComponents = components.filter((c) => selectedIds.includes(c.id));
 
@@ -131,6 +150,50 @@ export function EditorPropertyPanelContent() {
         </Box>
       </Box>
 
+      {isComponentBlockedBySiteMode(definition, siteMode) && (
+        <Alert
+          severity="warning"
+          sx={{ mx: 1.25, mt: 0.75, py: 0.25, borderRadius: 1 }}
+          action={
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setApiConfig({ siteMode: "dynamic" })}
+              sx={{ fontSize: 10, py: 0.1, px: 0.75, minWidth: 0, whiteSpace: "nowrap" }}
+            >
+              改判动态站
+            </Button>
+          }
+        >
+          <Typography sx={{ fontSize: 10.5, lineHeight: 1.4 }}>
+            {SITE_MODE_STATIC_BLOCK_TEXT}：预览与发布产物中此组件降级渲染，{definition?.backendRequirement === "auth" ? "登录/门禁" : "表单提交"}联动不会生效。
+          </Typography>
+        </Alert>
+      )}
+
+      {/* form-container × 静态站：行为级警示（组件可用，不拦截）—— 收集/校验/GET 跳转纯前端，
+          仅"提交到地址"在产物端降级为告警；按生效站点性质提示（显式声明与自动识别同口径） */}
+      {comp.type === "form-container" && effectiveSiteMode === "static" && (
+        <Alert
+          severity="warning"
+          sx={{ mx: 1.25, mt: 0.75, py: 0.25, borderRadius: 1 }}
+          action={
+            <Button
+              size="small"
+              variant="outlined"
+              onClick={() => setApiConfig({ siteMode: "dynamic" })}
+              sx={{ fontSize: 10, py: 0.1, px: 0.75, minWidth: 0, whiteSpace: "nowrap" }}
+            >
+              改判动态站
+            </Button>
+          }
+        >
+          <Typography sx={{ fontSize: 10.5, lineHeight: 1.4 }}>
+            当前为静态站（无后端）：表单「提交到地址」不会生效，产物端降级为诚实告警；收集、校验、GET 跳转仍可用。
+          </Typography>
+        </Alert>
+      )}
+
       <Box
         sx={{
           flex: 1,
@@ -216,15 +279,36 @@ export function EditorPropertyPanelContent() {
             <ComponentConfigPanel component={comp} />
           </>
         )}
+
+        {/* 刀 94（㉑ 第二段）：人手与 AI 写同一层 —— 件级样式（默认折叠，不扰既有布局） */}
+        <Divider sx={{ opacity: 0.5, borderColor: 'divider' } as never} />
+        <ComponentStyleSection component={comp} />
+
+        {/* 关联区：事件 / API 的「先定义、后关联」入口（多选时不展示） */}
+        {selectedComponents.length === 1 && (onNavigateToEvent || onNavigateToApi) && (
+          <ComponentLinksSection
+            componentId={comp.id}
+            onNavigateToEvent={(id) => onNavigateToEvent?.(id)}
+            onNavigateToApi={() => onNavigateToApi?.(comp.id)}
+          />
+        )}
       </Box>
     </Box>
   );
 }
 
-export function EditorPropertyPanel({ collapsed, onToggle }: EditorPropertyPanelProps) {
+export function EditorPropertyPanel({
+  collapsed,
+  onToggle,
+  onNavigateToEvent,
+  onNavigateToApi,
+}: EditorPropertyPanelProps & {
+  onNavigateToEvent?: (bindingId: string | null) => void;
+  onNavigateToApi?: (compId: string) => void;
+}) {
   return (
     <PanelWrapper collapsed={collapsed} onToggle={onToggle} width={280} position="right" borderSide="left">
-      <EditorPropertyPanelContent />
+      <EditorPropertyPanelContent onNavigateToEvent={onNavigateToEvent} onNavigateToApi={onNavigateToApi} />
     </PanelWrapper>
   );
 }

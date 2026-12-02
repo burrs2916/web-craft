@@ -35,7 +35,10 @@ export function assembleAngularHTML(p: AssembleParams): string {
     "margin: 0",
     "padding: 0",
     `font-family: ${p.fontFamily}`,
-    "background: #1a1a2e",
+    // 与画布同背景：与 engine 内置 assemble（static-html 走的默认路径）同口径。
+    // 此前写死深色兜底导致 react/vue/angular 三模板预览/发布露出 #1a1a2e，
+    // 与编辑区画布（.canvas-bg 真背景）不一致 —— body 必须优先用 bodyBackground。
+    p.bodyBackground ? p.bodyBackground : "background: #1a1a2e",
   ];
 
   const css = `

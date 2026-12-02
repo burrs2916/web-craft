@@ -9,6 +9,7 @@
  */
 
 import { parsePanes } from "./panes";
+import { viewPageHref, type ViewFileRef } from "../../shared/viewFile";
 
 export type MenuLinkType = "none" | "page" | "url" | "pane" | "anchor" | "modal" | "drawer";
 
@@ -19,6 +20,8 @@ export interface MenuItem {
   linkType?: MenuLinkType;
   /** 链接目标：page = 视图 id；url = 完整 URL；pane = 面板 id；anchor = 元素 id */
   href?: string;
+  /** 反推溯源：升级成 page 前的源站 URL。目标视图未生成时发布端回退到它，避免 href="#" 死链 */
+  sourceUrl?: string;
   /** url 类型：新窗口打开 */
   newTab?: boolean;
   /** 逐项文字颜色（覆盖全局 menuColor），不设则用全局色 */
@@ -67,6 +70,7 @@ function normalizeItem(raw: unknown): MenuItem {
     icon: obj.icon ? String(obj.icon) : undefined,
     linkType,
     href: obj.href != null ? String(obj.href) : undefined,
+    sourceUrl: obj.sourceUrl != null && obj.sourceUrl !== "" ? String(obj.sourceUrl) : undefined,
     newTab: obj.newTab === true,
     color: obj.color != null && obj.color !== "" ? String(obj.color) : undefined,
     disabled: obj.disabled === true,
@@ -133,28 +137,16 @@ export function serializeMenuItems(items: MenuItem[]): string {
   return JSON.stringify(items, (_k, v) => (v === undefined ? undefined : v), 2);
 }
 
-/** 视图名称 → URL 友好文件名（与 codegen/engine.ts slugify 保持一致） */
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "page";
-}
-
-export interface PageRef {
-  id: string;
-  name: string;
-}
+/** 页面引用（id + 展示名 + 可选站内路径）—— 与共享层同形 */
+export type PageRef = ViewFileRef;
 
 /**
  * 站内页面链接 → 发布后的 HTML 文件名。
- * 与 codegen engine 的页面命名规则一致：首页 index.html，其余 slug(name).html。
+ * 首页 index.html，其余 `<slug>.html`；slug 优先由 `view.path` 派生（S3），
+ * 无 path 时走 engine 同款 legacy 规则（产物零变化）。
  */
 export function pageHref(viewId: string, pages: PageRef[]): string {
-  const idx = pages.findIndex((p) => p.id === viewId);
-  if (idx < 0) return "#";
-  return idx === 0 ? "index.html" : `${slugify(pages[idx].name)}.html`;
+  return viewPageHref(viewId, pages);
 }
 
 /** 菜单项最终 href（链接类型 + 页面表解析）；无链接返回 null */

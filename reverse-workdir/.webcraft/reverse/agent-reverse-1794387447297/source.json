@@ -1,0 +1,9 @@
+{
+  "deployRoot": "/Users/liwenchao/BiosPherePro/biosphere-static/.svelte-kit/cloudflare",
+  "entryRel": "en/index.html",
+  "entryUrl": "http://127.0.0.1:65245/en",
+  "kind": "local-dir",
+  "localPath": "/Users/liwenchao/BiosPherePro/biosphere-static/.svelte-kit/cloudflare",
+  "referenceDir": "/Users/liwenchao/BiosPherePro/biosphere-static/.svelte-kit/cloudflare",
+  "servedFrom": "http://127.0.0.1:65245"
+}

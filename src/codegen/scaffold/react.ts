@@ -17,15 +17,13 @@
  */
 
 import type { ProjectFile, ScaffoldContext, ScaffoldGenerator } from "./types";
-import { deriveViews, getGlobalCanvasConfig, escapeHtml, deriveLayers, extractInlineScripts, extractSharedScripts, dedupeExternalScripts } from "./utils";
-import { generateViewBody, generateLayerHTML } from "./components";
-import { generateEventsScript } from "./events";
-import { generateDataScript } from "./data";
+import { deriveViews, getGlobalCanvasConfig, escapeHtml, deriveLayers, extractSharedScripts, dedupeExternalScripts, prepareViewArtifacts, buildSpaNavMapScript, routeHashLinkFor } from "./utils";
+import { generateLayerHTML } from "./components";
 import { generateProjectGlobalConfigScript } from "./globalConfig";
+import { viewRouteHash } from "../../shared/viewFile";
 import { buildViewportFitScript } from "../viewport";
-import { buildPageCSS, buildLayerCSS } from "../shared/webstyles";
-import { generateScaffoldResponsiveCSS } from "./responsive";
-import { buildEnvContent, buildHttpClientSource, buildApiIndexSource } from "../shared/apiClient";
+import { buildPageCSS, buildLayerCSS, buildSceneThemeCSS } from "../shared/webstyles";
+import { buildEnvContent, buildHttpClientSource, buildApiIndexSource, buildApiModuleSkeleton } from "../shared/apiClient";
 
 export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): ProjectFile[] => {
   const { scene } = ctx;
@@ -76,6 +74,7 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `import path from 'path';`,
       ``,
       `export default defineConfig({`,
+      `  base: '/',`,
       `  plugins: [react()],`,
       `  resolve: {`,
       `    alias: {`,
@@ -154,8 +153,14 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
   files.push({
     path: "src/api/index.ts",
     description: "类型化业务接口入口（表单提交/数据源统一走此层）",
-    content: buildApiIndexSource("ts"),
+    content: buildApiIndexSource("ts", ctx.scene),
   });
+  // L2 按域拆分目录形态 + 数据模型类型集中地（接口多起来之前就给好"往哪放"的答案）
+  {
+    const skel = buildApiModuleSkeleton("ts");
+    files.push({ path: skel.modulePath, description: "业务接口模块样板（L2 按域拆分：一个业务域一个文件）", content: skel.moduleContent });
+    files.push({ path: skel.typesPath, description: "数据模型类型集中地（ApiResponse 包络 + 业务对象类型）", content: skel.typesContent });
+  }
 
   // ── src/main.tsx ──────────────────────────────────────
   files.push({
@@ -164,15 +169,15 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
     content: [
       `import React from 'react';`,
       `import ReactDOM from 'react-dom/client';`,
-      `import { BrowserRouter } from 'react-router-dom';`,
+      `import { HashRouter } from 'react-router-dom';`,
       `import App from './App';`,
       `import './styles/global.css';`,
       ``,
       `ReactDOM.createRoot(document.getElementById('root')!).render(`,
       `  <React.StrictMode>`,
-      `    <BrowserRouter>`,
+      `    <HashRouter>`,
       `      <App />`,
-      `    </BrowserRouter>`,
+      `    </HashRouter>`,
       `  </React.StrictMode>,`,
       `);`,
     ].join("\n"),
@@ -242,25 +247,21 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
   const allProjectScripts: string[] = [];
   const allProjectExternalScripts: string[] = [];
   for (const v of views) {
-    const sceneView = scene.views?.find((sv) => sv.id === v.id);
-    const body = sceneView ? generateViewBody(sceneView, scene, ctx.iconData) : null;
-    const rawHTML = body?.html ?? "";
-    const componentStyles = body?.styles ?? [];
-    const responsiveCss = generateScaffoldResponsiveCSS(sceneView?.components ?? []);
-    const eventResult = generateEventsScript(body?.events ?? []);
-    const dataResult = sceneView ? generateDataScript(sceneView, scene) : { hasData: false, inlineScript: "", module: "", bindingCount: 0 };
-
-    // 提取内联脚本（dangerouslySetInnerHTML 不执行 <script> 标签）
-    const { html: cleanedHTML, scripts: inlineScripts, external: externalScripts } = extractInlineScripts(rawHTML);
+    const p = prepareViewArtifacts(v, scene, ctx.iconData, routeHashLinkFor);
+    const sceneView = p.sceneView;
+    const cleanedHTML = p.cleanedHTML;
+    const responsiveCss = p.responsiveCss;
+    const eventResult = p.eventResult;
+    const dataResult = p.dataResult;
+    const externalScripts = p.externalScripts;
+    const allScripts = p.allScripts;
+    const viewSharedScripts = p.viewSharedScripts;
+    const viewRestScripts = p.viewRestScripts;
+    const componentStyles = p.componentStyles;
     allProjectExternalScripts.push(...externalScripts);
-    // 合并 pageScripts + inlineScripts（去重）
-    const allScripts = [...(body?.scripts ?? []), ...inlineScripts];
-    // 公共交互脚本（navbar/pane/anchor 等带 __wc*Init 幂等标记）视为全站共享，
-    // 视图特有脚本（auth 流程、自定义逻辑）留在本视图 page-scripts
-    const { shared: viewSharedScripts, rest: viewRestScripts } = extractSharedScripts(allScripts);
     allProjectScripts.push(...allScripts);
 
-    // 将组件 HTML 转为安全的模板字符串（转义反引号和 ${}）
+    // React 特有：模板字符串转义（JSX 里用反引号和 ${} 拼接）
     const safeHTML = cleanedHTML
       .replace(/`/g, "\\`")
       .replace(/\$\{/g, "\\${");
@@ -359,7 +360,7 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
 
       for (const layer of layers) {
         if (!layer.visible) continue;
-        const layerHTML = generateLayerHTML(layer.id, sceneView!, scene, ctx.iconData);
+        const layerHTML = generateLayerHTML(layer.id, sceneView!, scene, ctx.iconData, routeHashLinkFor);
         const safeLayerHTML = layerHTML
           .replace(/`/g, "\\`")
           .replace(/\$\{/g, "\\${");
@@ -408,8 +409,11 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
           ...imports,
           ...layerImports,
           ``,
-          ...(hasHooks ? hooks : []),
           `export default function ${v.componentName}() {`,
+          // Hooks must live INSIDE the component function. Emitting them at
+          // module scope makes React call useEffect before a dispatcher exists
+          // → "Cannot read properties of null (reading 'useEffect')".
+          ...(hasHooks ? hooks : []),
           `  return (`,
           `    <div className="page page-${v.fileName}" data-design-width="${v.canvasWidth}" data-design-height="${v.canvasHeight}">`,
           ...layerComponents,
@@ -476,6 +480,9 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
   // 注：必须放在视图循环之后生成，以收集全站外部库（echarts CDN 等）
   const globalConfigScript = generateProjectGlobalConfigScript(scene);
   const externalScripts = dedupeExternalScripts(allProjectExternalScripts);
+  // SPA 导航映射：switchView/navigateToScene/openDialog 运行时查表 → hash 路由跳转
+  // （缺了它，事件跳转在 SPA 产物里静默失效 —— 编辑区/预览正常、云端全挂）
+  const navMapScript = buildSpaNavMapScript(scene, views, (v) => viewRouteHash(v, v.index));
   files.push({
     path: "index.html",
     description: "Vite 入口 HTML",
@@ -486,10 +493,12 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `    <meta charset="UTF-8" />`,
       `    <meta name="viewport" content="width=device-width, initial-scale=1.0" />`,
       `    <meta name="description" content="${escapeHtml(projectDesc)}" />`,
-      `    <title>${escapeHtml(projectName)}</title>`,
+      `    <title>${escapeHtml(views[0]?.title || projectName)}</title>`,
       ...(globalConfigScript
         ? [`    <!-- 全局配置：API + 认证统一配置源（window.__WC_*） -->`, ...globalConfigScript.split("\n").map((l) => `    ${l}`)]
         : []),
+      `    <!-- 导航映射：事件动作 switchView/navigateToScene 查表跳 hash 路由 -->`,
+      `    ${navMapScript}`,
       ...(externalScripts.length > 0
         ? [`    <!-- 外部库（echarts CDN 等，组件渲染依赖） -->`, ...externalScripts.map((s) => `    ${s}`)]
         : []),
@@ -498,7 +507,7 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `    <div id="root"></div>`,
       `    <script type="module" src="/src/main.tsx"></script>`,
       `    <script>`,
-      buildViewportFitScript(canvas.background),
+      buildViewportFitScript(canvas.background, canvas.fitMode),
       `    </script>`,
       `  </body>`,
       `</html>`,
@@ -524,10 +533,13 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
   }
 
   // ── src/styles/global.css ─────────────────────────────
+  // 站点主题令牌（S2）：有主题时 :root{--wc-*} 置于全局样式最前；无主题零注入。
+  const themeCss = buildSceneThemeCSS(scene.theme);
   files.push({
     path: "src/styles/global.css",
     description: "全局样式",
     content: [
+      ...(themeCss ? [themeCss, ``] : []),
       `* {`,
       `  margin: 0;`,
       `  padding: 0;`,
@@ -606,7 +618,7 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `### 设计模式`,
       ``,
       `- **CSS/JS/HTML 分离**：样式抽离到 \`src/styles/**\`，逻辑沉到 \`src/scripts/**\`，结构留在 \`pages/**\`。`,
-      `- **前后端分离（Facade + 拦截器）**：\`src/api/http.ts\` 统一封装 fetch——拼基地址、注入鉴权头、JSON 序列化、统一错误；业务只依赖 \`src/api/index.ts\` 暴露的服务函数。`,
+      `- **前后端分离（Facade + 拦截器）**：\`src/api/http.ts\` 统一封装 fetch——拼基地址、注入鉴权头、JSON 序列化、统一错误；业务只依赖 \`src/api/index.ts\` 暴露的服务函数，接口按域拆到 \`src/api/modules/**\`，业务对象类型集中在 \`src/types/index.ts\`。`,
       `- **环境配置（12-Factor）**：服务器地址/鉴权头写入 \`.env\`（\`VITE_*\`），不硬编码进代码。`,
       `- **组件化 + 路由分层**：页面路由表从 \`SceneView[]\` 生成，视图→组件→图层层级清晰。`,
       ``,
@@ -647,6 +659,8 @@ export const generateReactProject: ScaffoldGenerator = (ctx: ScaffoldContext): P
       `  api/              # 前后端分离 API 层`,
       `    http.ts                 # 统一 http 客户端（拦截器：拼 base/注入 token/统一错误）`,
       `    index.ts                # 业务接口入口（userApi 等）`,
+      `    modules/                # L2 按域拆分：一个业务域一个文件（example.ts 为样板）`,
+      `  types/            # 数据模型类型集中地（ApiResponse 包络 + 业务对象类型）`,
       `\`\`\``,
       ``,
       `## 视图 → 文件映射`,

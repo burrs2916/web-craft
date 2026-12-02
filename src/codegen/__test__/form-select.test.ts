@@ -35,7 +35,7 @@ describe("form-select codegen：动态 API 选项", () => {
     // 静态模式不应生成 dataLoader 取数骨架 / 全局钩子
     expect(out).not.toContain("__wcSel_");
     expect(out).not.toContain("__WC_API_BASE");
-    expect(out).not.toContain("buildFetchUrl");
+    expect(out).not.toContain("window.__wc_http.request");
   });
 
   test("静态模式：items 数组（list-editor）+ 逐项图标渲染为 data-icon 并注入弹层", () => {
@@ -94,8 +94,7 @@ describe("form-select codegen：动态 API 选项", () => {
     // 静态选项被忽略
     expect(out).not.toContain('value="TRASH"');
     // dataLoader 取数骨架（与 list/table 同源：URL 拼接 / Token 注入）
-    expect(out).toContain("__WC_API_BASE");
-    expect(out).toContain("buildFetchUrl");
+    expect(out).toContain("window.__wc_http.request");
     // panelScript 暴露 afterOptionsUpdate 钩子，供数据到达后重建自定义面板
     expect(out).toContain("__wcSel_");
     expect(out).toContain("afterOptionsUpdate");
@@ -118,7 +117,6 @@ describe("form-select codegen：动态 API 选项", () => {
       ctx,
     );
     expect(out).not.toContain('value="TRASH"');
-    expect(out).toContain("__WC_API_BASE");
     expect(out).toContain("afterOptionsUpdate");
     // 取数地址取自全局源（global），而非组件自带
     expect(out).toContain("api.example.com/global");
@@ -132,6 +130,43 @@ describe("form-select codegen：动态 API 选项", () => {
     );
     // 没有 placeholder/clearable → 初始 effective 为空，不应出现空占位 <option>
     expect(out).not.toContain('value="">');
-    expect(out).toContain("__WC_API_BASE");
+  });
+});
+
+describe("form-select codegen：contentPaddingX（窄框文字不被截断）", () => {
+  const ctx = { pageScripts: [], globalDataSources: {} } as never;
+  const render = (config: Record<string, unknown>) =>
+    getCodegen("form-select")!(selectComp({ label: "语言", ...config }), ctx);
+
+  test("老产物不带该键 → 几何与历史逐字一致（14 / 32 / clearable 56）", () => {
+    const out = render({ items: ["English", "中文"] });
+    expect(out).toContain("padding:0 32px 0 14px");
+    expect(out).toContain("padding:8.5px 32px 8.5px 14px");
+    expect(out).toContain('class="fc-sel-flabel" style="position:absolute;left:14px;');
+    const clear = render({ items: ["English"], clearable: true });
+    expect(clear).toContain("padding:0 56px 0 14px");
+    expect(clear).toContain("padding:8.5px 56px 8.5px 14px");
+  });
+
+  test("反推窄框写 0 → 左侧 0、右侧收到 24（真机 81px 框内 English 44px 不再被截）", () => {
+    const out = render({ items: ["English", "中文"], contentPaddingX: 0 });
+    expect(out).toContain("padding:0 24px 0 0px");
+    expect(out).toContain("padding:8.5px 24px 8.5px 0px");
+    expect(out).toContain('class="fc-sel-flabel" style="position:absolute;left:0px;');
+    // 24 是下限而非固定值：内边距加大时右侧按 contentPadX + 18 增长
+    expect(out).not.toContain("padding:0 18px 0 0px");
+  });
+
+  test("内边距加大 → 左右同步加大，右侧按内容内边距 + 箭头预留计算", () => {
+    const out = render({ items: ["English"], contentPaddingX: 24 });
+    expect(out).toContain("padding:0 42px 0 24px");
+    expect(out).toContain("padding:8.5px 42px 8.5px 24px");
+    expect(out).toContain('class="fc-sel-flabel" style="position:absolute;left:24px;');
+  });
+
+  test("非法值回落出厂 14，不产出 NaN 样式", () => {
+    const out = render({ items: ["English"], contentPaddingX: "oops" });
+    expect(out).toContain("padding:0 32px 0 14px");
+    expect(out).not.toContain("NaN");
   });
 });

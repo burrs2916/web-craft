@@ -71,7 +71,7 @@ describe("breadcrumbCodegen 数据源回归", () => {
     const chevrons = html.match(/M9\.29 6\.71/g)?.length ?? 0;
     expect(chevrons).toBe(2);
     expect(html).not.toContain("doFetch");
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
   });
 
   test("文本分隔符渲染", () => {

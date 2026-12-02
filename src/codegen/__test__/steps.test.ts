@@ -72,7 +72,7 @@ describe("stepsCodegen 数据源回归", () => {
     // current=1：步骤一完成态（绿色）、步骤二进行态（橙色）
     expect(html).toContain("#4CAF50");
     expect(html).toContain("#FF9800");
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
     expect(html).not.toContain("doFetch");
   });
 
@@ -177,7 +177,7 @@ describe("stepsCodegen 数据源回归", () => {
       current: 0,
     });
     // 统一取数骨架
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain("setInterval(doFetch, apiInterval * 1000)");
     // mount 暴露给 loader 回调

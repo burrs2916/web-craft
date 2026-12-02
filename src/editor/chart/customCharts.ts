@@ -1,5 +1,6 @@
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFields } from "../dataSourceFields";
+import { chartCommonFields, CHART_COMMON_DEFAULTS } from "./chartCommonFields";
 
 export function registerCustomCharts(): void {
   // ─── 自定义图表 ───
@@ -15,6 +16,8 @@ export function registerCustomCharts(): void {
     defaultSize: { width: 400, height: 300 },
     defaultConfig: {
       theme: "dark",
+      // 通用显示类开关默认全开（与柱状图定稿口径一致：两端都是「显式 false 才关」）
+      ...CHART_COMMON_DEFAULTS,
       option: {
         xAxis: { type: "category", data: ["A", "B", "C", "D"] },
         yAxis: { type: "value" },
@@ -29,9 +32,13 @@ export function registerCustomCharts(): void {
     configSchema: [
       // —— 数据源（共享字段组）——
       ...dataSourceSchemaFields,
+      // 主内容：自定义 option（逃生舱型图表，option 不是兜底后门而是本体，
+      // 因此自己声明，chartCommonFields 置 withAdvanced:false 不重复产同键）
       { key: "option", label: "ECharts配置", type: "json", group: "内容" },
-      { key: "theme", label: "主题", type: "select", options: [{ label: "暗色", value: "dark" }, { label: "亮色", value: "light" }], group: "样式" },
-      { key: "backgroundColor", label: "背景色", type: "color", group: "样式" },
+      // ─── 辅助元素 / 主题与动效：柱状图同款通用组（2026-10-29 补齐）───
+      // 编辑区 CustomChartRenderer 一直走 useEchartOptions（通用项本就生效），此前面板只给了
+      // 主题+背景三项，标题/图例/提示/动画四项能力藏在代码里；发布端同批改走 applyCommonOptions。
+      ...chartCommonFields({ cartesian: true, tooltipPrimary: "item", withAdvanced: false }),
     ],
   });
 

@@ -5,6 +5,7 @@ import { resolveFieldStyle } from "../../editor/data/fieldStyle";
 import { parseOptionItems } from "../../editor/data/optionItems";
 import { resolveBoundData } from "../../editor/data/boundData";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { SEGMENTED_FIT, stageAlignOf, stageVAlignOf } from "../../editor/data/scaleFit";
 // 口径唯一来源：兜底段 / 尺寸表 / 取值归一 / 数值兜底 —— 与编辑区 SegmentedRenderer 同一份
 import { SEGMENTED_DEFAULT_ITEMS, SEGMENTED_SIZE_MAP, segNormalizeValue, segNum } from "../../editor/data/segmentedStyle";
@@ -231,6 +232,7 @@ ${
         apiBody: String(eff.apiBody ?? ""),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: `
         var raw = Array.isArray(data) ? data : (data && (data.items || data.list)) ? (data.items || data.list) : (data ? [data] : []);

@@ -22,6 +22,14 @@ export const navbarHorizontalCodegen: ComponentCodegenFn = (component, ctx) => {
   const activeKey = String(c.activeKey ?? c.activeIndex ?? 0);
   const pages = ctx.scene.views ?? [];
 
+  // 高亮判定：路由模式跟随当前视图；静态模式沿用 activeKey
+  const isItemActive = (item: MenuItem, key: string): boolean => {
+    if (activeMode === "route") {
+      return item.linkType === "page" && String(item.href) === String(currentViewId);
+    }
+    return activeKey === key || activeKey.startsWith(`${key}-`);
+  };
+
   const menuColor = String(c.menuColor ?? "rgba(255,255,255,0.85)");
   const menuActiveColor = String(c.menuActiveColor ?? "#FF9800");
   const menuFontSize = Number(c.menuFontSize ?? 14);
@@ -38,6 +46,13 @@ export const navbarHorizontalCodegen: ComponentCodegenFn = (component, ctx) => {
   const indicatorEnabled = c.indicatorEnabled !== false && !itemBgEnabled;
   const indicatorWidth = Number(c.indicatorWidth ?? 2);
   const indicatorColor = c.indicatorColor ? String(c.indicatorColor) : menuActiveColor;
+  const indicatorGradientEnabled = Boolean(c.indicatorGradientEnabled);
+  const indicatorGradient = String(c.indicatorGradient ?? "linear-gradient(90deg, #fcd34d, #ef9f27)");
+  // 未显式配 activeMode 时按内容推断：菜单里只要有站内 page 链接就是多页导航，
+  // 必须按路由高亮，否则 activeKey 会把「首页」钉死在每一个页面。显式配置永远优先。
+  const activeModeRaw = String(c.activeMode ?? "").trim();
+  const activeMode = activeModeRaw || (items.some((i) => i.linkType === "page") ? "route" : "static");
+  const currentViewId = ctx.view?.id;
   const dividerColor = String(c.dividerColor ?? "rgba(255,255,255,0.1)");
   const dividerWidth = Number(c.dividerWidth ?? 1);
   const subBg = applyOpacity(String(c.backgroundColor ?? "rgba(20,20,40,0.95)"), Number(c.backgroundOpacity ?? 100));
@@ -114,9 +129,12 @@ export const navbarHorizontalCodegen: ComponentCodegenFn = (component, ctx) => {
     } else {
       itemStyles.push("min-height: 32px");
     }
-    if (indicatorEnabled && depth === 0) {
-      const bw = isActive ? indicatorWidth : 0;
-      itemStyles.push(`border-bottom: ${bw}px solid ${isActive ? indicatorColor : "transparent"}`);
+    // 下划线指示：改用 ::after 伪元素（支持渐变下划线 + 滑动过渡），与编辑器渲染一致
+    const showIndicator = indicatorEnabled && !itemBgEnabled && depth === 0;
+    const itemClassList: string[] = showIndicator ? ["wc-nav-item"] : [];
+    if (showIndicator && isActive) itemClassList.push("wc-nav-active");
+    if (showIndicator) {
+      itemStyles.push(`--ind-w:${indicatorWidth}px`, `--ind-bg:${indicatorGradientEnabled ? indicatorGradient : indicatorColor}`);
     }
     if (item.disabled) itemStyles.push("opacity: 0.5", "cursor: not-allowed");
 
@@ -159,15 +177,15 @@ export const navbarHorizontalCodegen: ComponentCodegenFn = (component, ctx) => {
     if (link.href && !item.disabled) {
       const targetAttr = item.linkType === "url" && item.newTab !== false ? ' target="_blank" rel="noopener"' : "";
       itemStyles.push("text-decoration: none");
-      html = `<a href="${escapeHTML(link.href)}"${link.extraAttrs}${targetAttr}${titleAttr}${hoverJs} data-menu-item style="${itemStyles.filter(Boolean).join("; ")}">${leftWrap}${rightHTML}</a>`;
+      html = `<a href="${escapeHTML(link.href)}"${link.extraAttrs}${targetAttr}${titleAttr}${hoverJs} data-menu-item class="${itemClassList.join(' ')}" style="${itemStyles.filter(Boolean).join("; ")}">${leftWrap}${rightHTML}</a>`;
     } else {
-      html = `<div${link.extraAttrs}${titleAttr}${hoverJs} data-menu-item${item.disabled ? ' data-disabled="true"' : ""} style="${itemStyles.filter(Boolean).join("; ")}">${leftWrap}${rightHTML}</div>`;
+      html = `<div${link.extraAttrs}${titleAttr}${hoverJs} data-menu-item${item.disabled ? ' data-disabled="true"' : ""} class="${itemClassList.join(' ')}" style="${itemStyles.filter(Boolean).join("; ")}">${leftWrap}${rightHTML}</div>`;
     }
 
     // 下拉子菜单（递归渲染，全部默认隐藏，由 JS hover 控制）
     if (hasChildren && item.children) {
       const childrenHTML = item.children.map((child, i) =>
-        renderItem(child, `${key}-${i}`, depth + 1, activeKey === `${key}-${i}`)
+        renderItem(child, `${key}-${i}`, depth + 1, isItemActive(child, `${key}-${i}`))
       ).join("");
       const subDisplay = "none";
       const subPosition = depth === 0
@@ -185,9 +203,12 @@ export const navbarHorizontalCodegen: ComponentCodegenFn = (component, ctx) => {
   }
 
   const itemsHTML = items.map((item, i) =>
-    renderItem(item, String(i), 0, activeKey === String(i) || activeKey.startsWith(`${i}-`))
+    renderItem(item, String(i), 0, isItemActive(item, String(i)))
   ).join("");
-  const toggleStyle = "<style>.wc-navbar-arrow{display:inline-block;transition:transform 0.2s}.wc-navbar-arrow-expanded{transform:rotate(180deg)}</style>";
+  const indicatorCss = indicatorEnabled
+    ? ".wc-nav-item{position:relative}.wc-nav-item::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:var(--ind-w,2px);background:var(--ind-bg,#FF9800);transform:scaleX(0);transform-origin:center;transition:transform .3s ease;border-radius:1px}.wc-nav-item.wc-nav-active::after{transform:scaleX(1)}"
+    : "";
+  const toggleStyle = `<style>.wc-navbar-arrow{display:inline-block;transition:transform 0.2s}.wc-navbar-arrow-expanded{transform:rotate(180deg)}${indicatorCss}</style>`;
   const toggleScript = `<script>(function(){if(window.__wcNavbarInit)return;window.__wcNavbarInit=true;var t=null;function sm(mi){var s=mi.nextElementSibling;return s&&s.hasAttribute('data-submenu')?s:null}function show(mi){var s=sm(mi);if(!s)return;var n=mi.closest('[data-wc-navbar]');if(n)n.querySelectorAll('[data-submenu]').forEach(function(x){if(x!==s){x.style.display='none';var a=x.previousElementSibling&&x.previousElementSibling.querySelector('[data-toggle=submenu]');if(a)a.classList.remove('wc-navbar-arrow-expanded')}});s.style.display='flex';var ar=mi.querySelector('[data-toggle=submenu]');if(ar)ar.classList.add('wc-navbar-arrow-expanded')}function hide(mi){var s=sm(mi);if(!s)return;s.style.display='none';var ar=mi.querySelector('[data-toggle=submenu]');if(ar)ar.classList.remove('wc-navbar-arrow-expanded')}function delay(mi){if(t)clearTimeout(t);t=setTimeout(function(){hide(mi)},200)}function cancel(){if(t){clearTimeout(t);t=null}}document.addEventListener('mouseover',function(e){var mi=e.target.closest('[data-wc-navbar] [data-menu-item]');if(mi&&sm(mi)){cancel();show(mi);return}var su=e.target.closest('[data-wc-navbar] [data-submenu]');if(su)cancel()});document.addEventListener('mouseout',function(e){var mi=e.target.closest('[data-wc-navbar] [data-menu-item]');if(mi&&sm(mi)){var r=e.relatedTarget;var s=sm(mi);if(r&&s&&s.contains(r))return;delay(mi);return}var su=e.target.closest('[data-wc-navbar] [data-submenu]');if(su){var r=e.relatedTarget;if(r&&su.contains(r))return;var p=su.previousElementSibling;if(p)delay(p)}});document.addEventListener('click',function(e){var tt=e.target.closest('[data-wc-navbar] [data-toggle=submenu]');if(tt){e.preventDefault();var mi=tt.closest('[data-menu-item]');if(!mi)return;var s=sm(mi);if(!s)return;if(s.style.display==='none')show(mi);else hide(mi);return}var mi=e.target.closest('[data-menu-item]');var su=e.target.closest('[data-submenu]');if(mi||su)return;var n=e.target.closest('[data-wc-navbar]');if(n)n.querySelectorAll('[data-submenu]').forEach(function(x){x.style.display='none'})})})()</script>`;
   return `<div data-wc-navbar style="${outerStyles.filter(Boolean).join("; ")}">${itemsHTML}${toggleStyle}${toggleScript}</div>`;
 };

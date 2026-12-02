@@ -283,6 +283,7 @@ impl PluginManagerTool {
                     "changes": existing.changelog.last().map(|e| e.changes.clone()).unwrap_or_default(),
                 },
             }),
-        })
+        
+            images: None,})
     }
 }

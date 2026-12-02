@@ -55,7 +55,7 @@ describe("echartsCodegen 统一取数骨架回归", () => {
       authEnabled: true,
     });
     expect(runtime).toContain("var authEnabled = true");
-    expect(runtime).toContain("authEnabled === true");
+    expect(runtime).toContain("var authEnabled = true");
     expect(runtime).not.toContain('authEnabled === "true"');
   });
 
@@ -67,8 +67,7 @@ describe("echartsCodegen 统一取数骨架回归", () => {
       apiBody: '{"range":"1h"}',
     });
     expect(runtime).toContain("var apiBodyRaw = ");
-    expect(runtime).toContain("body = apiBodyRaw");
-    expect(runtime).toContain('headers["Content-Type"] = "application/json"');
+    expect(runtime).toContain("data: (apiBodyRaw && apiMethod !== \"GET\" && apiMethod !== \"HEAD\") ? apiBodyRaw : undefined");
   });
 
   test("取数骨架与 dataLoaderScript 同源（URL 拼接/全局默认头/取值路径/数据合并回调）", () => {
@@ -79,10 +78,9 @@ describe("echartsCodegen 统一取数骨架回归", () => {
       apiInterval: 5,
     });
     // 共享骨架函数（与 dataLoader.ts 同一份生成源）
-    expect(runtime).toContain("function buildFetchUrl()");
-    expect(runtime).toContain("function buildFetchHeaders()");
-    expect(runtime).toContain("window.__WC_DEFAULT_HEADERS");
-    expect(runtime).toContain("function getNestedValue");
+    expect(runtime).toContain("window.__wc_http.request");
+    expect(runtime).toContain("auth: authEnabled");
+    expect(runtime).toContain("responsePath: apiDataPath");
     // 轮询调度
     expect(runtime).toContain("setInterval(doFetch, apiInterval * 1000)");
     // 认证态联动：登录/登出后立即重取

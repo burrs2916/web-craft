@@ -230,6 +230,10 @@ interface ComponentGridCardProps {
   definition: ComponentDefinition;
   onClick?: (definition: ComponentDefinition) => void;
   onDragStart?: (e: React.DragEvent, type: string) => void;
+  /** 置灰并禁止拖拽（siteMode=static 下的后端依赖组件） */
+  blocked?: boolean;
+  /** 置灰时的提示文字（title 悬浮提示） */
+  blockedHint?: string;
 }
 
 export const ComponentPreviewThumbnail = memo(function ComponentPreviewThumbnail({
@@ -313,7 +317,7 @@ export const ComponentPreviewThumbnail = memo(function ComponentPreviewThumbnail
   );
 });
 
-export const ComponentGridCard = memo(function ComponentGridCard({ definition, onClick, onDragStart }: ComponentGridCardProps) {
+export const ComponentGridCard = memo(function ComponentGridCard({ definition, onClick, onDragStart, blocked = false, blockedHint }: ComponentGridCardProps) {
   const storePlugin = useComponentStore((s) => {
     const p = s.plugins.find((pl) => pl.type === definition.type);
     return p;
@@ -332,10 +336,15 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
     || defIconIsThumbnail;
 
   const handleDragStart = useCallback((e: React.DragEvent) => {
+    if (blocked) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     e.dataTransfer.setData("application/x-component-type", definition.type);
     e.dataTransfer.effectAllowed = "copy";
     onDragStart?.(e, definition.type);
-  }, [definition.type, onDragStart]);
+  }, [definition.type, onDragStart, blocked]);
 
   const handleClick = useCallback(() => {
     onClick?.(definition);
@@ -343,9 +352,10 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
 
   return (
     <Paper
-      draggable
+      draggable={!blocked}
       onDragStart={handleDragStart}
       onClick={handleClick}
+      title={blocked ? blockedHint : undefined}
         sx={{
           p: 1,
           display: "flex",
@@ -353,11 +363,14 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
           alignItems: "center",
           gap: 0.5,
           borderRadius: 1,
-          cursor: "grab",
+          cursor: blocked ? "not-allowed" : "grab",
           border: "1px solid",
           borderColor: "divider",
           overflow: "hidden",
           transition: "all 0.15s",
+          opacity: blocked ? 0.4 : 1,
+          filter: blocked ? "grayscale(1)" : undefined,
+          pointerEvents: blocked ? "auto" : undefined,
           "&:hover": {
             bgcolor: "action.hover",
             borderColor: "primary.main",

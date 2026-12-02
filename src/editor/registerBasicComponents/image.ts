@@ -1,4 +1,5 @@
 import { componentRegistry, lazy } from "../registryCore";
+import { cardLinkFieldsWithGroup } from "../data/cardLink";
 import {
   dataSourceSchemaFieldsNoStatic,
 } from "../dataSourceFields";
@@ -89,13 +90,8 @@ export function registerImage(): void {
       { key: "caption", label: "题注", type: "text", group: "内容", placeholder: "留空不显示",
         help: "叠在图片底部的说明文字" },
       { key: "emptyText", label: "空态提示", type: "text", group: "内容", help: "未设置图片或加载失败时显示" },
-      // ─── 链接 ───
-      { key: "link", label: "跳转链接", type: "text", group: "链接", placeholder: "如 /product 或 https://…",
-        help: "填写后整张图片变为可点击链接" },
-      { key: "linkTarget", label: "打开方式", type: "select", group: "链接", hidden: (c) => !String(c.link ?? "").trim(), options: [
-        { label: "当前窗口", value: "_self" },
-        { label: "新窗口", value: "_blank" },
-      ] },
+      // ─── 链接（cardLink 四键契约，与 card / link-button / container 逐字同词汇）───
+      ...cardLinkFieldsWithGroup("链接"),
       // ─── 数据源（接口动态取图） ───
       ...dataSourceSchemaFieldsNoStatic,
       { key: "apiSrcField", label: "图片地址字段", type: "text", group: "数据源", placeholder: "如 data.cover",

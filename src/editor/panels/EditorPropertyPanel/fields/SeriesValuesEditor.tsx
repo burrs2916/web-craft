@@ -26,6 +26,8 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import type { ConfigField } from "../../../../types/editor";
 import { fieldSx } from "../../property/sharedStyles";
+import { SERIES_PALETTE, resolveSeriesColor } from "../../../chart/chartPalettes";
+import { toColorInput } from "./CategoryValuesEditor";
 
 /** 数值写回：能 parseFloat 就转数字，中间态（空串/负号/小数点）原样保留不丢输入 */
 export function parseNumText(text: string): number | string {
@@ -48,8 +50,19 @@ function toArr(v: unknown): unknown[] {
   return Array.isArray(v) ? v : [];
 }
 
-/** 工业五色（与 BarChartRenderer 同源）：picker 默认色反映未自定义时的实际回退色 */
-const INDUSTRIAL_COLORS = ["#1089E7", "#F57474", "#56D0E3", "#F8B448", "#8B78F6"];
+/**
+ * 色块缺省色（2026-10-30 诚实化）：以前这里写死工业五色（柱状图那套），于是折线图出现
+ * 「色块是蓝的、画布是另一个颜色」—— 折线的真实回落根本不是这张表。现在色块显示的值
+ * 就是渲染器真正会用的那个色：系列自己写的色 > 全局色（colorGlobalKey）> 该图声明的回落色板
+ * （colorFallbacks，未声明则沿用柱状图工业五色 = 老行为）。
+ * 判据与两端渲染共用 chartPalettes.resolveSeriesColor，三方一致性由
+ * `codegen/__test__/echart-series-colors.test.ts` 逐图核对。
+ */
+export function seriesSwatchColor(
+  colors: unknown, index: number, globalColor: string, palette: readonly string[],
+): string {
+  return resolveSeriesColor(colors, index, globalColor, palette);
+}
 
 /**
  * 把 values 归一为 number[][]：
@@ -125,17 +138,69 @@ export function seriesAppend(series: number[][], catCount: number): number[][] {
 export function seriesRemoveAt(series: number[][], si: number): number[][] {
   return series.filter((_, i) => i !== si);
 }
-/** 改某系列颜色（独立配色，优先于全局 barColor / 工业五色） */
+
+/** 删掉数组的某一个下标（其余整体左移）—— 平行数组共用的唯一删除口径 */
+function removeAt<T>(arr: T[], index: number): T[] {
+  return arr.filter((_, i) => i !== index);
+}
+
+/**
+ * 删除系列：values / names / colors 是「同一张表的三列」，必须删同一个下标。
+ *
+ * 2026-10-30 修「面板设置的系列颜色与编辑预览对不上」的真实触发路径（三方对拍在 11 个静态场景
+ * 全部逐字相同，错位只可能来自写回侧；实测点击「删除第 1 个系列」抓到）：旧实现只删了 values，
+ * names 与 colors 原样写回 → 幸存的那条线顶着**被删系列**的名字与颜色
+ * （数据是「去年」、图例写「今年」、线画成红色），且 names 还会残留成比系列多一项。
+ * 颜色先按「删前的系列数」补齐/截断再删下标，结果长度恒等于新的系列数。
+ */
+export function seriesRemoveParallel(
+  series: number[][], names: unknown, colors: unknown[] | null | undefined, si: number,
+): { series: number[][]; names: string[]; colors: string[] | null } {
+  const count = series.length;
+  return {
+    series: seriesRemoveAt(series, si),
+    names: removeAt(normalizeSeriesNames(names, count), si),
+    colors: colors != null ? removeAt(syncColorsToSeries(colors, count), si) : null,
+  };
+}
+
+/**
+ * 删除类目：类目与**每一个系列行**都删同一个下标。
+ *
+ * 旧实现只删类目，长度差交给 write() 里的 `syncSeriesToCategories`（= `slice(0, n)` 尾部截断）：
+ * 删掉「Mon」后「Tue」拿到的仍是 Mon 的数值，整条曲线静默错位一格、末位数值被吃掉。
+ * 颜色错位用户看得见，数据错位看不见 —— 后者更严重，必须按了下标删。
+ * `syncSeriesToCategories` 仍然保留原职责（把「短于类目」的行补 0），两者互补不冲突。
+ */
+export function categoryRemoveParallel(
+  cats: string[], series: number[][], ci: number,
+): { cats: string[]; series: number[][] } {
+  return { cats: categoryRemoveAt(cats, ci), series: series.map((s) => removeAt(s, ci)) };
+}
+/**
+ * 改某系列颜色（独立配色，优先于全局色 barColor/lineColor 与回落色板）。
+ * ⚠ 必须先补齐再写位：对空数组直接 `c[1] = "#fff"` 造出的是**稀疏数组**，存进 JSON 就是
+ * `[null,"#fff"]` —— 渲染端老实现 `map(String)` 把那个洞读成颜色字符串 "null"，非空即被当成
+ * 合法颜色，第 1 个系列在画布与发布页双双变黑，而面板色块显示的是色板色
+ * （2026-10-30 用户报「设置的颜色和编辑预览无法对应」的根因之一）。
+ */
 export function seriesEditColor(colors: string[], si: number, color: string): string[] {
-  const c = colors.slice();
+  const c = syncColorsToSeries(colors, Math.max(Array.isArray(colors) ? colors.length : 0, si + 1));
   c[si] = color;
   return c;
 }
-/** 颜色数组对齐系列数（短补空串、长截断） */
-export function syncColorsToSeries(colors: string[], count: number): string[] {
-  const copy = (colors || []).slice(0, count);
-  while (copy.length < count) copy.push("");
-  return copy;
+/**
+ * 颜色数组对齐系列数：短补空串、长截断，并把洞 / null 归一成空串。
+ * 空串是这套配色唯一的「没写」记号 —— 渲染端与发布端都按「空 = 走下一级回落」处理。
+ */
+export function syncColorsToSeries(colors: unknown, count: number): string[] {
+  const src = Array.isArray(colors) ? (colors as unknown[]) : [];
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const c = src[i];
+    out.push(c == null ? "" : String(c));
+  }
+  return out;
 }
 
 interface SeriesValuesEditorProps {
@@ -150,16 +215,22 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
   const cats = toArr(config[keys.categories]).map((c) => String(c));
   const series = normalizeSeriesValues(config[keys.values]);
   const names = normalizeSeriesNames(config[keys.names], series.length);
-  const colors = keys.colors ? toArr(config[keys.colors]).map((c) => String(c)) : null;
+  const colors = keys.colors ? syncColorsToSeries(config[keys.colors], series.length) : null;
+  // 色块缺省色 = 该图两端真正生效的那张回落表（注册侧声明 colorFallbacks）+ 全局色键（colorGlobalKey）。
+  // 未声明的两项按柱状图口径兜底：工业五色 + 无全局色 → 与 2026-10-30 之前的显示完全一致。
+  const palette = field.colorFallbacks && field.colorFallbacks.length ? field.colorFallbacks : SERIES_PALETTE;
+  const globalColor = field.colorGlobalKey ? String(config[field.colorGlobalKey] ?? "") : "";
   const catLabel = field.labelsLabel ?? "分类";
   const valLabel = field.valuesLabel ?? "数值";
 
   /** 三/四 key 写回：写前把每个系列同步到当前类目长度（保证等长）；colors 仅在声明时写回 */
-  const write = (nextCats: string[], nextSeries: number[][], nextNames: string[], nextColors?: string[]) => {
+  const write = (nextCats: string[], nextSeries: number[][], nextNames: string[], nextColors?: string[] | null) => {
     const synced = syncSeriesToCategories(nextSeries, nextCats.length);
     onChange(keys.categories, nextCats);
     onChange(keys.values, synced);
-    onChange(keys.names, nextNames);
+    // names 恒等于系列数：加系列补「系列N」（与两端渲染器的无名兜底同一个串 → 画面零变化），
+    // 删系列/历史残留的多余尾巴一并截掉，不留「names 比 values 长」这种必然错位的形态。
+    onChange(keys.names, normalizeSeriesNames(nextNames, synced.length));
     if (keys.colors) {
       const cs = nextColors != null ? nextColors : colors ?? [];
       onChange(keys.colors, syncColorsToSeries(cs, synced.length));
@@ -185,7 +256,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
           />
           <IconButton
             size="small"
-            onClick={() => write(categoryRemoveAt(cats, ci), series, names, colors ?? [])}
+            onClick={() => { const nx = categoryRemoveParallel(cats, series, ci); write(nx.cats, nx.series, names, colors); }}
             sx={{ width: 26, height: 26, flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
             aria-label={`删除第 ${ci + 1} 个分类`}
           >
@@ -230,26 +301,37 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
               sx={{ ...fieldSx, flex: 1, "& .MuiInputBase-input": { fontSize: 10.5 } }}
               onChange={(e) => write(cats, series, seriesEditName(names, si, e.target.value), colors ?? [])}
             />
-            {hasColors && (
-              <Box
-                sx={{
-                  position: "relative", width: 22, height: 22, borderRadius: 0.5,
-                  border: 1, borderColor: "divider", overflow: "hidden", flexShrink: 0, cursor: "pointer",
-                }}
-                title="系列颜色（优先于全局柱体颜色 / 工业五色）"
-              >
-                <input
-                  type="color"
-                  value={(colors ?? [])[si] ? (colors ?? [])[si] : INDUSTRIAL_COLORS[si % INDUSTRIAL_COLORS.length]}
-                  onInput={(e) => write(cats, series, names, seriesEditColor(colors ?? [], si, (e.target as HTMLInputElement).value))}
-                  onChange={(e) => write(cats, series, names, seriesEditColor(colors ?? [], si, e.target.value))}
-                  style={{ width: 32, height: 32, border: "none", padding: 0, background: "none", cursor: "pointer", marginLeft: -5, marginTop: -5 }}
-                />
-              </Box>
-            )}
+            {hasColors && (() => {
+              // 色块显示的就是「这个系列实际会拿到的颜色」（同一个 resolveSeriesColor 判据），
+              // 非 #rrggbb 写法（"red" / "rgba(...)"）色块无法回显 → title 里说实话，不再假称色板色。
+              const own = colors ? colors[si] : "";
+              const effective = seriesSwatchColor(colors ?? [], si, globalColor, palette);
+              const shown = toColorInput(own || effective, palette[si % palette.length]!);
+              return (
+                <Box
+                  sx={{
+                    position: "relative", width: 22, height: 22, borderRadius: 0.5,
+                    border: 1, borderColor: "divider", overflow: "hidden", flexShrink: 0, cursor: "pointer",
+                  }}
+                  title={
+                    own && shown.lossy
+                      ? `系列颜色：${own}（非 #rrggbb 写法，色块无法回显；改动即覆盖）`
+                      : (own ? "该系列独立颜色（优先于全局色 / 调色板）" : `不选色 = ${effective}`)
+                  }
+                >
+                  <input
+                    type="color"
+                    value={shown.value}
+                    onInput={(e) => write(cats, series, names, seriesEditColor(colors ?? [], si, (e.target as HTMLInputElement).value))}
+                    onChange={(e) => write(cats, series, names, seriesEditColor(colors ?? [], si, e.target.value))}
+                    style={{ width: 32, height: 32, border: "none", padding: 0, background: "none", cursor: "pointer", marginLeft: -5, marginTop: -5 }}
+                  />
+                </Box>
+              );
+            })()}
             <IconButton
               size="small"
-              onClick={() => write(cats, seriesRemoveAt(series, si), names, colors ?? [])}
+              onClick={() => { const nx = seriesRemoveParallel(series, names, hasColors ? colors : null, si); write(cats, nx.series, nx.names, nx.colors); }}
               sx={{ width: 26, height: 26, flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
               aria-label={`删除第 ${si + 1} 个系列`}
             >

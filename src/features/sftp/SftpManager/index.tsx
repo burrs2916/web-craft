@@ -1,4 +1,10 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
 import LinearProgress from '@mui/material/LinearProgress';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -7,6 +13,7 @@ import { EyeIcon, FolderOpenIcon, MagnifyingGlassIcon, WarningIcon } from '@phos
 import { DirectoryTree } from '../DirectoryTree';
 import { FileTable } from '../FileTable';
 import { PathBar } from '../PathBar';
+import { RemoteFileEditor } from '../RemoteFileEditor';
 import { SftpToolbar } from '../SftpToolbar';
 import { StatusBar } from '../StatusBar';
 import { TransferQueue } from '../TransferQueue';
@@ -89,6 +96,7 @@ export function SftpManager({ ssh }: SftpManagerProps) {
           download: t('download'),
           downloadTo: t('download_to'),
           newFolder: t('new_folder'),
+          newFile: t('new_file'),
           rename: t('rename'),
           delete: t('delete'),
           showHidden: t('show_hidden'),
@@ -103,7 +111,15 @@ export function SftpManager({ ssh }: SftpManagerProps) {
         onRefresh={s.refresh}
         onUpload={(mode) => void s.pickAndUpload(mode)}
         onDownload={(ask) => void s.downloadEntries(s.selectedEntries, ask)}
-        onNewFolder={() => s.setNewFolderOpen(true)}
+        onNewFolder={() => {
+          s.setDialogError(null);
+          s.setNewFolderOpen(true);
+        }}
+        onNewFile={() => {
+          s.setDialogError(null);
+          s.setNewFileName('');
+          s.setNewFileOpen(true);
+        }}
         onRename={() => {
           const f = s.entries.find((x) => s.selected.has(x.name));
           if (f) s.startRename(f);
@@ -176,17 +192,24 @@ export function SftpManager({ ssh }: SftpManagerProps) {
             isDark={isDark}
             editing={m.editingPath}
             draft={m.pathDraft}
+            favorites={s.favorites}
+            isFavorite={s.isFavorite}
             labels={{
               home: t('home'),
               root: t('root'),
               edit: t('edit_path'),
               placeholder: t('path_placeholder'),
+              addFavorite: t('add_favorite'),
+              removeFavorite: t('remove_favorite'),
+              favorites: t('favorites_list'),
             }}
             onNavigate={s.navigate}
             onDraftChange={m.setPathDraft}
             onBeginEdit={m.beginEditPath}
             onCancelEdit={() => m.setEditingPath(false)}
             onCommitEdit={m.commitEditPath}
+            onToggleFavorite={s.toggleFavorite}
+            onRemoveFavorite={s.removeFavorite}
           />
 
           {/* A hairline instead of a full skeleton keeps navigation from flashing. */}
@@ -281,6 +304,14 @@ export function SftpManager({ ssh }: SftpManagerProps) {
         selectedSize={s.selectedSizeLabel}
         target={target}
         filtered={s.displayed.length !== s.entries.length}
+        status={s.connState}
+        statusText={
+          s.connState === 'ready'
+            ? t('status_ready')
+            : s.connState === 'connecting'
+              ? t('status_connecting')
+              : t('status_failed')
+        }
         labels={{
           items: t('status_items', { count: s.entries.length }),
           hidden: t('status_hidden', { count: s.hiddenCount }),
@@ -332,6 +363,67 @@ export function SftpManager({ ssh }: SftpManagerProps) {
       />
 
       <SftpDialogsContainer browser={s} isDark={isDark} />
+
+      {/* 远端文本文件在线编辑：保存即回传远端并联动刷新各窗口。 */}
+      <RemoteFileEditor
+        state={s.editor}
+        saving={s.editorSaving}
+        reloading={s.editorReloading}
+        onDirtyChange={s.setEditorDirty}
+        onReload={() => void s.reloadEditorFile()}
+        onSave={(content) => void s.saveEditedFile(content)}
+        onClose={s.closeEditor}
+      />
+
+      {/* 已有未保存草稿时双击了新文件：确认后才允许丢稿换文件。 */}
+      <Dialog
+        open={!!s.pendingEdit}
+        onClose={() => s.setPendingEdit(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>{t('editor_dirty_title')}</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {t('editor_pending_body', { name: s.pendingEdit?.name ?? '' })}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button size="small" onClick={() => s.setPendingEdit(null)}>
+            {t('editor_keep_editing')}
+          </Button>
+          <Button size="small" color="warning" onClick={() => s.confirmPendingEdit()}>
+            {t('editor_discard_open')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* 传输中 / 编辑器有未保存草稿时，关窗确认由 close guard 拦下并弹此框。 */}
+      <Dialog
+        open={m.closeConfirmOpen}
+        onClose={() => m.setCloseConfirmOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {m.blockedGuards.includes('sftp-editor') ? t('close_guard_title_editor') : t('close_guard_title')}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {m.blockedGuards.includes('sftp-editor')
+              ? m.blockedGuards.includes('sftp-transfers')
+                ? t('close_guard_desc_both')
+                : t('close_guard_desc_editor')
+              : t('close_guard_desc')}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => m.setCloseConfirmOpen(false)}>{t('cancel')}</Button>
+          <Button color="warning" onClick={m.confirmCloseAnyway}>
+            {t('close_guard_confirm')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -286,8 +286,11 @@ impl DeployService {
         let dist_skip = dist_unchanged(&ssh, &remote, &dist_local);
         if dist_skip {
             step(STEP_UPLOAD, "前端 dist 未变化，复用上一版本（硬链接）".to_string(), 25);
+            // ⚠️ cp -T：dist_dir 已被 mkdir -p 创建。不带 -T 时 cp 会把源目录
+            // 复制到 dst 里面（产生 dist/dist/ 嵌套），新 release 变成空壳，
+            // current 切换过去后页面直接 404 —— 2026-11-26 线上事故根因。
             let link_cmd = format!(
-                "cp -rl '{}/current/dist' '{}' 2>/dev/null || cp -r '{}/current/dist' '{}'",
+                "cp -rlT '{}/current/dist' '{}' 2>/dev/null || cp -rT '{}/current/dist' '{}'",
                 remote, dist_dir, remote, dist_dir
             );
             match run_ssh_command_with_timeout(&ssh, &link_cmd, 20) {
@@ -366,7 +369,24 @@ impl DeployService {
         // ---- 7. 前端可达性验证 ----
         if nginx_configured {
             step(STEP_VERIFY, "验证 Nginx 代理层可达...".to_string(), 85);
-            let (nginx_ok, nginx_code) = Self::verify_nginx_proxy(&ssh, &domains, log);
+            // 从本地 dist 取一个 assets 文件做部署后探测（hash 资源 404 = 页面废）
+            let asset_rel: Option<String> = std::fs::read_dir(dist_local.join("assets"))
+                .ok()
+                .and_then(|rd| {
+                    rd.flatten()
+                        .find(|e| e.path().is_file())
+                        .map(|e| format!("assets/{}", e.file_name().to_string_lossy()))
+                });
+            let (nginx_ok, nginx_code) = Self::verify_nginx_proxy(
+                &ssh,
+                &domains,
+                std::fs::metadata(dist_local.join("index.html")).ok().map(|m| m.len()),
+                ssl_cert_dir.is_some(),
+                &static_root,
+                &nginx_conf_name,
+                log,
+                asset_rel.as_deref(),
+            );
             if !nginx_ok {
                 log.push(format!(
                     "Nginx 代理层验证未通过（HTTP {}），可能是 Nginx 配置问题",

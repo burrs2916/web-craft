@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthOauthButton(): void {
   // ─── OAuth 按钮 ───
@@ -13,6 +15,7 @@ export function registerAuthOauthButton(): void {
     description: "OAuth 2.0 授权码模式登录按钮，支持 PKCE",
     category: "ccat_auth",
     version: "1.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-oauth-button"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 200, height: 40 },
@@ -46,7 +49,7 @@ export function registerAuthOauthButton(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/OAuthButtonRenderer").then(m => ({ default: m.OAuthButtonRenderer }))),
+    renderer: lazy(() => import("../renderers/OAuthButtonRenderer").then(m => ({ default: withStaticSiteAuthGate(m.OAuthButtonRenderer) }))),
     configSchema: [
       { key: "text", label: "按钮文字", type: "text" , group: "OAuth 配置" },
       { key: "authUrl", label: "授权 URL", type: "text", placeholder: "https://accounts.google.com/o/oauth2/v2/auth" , group: "OAuth 配置" },

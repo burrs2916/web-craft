@@ -9,6 +9,7 @@ import MenuItem from "@mui/material/MenuItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Button from "@mui/material/Button";
+import Snackbar from "@mui/material/Snackbar";
 import UndoIcon from "@mui/icons-material/Undo";
 import RedoIcon from "@mui/icons-material/Redo";
 import SaveIcon from "@mui/icons-material/Save";
@@ -37,10 +38,31 @@ import { EventBindingPanel } from "./panels/EventBindingPanel";
 import { EditorApiConfigPanel } from "./panels/EditorApiConfigPanel";
 
 import { SceneTabBar } from "./components/SceneTabBar";
+import { CanvasOpsHost } from "../canvasops/host";
+/* 刀 53：AI 直控入口（对话面板内嵌在编辑器窗口里，与 CanvasOpsHost 同窗存活） */
+import Drawer from "@mui/material/Drawer";
+import SmartToyIcon from "@mui/icons-material/SmartToy";
+import { AgentChat } from "../features/agent/components/AgentChat";
+import { handoffToAi } from "../store/aiHandoffStore";
+import { buildSiteBuildBrief } from "../canvasops/aiBrief";
+import { deleteCheckpoint, getCheckpoint, listCheckpoints, saveAnchorCheckpoint, saveCheckpoint, type CheckpointMeta } from "../core/services/checkpoint.service";
+import { validateSnapshot } from "../canvasops/snapshot";
+import { applySnapshotToStore, captureSnapshot } from "../canvasops/restore";
+import HistoryIcon from "@mui/icons-material/History";
+import { CheckpointHistoryMenu } from "./panels/CheckpointHistoryMenu";
 import logger from "../utils/logger";
 import { previewScene, publishScene as codegenPublish } from "../services/codegenService";
+import { componentRegistry } from "./registry";
+import { isBackendDependentDefinition } from "./data/backendRequirement";
+import { useEffectiveSiteMode } from "./panels/apiPanelShared";
+import { inferSiteMode } from "../codegen/shared/apiClient";
 import { openPreviewWindow } from "../core/services/window.service";
 import { FrameworkSelectDialog } from "../components/codegen/FrameworkSelectDialog";
+import { applySceneFramework } from "../services/sceneFramework";
+import { readSceneFramework } from "../services/frameworkPreference";
+import { usePublishConflictConfirm } from "../hooks/usePublishConflictConfirm";
+import { useFrameworkGuardConfirm } from "../hooks/useFrameworkGuardConfirm";
+import { isPublishCancelledError } from "../services/codegenGuard";
 import type { CodegenFramework } from "../codegen/types";
 import { ComponentCenterPanel } from "./panels/ComponentCenterPanel";
 import { PanelResizeHandle } from "./components/PanelResizeHandle";
@@ -49,6 +71,9 @@ import { PerformanceMonitor } from "./monitors/PerformanceMonitor";
 import { useEditorStore, useDirtyStore } from "../store/editorStore";
 import { BREAKPOINTS, createDefaultLayer } from "../types/editor";
 import { useSceneStore } from "../store/sceneStore";
+import { persistEditorStateToScene } from "../store/scenePersist";
+import { sceneApi } from "../services/tauri/sceneApi";
+import { flushActiveSceneSave } from "./sceneSave";
 import { useEditorShortcuts } from "./hooks/useEditorShortcuts";
 import { SceneEditorProvider } from "./context/SceneEditorContext";
 
@@ -91,12 +116,12 @@ export function SceneEditor() {
   const canvasConfig = useEditorStore((s) => s.canvasConfig);
   const activeBreakpoint = useEditorStore((s) => s.activeBreakpoint);
   const setActiveBreakpoint = useEditorStore((s) => s.setActiveBreakpoint);
+  const selectComponent = useEditorStore((s) => s.selectComponent);
 
   const activeSceneId = useSceneStore((s) => s.activeSceneId);
   const setActiveScene = useSceneStore((s) => s.setActiveScene);
   const scenes = useSceneStore((s) => s.scenes);
   const activeScene = scenes.find((s) => s.id === activeSceneId) ?? null;
-  const updateScene = useSceneStore((s) => s.updateScene);
   const publishScene = useSceneStore((s) => s.publishScene);
   const unpublishScene = useSceneStore((s) => s.unpublishScene);
 
@@ -122,6 +147,8 @@ export function SceneEditor() {
     }
   }, []);
   const [rightPanelTab, setRightPanelTab] = useState<"property" | "layer" | "canvas" | "events" | "api">("property");
+  // 站点性质（静态/动态）：顶栏常驻徽章 —— 用户随时看得到当前站在哪，点一下直达全局配置改判
+  const siteModeInfo = useEffectiveSiteMode();
   // 从 API 面板跳转事件 Tab 时，需要高亮定位的事件绑定 id
   const [eventHighlightBindingId, setEventHighlightBindingId] = useState<string | null>(null);
   const [sceneMenuAnchor, setSceneMenuAnchor] = useState<HTMLElement | null>(null);
@@ -129,6 +156,9 @@ export function SceneEditor() {
   const [previewing, setPreviewing] = useState(false);
   const [frameworkDialogOpen, setFrameworkDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<'preview' | 'publish'>('preview');
+  const publishConflict = usePublishConflictConfirm();
+  // 第三十二轮审计：生成框架 ≠ 接管项目框架 → 建议性提醒（只提醒不拦截，取消=零写入）
+  const fwGuard = useFrameworkGuardConfirm();
 
   useEffect(() => {
     if (selectedIds.length > 0) {
@@ -140,71 +170,103 @@ export function SceneEditor() {
   const prevSceneIdRef = useRef<string | null>(null);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleSave = useCallback(async () => {
+  const handleSave = useCallback(async (explicit = false) => {
     if (!activeSceneId) return;
-    const editorState = useEditorStore.getState();
-    const { views, globalComponents, activeViewId } = editorState.exportSceneWithViews();
-    const activeView = views.find((v) => v.id === activeViewId);
-    const canvasConfig = activeView?.canvasConfig;
     try {
-      await updateScene(activeSceneId, {
-        canvasConfig,
-        views,
-        globalComponents,
-        activeViewId,
-        apiConfig: editorState.apiConfig,
-        dataSources: editorState.dataSources,
-      });
-      useDirtyStore.getState().markClean();
+      // 与 Agent API preview_open 共用同一条落库口径；force 保留手动保存「没脏也写」的老行为
+      await flushActiveSceneSave(activeSceneId, { force: true });
+      // 显式保存成功 = 已知良好状态 → 打"手动保存锚点"（60s 节流在 service 内）。
+      // 1s 去抖自动保存不打锚 —— 锚点只记用户的明确意图，不是每次输入的痕迹。
+      if (explicit) {
+        const label = "锚点 · 手动保存";
+        void saveAnchorCheckpoint(activeSceneId, label, captureSnapshot(label));
+      }
     } catch (err) {
       logger.error("SceneEditor", "Auto-save failed, keeping isDirty", { sceneId: activeSceneId, error: err });
     }
-  }, [activeSceneId, updateScene]);
+  }, [activeSceneId]);
 
   const handlePreview = useCallback(async (framework: CodegenFramework) => {
     if (!activeScene) return;
     setFrameworkDialogOpen(false);
+    if (!(await fwGuard.ensureProceed(activeScene.metadata?.boundSiteId as string | undefined, framework))) return;
     setPreviewing(true);
     try {
-      if (isDirty) {
-        await handleSaveRef.current();
-      }
-      const freshScene = useSceneStore.getState().scenes.find((s) => s.id === activeScene.id) ?? activeScene;
-      const { previewUrl } = await previewScene(freshScene, { framework });
+      // Persist the chosen template into the scene truth source, flush unsaved
+      // canvas edits, reload, then build from the fresh scene object.
+      const freshScene = (await applySceneFramework(activeScene.id, framework)) ?? activeScene;
+      // Same ownership guard as the publish path: previewScene throws
+      // PublishConflictError when the output dir belongs to another scene
+      // (clean_output_dir ownership lock). Approved retry replays with
+      // allowOwnerChange=true; user cancel raises PublishCancelledError.
+      const { previewUrl } = await publishConflict.guard((confirmed) =>
+        previewScene(freshScene, { framework, allowOwnerChange: confirmed }),
+      );
       const firstView = freshScene.views?.[0];
       const cw = firstView?.canvasConfig?.width ?? freshScene.canvasConfig?.width ?? 1920;
       const ch = firstView?.canvasConfig?.height ?? freshScene.canvasConfig?.height ?? 1080;
       await openPreviewWindow({
         url: previewUrl,
+        sceneId: freshScene.id,
         sceneName: freshScene.name,
         width: cw,
         height: ch,
       });
     } catch (err) {
-      logger.error("SceneEditor", "Preview failed", { error: err });
+      if (isPublishCancelledError(err)) {
+        logger.info("SceneEditor", "Preview cancelled at ownership confirm", { sceneId: activeScene.id });
+      } else {
+        logger.error("SceneEditor", "Preview failed", { error: err });
+      }
     } finally {
       setPreviewing(false);
     }
-  }, [activeScene, isDirty]);
+  }, [activeScene, isDirty, fwGuard.ensureProceed, publishConflict.guard]);
 
   const handlePublishWithFramework = useCallback(async (framework: CodegenFramework) => {
     if (!activeScene) return;
     setFrameworkDialogOpen(false);
+    if (!(await fwGuard.ensureProceed(activeScene.metadata?.boundSiteId as string | undefined, framework))) return;
     setPreviewing(true);
     try {
-      if (isDirty) {
-        await handleSaveRef.current();
-      }
-      const freshScene = useSceneStore.getState().scenes.find((s) => s.id === activeScene.id) ?? activeScene;
-      await codegenPublish(freshScene, { framework });
+      // Same freshness + truth-source contract as preview.
+      const freshScene = (await applySceneFramework(activeScene.id, framework)) ?? activeScene;
+      // guard：输出目录有非本工具生成的同名文件时弹 diff 确认（刀 2d）；
+      // 批准 → 原件备份 .orig 后覆盖，取消 → 抛 PublishCancelledError，项目零改动。
+      await publishConflict.guard((confirmed) =>
+        codegenPublish(freshScene, { framework, overwriteConfirmed: confirmed }),
+      );
       await publishScene(activeScene.id);
       logger.info("SceneEditor", "Publish done", { sceneId: activeScene.id, framework });
+      // 发布层闭环：静态站的后端依赖组件已降级渲染 —— 手动发布与 Agent 回执（degradedComponents）同口径，
+      // 用户不点开回执也能在编辑器里看到降级清单。判据用生效站点性质（显式声明直接采纳，auto 推断），
+      // 与产物端 globalConfig / Agent 回执同一推断函数；表单容器的写提交降级也如实列出。
+      const declaredMode = freshScene.apiConfig?.siteMode ?? "auto";
+      const isEffectiveStatic = declaredMode === "static" || declaredMode === "dynamic"
+        ? declaredMode === "static"
+        : inferSiteMode(freshScene) === "static";
+      const degradedComps = isEffectiveStatic
+        ? (freshScene.views ?? []).flatMap((v) =>
+          (v.components ?? []).filter((c) =>
+            isBackendDependentDefinition(componentRegistry.get(c.type)) ||
+            (c.type === "form-container" && typeof c.config?.submitUrl === "string" && String(c.config.submitUrl).trim() !== "")
+          ),
+        )
+        : [];
+      if (degradedComps.length > 0) {
+        const names = [...new Set(degradedComps.map((c) => c.name || c.type))].slice(0, 6).join("、");
+        setCpNotice({ msg: `发布完成，但站点为静态站（siteMode=static）：${degradedComps.length} 个组件有降级（${names}${degradedComps.length > 6 ? " 等" : ""}）—— 认证联动不生效、callApi 不发请求、表单提交降级为告警（收集/校验/GET 跳转仍可用），改判动态站后重新发布可恢复` });
+      }
     } catch (err) {
-      logger.error("SceneEditor", "Publish failed", { error: err });
+      if (isPublishCancelledError(err)) {
+        logger.info("SceneEditor", "Publish cancelled at writeback confirm", { sceneId: activeScene.id });
+      } else {
+        logger.error("SceneEditor", "Publish failed", { error: err });
+      }
     } finally {
       setPreviewing(false);
     }
-  }, [activeScene, isDirty, publishScene]);
+  }, [activeScene, isDirty, publishScene, publishConflict.guard, fwGuard.ensureProceed]);
 
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
@@ -238,20 +300,14 @@ export function SceneEditor() {
       const prevSceneId = prevSceneIdRef.current;
       const prevScene = useSceneStore.getState().scenes.find((s) => s.id === prevSceneId);
       if (prevScene && useDirtyStore.getState().isDirty) {
-        const prevEditorState = useEditorStore.getState();
-        const { views, globalComponents, activeViewId } = prevEditorState.exportSceneWithViews();
-        const activeView = views.find((v) => v.id === activeViewId);
-        const canvasConfig = activeView?.canvasConfig;
-        useSceneStore.getState().updateScene(prevSceneId, {
-          canvasConfig,
-          views,
-          globalComponents,
-          activeViewId,
-          apiConfig: prevEditorState.apiConfig,
-        }).then(() => {
-          useDirtyStore.getState().markClean();
-        }).catch((err) => {
-          logger.error("SceneEditor", "Failed to save previous scene during switch", { sceneId: prevSceneId, error: err });
+        // P1-8：落库改走**共享入口** `persistEditorStateToScene`（唯一真源）。
+        // 原先这里是内联的 fire-and-forget `updateScene(...).then(...)` —— 没人等它，
+        // 于是外部 Agent 的 `scene_open` 回「切好了」时旧场景可能还没落库。
+        // 外部通道现在会在切场前 **await 同一个函数**，失败就不切（fail-closed）。
+        void persistEditorStateToScene(prevSceneId).then((r) => {
+          if (!r.ok) {
+            logger.error("SceneEditor", "Failed to save previous scene during switch", { sceneId: prevSceneId, error: r.error });
+          }
         });
       }
     }
@@ -270,9 +326,19 @@ export function SceneEditor() {
       logger.info("SceneEditor", "Loading scene with views", { sceneId: activeSceneId, viewCount: currentScene.views!.length, activeViewId: currentScene.activeViewId });
       const activeVId = currentScene.activeViewId || currentScene.views![0].id;
       state.loadSceneWithViews(currentScene.views!, currentScene.globalComponents || [], activeVId);
-      // 同步全局 API 配置
+      // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
         state.setApiConfig(currentScene.apiConfig);
+      }
+      // 同步全局数据源与站点主题（S2）：缺省即"关闭/为空"，clearScene 已复位
+      if (currentScene.dataSources) {
+        state.setDataSources(currentScene.dataSources);
+      }
+      if (currentScene.eventDefinitions) {
+        state.setEventDefinitions(currentScene.eventDefinitions);
+      }
+      if (currentScene.theme) {
+        state.setSceneTheme(currentScene.theme);
       }
     } else if (hasComponents || hasLayers) {
       logger.info("SceneEditor", "Migrating legacy scene to views", { sceneId: activeSceneId, components: currentScene.editorComponents?.length || 0, layers: currentScene.editorLayers?.length || 0 });
@@ -280,9 +346,19 @@ export function SceneEditor() {
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
       const views = [{ id: "default", name: currentScene.name || "未命名页面", components: currentScene.editorComponents || [], layers: defaultLayer, canvasConfig }];
       state.loadSceneWithViews(views, [], "default");
-      // 同步全局 API 配置
+      // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
         state.setApiConfig(currentScene.apiConfig);
+      }
+      // 同步全局数据源与站点主题（S2）：缺省即"关闭/为空"，clearScene 已复位
+      if (currentScene.dataSources) {
+        state.setDataSources(currentScene.dataSources);
+      }
+      if (currentScene.eventDefinitions) {
+        state.setEventDefinitions(currentScene.eventDefinitions);
+      }
+      if (currentScene.theme) {
+        state.setSceneTheme(currentScene.theme);
       }
       state.setActiveLayer(defaultLayer.find((l: any) => l.isDefault)?.id || defaultLayer[0]?.id);
     } else {
@@ -291,12 +367,194 @@ export function SceneEditor() {
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
       const views = [{ id: "default", name: currentScene.name || "未命名页面", components: [], layers: [defaultLayer], canvasConfig }];
       state.loadSceneWithViews(views, [], "default");
-      // 同步全局 API 配置
+      // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
         state.setApiConfig(currentScene.apiConfig);
       }
+      // 同步全局数据源与站点主题（S2）：缺省即"关闭/为空"，clearScene 已复位
+      if (currentScene.dataSources) {
+        state.setDataSources(currentScene.dataSources);
+      }
+      if (currentScene.eventDefinitions) {
+        state.setEventDefinitions(currentScene.eventDefinitions);
+      }
+      if (currentScene.theme) {
+        state.setSceneTheme(currentScene.theme);
+      }
     }
   }, [activeSceneId]);
+
+  /* 外部 Agent 写全局配置（api_set 走 Rust 原生直写 SQLite）后广播本事件：
+   * 编辑器开着同一场景时必须重载 apiConfig，否则编辑器随后的整场景落库
+   * 会用旧内存态静默覆盖 Agent 刚写入的配置（并发回写防线）。只重载 apiConfig
+   * 这一个字段——Agent 的 api_set 只写 api_config 列，其余内存态不受影响。 */
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let alive = true;
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen("webcraft:api-config-updated", (event) => {
+        const payload = event.payload as { sceneId?: string };
+        if (!alive || !payload?.sceneId || payload.sceneId !== useSceneStore.getState().activeSceneId) return;
+        void sceneApi
+          .get(payload.sceneId)
+          .then((scene) => {
+            if (!scene?.apiConfig || useSceneStore.getState().activeSceneId !== payload.sceneId) return;
+            useEditorStore.getState().setApiConfig(scene.apiConfig);
+            logger.info("SceneEditor", "Agent 写入全局配置，已重载 apiConfig", { sceneId: payload.sceneId });
+          })
+          .catch((err) => logger.error("SceneEditor", "重载全局配置失败", { err: String(err) }));
+      }),
+    ).then((fn) => {
+      if (alive) unlisten = fn;
+      else fn();
+    });
+    return () => {
+      alive = false;
+      unlisten?.();
+    };
+  }, []);
+
+  /* ────────────── 刀 46：场景检查点（版本回退保障） ──────────────
+   * 摆在这里的理由：AI 直控画布 + 1 秒自动保存 + undo 覆盖不到主题/视图/数据源，
+   * 用户必须有一条**不看 AI 脸色**的自救入口。恢复走 canvasops/restore 同一条路径，
+   * 与 AI 的 checkpoint_restore 共用取景器和回放器，杜绝"两套恢复行为漂移"。 */
+  const [cpAnchor, setCpAnchor] = useState<HTMLElement | null>(null);
+  const [cpRows, setCpRows] = useState<CheckpointMeta[]>([]);
+  const [cpBusy, setCpBusy] = useState(false);
+  const [cpNotice, setCpNotice] = useState<{ msg: string; error?: boolean } | null>(null);
+
+  /** 编辑器窗口没有全站 snackbar（既有失败提示走 logger + 保存链路自己的报错），
+   *  这里只给检查点配一只自己的，避免为了提示去改既有提示链路。 */
+  const cpSay = useCallback((msg: string, severity: "success" | "error" = "success") => {
+    setCpNotice({ msg, error: severity === "error" });
+    if (severity === "error") logger.error("SceneEditor", msg);
+    else logger.info("SceneEditor", msg);
+  }, []);
+
+  const refreshCheckpoints = useCallback(async () => {
+    if (!activeSceneId) return;
+    try {
+      // 50：agent 池本身就有 50 版（分池保留），20 会把列表截成"只有几版"的假象
+      setCpRows(await listCheckpoints(activeSceneId, 50));
+    } catch (err) {
+      cpSay(`检查点读取失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+    }
+  }, [activeSceneId, cpSay]);
+
+  const handleCheckpointSave = useCallback(async () => {
+    if (!activeSceneId) return;
+    setCpBusy(true);
+    try {
+      const label = "手动存版";
+      await saveCheckpoint({ sceneId: activeSceneId, label, source: "user", payload: captureSnapshot(label) });
+      cpSay("已存一版检查点（可随时回到这里）");
+      await refreshCheckpoints();
+    } catch (err) {
+      cpSay(`存版失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      setCpBusy(false);
+    }
+  }, [activeSceneId, refreshCheckpoints, cpSay]);
+
+  /** 打锚：把当前状态标进 anchor 池（不被自动裁剪，用户手里的"已知良好状态"） */
+  const handleCheckpointAnchor = useCallback(async () => {
+    if (!activeSceneId) return;
+    setCpBusy(true);
+    try {
+      const label = "锚点 · 手动";
+      const saved = await saveAnchorCheckpoint(activeSceneId, label, captureSnapshot(label));
+      cpSay(saved ? "已创建锚点：该版本不会被自动裁剪" : "60 秒内已创建过锚点，本次跳过（避免占用保留额度）");
+      await refreshCheckpoints();
+    } catch (err) {
+      cpSay(`打锚失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      setCpBusy(false);
+    }
+  }, [activeSceneId, refreshCheckpoints, cpSay]);
+
+  /** 删锚（仅锚点行暴露）：锚点只能手动删，agent/user 池不给删除入口 */
+  const handleCheckpointDelete = useCallback(async (cp: CheckpointMeta) => {
+    if (!activeSceneId) return;
+    setCpBusy(true);
+    try {
+      await deleteCheckpoint(cp.id);
+      cpSay(`已删除「${cp.label}」`);
+      await refreshCheckpoints();
+    } catch (err) {
+      cpSay(`删除失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      setCpBusy(false);
+    }
+  }, [activeSceneId, refreshCheckpoints, cpSay]);
+
+  const handleCheckpointRestore = useCallback(async (cp: CheckpointMeta) => {
+    if (!activeSceneId) return;
+    setCpBusy(true);
+    try {
+      const full = await getCheckpoint(cp.id);
+      if (!full) {
+        cpSay("这一版已不存在（可能超出保留份数被裁剪）", "error");
+        await refreshCheckpoints();
+        return;
+      }
+      const v = validateSnapshot(full.payload);
+      if (!v.ok) {
+        // 恢复是破坏性动作：读不出来就一个字节都不动
+        cpSay(`这一版读不出来，未做任何改动：${v.error}`, "error");
+        return;
+      }
+      const guardLabel = `恢复前自动存版 · ${cp.label}`;
+      await saveCheckpoint({ sceneId: activeSceneId, label: guardLabel, source: "user", payload: captureSnapshot(guardLabel) }).catch(() => null);
+      const notes = applySnapshotToStore(v.snapshot);
+      setCpAnchor(null);
+      cpSay(`已回到「${cp.label}」：${notes.join(" · ")}${v.notes.length > 0 ? `（${v.notes.join("；")}）` : ""}`);
+    } catch (err) {
+      cpSay(`恢复失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+    } finally {
+      setCpBusy(false);
+    }
+  }, [activeSceneId, refreshCheckpoints, cpSay]);
+
+  /* ────────────── 刀 53：编辑器里的 AI 直控入口 ──────────────
+   * 前面四十多轮把 AI 的手接上了（canvas_ops 37 个动作 + 检查点 + 批量事务），
+   * 但用户界面上没有任何入口能让那只手动起来：AI 助手是整页路由，一跳过去
+   * SceneEditor 就卸载、CanvasOpsHost 随之消失，AI 每次 canvas_ops 只能等到超时。
+   * 所以这里把对话面板**放进编辑器窗口内**：host 与对话同窗存活，
+   * 用户点一下就能看着 AI 自己读目录、自己在画布上搭、自己在对话里被改稿。
+   * 纯新增：没有改动撤销/重做/保存/预览/发布任何既有链路。 */
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiBriefSent = useRef(false);
+
+  // 换场景 = 换落点：任务书要能重新投递一次，否则新场景点开只有空对话。
+  useEffect(() => {
+    aiBriefSent.current = false;
+  }, [activeSceneId]);
+
+  const handleAiBuild = useCallback(() => {
+    if (!activeSceneId) return;
+    setAiOpen(true);
+    if (aiBriefSent.current) return;
+    aiBriefSent.current = true;
+    const views = activeScene?.views ?? [];
+    handoffToAi(
+      buildSiteBuildBrief({
+        sceneId: activeSceneId,
+        sceneName: activeScene?.name,
+        viewCount: views.length,
+        componentCount:
+          views.reduce((n, v) => n + (v.components?.length ?? 0), 0) + (activeScene?.globalComponents?.length ?? 0),
+        // 反推接管的站点会把目标目录写进 metadata —— 有就直接给 AI，用户不必再报一次路径
+        sourceDir: (activeScene?.metadata?.localWorkDir as string | undefined) ?? null,
+      }),
+      {
+        title: `搭建 ${activeScene?.name ?? "网站"}`,
+        newConversation: true,
+        stay: true,
+        // 刀 78：构建简报整本给 AI，对话流只留一句人话。
+        display: `请在编辑器里继续搭建场景「${activeScene?.name ?? activeSceneId}」（${views.length} 个视图）。`,
+      },
+    );
+  }, [activeScene, activeSceneId]);
 
   return (
     <SceneEditorProvider>
@@ -343,10 +601,28 @@ export function SceneEditor() {
             </span>
           </Tooltip>
           <Tooltip title="保存">
-            <IconButton size="small" onClick={handleSave} color={isDirty ? "primary" : "default"}>
+            <IconButton size="small" onClick={() => void handleSave(true)} color={isDirty ? "primary" : "default"}>
               <SaveIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
+          {/* 刀 46：检查点入口 —— 只新增按钮与菜单，不改动撤销/重做/保存任何既有行为。
+              菜单本体抽成 panels/CheckpointHistoryMenu（分池呈现 + 打锚/删锚）。 */}
+          <Tooltip title="检查点（历史版本 · 回到任意一版）">
+            <IconButton size="small" onClick={(e) => { setCpAnchor(e.currentTarget); void refreshCheckpoints(); }}>
+              <HistoryIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
+          <CheckpointHistoryMenu
+            open={Boolean(cpAnchor)}
+            anchorEl={cpAnchor}
+            onClose={() => setCpAnchor(null)}
+            rows={cpRows}
+            busy={cpBusy}
+            onSave={() => void handleCheckpointSave()}
+            onAnchor={() => void handleCheckpointAnchor()}
+            onRestore={(cp) => void handleCheckpointRestore(cp)}
+            onDelete={(cp) => void handleCheckpointDelete(cp)}
+          />
         </Box>
 
         <Divider orientation="vertical" flexItem sx={{ mx: 0.5, height: 20 }} />
@@ -374,6 +650,32 @@ export function SceneEditor() {
             >
               {activeScene?.name || "未选择场景"}
             </Typography>
+            {/* 站点性质徽章：静态/动态一目了然（auto 显示推断结果与来源）；点击直达 API Tab 全局配置改判 */}
+            <Tooltip
+              title={
+                siteModeInfo.source === "explicit"
+                  ? "站点性质（用户声明）：点击到 API 全局配置修改"
+                  : `站点性质（按内容自动推断）：点击到 API 全局配置显式声明`
+              }
+            >
+              <Chip
+                label={
+                  (siteModeInfo.effective === "static" ? "静态站" : "动态站") +
+                  (siteModeInfo.source === "inferred" ? " · 推断" : "")
+                }
+                size="small"
+                onClick={() => { setRightPanelOpen(true); setRightPanelTab("api"); }}
+                sx={{
+                  height: 16,
+                  fontSize: "0.6rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  color: siteModeInfo.effective === "static" ? "warning.main" : "primary.main",
+                  borderColor: siteModeInfo.effective === "static" ? "warning.main" : "primary.main",
+                }}
+                variant="outlined"
+              />
+            </Tooltip>
             {activeScene?.status === "published" && (
               <Chip label="已发布" size="small" sx={{ height: 16, fontSize: "0.6rem", fontWeight: 600 }} color="success" variant="outlined" />
             )}
@@ -485,6 +787,18 @@ export function SceneEditor() {
         <Box sx={{ flex: 1 }} />
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
+          {/* 刀 53：「让 AI 来搭」——只新增按钮与面板，撤销/重做/保存/预览/发布链路一字未动 */}
+          <Tooltip title="让 AI 来搭：自己读目录、自己操作画布、对话改稿">
+            <IconButton
+              size="small"
+              color={aiOpen ? "primary" : "default"}
+              disabled={!activeSceneId}
+              onClick={handleAiBuild}
+              sx={{ backgroundColor: aiOpen ? "action.selected" : "transparent" }}
+            >
+              <SmartToyIcon sx={{ fontSize: 15 }} />
+            </IconButton>
+          </Tooltip>
           <Tooltip title={leftPanelOpen ? "收起组件中心" : "展开组件中心"}>
             <IconButton
               size="small"
@@ -500,7 +814,18 @@ export function SceneEditor() {
             <IconButton
               size="small"
               disabled={previewing}
-              onClick={() => { setDialogMode('preview'); setFrameworkDialogOpen(true); }}
+              onClick={() => {
+                // 第三十三轮：模板已锁定 —— 直接用绑定模板生成；仅存量老场景
+                //（metadata 无 codegenFramework）首次使用弹一次选择。
+                const bound = readSceneFramework(activeScene);
+                if (bound) {
+                  setDialogMode('preview');
+                  void handlePreview(bound);
+                } else {
+                  setDialogMode('preview');
+                  setFrameworkDialogOpen(true);
+                }
+              }}
             >
               <PreviewIcon sx={{ fontSize: 15 }} />
             </IconButton>
@@ -514,10 +839,16 @@ export function SceneEditor() {
                     unpublishScene(activeScene.id);
                   } else {
                     if (isDirty) {
-                      await handleSaveRef.current();
+                      // 发布前保存 = 用户明确意图，算显式保存（打锚）
+                      await handleSaveRef.current(true);
                     }
+                    const bound = readSceneFramework(activeScene);
                     setDialogMode('publish');
-                    setFrameworkDialogOpen(true);
+                    if (bound) {
+                      void handlePublishWithFramework(bound);
+                    } else {
+                      setFrameworkDialogOpen(true);
+                    }
                   }
                 }}
                 color={activeScene.status === "published" ? "success" : "default"}
@@ -528,6 +859,56 @@ export function SceneEditor() {
           )}
         </Box>
       </Box>
+
+      {/* 刀 44（第四十四轮）：AI ↔ 画布执行端。挂在场景判断**之外**，
+          这样"编辑器开着但没选场景"时 AI 收到的是明确的 WC_CANVAS_NO_SCENE，而不是 25s 超时。 */}
+      <CanvasOpsHost sceneId={activeSceneId} sceneName={activeScene?.name} />
+
+      {/* 刀 53：AI 对话面板**必须在编辑器窗口内**，不能跳去 AI 助手页 —— 一跳路由，
+          SceneEditor 卸载、CanvasOpsHost 消失，AI 的每一次画布操作都只能等到超时。
+          persistent 变体不铺遮罩：用户可以一边看它说话，一边看画布在变。 */}
+      <Drawer
+        anchor="right"
+        variant="persistent"
+        open={aiOpen}
+        slotProps={{ paper: { sx: { width: 480, borderLeft: "1px solid", borderColor: "divider" } } }}
+      >
+        <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
+          <Box
+            sx={{
+              px: 1.5,
+              py: 0.75,
+              display: "flex",
+              alignItems: "flex-start",
+              gap: 1,
+              borderBottom: "1px solid",
+              borderColor: "divider",
+              bgcolor: "action.hover",
+            }}
+          >
+            <Typography variant="caption" sx={{ flex: 1, color: "text.secondary" }}>
+              AI 正在直接修改此场景：改动约 1 秒内自动存库；需回退到其修改前的状态时，使用工具栏「检查点」。
+            </Typography>
+            <Tooltip title="收起面板（不会打断 AI 干活）">
+              <IconButton size="small" onClick={() => setAiOpen(false)}>
+                <ChevronRightIcon sx={{ fontSize: 15 }} />
+              </IconButton>
+            </Tooltip>
+          </Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            <AgentChat />
+          </Box>
+        </Box>
+      </Drawer>
+
+      {/* 检查点自己的轻提示（不改动既有提示链路） */}
+      <Snackbar
+        open={Boolean(cpNotice)}
+        autoHideDuration={4500}
+        onClose={() => setCpNotice(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        message={cpNotice?.msg ?? ""}
+      />
 
       {!activeSceneId ? (
         <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -731,8 +1112,8 @@ export function SceneEditor() {
               >
                 画布
               </Box>
-              {selectedIds.length > 0 && (
-                <Box
+              {/* 事件 Tab — 始终显示，无选中时展示全局事件图谱 */}
+              <Box
                   onClick={() => setRightPanelTab("events")}
                   sx={{
                     flex: 1,
@@ -760,7 +1141,6 @@ export function SceneEditor() {
                   <BoltIcon sx={{ fontSize: 14 }} />
                   事件
                 </Box>
-              )}
               <Box
                 onClick={() => setRightPanelTab("api")}
                 sx={{
@@ -791,21 +1171,31 @@ export function SceneEditor() {
               </Box>
             </Box>
 
-            <Box sx={{ flex: 1, overflow: "auto", minHeight: 0 }}>
+            <Box sx={{ flex: 1, overflow: "auto", minHeight: 0, pt: 0.5, pb: 1 }}>
               {rightPanelTab === "property" ? (
-                <EditorPropertyPanelContent />
+                <EditorPropertyPanelContent
+                  onNavigateToEvent={(bindingId) => {
+                    // 属性面板「事件」区：bindingId 非空 = 定位既有绑定；null = 过去新建（源组件已按选中项预填）
+                    if (bindingId) setEventHighlightBindingId(bindingId);
+                    setRightPanelTab("events");
+                  }}
+                  onNavigateToApi={() => {
+                    // 属性面板「API」区：API 面板自动用 selectedIds[0] 进入组件级接口编辑
+                    setRightPanelTab("api");
+                  }}
+                />
               ) : rightPanelTab === "layer" ? (
                 <EditorLayerPanelContent />
               ) : rightPanelTab === "events" ? (
-                selectedIds.length > 0 ? (
-                  <EventBindingPanel
-                    componentId={selectedIds[0]}
-                    highlightBindingId={eventHighlightBindingId}
-                    onHighlightConsumed={() => setEventHighlightBindingId(null)}
-                  />
-                ) : (
-                  <EditorPropertyPanelContent />
-                )
+                <EventBindingPanel
+                  componentId={selectedIds.length > 0 ? selectedIds[0] : undefined}
+                  highlightBindingId={eventHighlightBindingId}
+                  onHighlightConsumed={() => setEventHighlightBindingId(null)}
+                  onNavigateToApi={(compId) => {
+                    selectComponent(compId);
+                    setRightPanelTab("api");
+                  }}
+                />
               ) : rightPanelTab === "api" ? (
                 <EditorApiConfigPanel
                   componentId={selectedIds.length > 0 ? selectedIds[0] : undefined}
@@ -858,6 +1248,7 @@ export function SceneEditor() {
     <FrameworkSelectDialog
       open={frameworkDialogOpen}
       mode={dialogMode}
+      currentFramework={readSceneFramework(activeScene) ?? undefined}
       onClose={() => setFrameworkDialogOpen(false)}
       onSelect={(fw) => {
         if (dialogMode === 'publish') {
@@ -867,6 +1258,10 @@ export function SceneEditor() {
         }
       }}
     />
+
+    {/* 发布写回 diff 确认（刀 2d）：冲突 + .orig 备份说明，确认后才覆盖 */}
+    {publishConflict.dialog}
+    {fwGuard.dialog}
 
     </SceneEditorProvider>
   );

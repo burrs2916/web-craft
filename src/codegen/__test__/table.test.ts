@@ -65,7 +65,7 @@ describe("tableCodegen 数据源回归", () => {
     expect(html).toContain(">CPU<");
     expect(html).toContain(">内存<");
     expect(html).not.toContain("doFetch");
-    expect(html).not.toContain("getNestedValue");
+    expect(html).not.toContain("responsePath:");
   });
 
   test("staticData 对象数组优先：表头取自首行键名", () => {
@@ -104,7 +104,7 @@ describe("tableCodegen 数据源回归", () => {
       }),
     ]);
     const html = tableCodegen(scene.views![0]!.components[0]!, makeCtx(scene));
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain("setInterval(doFetch, apiInterval * 1000)");
     expect(html).toContain('window["__wcTbl_');
@@ -146,8 +146,7 @@ describe("tableCodegen 数据源回归", () => {
     const html = tableCodegen(scene.views![0]!.components[0]!, makeCtx(scene));
     expect(html).toContain("var apiBodyRaw = ");
     // 请求体按原文 JSON 字符串发送（对象直传 fetch 会抛 TypeError），并自动补 Content-Type
-    expect(html).toContain("body = apiBodyRaw");
-    expect(html).toContain('headers["Content-Type"] = "application/json"');
+    expect(html).toContain("data: (apiBodyRaw && apiMethod !== \"GET\" && apiMethod !== \"HEAD\") ? apiBodyRaw : undefined");
   });
 });
 
@@ -243,7 +242,7 @@ describe("tableCodegen 新版 ColumnDef 模型", () => {
     ]);
     const html = tableCodegen(scene.views![0]!.components[0]!, makeCtx(scene));
     // 统一取数骨架 + uid 作用域运行时重建
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
     expect(html).toContain("doFetch");
     expect(html).toContain("parseColumnDefs");
     expect(html).toContain("renderCell(");

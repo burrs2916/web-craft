@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { treeActionRuntime, nodeLinkOf, treeLazyRuntime, treeIconCss, treeIconHtml, treeIconJs, treeHasIcon, treeCustomIconMap } from "./treeRuntime";
 import {
   collectBranchKeys,
@@ -429,9 +430,21 @@ ${lazyRuntime}${iconEnabled ? treeIconJs(uid, s.nodeIconSize, treeCustomIconMap(
     }
     saveChain = saveChain.then(function(){
       if (item.cancelled) return;  // 前序失败 → 本项作废：请求不发、树不动
-      var headers = buildSaveHeaders();
       var body = typeof item.payload !== "string" ? JSON.stringify(item.payload) : item.payload;
-      if (headers["Content-Type"] === undefined) headers["Content-Type"] = "application/json";
+      // 三层分离：window.__wc_http.request 是首选（http.ts 内部处理 auth 三态/默认头/Content-Type）。
+      // 若 http.js 未加载（纯内联 IIFE/沙箱 eval 场景），降级到内联 fetch 以保持兼容。
+      var req = window.__wc_http;
+      if (req && typeof req.request === "function") {
+        return req.request(SAVE_URL, {
+          method: SAVE_METHOD, data: item.payload,
+          auth: SAVE_AUTH === null ? undefined : SAVE_AUTH,
+        }).then(function(){});
+      }
+      var headers = {};
+      if (SAVE_AUTH === null ? (window.__WC_AUTH_ENABLED || false) : (SAVE_AUTH === true)) {
+        try { var tk = localStorage.getItem(window.__WC_TOKEN_KEY || "auth_token"); if (tk) headers[window.__WC_TOKEN_HEADER || "Authorization"] = (window.__WC_TOKEN_PREFIX !== undefined ? window.__WC_TOKEN_PREFIX : "Bearer ") + tk; } catch(_){}
+      }
+      headers["Content-Type"] = "application/json";
       return fetch(SAVE_URL, { method: SAVE_METHOD, headers: headers, body: body })
         .then(function(res){ if (!res.ok) throw new Error("HTTP " + res.status); })
         .catch(function(e){
@@ -767,6 +780,7 @@ if (rb && rb.__boot) rb.__boot();
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody,
   });

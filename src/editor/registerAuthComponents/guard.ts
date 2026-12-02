@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthGuard(): void {
   // ─── 路由守卫 ───
@@ -13,6 +15,7 @@ export function registerAuthGuard(): void {
     description: "未登录时显示登录入口，已登录时渲染子内容",
     category: "ccat_auth",
     version: "1.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-guard"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 400, height: 300 },
@@ -45,7 +48,7 @@ export function registerAuthGuard(): void {
       connectable: false,
       embeddable: true,
     },
-    renderer: lazy(() => import("../renderers/AuthGuardRenderer").then(m => ({ default: m.AuthGuardRenderer }))),
+    renderer: lazy(() => import("../renderers/AuthGuardRenderer").then(m => ({ default: withStaticSiteAuthGate(m.AuthGuardRenderer) }))),
     configSchema: [
       { key: "fallbackText", label: "提示文字", type: "text" , group: "未登录内容" },
       { key: "showLoginButton", label: "显示登录按钮", type: "toggle" , group: "未登录内容" },
@@ -58,7 +61,7 @@ export function registerAuthGuard(): void {
         ],
         help: "选择「唤起登录表单」时，未认证会 dispatch CustomEvent 到指定 login-form 组件",
       },
-      { key: "loginFormId", label: "登录表单组件", type: "select", placeholder: "选择登录表单组件", help: "目标 login-form 的组件 ID，留空则广播事件", hidden: (c) => (c.onUnauthenticatedAction as string) !== "dispatchEvent" && (c.onUnauthenticatedAction as string) !== "showLoginDialog" , group: "门禁行为" },
+      { key: "loginFormId", label: "登录表单组件", type: "select", placeholder: "选择登录表单组件", help: "目标 login-form 的组件 ID（候选 = 页面上的 login-form 组件，面板动态生成），留空则广播事件", hidden: (c) => (c.onUnauthenticatedAction as string) !== "dispatchEvent" && (c.onUnauthenticatedAction as string) !== "showLoginDialog" , group: "门禁行为" },
       // ── 自动跳转 ──
       { key: "autoRedirect", label: "未认证自动跳转", type: "toggle", help: "启用后，未认证时自动跳转到指定 URL（覆盖 fallback 显示）" , group: "门禁行为" },
       { key: "autoRedirectUrl", label: "跳转地址", type: "text", hidden: (c) => !c.autoRedirect , group: "门禁行为" },

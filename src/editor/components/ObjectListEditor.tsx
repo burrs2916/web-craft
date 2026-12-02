@@ -41,7 +41,9 @@ import ArrowUpIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownIcon from "@mui/icons-material/ArrowDownward";
 import { IconTriggerRow } from "./IconTriggerRow";
 import { resolveSelectValue, selectDisplayValue } from "../data/fieldSelect";
+import { apiDataSourceOptions } from "../data/endpointRef";
 import { resolveIcon } from "../plugins";
+import { useEditorStore } from "../../store/editorStore";
 import type { ConfigField } from "../../types/editor";
 
 interface ObjectListEditorProps {
@@ -296,6 +298,9 @@ export function ItemFieldControl({
    */
   hideLabel?: boolean;
 }) {
+  // optionsSource=apiDataSources：本站「接口定义」作为选项真源（不手抄，随定义增删自动刷新）
+  const apiDataSources = useEditorStore((s) => s.dataSources);
+
   // 子字段级显隐：把「当前这条记录」当 config 传给 hidden —— 用途是
   // 「控件类型 = 下拉/多选时才要填候选值」这类**逐条不同**的条件。
   // （顶层字段的 hidden 收的是组件 config，语义不同，别混用。）
@@ -474,6 +479,10 @@ export function ItemFieldControl({
   }
 
   if (f.type === "select") {
+    // optionsSource=apiDataSources：选项来自本站「接口定义」（首项 = 不引用，手填路径兜底）
+    const options = f.optionsSource === "apiDataSources"
+      ? [{ label: "（手填路径）", value: "" }, ...apiDataSourceOptions(apiDataSources)]
+      : f.options;
     return (
       <FormControl size="small" sx={{ minWidth: 0 }}>
         {hideLabel ? null : <InputLabel sx={{ fontSize: 12 }}>{f.label}</InputLabel>}
@@ -483,7 +492,7 @@ export function ItemFieldControl({
           onChange={(e) => onChange(resolveSelectValue(f, e.target.value))}
           sx={{ fontSize: 12 }}
         >
-          {f.options?.map((opt) => (
+          {options?.map((opt) => (
             <MenuItem key={String(opt.value)} value={String(opt.value)} sx={{ fontSize: 12 }}>
               {opt.label}
             </MenuItem>

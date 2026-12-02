@@ -9,7 +9,8 @@ impl PluginManagerTool {
                 success: true,
                 result: "No tools available from enabled plugins.".to_string(),
                 metadata: json!({ "results": [] }),
-            });
+            
+                images: None,});
         }
 
         let results: Vec<Value> = tools.iter().map(|t| json!({
@@ -27,7 +28,8 @@ impl PluginManagerTool {
             success: true,
             result: format!("Available plugin tools ({}):\n{}", results.len(), summary),
             metadata: json!({ "results": results }),
-        })
+        
+            images: None,})
     }
 
     pub(crate) async fn action_test(&self, params: &Value) -> Result<ToolOutput, String> {
@@ -70,7 +72,8 @@ impl PluginManagerTool {
                     "error_type": "missing_required_params",
                     "missing_params": missing_required,
                 }),
-            });
+            
+                images: None,});
         }
 
         let plugin_tool = PluginAgentTool::new(tool_def.clone(), self.workspace_dir.clone());
@@ -83,14 +86,16 @@ impl PluginManagerTool {
                         success: true,
                         result: format!("✅ Tool '{}' test PASSED.\n\nOutput:\n{}\n\nThe tool is working correctly.", tool_name, output.result),
                         metadata: output.metadata,
-                    })
+                    
+                        images: None,})
                 } else {
                     let diagnosis = self.diagnose_tool_failure(tool_name, &output.result, &tool_def.script);
                     Ok(ToolOutput {
                         success: false,
                         result: format!("❌ Tool '{}' test FAILED.\n\nError:\n{}\n\n{}", tool_name, output.result, diagnosis),
                         metadata: output.metadata,
-                    })
+                    
+                        images: None,})
                 }
             }
             Err(e) => {
@@ -99,7 +104,8 @@ impl PluginManagerTool {
                     success: false,
                     result: format!("❌ Tool '{}' test FAILED with exception.\n\nError: {}\n\n{}", tool_name, e, diagnosis),
                     metadata: json!({ "tool": tool_name, "error": e }),
-                })
+                
+                    images: None,})
             }
         }
     }

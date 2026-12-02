@@ -17,7 +17,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use crate::core::automation::now_ms;
-use crate::app::remote_desktop_service::run_ssh_command_with_timeout;
+use crate::app::ssh_exec::run_ssh_command_with_timeout;
 use crate::app::remote_exec_service::{RemoteExecRequest, RemoteExecService};
 use crate::app::sftp_service::{ProgressCtx, SftpService};
 use crate::core::error::{io_err, Error, Result};

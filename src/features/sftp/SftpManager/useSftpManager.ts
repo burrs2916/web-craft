@@ -16,6 +16,8 @@ import type { SshConnectionInfo } from '../../../proto/connection';
 import { useNotify } from '../../../core/notification';
 import { copyText } from '../../../core/services/clipboard.service';
 import { useSftpBrowser } from '../useSftpBrowser';
+import { isActiveTransfer } from '../TransferQueue';
+import { initSftpCloseGuard, onCloseBlocked, registerWindowCloseGuard } from '../closeGuard';
 import { joinRemote, readPref, writePref } from '../utils';
 import { TREE_MAX, TREE_MIN, TREE_OPEN_KEY, TREE_WIDTH_KEY } from './constants';
 import type { DropTarget } from './types';
@@ -54,12 +56,46 @@ export function useSftpManager(ssh: SshConnectionInfo) {
   const modalOpen =
     !!s.renaming ||
     s.newFolderOpen ||
+    s.newFileOpen ||
+    !!s.editor ||
+    !!s.pendingEdit ||
     !!s.confirm ||
     !!s.chmodTargets ||
     !!s.batchRename ||
     !!rowMenu ||
     !!bgMenu ||
     editingPath;
+
+  // ---- close guard ---------------------------------------------------------
+  // While anything is queued or running, veto the window close and surface a
+  // confirm dialog instead — closing mid-transfer would kill it silently.
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
+  const [blockedGuards, setBlockedGuards] = useState<string[]>([]);
+  const hasActiveTransfer = s.transfers.some(isActiveTransfer);
+  useEffect(() => {
+    void initSftpCloseGuard();
+  }, []);
+  useEffect(() => {
+    if (!hasActiveTransfer) return undefined;
+    return registerWindowCloseGuard('sftp-transfers', () => true);
+  }, [hasActiveTransfer]);
+  // 编辑器里有未保存草稿时同样拦下窗口关闭——关掉就是静默丢稿。
+  useEffect(() => {
+    if (!s.editor) return undefined;
+    return registerWindowCloseGuard('sftp-editor', s.editorDirtyGetter);
+  }, [s.editor, s.editorDirtyGetter]);
+  useEffect(
+    () =>
+      onCloseBlocked((ids) => {
+        setBlockedGuards(ids);
+        setCloseConfirmOpen(true);
+      }),
+    [],
+  );
+  const confirmCloseAnyway = useCallback(() => {
+    setCloseConfirmOpen(false);
+    void getCurrentWebviewWindow().destroy();
+  }, []);
 
   useEffect(() => {
     containerRef.current?.focus();
@@ -315,6 +351,10 @@ export function useSftpManager(ssh: SshConnectionInfo) {
     setPathDraft,
     transferCollapsed,
     setTransferCollapsed,
+    closeConfirmOpen,
+    setCloseConfirmOpen,
+    blockedGuards,
+    confirmCloseAnyway,
     beginEditPath,
     commitEditPath,
     copyPath,

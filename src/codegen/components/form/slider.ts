@@ -6,6 +6,7 @@ import { coerceProgressNumber } from "../../../editor/data/progressData";
 import { fieldScaleFactor } from "../../../editor/data/scaleFit";
 import { SLIDER_PRESS_TRANSITION, resolveSliderStyle, sliderBubbleCss, sliderEndpointCss, sliderLabelCss, sliderLabelRowCss, sliderPressCssOf, sliderRowCss, sliderThumbLeft, sliderTickCss, sliderTickLabelCss, sliderTickLabelText, sliderTickLayerCss, sliderTicksOf, sliderValueCss, sliderValueText } from "../../../editor/data/sliderStyle";
 import { dataLoaderScript } from "../../dataLoader";
+import { normalizeResponseMapping } from "../../../shared/responseMapping";
 import { escapeHTML } from "../../layout";
 import type { ComponentCodegenFn } from "../../types";
 import { fieldNameAttr } from "./shared";
@@ -193,6 +194,7 @@ export const formSliderCodegen: ComponentCodegenFn = (component, ctx) => {
       apiBody: String(eff.apiBody ?? ""),
       apiInterval: Number(eff.apiInterval ?? 0) || 0,
       apiDataPath: String(eff.apiDataPath ?? ""),
+      apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled: readAuthEnabled(eff.authEnabled),
       renderBody: `if (window["__wcSld_${uid}"]) window["__wcSld_${uid}"](data);`,
     });

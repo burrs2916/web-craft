@@ -13,6 +13,7 @@ import type { EditorCanvasProps } from './types';
 import { useCanvasDrop } from './useCanvasDrop';
 import { useCanvasScene } from './useCanvasScene';
 import { useCanvasViewport } from './useCanvasViewport';
+import { sceneThemeVarStyle } from '../../../shared/themeVars';
 
 export function EditorCanvas({ previewMode: previewModeProp }: EditorCanvasProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -20,6 +21,10 @@ export function EditorCanvas({ previewMode: previewModeProp }: EditorCanvasProps
 
   const canvasConfig = useEditorStore((s) => s.canvasConfig);
   const previewModeState = useEditorStore((s) => s.previewMode);
+  // 站点主题令牌（S2）：--wc-* 落在画布内容根节点上，随 DOM 继承给全部组件——
+  // 编辑区里 var(--wc-primary) 的解析结果与发布端 :root 注入同词表同值（所见即所得）。
+  const sceneTheme = useEditorStore((s) => s.theme);
+  const themeVars = sceneThemeVarStyle(sceneTheme);
   const eventBindings = useEditorStore((s) => s.eventBindings);
   const zoom = useEditorStore((s) => s.zoom);
   const selectComponent = useEditorStore((s) => s.selectComponent);
@@ -133,9 +138,10 @@ export function EditorCanvas({ previewMode: previewModeProp }: EditorCanvasProps
               margin: 'auto',
             }}
           >
-            {/* 画布内容区：原始尺寸 + scale 变换 */}
+            {/* 画布内容区：原始尺寸 + scale 变换（站点主题变量经 style 挂根节点，React 原生支持 --* 自定义属性） */}
             <Box
               ref={canvasContentRef}
+              style={Object.keys(themeVars).length > 0 ? themeVars : undefined}
               sx={{
                 width: canvasConfig.width,
                 minHeight: canvasContentHeight,

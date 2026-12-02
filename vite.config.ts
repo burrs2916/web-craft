@@ -37,7 +37,6 @@ export default defineConfig(async () => ({
           echarts: ['echarts', 'echarts-for-react'],
           three: ['three', 'troika-three-text'],
           maplibre: ['maplibre-gl'],
-          novnc: ['@novnc/novnc'],
           moveable: ['react-moveable', '@scena/react-ruler'],
           markdown: ['react-markdown', 'remark-gfm'],
           dataview: ['@jiaminghi/data-view-react'],

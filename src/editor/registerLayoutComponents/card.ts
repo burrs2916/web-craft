@@ -1,4 +1,5 @@
 import { componentRegistry, lazy } from "../registryCore";
+import { DEFAULT_CARD_LINK, cardLinkFieldsWithGroup } from "../data/cardLink";
 
 export function registerCard(): void {
   // ─── 卡片 ───
@@ -53,13 +54,19 @@ export function registerCard(): void {
       shadowSpread: 0,
       shadowColor: "rgba(0,0,0,0.4)",
       textAlign: "left",
+      // Whole-card link: SAME four keys as container / link-button. Empty link
+      // keeps every existing card byte-identical to the historical <div>.
+      ...DEFAULT_CARD_LINK,
     },
     capabilities: {
       resizable: true,
       rotatable: false,
       draggable: true,
       connectable: false,
-      embeddable: false,
+      // 卡片是容器：可在卡内放 CTA 按钮。发布端 cardCodegen 消费
+      // childrenByParent，编辑区由 EditorCanvasComponent 递归叠加子件；
+      // hitTestContainer 也据此允许把组件拖进卡片。
+      embeddable: true,
     },
     renderer: lazy(() => import("../renderers/CardRenderer").then(m => ({ default: m.CardRenderer }))),
     configSchema: [
@@ -147,6 +154,8 @@ export function registerCard(): void {
       { key: "subtitleFontSize", label: "副标题字号", type: "number", min: 10, max: 30, group: "文字" },
       { key: "contentColor", label: "正文颜色", type: "color", group: "文字" },
       { key: "contentFontSize", label: "正文字号", type: "number", min: 10, max: 30, group: "文字" },
+      // —— 整卡链接（与 container / link-button 逐字同词汇）——
+      ...cardLinkFieldsWithGroup("链接"),
     ],
   });
 }

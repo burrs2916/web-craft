@@ -27,7 +27,7 @@ pub fn default_shell() -> String {
     std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string())
 }
 
-/// Resolve the ssh client binary to use for SSH terminals and remote-desktop tunnels.
+/// Resolve the ssh client binary to use for SSH terminals and remote commands.
 ///
 /// On Windows the OpenSSH client lives at C:\Windows\System32\OpenSSH\ssh.exe on
 /// modern Win10 1809+ and Win11. We probe PATH first, then the well-known

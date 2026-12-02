@@ -15,6 +15,17 @@
 
 import { readAuthEnabled } from "../editor/data/authMode";
 import { appendPagingQueryRuntime } from "../editor/data/paginationLink";
+import { RESPONSE_MAPPING_RUNTIME_JS, type ResponseMappingItem } from "../shared/responseMapping";
+
+/** 数据源字段映射 → 运行时字面量（无映射 = null，产物零漂移） */
+function mappingLiteral(m?: ResponseMappingItem[]): string {
+  return JSON.stringify(m && m.length > 0 ? m : null);
+}
+
+/** 有映射时才内联同语义运行时函数（__wcApplyMapping），无映射产物逐字节不变 */
+function mappingRuntime(m?: ResponseMappingItem[]): string {
+  return m && m.length > 0 ? `${RESPONSE_MAPPING_RUNTIME_JS}\n` : "";
+}
 
 export interface DataLoaderOptions {
   /** 一段 JS 语句，用来获取要填充的容器元素，且该元素变量名必须是 el */
@@ -28,6 +39,8 @@ export interface DataLoaderOptions {
   apiInterval: number;
   apiDataPath: string;
   authEnabled?: boolean | null;
+  /** 数据源字段映射（全局数据源 responseMapping 透传；无 = 老行为零漂移） */
+  apiMapping?: ResponseMappingItem[];
   /** 渲染函数体（不含 function 包装、不含括号）。作用域：data、el、escapeHtml */
   renderBody: string;
   /** fetch 前执行的 JS 语句（如显示"加载中"），作用域：el */
@@ -63,6 +76,8 @@ function apiConfigVars(o: {
   apiInterval: number;
   apiDataPath: string;
   authEnabled?: boolean | null;
+  /** 数据源字段映射（仅在需要时内联运行时函数） */
+  apiMapping?: ResponseMappingItem[];
   /** 仅在需要拼分页参数时给（与 dataLoaderScript().paging 同源） */
   paging?: { pageExpr: string; pageSizeExpr: string };
 }): string {
@@ -79,15 +94,30 @@ function apiConfigVars(o: {
   var apiBodyRaw = ${JSON.stringify(o.apiBody ?? "")};
   var authEnabled = ${authLiteral};
   var apiInterval = ${apiInterval};
-  var WC_PAGE_EXPR = ${o.paging ? `function(){ return ${o.paging.pageExpr}; }` : "null"};
+  var apiMapping = ${mappingLiteral(o.apiMapping)};
+${mappingRuntime(o.apiMapping)}  var WC_PAGE_EXPR = ${o.paging ? `function(){ return ${o.paging.pageExpr}; }` : "null"};
   var WC_PAGE_SIZE_EXPR = ${o.paging ? `function(){ return ${o.paging.pageSizeExpr}; }` : "null"};`;
 }
 
-/** 共享工具函数（getNestedValue/buildFetchUrl/buildFetchHeaders/escapeHtml） */
+/**
+ * 共享工具函数（精简版）：escapeHtml + 分页拼接（如果有）。
+ *
+ * URL 拼接 / 认证注入 / 请求头 / fetch / responsePath 抽取 —— 全部交给
+ * L1 传输层 window.__wc_http.request() 处理（三层分离架构的统一入口）。
+ * 之前散在各 loader 里的 buildFetchUrl / buildFetchHeaders / getNestedValue
+ * 已删除，http.ts 内部实现是唯一真源。
+ */
 function apiFetchHelpers(paging?: { pageKey?: string; sizeKey?: string } | boolean): string {
   const pageKeys = paging && typeof paging === "object" ? paging : undefined;
-  return `  function getNestedValue(obj, path) {
-    if (!path || !obj) return obj;
+  return `  function escapeHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\"/g,"&quot;");
+  }
+  // 降级分支（window.__wc_http 未就绪，如沙箱 eval / 老页面）专用点路径取值。
+  // L1 重构曾把本函数整体删掉，但降级分支仍在引用 → ReferenceError → 数据永不落地
+  // （tree-draggable/tree-async/echarts/cascader 行为测试实证）。正常路径的抽取
+  // 仍由 http.ts resolveResponsePath() 单源承担，这里只是降级兜底，不是第二事实源。
+  function getNestedValue(obj, path) {
+    if (!path || obj == null) return undefined;
     var parts = path.split(".");
     var cur = obj;
     for (var i = 0; i < parts.length; i++) {
@@ -96,87 +126,97 @@ function apiFetchHelpers(paging?: { pageKey?: string; sizeKey?: string } | boole
     }
     return cur;
   }
-
-  function buildFetchUrl() {
-    var baseUrl = window.__WC_API_BASE || "";
-    if (apiUrl && /^https?:\\/\\//i.test(apiUrl)) return apiUrl;
-    if (apiUrl) return baseUrl ? baseUrl.replace(/\\/+$/, "") + (apiUrl.charAt(0) === "/" ? apiUrl : "/" + apiUrl) : apiUrl;
-    if (apiPath) return baseUrl ? baseUrl.replace(/\\/+$/, "") + (apiPath.charAt(0) === "/" ? apiPath : "/" + apiPath) : apiPath;
-    return baseUrl;
-  }
-
-  function buildFetchHeaders() {
-    var headers = {};
-    var defaultHeaders = window.__WC_DEFAULT_HEADERS || {};
-    for (var k in defaultHeaders) { headers[k] = defaultHeaders[k]; }
-    if (apiHeadersRaw) {
-      try {
-        var extra = JSON.parse(apiHeadersRaw);
-        for (var k2 in extra) { headers[k2] = extra[k2]; }
-      } catch(e) {}
-    }
-    var useAuth = authEnabled === null ? (window.__WC_AUTH_ENABLED || false) : authEnabled === true;
-    if (useAuth) {
-      var storage = window.__WC_TOKEN_STORAGE || "localStorage";
-      var key = window.__WC_TOKEN_KEY || "auth_token";
-      var hdr = window.__WC_TOKEN_HEADER || "Authorization";
-      var prefix = window.__WC_TOKEN_PREFIX !== undefined ? window.__WC_TOKEN_PREFIX : "Bearer ";
-      var token = null;
-      if (storage === "localStorage") { try { token = localStorage.getItem(key); } catch(e) {} }
-      else if (storage === "sessionStorage") { try { token = sessionStorage.getItem(key); } catch(e) {} }
-      else if (storage === "memory") { token = (window.__webcraft_memory_cache || {})[key]; }
-      if (token) headers[hdr] = prefix + token;
-    }
-    return headers;
-  }
-
-  function escapeHtml(s) {
-    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\"/g,"&quot;");
-  }
 ${pageKeys ? appendPagingQueryRuntime(pageKeys.pageKey, pageKeys.sizeKey) : ""}`;
 }
 
-/** doFetch 函数体（onData 为数据到达后的语句，作用域：data） */
+/**
+ * doFetch 函数体（onData 为数据到达后的语句，作用域：data）。
+ *
+ * 三层分离架构：window.__wc_http.request(path, opts) 是唯一传输入口。
+ * - URL 拼接（绝对 URL 豁免 / 相对路径拼 baseUrl）→ http.ts resolveUrl()
+ * - 认证注入（token 三态：authEnabled 三态 + window.__WC_AUTH_ENABLED 全局兜底）→ http.ts buildHeaders() + getToken()
+ * - 请求头合并（全局默认 + 组件自定义）→ http.ts buildHeaders()
+ * - 分页参数 → http.ts params 选项自动拼 query string
+ * - responsePath 响应抽取 → http.ts resolveResponsePath()
+ *
+ * 站点静态模式守卫和 auth-state-change 监听仍在调用方（dataLoaderScript），
+ * 因为 http.ts 是纯传输层、不感知业务语义。
+ */
 function apiDoFetch(o: {
   onFetchStart?: string;
   onData: string;
   onFetchFail?: string;
   onFetchError?: string;
-  /** 只有真要拼分页参数才生成那段代码：否则每个 loader 里都会挂一段永远走不到的死文本 */
-  paging?: boolean;
-  /**
-   * 2026-10-29 图表 API 空态：非空 = 在 !res.ok 时把「状态码: statusText」写入该名字的变量，
-   * 让 onFetchFail 能区分「HTTP 错误」（有状态码）与「响应体为空」（无状态码 → 暂无数据），
-   * 文案与编辑区 useApiDataFetch 的 `HTTP 404: Not Found` 同口径。
-   * 不传 = 输出与历史完全一致（其余调用方产物零字节）。
-   */
+  /** 分页：传完整对象才能拿到 pageKey/sizeKey 内联进生成字符串 */
+  paging?: { pageKey?: string; sizeKey?: string } | boolean;
   statusVar?: string;
 }): string {
+  const isPaging = !!o.paging;
+  const pageKey = typeof o.paging === "object" ? o.paging?.pageKey ?? "page" : "page";
+  const sizeKey = typeof o.paging === "object" ? o.paging?.sizeKey ?? "pageSize" : "pageSize";
   return `  function doFetch() {
     // 站点静态模式守卫：不发起任何动态接口请求（纯净静态产物可离线）
     if ((window.__WC_SITE_MODE || "auto") === "static") { return; }
-    var fullUrl = buildFetchUrl();
-    if (!fullUrl) return;
-${o.paging ? `    var pn = null, ps = null;
-    try { pn = WC_PAGE_EXPR(); } catch(e) { pn = null; }
-    try { ps = WC_PAGE_SIZE_EXPR(); } catch(e) { ps = null; }
-    if (pn != null && ps != null) fullUrl = wcAppendPagingQuery(fullUrl, pn, ps);
-` : ""}
-    ${o.onFetchStart ?? ""}
-    var headers = buildFetchHeaders();
-    var body = null;
-    if (apiBodyRaw && apiMethod !== "GET" && apiMethod !== "HEAD") {
-      body = apiBodyRaw;
-      if (headers["Content-Type"] === undefined) headers["Content-Type"] = "application/json";
+    // http.js 在 dataLoaderScript 之前加载——window.__wc_http 应已就绪
+    // 若未就绪（沙箱 eval 场景），降级到内联 fetch 保持测试 fetchStub 注入兼容
+    var __http = window.__wc_http;
+    if (!__http || typeof __http.request !== "function") {
+      var __bu = window.__WC_API_BASE || "";
+      var __fu = (apiUrl && /^https?:\\/\\//i.test(apiUrl)) ? apiUrl : (apiUrl ? (__bu ? __bu.replace(/\\/+$/, "") + (apiUrl.charAt(0) === "/" ? "" : "/") + apiUrl : apiUrl) : apiPath);
+      var __hdrs = {};
+      var __dh = window.__WC_DEFAULT_HEADERS || {}; for (var __dk in __dh) __hdrs[__dk] = __dh[__dk];
+      if (apiHeadersRaw) { try { var __ex = JSON.parse(apiHeadersRaw); for (var __k2 in __ex) __hdrs[__k2] = __ex[__k2]; } catch(__e2){} }
+      var __useA = authEnabled === null ? (window.__WC_AUTH_ENABLED || false) : (authEnabled === true);
+      if (__useA) {
+        var __sk = window.__WC_TOKEN_STORAGE || "localStorage";
+        var __tk = null;
+        try { __tk = __sk === "localStorage" ? localStorage.getItem(window.__WC_TOKEN_KEY || "auth_token") : (__sk === "sessionStorage" ? sessionStorage.getItem(window.__WC_TOKEN_KEY || "auth_token") : (window.__webcraft_memory_cache || {})[window.__WC_TOKEN_KEY || "auth_token"]); } catch(__e3){}
+        if (__tk) __hdrs[window.__WC_TOKEN_HEADER || "Authorization"] = (window.__WC_TOKEN_PREFIX !== undefined ? window.__WC_TOKEN_PREFIX : "Bearer ") + __tk;
+      }
+      var __body = (apiBodyRaw && apiMethod !== "GET" && apiMethod !== "HEAD") ? apiBodyRaw : undefined;
+      if (__body) __hdrs["Content-Type"] = "application/json";
+${isPaging ? `      var __pn2 = null, __ps2 = null; try { __pn2 = WC_PAGE_EXPR(); __ps2 = WC_PAGE_SIZE_EXPR(); } catch(__e4){}
+      if (__pn2 != null && __ps2 != null) {
+        var __psIdx = __fu.indexOf("?");
+        var __psJoin = __psIdx >= 0 ? "&" : "?";
+        __fu = __fu + __psJoin + ${JSON.stringify(pageKey)} + "=" + encodeURIComponent(String(__pn2)) + "&" + ${JSON.stringify(sizeKey)} + "=" + encodeURIComponent(String(__ps2));
+      }` : ""}
+      ${o.onFetchStart ?? ""}
+      fetch(__fu, { method: apiMethod, headers: __hdrs, body: __body }).then(function(__r) { if (!__r.ok) { ${o.statusVar ? `${o.statusVar} = __r.status + ": " + (__r.statusText || "");` : ""} return null; } return __r.json().catch(function(){ return __r.text(); }); }).then(function(__json) { if (__json == null) { ${o.onFetchFail ?? ""} return; } var __d = apiDataPath ? getNestedValue(__json, apiDataPath) : __json; if (apiMapping) { __d = __wcApplyMapping(__d, apiMapping); } if (__d == null) { ${o.onFetchFail ?? ""} return; } var data = __d, json = __json; ${o.onData.replace(/\$\{data\}/g, "__d")} }).catch(function(e) { ${o.statusVar ? `if (!${o.statusVar}) { var __em = String(e.message || e).match(/HTTP (\\d+)/); ${o.statusVar} = __em ? __em[1] + ': ' + String(e.message || e).replace(/^HTTP \\d+\\s*/, '').trim() : ''; }` : ""} ${o.onFetchError ?? ""} });
+      return;
     }
-    fetch(fullUrl, { method: apiMethod, headers: headers, body: (apiMethod === "GET" || apiMethod === "HEAD") ? undefined : body })
-      .then(function(res) { if (!res.ok) { ${o.statusVar ? `${o.statusVar} = res.status + ": " + (res.statusText || "");` : ""} return null; } return res.json(); })
-      .then(function(json) {
-        if (json == null) { ${o.onFetchFail ?? ""} return; }
-        var data = apiDataPath ? getNestedValue(json, apiDataPath) : json;
-        if (data != null) { ${o.onData} }
-      })
-      .catch(function(e) { ${o.onFetchError ?? ""} });
+    // http.request 分支：path 计算 + 分页参数
+    var path = apiUrl && /^https?:\\/\\//i.test(apiUrl) ? apiUrl : (apiUrl || apiPath);
+    if (!path) return;
+${isPaging ? `    var __httpParams = null;
+    try {
+      var __pn = WC_PAGE_EXPR(); var __ps = WC_PAGE_SIZE_EXPR();
+      if (__pn != null && __ps != null) {
+        __httpParams = {};
+        __httpParams[${JSON.stringify(pageKey)}] = __pn; __httpParams[${JSON.stringify(sizeKey)}] = __ps;
+      }
+    } catch(e) { __httpParams = null; }
+` : `    var __httpParams = null;\n`}
+    ${o.onFetchStart ?? ""}
+    window.__wc_http.request(path, {
+      method: apiMethod,
+      data: (apiBodyRaw && apiMethod !== "GET" && apiMethod !== "HEAD") ? apiBodyRaw : undefined,
+      headers: apiHeadersRaw ? apiHeadersRaw : undefined,
+      auth: authEnabled === null ? undefined : authEnabled,
+      responsePath: apiDataPath || undefined,
+      params: __httpParams,
+    }).then(function(res) {
+      var data = res.data;
+      // 数据源字段映射：别名追加（无映射恒等，零漂移）——与编辑端 useApiDataFetch 同语义
+      if (apiMapping) { data = __wcApplyMapping(data, apiMapping); }
+      // renderBody 的 json 形参：L1 只回抽取后的 data，无独立原始体 → 兜底同源
+      var json = data;
+      if (data == null) { ${o.onFetchFail ?? ""} return; }
+      if (data != null) { ${o.onData} }
+    }).catch(function(e) {
+      ${o.statusVar ? `var __em = String(e.message || e); var __emM = __em.match(/HTTP (\\d+)/); ${o.statusVar} = __emM ? __emM[1] + ': ' + __em.replace(/^HTTP \\d+\\s*/, '').trim() : '';` : ""}
+      ${o.onFetchError ?? ""}
+    });
   }`;
 }
 
@@ -192,7 +232,7 @@ ${apiFetchHelpers(o.paging)}
     ${o.renderBody}
   }
 
-${apiDoFetch({ onFetchStart: o.onFetchStart, onData: "render(data, json);", onFetchFail: o.onFetchFail, onFetchError: o.onFetchError, paging: !!o.paging })}
+${apiDoFetch({ onFetchStart: o.onFetchStart, onData: "render(data, json);", onFetchFail: o.onFetchFail, onFetchError: o.onFetchError, paging: o.paging })}
 
   doFetch();
   if (apiInterval > 0) {
@@ -214,6 +254,8 @@ export interface DataFetchPartsOptions {
   apiInterval: number;
   apiDataPath: string;
   authEnabled?: boolean | null;
+  /** 数据源字段映射（同 dataLoaderScript.apiMapping） */
+  apiMapping?: ResponseMappingItem[];
   /** 数据到达后的语句体（作用域：data；可调用调用方自己的渲染函数） */
   onData: string;
   /** 服务端翻页取数（同 dataLoaderScript.paging，只有传了才会拼分页参数） */
@@ -242,7 +284,7 @@ export function dataFetchParts(o: DataFetchPartsOptions): {
     vars: apiConfigVars(o),
     helpers: apiFetchHelpers(o.paging),
     doFetch: apiDoFetch({
-      onData: o.onData, paging: !!o.paging,
+      onData: o.onData, paging: o.paging,
       onFetchStart: o.onFetchStart, onFetchFail: o.onFetchFail, onFetchError: o.onFetchError, statusVar: o.statusVar,
     }),
   };

@@ -1,35 +1,20 @@
 /**
- * 字段 help ⓘ 渲染规则锁（number / toggle / text / textarea / 复合编辑器）。
+ * 字段 help ⓘ 全量下线锁（2026-11-16 用户定调）。
  *
- * 统一判据：help ⓘ 绝对定位在行右上（top:2; right:0）—— **简单内联控件**右上本就是空位、
- * 不压人，保留；**复合/dense 编辑器**右侧全是操作钮/触发器/内容，ⓘ 要么压住它们、
- * 要么只是个没人理的悬浮按钮，删。
+ * 演进（全部来自用户实测，不是猜的）：
+ * - 2026-10-13 number 行尾 +/- 步进钮被 ⓘ 压住 → number 删；
+ * - 2026-10-14 带 placeholder 的 text 被 ⓘ 压住浮动标签、toggle 被压住 Switch → 都删；
+ * - 2026-10-16 复合编辑器（map-editor / tree-editor / cascader-options / ...）的 ⓘ
+ *   只有 hover tooltip、没实际操作价值，还压住节点行 hover 操作钮 → 全删；
+ * - 2026-11-16 用户对仅剩的「简单内联控件」保留面（text 无 placeholder / select / color）
+ *   也不认可：「每个输入框最右边/右上角都有这个小图标，没用就全部清理掉」→ **全量下线**。
+ *   实测证据：customBg(color) 的 help「留空用风格预设底」渲染为右上角 InfoOutlined。
  *
- * 事故链（全部来自用户实测）：
- * - number：行尾有 +/- 步进钮（inputs.tsx NumberConfigField endAdornment），help ⓘ 绝对定位
- *   压住步进钮（同类：icon-row-help-inline.test.tsx）→ 改行内落输入框下方又被判定别扭
- *   → 用户拍板（2026-10-13）：number 字段不渲染 help ⓘ。
- * - text / textarea **且有 placeholder**：口径已由占位文案说清，help 冗余，且 ⓘ 压在 MUI 浮动
- *   标签上观感突兀 → 用户扩（2026-10-14）：「多余的按钮不需要，这个 help 也不需要在这里放」。
- * - toggle：行是「label 左 + Switch 右」（space-between），ⓘ 正压住 Switch → 用户再报（2026-10-14，
- *   多选树「显示已选计数」）：toggle 字段也不渲染 help ⓘ。
- * - **复合编辑器一律不渲染**（2026-10-16 用户实测）：懒加载「请求头」(map-editor) 与树
- *   「节点结构」(tree-editor) 最右的 ⓘ 只有 hover tooltip、没有实际作用，还压住页面控件
- *   （树节点行 hover 展开的上移/下移/删除钮被它压住）→ 用户：「有类似问题的也删掉」。
- *   同期扩到：list-editor / cascader-options / table-editor / icon-picker / api-*-picker /
- *   row-filters / calendar-*-editor / menu-items / pane-editor / tab-editor / form-fields /
- *   file / tagMultiSelect / button-action / slider（ⓘ 压行尾数值显示）等全部复合类型。
- *   （table-editor / json-data 的 help 走 props 由编辑器内部呈现，不丢。）
- * - 保留面：text / textarea **无 placeholder** / select / color —— ⓘ 落在标签旁空位，
- *   不丢必要口径（form-cascader「路径分隔符」「默认选中路径」等）。
- *
- * 锁四件事：
- * 1. showHelp 是**白名单**（只列 text/textarea/select/color），text/textarea 另有 placeholder 排除（源码级）；
- * 2. 真实面板渲染下，被排除字段的 help 文案**不在** DOM 里（树「默认展开层级」/「轮询间隔」为
- *    number；多选树「显示已选计数」为 toggle；多选树「默认选中」为带 placeholder 的 text；
- *    树「请求头」为 map-editor、「节点结构」为 tree-editor；级联「选项数据」为 cascader-options）；
- * 3. 保留面（select / color / 无 placeholder 的 text）的 help ⓘ 维持绝对定位、照常渲染；
- * 4. 不许回退成「行内落输入框下方」的中间态（用户已判定别扭）。
+ * 现在锁三件事：
+ * 1. ConfigFieldRenderer 源码里没有 showHelp 白名单、没有 InfoOutlined import/渲染（源码级）；
+ * 2. 真实面板渲染下，任何字段的 ⓘ 都不在 DOM（含原保留面 select / color / 无 placeholder text）；
+ * 3. 例外：table-editor / json-data / static-data 的 help 走 props 由编辑器内部 caption 呈现，
+ *    这条信息通道保留，不能当成 ⓘ 一起误删。
  */
 import { describe, test, expect, vi, beforeAll } from "vitest";
 import { readFileSync } from "node:fs";
@@ -102,7 +87,7 @@ beforeAll(async () => {
 
   // 组件级直测 SchemaFieldRow：绕开属性面板的分组折叠（CollapsibleSection 折叠时整个
   // 子树不渲染，「懒加载」组默认折叠 → 整面板渲染下 map-editor 行根本不出现，
-  // not.toContain 会假绿），让每个字段类型都真的走上 showHelp 判据。
+  // not.toContain 会假绿），让每个字段类型都真的走到渲染路径、不靠分组折叠兜底。
   // ⚠️ 先注入最小 store 状态：TreeListEditor 等复合编辑器会读 s.components /
   //   s.selectedTreeNodes，mock store 的 getInitialState() 是共享对象，不设就会读到
   //   上一个用例残留甚至 undefined。
@@ -118,28 +103,20 @@ beforeAll(async () => {
   };
 }, 120_000);
 
-describe("契约锁：help ⓘ 只渲染简单内联控件（白名单）", () => {
+describe("契约锁：help ⓘ 已全量下线（2026-11-16）", () => {
   const src = readFileSync(join(process.cwd(), "src/editor/panels/EditorPropertyPanel/ConfigFieldRenderer.tsx"), "utf8");
 
-  test("showHelp 是白名单：只有 text/textarea/select/color 能过（2026-10-16 由排除列表反转）", () => {
-    expect(src).toContain(
-      "(field.type === 'text' || field.type === 'textarea' || field.type === 'select' || field.type === 'color')",
+  test("ConfigFieldRenderer 无 showHelp 白名单、无 InfoOutlined import/渲染", () => {
+    expect(src).not.toContain("showHelp");
+    expect(src).not.toContain("InfoOutlined");
+    expect(src).not.toContain("titleAccess={field.help}");
+    // 不许回退成旧形态：只查 SchemaFieldRow 段（文件其它功能合法使用绝对定位，别误伤）
+    const rowSrc = src.slice(
+      src.indexOf("export function SchemaFieldRow"),
+      src.indexOf("export function ConfigFieldRenderer"),
     );
-    // text/textarea 有 placeholder 时仍排除（浮动标签升上沿，ⓘ 压标签）
-    expect(src).toContain(
-      "!((field.type === 'text' || field.type === 'textarea') && Boolean(field.placeholder))",
-    );
-    // 白名单化后不许残留旧排除名单的写法（回退成排除列表 = 新 type 漏一个撞一个）
-    expect(src).not.toContain("field.type !== 'json-data'");
-    expect(src).not.toContain("field.type !== 'toggle'");
-    // 不许回退成「行内落输入框下方」的中间态（用户已判定别扭）
-    expect(src).not.toContain("field.type === 'number' ? (");
-  });
-
-  test("保留面仍维持绝对定位 ⓘ（既有视觉不动）", () => {
-    expect(src).toContain("position: 'absolute'");
-    expect(src).toContain("top: 2");
-    expect(src).toContain("titleAccess={field.help}");
+    expect(rowSrc).not.toContain("position: 'absolute'");
+    expect(rowSrc).not.toContain("field.type === 'color')");
   });
 });
 
@@ -166,14 +143,14 @@ describe("真实面板：复合编辑器不渲染 help ⓘ（2026-10-16 用户�
     expect(html).not.toContain("逐条编辑显示名与提交值");
   });
 
-  test("保留面仍然渲染：select「默认选中路径」/ 无 placeholder 的 text「路径分隔符」", () => {
+  test("原保留面也不渲染：select「默认选中路径」/ 无 placeholder 的 text「路径分隔符」", () => {
     const html = renderSelected("form-cascader", { showPath: true });
-    expect(html).toContain("各级提交值用 / 分隔");
-    expect(html).toContain("既用于触发器上的路径显示");
+    expect(html).not.toContain("各级提交值用 / 分隔");
+    expect(html).not.toContain("既用于触发器上的路径显示");
   });
 });
 
-describe("组件级：SchemaFieldRow 的 help ⓘ 白名单（每个类型都真上判据，不靠分组折叠兜底）", () => {
+describe("组件级：SchemaFieldRow 全类型不渲染 help ⓘ（每个类型都真上判据，不靠分组折叠兜底）", () => {
   const HELP = "唯一口径说明文字";
 
   test("map-editor「请求头」/ tree-editor「节点结构」：ⓘ 不渲染（2026-10-16 用户实测的两类）", () => {
@@ -223,28 +200,28 @@ describe("组件级：SchemaFieldRow 的 help ⓘ 白名单（每个类型都真
     ).not.toContain(HELP);
   });
 
-  test("保留面：无 placeholder 的 text / select / color 照常渲染 ⓘ", () => {
+  test("原保留面也不渲染：无 placeholder 的 text / select / color（2026-11-16 全量下线）", () => {
     for (const field of [
       { key: "t", label: "路径分隔符", type: "text" as const, help: HELP },
       { key: "v", label: "提交值", type: "select" as const, options: [{ label: "a", value: "a" }], help: HELP },
       { key: "c", label: "选中背景色", type: "color" as const, help: HELP },
     ]) {
       const html = renderFieldRow(field);
-      expect(html, `${field.type} 应渲染 ⓘ`).toContain("InfoOutlined");
-      expect(html, `${field.type} 的 help 文案应在 DOM`).toContain(HELP);
+      expect(html, `${field.type} 不该渲染 ⓘ`).not.toContain("InfoOutlined");
+      expect(html, `${field.type} 的 help 文案不该在 DOM`).not.toContain(HELP);
     }
   });
 });
 
-describe("契约锁：help ⓘ 渲染规则（2026-10-14 扩）", () => {
+describe("契约锁：help ⓘ 全量下线（2026-11-16 扩到原保留面）", () => {
   test("带 placeholder 的 text 字段不渲染 help ⓘ（多选树「默认选中」说明不在 DOM）", () => {
     const html = renderSelected("tree-multiple");
     expect(html).not.toContain("逗号分隔的节点键路径；留空 = 不预选");
   });
 
-  test("无 placeholder 的 text 字段仍渲染 help ⓘ（级联「路径分隔符」说明在 DOM）", () => {
+  test("无 placeholder 的 text 字段也不渲染 help ⓘ（级联「路径分隔符」说明不在 DOM）", () => {
     const html = renderSelected("form-cascader", { showPath: true });
-    expect(html).toContain("既用于触发器上的路径显示");
+    expect(html).not.toContain("既用于触发器上的路径显示");
   });
 
   test("toggle 字段不渲染 help ⓘ（多选树「显示已选计数」说明不在 DOM，ⓘ 会压住 Switch）", () => {

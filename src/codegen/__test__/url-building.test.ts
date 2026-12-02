@@ -9,12 +9,14 @@ import { createDefaultTransform } from "../../types/editor";
 initBuiltinCodegens();
 
 /**
- * URL 拼接契约 —— 编辑端 useApiDataFetch.buildApiUrl 与发布端 codegen `__wc_buildUrl` 必须保持一致：
+ * URL 拼接契约 —— 编辑端 useApiDataFetch.buildApiUrl 与发布端 L1 http.ts resolveUrl 必须保持一致：
  *   1. apiUrl 为完整的 http(s) URL → 直接使用（忽略 baseUrl）
  *   2. apiUrl 为非 http 的路径 → 与 baseUrl 拼接（baseUrl 为空则原样返回）
  *   3. apiPath 有值 → 与 baseUrl 拼接（baseUrl 为空则原样返回）
  *   4. apiUrl 与 apiPath 均为空 → 返回 baseUrl 本身（未配置则为空串）
- * 任何单侧改动导致漂移，都会让预览与发布取数地址不一致，本测试用于锁死该契约。
+ *
+ * 数据层 fetch_xxx 不再内联 URL 拼接逻辑——统一把 path 字符串传给 window.__wc_http.request()，
+ * 运行时由 http.ts 的 resolveUrl 处理绝对 URL 豁免 + 相对路径拼 base + query 参数拼接。
  */
 
 describe("buildApiUrl（编辑端）", () => {
@@ -88,8 +90,8 @@ describe("发布端代码生成 URL（与编辑端一致）", () => {
 
   it("相对 apiUrl 与全局 baseUrl 拼接", () => {
     const html = render({ apiUrl: "metrics/cpu" }, { baseUrl: "https://base.com/", defaultHeaders: {}, timeout: 10000, authEnabled: false });
-    // 拼接在运行时 __wc_buildUrl 完成：原始 HTML 内嵌 baseUrl 常量，并把 apiUrl 作为路径传入 buildUrl
-    expect(html).toContain('__wc_buildUrl("metrics/cpu", "")');
+    // fetch_xxx 直接把路径传给 window.__wc_http.request，运行时由 http.ts resolveUrl 拼 base
+    expect(html).toContain('window.__wc_http.request("metrics/cpu"');
     expect(html).toContain('"https://base.com/"');
   });
 
@@ -100,8 +102,8 @@ describe("发布端代码生成 URL（与编辑端一致）", () => {
 
   it("apiUrl 为空用 apiPath 与 baseUrl 拼接", () => {
     const html = render({ apiPath: "items/list" }, { baseUrl: "https://base.com", defaultHeaders: {}, timeout: 10000, authEnabled: false });
-    // apiUrl 为空 → apiPath 作为路径传入 buildUrl，运行时与 baseUrl 拼接
-    expect(html).toContain('__wc_buildUrl("", "items/list")');
+    // apiUrl 为空 → path = apiPath → 传给 window.__wc_http.request
+    expect(html).toContain('window.__wc_http.request("items/list"');
     expect(html).toContain('"https://base.com"');
   });
 });

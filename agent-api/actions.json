@@ -1,0 +1,3169 @@
+{
+  "version": "1.1.0",
+  "generatedAt": "2026-12-01T08:07:22.637Z",
+  "contractDigest": "fnv1a-07e9de29",
+  "actions": [
+    {
+      "action": "overview",
+      "category": "会话/概览",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "返回当前编辑会话的概览（组件数、视图、主题、画布尺寸等），供智能体先掌握全局。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "window_list",
+      "category": "会话/概览",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "列出当前可操控的窗口（由 Rust 侧应答，前端不处理）。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_schema",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取某个组件类型的完整属性 schema（configSchema 全量），外部智能体据此确定该组件可配置的键集。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ type }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_list",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出组件（type / id / name / layerId / transform 摘要）。detail=true 附带 config、binding、responsiveOverrides 与当前断点 computedTransform；detail='breakpoints' 额外展开多断点 override 摘要与断点上下文。可选 viewId 指定目标视图（缺省为当前活动视图），回包 listedViewId / listedViewActive 回显实际所列视图。写动作始终作用于当前活动视图，不支持跨视图写入。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ detail?, includeConfig?, layerId?, limit?, offset?, type?, viewId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          },
+          "includeConfig": {
+            "type": "boolean",
+            "description": "回包是否附带组件 config 全量；缺省省略以减小回包体积。component_list/detail=true 模式下自动展开多断点信息。"
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          },
+          "limit": {
+            "type": "number",
+            "description": "返回条数上限，防止一次回包过大。",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "number",
+            "description": "分页偏移（从 0 起）。",
+            "minimum": 0
+          },
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          },
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_get",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取某个组件的完整实例（config + transform + style + 绑定）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layer_tree",
+      "category": "视图结构",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取图层树（含分组、可见/锁定/不透明度/背景），外部智能体据此理解画布层次。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ includeComponents?, layerId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "includeComponents": {
+            "type": "boolean",
+            "description": "回包是否附带组件清单。"
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_add",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "在画布上新增一个组件（按类型取 defaultConfig 初始化）。坐标为画布**绝对定位**（transform.x/y）；layerId 缺省归入默认图层，传入不存在的图层 id 会被拒收，不会静默改派；挂载至容器经 parentId（子件坐标换算为相对父件）。认证组件组（ccat_auth）整组声明了 backendRequirement，在 siteMode=static 站拒收（错误码 WC_SITE_MODE_COMPONENT_BLOCKED）：改判 dynamic（api_set 配 baseUrl）或换纯前端组件。form-container 不受限（收集/校验/GET 跳转纯前端），仅静态站的写提交在产物端降级为告警",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ config?, layerId?, name?, parentId?, transform?, type }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "description": "组件 config 键值对。只写该组件 writableConfigKeys 里的键；越界键会被丢弃并在 droppedKeys 里如实上报。写前先经 component_schema + field_state 查询键集与显隐。"
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          },
+          "transform": {
+            "type": "object",
+            "description": "几何对象 {x, y, width, height, rotation?}，单位像素；width/height 以画布 width 为基准。"
+          },
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_update",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "修改组件：config（经键闸门过滤）、transform（含 scale）、responsiveOverrides（断点 transform 覆盖，tablet/mobile）、breakpoint（本次 transform 写入的基准断点 desktop|tablet|mobile；省略 = 跟随编辑器当前断点，与 responsiveOverrides 不能同时给）、name、visible、locked 等。组件自身或任一祖先（所属图层 / 父组件）被锁定即拒绝写。parentId 本动作不受理：传入会被记名拒绝，不会静默忽略；父子关系变更经 component_reparent {id, parentId}（自动坐标换算），图层归属调整经 component_move_to_layer。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ breakpoint?, config?, id, locked?, name?, parentId?, responsiveOverrides?, transform?, visible?, zIndex? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "breakpoint": {
+            "type": "string",
+            "description": "断点名（desktop / tablet / mobile），写侧几何的基准。"
+          },
+          "config": {
+            "type": "object",
+            "description": "组件 config 键值对。只写该组件 writableConfigKeys 里的键；越界键会被丢弃并在 droppedKeys 里如实上报。写前先经 component_schema + field_state 查询键集与显隐。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "组件是否锁定；锁定件的写操作会被拒绝。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          },
+          "responsiveOverrides": {
+            "type": "object",
+            "description": "断点覆盖对象，形如 {tablet:{transform:{...},style:{...}}}。"
+          },
+          "transform": {
+            "type": "object",
+            "description": "几何对象 {x, y, width, height, rotation?}，单位像素；width/height 以画布 width 为基准。"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "组件是否可见。"
+          },
+          "zIndex": {
+            "type": "number",
+            "description": "层级顺序数值。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_remove",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "删除一个组件；锁定组件拒绝删除。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "canvas_get",
+      "category": "画布/主题",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "布局前第一动作。读取画布完整契约：当前 canvasConfig + 全部字段语义 + canvas_set 的 JSON Schema + 四类背景设置配方 + 编辑区/预览/发布的宽高口径与已知冲突。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "canvas_set",
+      "category": "画布/主题",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "增量设置当前视图的画布：width/height 设计稿尺寸、minHeight、background(solid/gradient/image/video，各类型配方见 canvas_get.backgroundGuide)、padding、fontFamily、maxWidth、metadata、fitMode(contain/width-fill)。画布属于视图、逐视图设置；width 是全站统一基准（主视口 1440，改宽 = 全站重排，**组件装配前定稿**），height 按内容自适应。只写要改的键；未知键与越界值逐名拒收在 droppedKeys，回包 canvasConfig 为落库真值。完整字段见 actions.json 的 argsSchema.properties.canvas。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ canvas? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "canvas": {
+            "type": "object",
+            "description": "画布配置增量 patch。仅写要改的键；顶层不认识的键会被 gateCanvas 拒收并记入 droppedKeys。完整字段语义、背景配方与预览/发布宽高口径见 canvas_get 回包。",
+            "additionalProperties": false,
+            "properties": {
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "设计稿宽度（px），不是浏览器窗口宽度。预览/发布时 .page 带 data-design-width=width，viewport fit 脚本以 window.innerWidth / width 计算缩放；组件坐标按这个宽度绝对定位。反推导入时会取采集视口宽度（常见 1440）。改它会整体改变所有组件的横向比例基准。"
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "编辑区设计稿高度（px），可自由增加：编辑区实际画布高 = max(height, 最底组件 bottom) + 底部留白，再乘 zoom 显示，它是可增长的工作区底板，不是浏览器视口高度。2026-11-14 起两端口径已分开：contain 下它仍是 .page 的固定 min-height（等比塞进视口，存量场景零变化）；width-fill 下 codegen 只写 min-height:0，实际页面高由 buildViewportFitScript 按 scrollHeight + 视口/scale 复算，data-design-height 退化为元数据 —— 在编辑区加高 height 不再撑长浏览器文档，也不再产生底部空白。"
+              },
+              "minHeight": {
+                "type": "number",
+                "minimum": 200,
+                "maximum": 8640,
+                "description": "内容不足时编辑区画布保持的最小高度（px，区间 200~8640）。属性面板文案「模拟真实网页的首屏高度」；它只在编辑区生效，不参与发布端 .page 的 min-height。越界值会被 gateCanvas 逐名拒收，不会静默夹值。"
+              },
+              "background": {
+                "type": "object",
+                "description": "画布背景对象。type 决定渲染分支：solid 用 color；gradient 用 gradient.direction + gradient.colors（必须恰好 2 色）；image 用 imageUrl + imageFit；video 用 videoUrl + videoAutoplay/videoMuted/videoLoop。背景 CSS 同时落到 body（buildViewportFitScript 的 bodyBackground），因此视口比例与画布不同时外露区域同色。完整配方见 canvas_get 回包的 backgroundGuide。",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "solid",
+                      "gradient",
+                      "image",
+                      "video"
+                    ],
+                    "description": "背景类型。solid / gradient / image / video；其它字面量会被拒收。"
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "纯色值，也是图片/视频背景的兜底底色。例：#100c06 / rgba(16,12,6,0.8)。"
+                  },
+                  "gradient": {
+                    "type": "object",
+                    "description": "type=gradient 时生效。colors 必须恰好 2 个色值。",
+                    "properties": {
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "to-right",
+                          "to-left",
+                          "to-bottom",
+                          "to-top",
+                          "to-bottom-right",
+                          "to-bottom-left",
+                          "to-top-right",
+                          "to-top-left",
+                          "radial"
+                        ],
+                        "description": "渐变方向；radial 为径向渐变。"
+                      },
+                      "colors": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "恰好 2 个 CSS 色值，如 [\"#1a1a2e\",\"#16213e\"]。"
+                      }
+                    }
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "description": "type=image 时的图片地址（http/https/data: 或 asset_import 落库后的 URL）。"
+                  },
+                  "imageFit": {
+                    "type": "string",
+                    "enum": [
+                      "cover",
+                      "contain",
+                      "fill",
+                      "none"
+                    ],
+                    "description": "图片填充方式 cover / contain / fill / none。"
+                  },
+                  "videoUrl": {
+                    "type": "string",
+                    "description": "type=video 时的视频地址。"
+                  },
+                  "videoAutoplay": {
+                    "type": "boolean",
+                    "description": "视频自动播放。"
+                  },
+                  "videoMuted": {
+                    "type": "boolean",
+                    "description": "视频静音；自动播放通常需要 true。"
+                  },
+                  "videoLoop": {
+                    "type": "boolean",
+                    "description": "视频循环。"
+                  }
+                }
+              },
+              "padding": {
+                "type": "object",
+                "description": "画布内边距 {top,right,bottom,left}（px）。发布端写成 .page 的 padding；反推导入站点一律置 0，因为采集到的绝对坐标已经含了外边距。",
+                "properties": {
+                  "top": {
+                    "type": "number",
+                    "description": "上内边距 px"
+                  },
+                  "right": {
+                    "type": "number",
+                    "description": "右内边距 px"
+                  },
+                  "bottom": {
+                    "type": "number",
+                    "description": "下内边距 px"
+                  },
+                  "left": {
+                    "type": "number",
+                    "description": "左内边距 px"
+                  }
+                }
+              },
+              "fontFamily": {
+                "type": "string",
+                "description": "全局默认字体栈字符串，发布端落到 body/CSS 变量。反推导入时取源站 theme.type.fontSans。"
+              },
+              "maxWidth": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0,
+                "description": "内容区最大宽度约束（px），null = 跟随画布宽度。用于宽屏限宽，不改变 width 这个坐标基准。"
+              },
+              "metadata": {
+                "type": "object",
+                "description": "页面 SEO 元数据 {title, description, keywords: string[], favicon}。反推导入时从被采集页的 meta 取真值；空串/空数组表示源站没写，不要编造。",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "页面标题"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "meta description"
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "meta keywords"
+                  },
+                  "favicon": {
+                    "type": "string",
+                    "description": "favicon URL"
+                  }
+                }
+              },
+              "fitMode": {
+                "type": "string",
+                "enum": [
+                  "contain",
+                  "width-fill"
+                ],
+                "description": "站点呈现模式。contain（缺省/undefined）= 等比塞进视口、居中、禁滚动，老场景字节级零变化；width-fill = 按宽铺满 + 纵向滚动的长页文档流，反推导入站点由 materialize 显式设置。contain 用 scale=min(vw/dw, vh/dh)，width-fill 用 scale=vw/dw 并复算页面高。fitMode 只认这两个字面量，脏值不落键。"
+              }
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "theme_get",
+      "category": "画布/主题",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取当前主题。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "theme_set",
+      "category": "画布/主题",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "切换主题（light / dark 等）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ theme? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "object",
+            "description": "主题配置对象，键见 theme_get 回包。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "checkpoint_save",
+      "category": "检查点",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "保存检查点（host 编排写库）。pin=true 创建锚点：进入 anchor 池（独立保留额度 30，不受其他池裁剪影响）；发布成功与用户显式保存时系统自动创建锚点。快照纪律：写前快照由系统强制创建，调用方不得跳过；评估后续操作风险较高时，应在操作前显式创建锚点。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ label?, pin? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "显示标签文字。"
+          },
+          "pin": {
+            "type": "boolean",
+            "description": "checkpoint_save 专用：true = 创建锚点 —— 检查点进入 anchor 池（分池裁剪中不被 agent/user 池挤占，上限 30）。发布成功 / 用户显式保存会自动创建锚点；需标记「已知良好状态」时才传 true。非布尔值会被闸门拒绝。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "checkpoint_list",
+      "category": "检查点",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "列出检查点元数据（不含 payload）。可选 source 过滤（agent / user / anchor）；回包 policy 描述分池保留额度（agent 50 / user 20 / anchor 30），场景绑定工作目录时附带 snapshotDir。恢复流程：撤销最近写动作用 scene_undo；恢复指定版本用 checkpoint_restore。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ limit?, source? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "返回条数上限，防止一次回包过大。",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string",
+            "description": "checkpoint_list 专用：按检查点来源过滤（agent / user / anchor）。省略 = 全部池。用 checkpoint_list 回包 policy 核对分池额度。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "checkpoint_restore",
+      "category": "检查点",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "恢复某个检查点（写 DB）。",
+      "executor": "orchestrated",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ confirm?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_list",
+      "category": "视图",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出站点下的所有视图（页面）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_add",
+      "category": "视图",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "新增一个视图（页面），站点地图新增一页；创建会清空 undo 栈，变更前建议先 checkpoint_save。创建后先 view_switch 切至该视图，再 canvas_set 设定画布，随后装配组件",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ name }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_remove",
+      "category": "视图",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "删除一个视图。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, viewId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "viewId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_switch",
+      "category": "视图",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "切换当前正在编辑的视图。component_* / layer_* / canvas_* 的作用域均为**当前活动视图**：修改其它视图前必须先切换，否则写入会落在当前视图上，形成难以察觉的误改。切换会清空 undo 栈，变更前建议先 checkpoint_save",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ viewId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "viewId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_rename",
+      "category": "视图",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "重命名一个视图。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ name, viewId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "name",
+          "viewId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "view_set_path",
+      "category": "视图",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "设置视图的路由路径。path 与其它视图重复时默认拒绝（产物文件名会互相覆盖），确需复用时带 confirm:true 强制写入。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, path, viewId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "path": {
+            "type": "string",
+            "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、'//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
+            "examples": [
+              "/",
+              "/projects",
+              "/zh/about/"
+            ],
+            "pattern": "^[^\\\\\\u0000-\\u001f\\u007f]*$"
+          },
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "path",
+          "viewId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "api_get",
+      "category": "接口/数据源",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取全局接口配置（baseUrl / authEnabled / defaultHeaders / timeout / siteMode / loadingFeedback / cacheTtl / credentials）。该配置在三层分离架构中是 L1 传输层 http.ts 的运行时输入——发布产物会生成 window.__WC_API_BASE / __WC_AUTH_ENABLED / __WC_TOKEN_* / __WC_CACHE_TTL / __WC_CREDENTIALS 全局注入脚本，http.ts 启动时读取这些值。另回 effectiveSiteMode（static/dynamic）与 siteModeSource（explicit/inferred）：siteMode=auto 时按场景内容自动判定，纯静态站点 baseUrl 可留空。Rust 原生（直读 SQLite），无需编辑器窗口；sceneId 必填，用 scene_read detail=list 获取。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ sceneId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "sceneId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "api_set",
+      "category": "接口/数据源",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "设置全局接口配置（baseUrl / authEnabled / defaultHeaders / timeout / siteMode / loadingFeedback / cacheTtl / credentials）。cacheTtl=响应缓存 TTL 秒数（0=不缓存，仅 GET 生效，双端同语义内存缓存）；credentials=凭证模式 omit/same-origin/include（跨域第三方 API 用 cookie 会话时选 include）。Rust 原生（直写 SQLite 并刷新磁盘投影），无需编辑器窗口；sceneId 必填。写后广播事件，编辑器若开着该场景会自动重载 apiConfig。新值将在下次 preview_open / codegen_publish 时下发到 L1 http.ts 的 window.__WC_* 全局注入脚本。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ api, sceneId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "api": {
+            "type": "object",
+            "description": "全局接口配置对象，合法键见 api_get 回包。"
+          },
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "api",
+          "sceneId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "datasource_list",
+      "category": "接口/数据源",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出数据源（静态/接口/WebSocket/数据库）。每个 api 数据源的 apiUrl / apiPath / apiMethod 会自动纳入三层分离 L2 层 src/api/index.* 的业务 API 生成（按 path 首段分组为 MetricsApi / ChartApi 等）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "datasource_add",
+      "category": "接口/数据源",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "新增一个数据源。dataMode 选 api 时必须提供 apiUrl 或 apiPath（二选一），可选 apiMethod（默认 GET）/apiHeaders/apiBody/apiDataPath/apiInterval/authEnabled/responseMapping。responseMapping 是响应字段映射 [{sourcePath:\"响应路径\",targetKey:\"组件字段名\"}]：第三方返回字段名与组件约定不一致时做别名对齐（仅追加别名，不删除原始键），绑定组件两端自动生效。新增后自动纳入 L2 src/api/index.* 的业务 API 扫描，无需手动声明。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ dataSource?, name }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "dataSource": {
+            "type": "object",
+            "description": "数据源配置对象，键见 datasource_list 回包。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "datasource_update",
+      "category": "接口/数据源",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "修改一个数据源。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ dataSource?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "dataSource": {
+            "type": "object",
+            "description": "数据源配置对象，键见 datasource_list 回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "datasource_remove",
+      "category": "接口/数据源",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "删除一个数据源。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "plan_apply",
+      "category": "计划",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "原子地批量应用一组动作（单批上限 500）；用于将单个页面的多步装配一次性提交，便于回读复核。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ atomic?, confirm?, ops }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "atomic": {
+            "type": "boolean",
+            "description": "批量执行是否作为原子事务；false 时逐条执行并如实回报失败项。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "ops": {
+            "type": "array",
+            "description": "批量动作数组，每项 {action, args}；PLAN_FORBIDDEN 的动作不能进批量。",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "ops"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_catalog",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "轻量组件目录（一行一组件：类型/中文名/分类/默认尺寸/可写键分档），供装配前选型。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ categories?, category?, fields?, fieldsIncluded?, limit?, offset?, query? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "description": "类别名数组，批量过滤用。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string",
+            "description": "类别过滤值。component_catalog 用注册表类别；editor_introspect 用 section 名。"
+          },
+          "fields": {
+            "type": "boolean",
+            "description": "component_catalog 是否附带可写键名单；默认 false（选型阶段无需附带）。"
+          },
+          "fieldsIncluded": {
+            "type": "boolean",
+            "description": "同上的只读镜像字段。"
+          },
+          "limit": {
+            "type": "number",
+            "description": "返回条数上限，防止一次回包过大。",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "number",
+            "description": "分页偏移（从 0 起）。",
+            "minimum": 0
+          },
+          "query": {
+            "type": "string",
+            "description": "搜索关键字（模糊匹配）。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "field_types",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "返回所有字段类型的档位说明（标量/JSON/结构化/运行时/动作/标识符），即本说明书的「字段类型说明」段。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ kind? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "子类别 / 细分类别：field_types 指字段类型分组，layer_add 指图层种类。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_actions_doc",
+      "category": "事件",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "返回事件系统文档：系统内置动作（targetAction 词表）、组件动作词表（componentActions，只对特定组件类型成立，如 openModal 只对 content-modal）、组件动作参数的实例级候选值（componentActionTargets，按当前场景每个组件实例的 config 现算 modalId/drawerId/tabId 可选值，避免外部 Agent 凭空推断 id）、完整动作词表（allActions，供动作序列 binding.actions[] 使用）、源事件按「触发源 × 组件类型」的完整矩阵（sourceEventsByTriggerSource）、哪些组件类型带特有事件（componentTypeExtras）、绑定字段含义。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ componentType? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "componentType": {
+            "type": "string",
+            "description": "组件类型名，用于筛选 / 查询，不是组件实例 id。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_list",
+      "category": "事件",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出当前所有事件绑定。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_bind",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "绑定一个事件到动作（支持动作序列、节流/防抖、触发源扩展：交互/数据/阈值/定时/状态）。两种写法：① 内联绑定，直接给 sourceComponentId/sourceEvent/targetAction/targetComponentId；② 先定义、再绑定 —— 传 definitionId + sourceComponentId，其余触发/动作字段从该网站的事件定义继承（定义由 event_definition_add 创建，绑定显式字段优先）。argsRequired 里的四项是**最终绑定必须齐备**的字段（可由定义提供），并非要求调用方逐项手写。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ actions?, binding?, condition?, definitionId?, params?, sourceComponentId, sourceEvent, targetAction, targetComponentId, triggerSource? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "description": "动作序列（binding.actions[]），取值见 event_actions_doc.allActions。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "binding": {
+            "type": "object",
+            "description": "事件绑定对象（sourceComponentId / sourceEvent / targetAction / params 等）。"
+          },
+          "condition": {
+            "type": "string",
+            "description": "触发条件表达式 / 条件描述，见 event_actions_doc。"
+          },
+          "definitionId": {
+            "type": "string",
+            "description": "站点级事件定义 id（SceneDSL.eventDefinitions[].id）。event_bind 传它即为「先定义、再绑定」：绑定只需再给 sourceComponentId，触发/动作字段从定义继承（绑定显式给的字段优先）。定义属**当前网站**，不跨网站共享；经 event_definition_list 获取真实 id，不得编造。"
+          },
+          "params": {
+            "type": "object",
+            "description": "组件级动作 / 事件参数对象（如 modalId / tabId）。条目 id 必须取自目标组件实例，用 event_actions_doc.componentActionTargets 取真值。"
+          },
+          "sourceComponentId": {
+            "type": "string",
+            "description": "事件源组件 id（绑 onClick 的那一方）。"
+          },
+          "sourceEvent": {
+            "type": "string",
+            "description": "源事件名，如 'onClick' / 'onChange'，取自组件 events 声明。"
+          },
+          "targetAction": {
+            "type": "string",
+            "description": "目标动作名：系统动作或组件级动作（见 event_actions_doc.allActions / componentActions）。"
+          },
+          "targetComponentId": {
+            "type": "string",
+            "description": "事件目标组件 id（组件级动作的接收方，如 content-modal / tabs）。"
+          },
+          "triggerSource": {
+            "type": "string",
+            "description": "触发来源标识。"
+          }
+        },
+        "required": [
+          "sourceComponentId",
+          "sourceEvent",
+          "targetAction",
+          "targetComponentId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_update",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "修改一条事件绑定。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ binding?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "binding": {
+            "type": "object",
+            "description": "事件绑定对象（sourceComponentId / sourceEvent / targetAction / params 等）。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_unbind",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "解除一条事件绑定。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ confirm?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_list",
+      "category": "场景",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出站点下的场景（项目快照）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_open",
+      "category": "场景",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "打开一个场景到编辑器。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ sceneId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "sceneId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "asset_import",
+      "category": "资源",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "把素材导入站点媒体库（图片/媒体等）。两种来源至少提供一种：paths = 本机绝对路径数组（≤50，来自目标项目目录的真实文件，不得虚构）；urls = 远程素材地址数组（http/https，公网地址，内网/环回/云元数据地址会被安全拦截）。siteId = 目标站点（缺省取当前场景的 metadata.boundSiteId，未绑定站点时报 WC_CANVAS_NO_SITE）。导入后返回 assetId + storage_path，应将组件的图片字段指向 storage_path。（注：kind / source 是旧契约中从未实现的键，当前动作不受理。）",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ paths?, siteId?, urls? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "description": "本地资源路径数组（asset_import）。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "siteId": {
+            "type": "string",
+            "description": "站点 id。用 site_list 取真 id。"
+          },
+          "urls": {
+            "type": "array",
+            "description": "URL 数组（采集 / 预览类动作）。",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "action_invoke",
+      "category": "运行期",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "运行期直调组件动作（如 show/hide/play），由事件引擎按事件触发同一条动作链执行；不进入批处理，不产生场景写入副作用。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ action, componentId, params? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "要即时直调的动作名（action_invoke），必须在 event_actions_doc.allActions 里。"
+          },
+          "componentId": {
+            "type": "string",
+            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+          },
+          "params": {
+            "type": "object",
+            "description": "组件级动作 / 事件参数对象（如 modalId / tabId）。条目 id 必须取自目标组件实例，用 event_actions_doc.componentActionTargets 取真值。"
+          }
+        },
+        "required": [
+          "action",
+          "componentId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layer_add",
+      "category": "图层写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "新增一个图层或分组。图层只管理组件的层级（z 序）/可见/锁定/分组，**不决定组件坐标**——坐标为画布绝对定位，坐标修改经 component_update.transform。按区块建层（导航层/内容层/页脚层），不应逐组件建层",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ color?, kind?, name, order?, parentId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "description": "颜色值，接受 hex / rgb() / rgba()。"
+          },
+          "kind": {
+            "type": "string",
+            "description": "子类别 / 细分类别：field_types 指字段类型分组，layer_add 指图层种类。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "order": {
+            "type": "number",
+            "description": "排序序号 / 图层顺序值。"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layer_update",
+      "category": "图层写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "修改图层属性（名称/可见/锁定/不透明度/颜色/背景）。作用于**当前视图**的图层；这些属性影响其下所有组件的呈现，不改组件的 config 与坐标",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ color?, layerId, locked?, name?, opacity?, order?, visible? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "description": "颜色值，接受 hex / rgb() / rgba()。"
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "组件是否锁定；锁定件的写操作会被拒绝。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "opacity": {
+            "type": "number",
+            "description": "不透明度，0–1 浮点。",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "order": {
+            "type": "number",
+            "description": "排序序号 / 图层顺序值。"
+          },
+          "visible": {
+            "type": "boolean",
+            "description": "组件是否可见。"
+          }
+        },
+        "required": [
+          "layerId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layer_move",
+      "category": "图层写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "调整图层顺序（order）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ layerId, order, parentId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          },
+          "order": {
+            "type": "number",
+            "description": "排序序号 / 图层顺序值。"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          }
+        },
+        "required": [
+          "layerId",
+          "order"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layer_remove",
+      "category": "图层写",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "删除图层（连带删除其下组件，破坏性动作，禁止批处理）。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, layerId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          }
+        },
+        "required": [
+          "layerId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_move_to_layer",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "把一个组件移动到另一个图层。**只改归属**（层级/可见/锁定随新图层），不改几何坐标、不改父子关系——坐标修改经 component_update.transform，父子关系变更经 component_reparent",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ componentId?, componentIds?, layerId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "componentId": {
+            "type": "string",
+            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+          },
+          "componentIds": {
+            "type": "array",
+            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "layerId": {
+            "type": "string",
+            "description": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。"
+          }
+        },
+        "required": [
+          "layerId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_align",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "批量几何操作：等宽 / 等间距 / 一排对齐（最多 100 个）。breakpoint 指定本次对齐的基准断点（desktop|tablet|mobile）：tablet/mobile 时按该断点的有效几何（基线 + 覆盖）算目标并写进该断点覆盖，桌面坐标不动；省略 = 跟随编辑器当前断点。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ align?, breakpoint?, componentIds, distribute?, equalSize?, gap?, sizeRef? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "align": {
+            "type": "string",
+            "description": "对齐方式（left/center/right/top/middle/bottom 等，见该动作 purpose）。"
+          },
+          "breakpoint": {
+            "type": "string",
+            "description": "断点名（desktop / tablet / mobile），写侧几何的基准。"
+          },
+          "componentIds": {
+            "type": "array",
+            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "distribute": {
+            "type": "string",
+            "description": "分布方式（horizontal / vertical）。"
+          },
+          "equalSize": {
+            "type": "boolean",
+            "description": "对齐时是否统一尺寸。"
+          },
+          "gap": {
+            "type": "number",
+            "description": "间距（像素）。"
+          },
+          "sizeRef": {
+            "type": "string",
+            "description": "对齐时的尺寸参照（first / largest / smallest 等）。"
+          }
+        },
+        "required": [
+          "componentIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_style_set",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "设置组件级样式（覆盖 config 之外的件级 style 层）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ bp?, breakpoint?, id, style }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "bp": {
+            "type": "string",
+            "description": "断点名简写，同 breakpoint。"
+          },
+          "breakpoint": {
+            "type": "string",
+            "description": "断点名（desktop / tablet / mobile），写侧几何的基准。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "style": {
+            "type": "object",
+            "description": "件级样式对象（CSS 属性键值对），见 componentCanvasStyle。"
+          }
+        },
+        "required": [
+          "id",
+          "style"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_bind",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "建立组件数据绑定（值/样式/可见性/动作 四种绑定类型）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ binding, bindingId?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "binding": {
+            "type": "object",
+            "description": "事件绑定对象（sourceComponentId / sourceEvent / targetAction / params 等）。"
+          },
+          "bindingId": {
+            "type": "string",
+            "description": "事件绑定 id，event_update / event_unbind / event_definition_refs 用。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "binding",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_unbind",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "解除组件的数据绑定（写入与解绑须分开调用，避免残留无法移除的绑定）。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ bindingId?, confirm?, id, targetProperty?, type? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "description": "事件绑定 id，event_update / event_unbind / event_definition_refs 用。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "targetProperty": {
+            "type": "string",
+            "description": "目标属性名（动画 / 数据触发类动作）。"
+          },
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "preview_snapshot",
+      "category": "视觉回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "结构化画布快照（组件树 + 几何 + 关键样式），供智能体核对已装配的结构；只读、无副作用。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "preview_screenshot",
+      "category": "视觉回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "像素级截图（供视觉模型消费）。target 可置于 args.target / args.windowLabel 或请求体顶层 target；省略时自动选择 preview-*/live-* 窗口。无法捕获像素时返回结构化快照，并显式携带 fallback:true、captureError 与 howToFix，不以成功状态伪装。只读、无副作用。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ target?, windowLabel? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "预览目标窗口标识；缺省用当前活动窗口。"
+          },
+          "windowLabel": {
+            "type": "string",
+            "description": "目标窗口标签，用 window_list 取真值；多窗口写操作必须指定 target。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "capabilities",
+      "category": "会话/概览",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "返回完整能力注册表：每个动作的用途、分组、应答方、副作用、护栏等级与逐键入参 schema，供外部 Agent 自描述。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_read",
+      "category": "会话/概览",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "无需编辑器窗口，直接从持久化真源读场景列表；指定 sceneId 与 detail=full 可读到视图/组件/图层/事件/API/数据源全貌。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ detail?, sceneId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          },
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "stage_editor",
+      "category": "会话/控制",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "在主窗口的网站编辑器中自助打开指定场景（不依赖既有 CanvasOpsHost，补足 scene_open 的前置依赖）；回包 ack 表示受理，随后用 overview 确认 host 就绪。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ sceneId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [
+          "sceneId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "audit_read",
+      "category": "会话/概览",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "读取破坏性动作的审计日志（时间、来源、动作、确认状态、自动快照 ID、执行结果），用于事后追溯与恢复回退。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ limit? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "返回条数上限，防止一次回包过大。",
+            "minimum": 1
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layout_get",
+      "category": "布局",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "读取容器的布局规格与全部子件几何（容器尺寸、子件 transform、锁定状态），供调整布局前掌握现状。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "layout_set",
+      "category": "布局",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "给容器设置布局并自动重排子件：grid/row/column/stack 四种模式，支持列数、间距、行距、内边距、对齐、强制项宽高。布局是确定性坐标计算（规格存 config，子件 transform 真正改写），编辑器与发布产物两端同形；锁定子件会跳过并如实上报；排布超出容器时 warnings 会给出溢出量与修正建议。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ apply?, id, layout }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "apply": {
+            "type": "boolean",
+            "description": "是否立即应用；false 时只回预览/计划，不改场景。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "layout": {
+            "type": "object",
+            "description": "布局配置对象，合法键见 layout_get 回包与 LAYOUT_CONFIG_KEYS。"
+          }
+        },
+        "required": [
+          "id",
+          "layout"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "preview_open",
+      "category": "视觉回读",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "自助生成站点预览产物并打开 preview-* 窗口（Rust 原生调度 + 前端 codegen），回包给出 windowLabel 与 previewUrl；随后 preview_screenshot 才能捕获发布产物的真实像素。省略 sceneId 则使用当前活动场景。模板在新建网站时一次性锁定（react/vue/angular/svelte 四选一；static-html 仅存量兼容），产物目录 = {workDir}/{英文工程名}/（工程名取 metadata.projectSlug → 场景名归一化，目录名不含模板名；历史布局的 {workDir}/{framework}/ 目录会在生成前自动改名迁移），只写本次生成对应的那一个产物目录，不得修改其余目录。framework 参数只在场景未锁定模板（存量老场景）时作为首次选择生效；与锁定模板不一致会被 WC_PREVIEW_FRAMEWORK_LOCKED 拒收，省略即按锁定模板生成，无需读取标记来选择模板。回包的 activeFramework 是本次生成实际采用的模板（= 锁定模板），仅作产物核对。force=true 是测试态专用：切换到 foreign 目录（非空、无 manifest 的历史模板目录）默认被 WC_FOREIGN_DIR 写保护拒绝，显式 force=true 才强制清空该目录再生成；默认 false 守护写保护，编辑器手动预览从不携带 force。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ framework?, sceneId?, viewId?, force? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "framework": {
+            "type": "string",
+            "description": "产物框架名（react / vue / angular / svelte；static-html 仅存量兜底）。网站模板在新建时一次定死：已锁定模板的场景传入不一致值会被 WC_PREVIEW_FRAMEWORK_LOCKED 拒收，省略即按锁定模板生成。仅存量未锁定场景可把本参数作为首次选择。"
+          },
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          },
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "仅接受布尔值 true（preview_open 测试态 / codegen_publish 覆盖）：强制清空 foreign 模板目录（非空、无 manifest 的历史目录）后再生成，或覆盖已存在文件。默认 false，受 WC_FOREIGN_DIR 写保护与 adopted 冲突保护；编辑器手动预览从不携带此参数。字符串 'true' 不视为有效真值。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_inspect",
+      "category": "全景回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "实时读取编辑器内存态的整站全貌（不是 SQLite 持久化快照）：所有视图 + 每视图全部组件全字段（config/style/bindings/几何/层级/锁定）+ 图层 + 事件绑定 + 画布配置，以及全局主题/API/数据源；回包带稳定 digest 供清理前后比对；附带 viewIntegrity 视图完整性校验（反推指纹与所在视图对账，检测多页内容并入单一视图、同一组件重复充当多页内容的问题，异常时给出 view_add + component_reparent 修正指引）。用于复刻前盘点残留。省略 detail 默认 full；detail=ids 只回 id 清单。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ detail? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_reset",
+      "category": "原子清理",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "一次调用清掉与参考项目不符的残留视图/画布/组件：keepViewIds 指定要保留的视图，其余视图连同组件、图层、事件一起删除；不传 keepViewIds 则新建一个空白视图并删除全部旧视图（从零复刻）。clearKeptComponents=true 连保留视图内的组件也清空；clearGlobals=true 清主题与数据源。破坏性动作：外部调用必须带 confirm=true，执行前自动快照并写审计。回包带 before/after 全貌摘要。时机语义按装配路径定死：路径②（旧场景手工搭建）必须先 reset 再实施（先清理后装配）——残留旧视图会进 preview.html 的 hash 合并页污染像素对照；路径①（reverse_apply 落库成场景：按绑定目录原地更新或新建）在装配后清残留（先 overview 核对再决定）。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ keepViewIds?, clearKeptComponents?, clearGlobals?, newViewName?, confirm? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "keepViewIds": {
+            "type": "boolean",
+            "description": "导入时是否沿用草稿里的视图 id（false = 重新分配，避免与既有 id 冲突）。"
+          },
+          "clearKeptComponents": {
+            "type": "boolean",
+            "description": "导入时是否清掉保留视图里的旧组件。"
+          },
+          "clearGlobals": {
+            "type": "boolean",
+            "description": "导入时是否清掉全局配置。"
+          },
+          "newViewName": {
+            "type": "string",
+            "description": "导入场景时给新视图起的名字。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "contract_sync",
+      "category": "契约自助",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "把当前二进制内嵌的最新 Agent API 契约（actions.json / openapi.json / README.md）写入工作目录的 agent-api/ 子目录，解决外部客户端读到旧版契约的问题；同时从 SQLite 现读重建 project.json（项目目录上下文：workDir / referenceDir 参考网站只读源 / site / scenes / sceneFile / contractDir 的完整绝对路径，外部 Agent 据此定位项目，无需猜测路径）。省略 dir 时从已绑定场景的 localWorkDir 自动推断；回包带刷新前后动作数比对、stale 判定与 projectContextWritten。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ dir?, sceneId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "目录绝对路径。workDir / referenceDir 的完整值从 agent-api/project.json 读取，不得拼凑猜测。"
+          },
+          "sceneId": {
+            "type": "string",
+            "description": "场景 id。用 scene_list / scene_read 取真 id。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "editor_introspect",
+      "category": "全景回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "运行时获取编辑器的全量元数据：169 个组件的全量定义（configSchema 全字段含分组/选项/取值范围、capabilities 含 draggable、events、actions、defaultChildren、requiresInteraction、dataSchema）、49 种属性字段类型、完整事件与内置动作词表（含参数 schema）、链接/跳转类型与 data-* 委托属性、编辑器 UI 功能↔API 动作覆盖矩阵（如实标注缺口）、发布端交互模块与 20 份两端同形契约测试清单。detail 可分级取 overview/components/fields/events/links/coverage/parity/full，避免单次响应超出上下文容量；components 支持 type 或 category 过滤。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ detail?, type?, category?, limit?, offset? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          },
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          },
+          "category": {
+            "type": "string",
+            "description": "类别过滤值。component_catalog 用注册表类别；editor_introspect 用 section 名。"
+          },
+          "limit": {
+            "type": "number",
+            "description": "返回条数上限，防止一次回包过大。",
+            "minimum": 1
+          },
+          "offset": {
+            "type": "number",
+            "description": "分页偏移（从 0 起）。",
+            "minimum": 0
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "parity_audit",
+      "category": "两端一致性",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "对当前场景逐组件审计「编辑区 ↔ 预览/发布产物」交互一致性：requiresInteraction 交互保活、capabilities.draggable 拖动能力、组件事件/动作、事件绑定引用的内置动作、菜单/树节点链接类型，再与发布端交互模块清单和 parity 契约测试比对，输出 covered / unverified / gaps 与逐件明细。只读，不改任何渲染或拖动实现。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ viewId?, detail? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "viewId": {
+            "type": "string",
+            "description": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。"
+          },
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_duplicate",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "克隆一个组件（含其全部子组件子树），自动 +20/+20 偏移并落撤销栈，与编辑器右键「复制」完全同形。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "editor_undo",
+      "category": "历史/撤销",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "撤销上一步编辑（组件/图层/画布配置的快照级回退），与编辑器 Ctrl+Z 完全同形。每步写动作已自动入撤销栈，故外部 Agent 连续改动后可单步回退（比 checkpoint_save/restore 的整快照回退更细粒度）。栈底时 no-op，如实回 canUndo:false。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "editor_redo",
+      "category": "历史/撤销",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "重做被撤销的一步，与编辑器 Ctrl+Y 完全同形。栈顶（无后续可重做）时 no-op，如实回 canRedo:false。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "reverse_inspect",
+      "category": "反推/侦察",
+      "sideEffect": "read",
+      "planForbidden": true,
+      "purpose": "只读反推侦察：探测本地参考项目目录（框架/包管理器/HTML 入口/静态产物候选）、列出已有反推作业；传入 jobId 时把该作业的 site.ir.json / scene.draft.json / report.md / fidelity.json 解析成外部 Agent 可直接消费的事实——页面清单与 SEO、viewPlan 视图规划建议草案（name/id/path/source/status，仅转述源站事实、不作推断）、每视图背景与 fitMode、全站链接目标、图片/logo 资源、主题色、未识别项。fidelity 是结构化保真度账本（needsReview 逐条带 view/code/severity/raw + needsReviewByCode + droppedKeys + styleless + ruleVersion），不依赖 detail 就顶层回传；ruleStale 判定作业是否旧规则产物（版本不符或 report 含废弃文案），stale=true 时按 howToRefresh 先 reverse_remap {jobId, forceRuleRemap:true}。detail:'full' 附产物原文（IR 里 block.provenance.sourceRect 是布局实测坐标的唯一真源）。绝不改动当前场景与数据库。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ referenceDir?, jobId?, detail? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "referenceDir": {
+            "type": "string",
+            "description": "参考项目（只读源）目录的绝对路径。从 project.json.referenceDir 读；写绑定时用此字段传给绑定命令。"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "反推作业 id，形如 'agent-reverse-v3'。经 reverse_inspect 枚举已有作业，不得猜测。"
+          },
+          "detail": {
+            "type": "string",
+            "description": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "reverse_from_dir",
+      "category": "反推/执行",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "从本地参考项目目录触发反推，按五步流程分步执行：① 动态取绑定（referenceDir = project.json 的绑定参考项目，只读源）→ ② 采集（起 loopback 静态服务 + 隐藏窗口按视口采 DOM/样式；页级完成判定只认主视口 1440，次视口尽力采集）→ ③ 主视口对账补采 + 统一画布（各视图画布宽全站统一 = 1440，高度按各视图内容自适应；缺主视口的页补采、仍失败则占位承接）→ ④ 确定性管线（buildSiteIr → roleRules → materialize：视图清单/视图间链接关联/主题/图片全从源站事实推导）→ ⑤ 落盘回包（jobId、产物清单、IR 摘要、SceneDSL 草稿摘要、report.md 与结构化 fidelity.json：needsReview 逐条 + ruleVersion）。产物只落反推作业目录，绝不自动创建场景或写入编辑器（DB WRITE RULE）。装配草稿二选一：reverse_apply {jobId} 落库为可编辑场景（推荐），或全程使用 canvas_ops 按源码事实直接构建站点；plan_apply 不是反推草稿的装配入口。旧作业先用 reverse_remap {jobId, forceRuleRemap:true} 按当前规则重放，再读新 fidelity.json。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ referenceDir, entry?, viewports?, waitSecs?, jobId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "referenceDir": {
+            "type": "string",
+            "description": "参考项目（只读源）目录的绝对路径。从 project.json.referenceDir 读；写绑定时用此字段传给绑定命令。"
+          },
+          "entry": {
+            "type": "string",
+            "description": "入口文件路径（相对项目根或绝对路径，见 project.json.paths）。"
+          },
+          "viewports": {
+            "type": "array",
+            "description": "视口尺寸数组，形如 [{width, height}]。",
+            "items": {
+              "type": "object"
+            }
+          },
+          "waitSecs": {
+            "type": "number",
+            "description": "等待秒数（预览/采集类动作）。",
+            "minimum": 0
+          },
+          "jobId": {
+            "type": "string",
+            "description": "反推作业 id，形如 'agent-reverse-v3'。经 reverse_inspect 枚举已有作业，不得猜测。"
+          }
+        },
+        "required": [
+          "referenceDir"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_config_set",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "按 config 键整批写：{id, patch:{键:值}}。值为 null 表示**删除该键**（此前 config 侧仅支持新增/修改，无法删除）。键白名单与 component_update 一致（注册表可写键表，含复合字段配对键与接口映射键）；越界键丢弃并记名。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ id, patch }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "patch": {
+            "type": "object",
+            "description": "给组件顶层 config 键整批写值。设整卡外链的标准写法：{link:'https://apps.microsoft.com/detail/9NN9316C8F8K', linkType:'url', linkTarget:'_blank', sourceUrl:'https://apps.microsoft.com/detail/9NN9316C8F8K'}。三种 scope 中仅 config 型（card / link-button / container）适用本动作；items[i] 与 menuItems[i] 型必须经 component_field_set 的逐项路径写入。",
+            "examples": [
+              {
+                "link": "https://apps.microsoft.com/detail/9NN9316C8F8K",
+                "linkType": "url",
+                "linkTarget": "_blank"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "patch"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_field_set",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "结构化字段的**字段内路径写入**：{id, field, path, value}，如把导航栏第 2 个菜单项的链接改成站内页面 → {field:\"menuItems\", path:\"1.href\", value:\"view_xxx\"}。读-改-写全程与属性面板共用同一实现（菜单项用 parseMenuItems/serializeMenuItems，树数据用树编辑器的三种写回形态），写入结果的存储形态与用户在面板中修改的结果完全一致。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ field, id, path, value? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "结构化字段的外层字段名，配 path 逐项写入。设外链时：feature-cards / article-list-card 写 field:'items' + path:'0.link'，navbar-horizontal / sidebar-menu 写 field:'menuItems' + path:'0.href'。card / link-button / container 的顶层 link 不适用本动作，应经 component_config_set 的 patch 写入。同一条目的 linkType 须一并写入（外链 = 'url'）；linkTarget:'_blank' 表示在新窗口打开。",
+            "examples": [
+              "items",
+              "menuItems"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "path": {
+            "type": "string",
+            "description": "条目内路径，**必填**，用点号 + 数字下标定位，如 '0.link'、'1.href'、'2.children.0.href'。外层字段名由 field 参数给出（如 field:'items' + path:'0.link'）。本动作只写结构化字段的某一项；组件顶层的标量 config 键（如 card.link / card.linkType）应改用 component_config_set {id, patch:{...}}；缺省 path 会被 WC_CANVAS_BAD_ARGS 拒绝。存储形态与属性面板一致：结构化字段可能是 JSON 字符串或数组，闸门按注册表保持原存储形态回写，调用方不应自行反序列化整包。",
+            "examples": [
+              "0.link",
+              "1.href",
+              "2.children.0.href"
+            ]
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "array",
+              "null"
+            ],
+            "description": "条目内该路径的值。外链示例 'https://apps.microsoft.com/detail/9NN9316C8F8K'（同条目的 linkType 须另行写入 'url'）；站内页面填视图 id 且 linkType 设 'page'。协议白名单仅收 http/https/mailto/tel/data 与相对路径。",
+            "examples": [
+              "https://apps.microsoft.com/detail/9NN9316C8F8K",
+              "url",
+              "view_projects"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "field_state",
+      "category": "组件查询",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读回读「字段有效性」：用注册表真实的 hidden 条件对指定组件（或指定 type+config）求值，返回当前 config 下哪些字段真正有效、哪些被显隐条件屏蔽、每个被屏蔽字段依赖哪些开关键。函数体不导出，只导出求值结果，零源码泄漏。消除静态契约剥离 hidden 条件后「写入键返回 ok:true 但预览不变」的盲区。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id?, type?, config? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "type": {
+            "type": "string",
+            "description": "目标值。多数动作是组件类型名（如 'feature-cards'）；component_add 必填，component_schema 必填；editor_introspect 另可指 detail 类别。用 component_catalog 查合法类型名。"
+          },
+          "config": {
+            "type": "object",
+            "description": "组件 config 键值对。只写该组件 writableConfigKeys 里的键；越界键会被丢弃并在 droppedKeys 里如实上报。写前先经 component_schema + field_state 查询键集与显隐。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "site_list",
+      "category": "站点/部署",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读列出已配置的可部署站点（id / 名称 / 域名 / 绑定场景 / 上次部署时间），供外部 Agent 在发布前确定 siteId，无需猜测。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "site_deploy_check",
+      "category": "站点/部署",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读部署前就绪检查：结构化返回阻断项（未绑定服务器 / 产物缺失 / 配置不全等），外部 Agent 据此判断能否发布，不会盲目触发部署。注意：它只检查 dist 是否存在，**不校验 dist 是否过期于场景改动**——场景刚修改时 dist 可能已陈旧，部署不会重建产物，需先经编辑器发布/预览刷新产物。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ siteId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "siteId": {
+            "type": "string",
+            "description": "站点 id。用 site_list 取真 id。"
+          }
+        },
+        "required": [
+          "siteId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "deployment_list",
+      "category": "站点/部署",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读列出指定站点的部署历史（状态 / 时间 / 触发来源），供外部 Agent 验证自己发起的部署是否成功。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ siteId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "siteId": {
+            "type": "string",
+            "description": "站点 id。用 site_list 取真 id。"
+          }
+        },
+        "required": [
+          "siteId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "site_deploy",
+      "category": "站点/部署",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "执行站点部署：把本地现成的产物 dist/（{workDir}/{英文工程名}/dist/，历史布局 {workDir}/{framework}/dist/ 同样兼容）上传到远端（蓝绿切换 + Nginx）。⚠️ 本动作**不重新构建产物**——场景改动后必须先用编辑器发布/预览（preview_open 会刷新根目录产物）并完成构建，dist 才与场景一致；直接部署会把旧 dist 发上线（2026-11-21 实测确认）。破坏性动作：必须带 args.confirm=true，执行前自动存检查点并写 audit.jsonl；强烈建议先调用 site_deploy_check 确认 dist 存在且为最新。不写场景内容（sceneWrite=false）。",
+      "executor": "orchestrated",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ siteId, confirm? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "siteId": {
+            "type": "string",
+            "description": "站点 id。用 site_list 取真 id。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          }
+        },
+        "required": [
+          "siteId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "preview_dom",
+      "category": "视觉回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读回读发布产物 HTML 的 DOM 结构：与 previewScene 走同一条 codegen 链生成（不写盘、不开窗口），返回 htmlDigest/htmlBytes/元素总数/style 与 script 块数，以及按 selector 匹配的元素（tag/id/class/文本/inline style/属性）。method=static-html，不代表运行时实时 DOM；用 htmlDigest 可比对配置修改前后产物是否实际变化。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ selector?, maxNodes?, framework? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS 选择器（preview_dom / preview_computed 用），如 '.wc-card' 或 '#id'。"
+          },
+          "maxNodes": {
+            "type": "number",
+            "description": "回包 DOM 节点数上限。",
+            "minimum": 1
+          },
+          "framework": {
+            "type": "string",
+            "description": "产物框架名（react / vue / angular / svelte；static-html 仅存量兜底）。网站模板在新建时一次定死：已锁定模板的场景传入不一致值会被 WC_PREVIEW_FRAMEWORK_LOCKED 拒收，省略即按锁定模板生成。仅存量未锁定场景可把本参数作为首次选择。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "preview_computed",
+      "category": "视觉回读",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读回读发布产物 HTML 的样式真值：按 selector + keys 返回 inline style、命中的 <style> 规则、注入变量与逐属性解析值（未命中返回 null，不做推断）。method=static-html-cascade，不是 window.getComputedStyle，不反映加载后 JS 动态改写的样式；适用于「修改 menuColor 后产物 color 是否变化」这类确定性问题；真实像素渲染请用 preview_screenshot。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ selector?, keys?, framework? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS 选择器（preview_dom / preview_computed 用），如 '.wc-card' 或 '#id'。"
+          },
+          "keys": {
+            "type": "array",
+            "description": "要读的属性名数组（preview_computed 的 CSS 属性键）。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "framework": {
+            "type": "string",
+            "description": "产物框架名（react / vue / angular / svelte；static-html 仅存量兜底）。网站模板在新建时一次定死：已锁定模板的场景传入不一致值会被 WC_PREVIEW_FRAMEWORK_LOCKED 拒收，省略即按锁定模板生成。仅存量未锁定场景可把本参数作为首次选择。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "reverse_remap",
+      "category": "反推/重放",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "对**已有反推作业**重跑确定性管线，不重采、不重问、不落库：{jobId, forceRuleRemap?}。默认 forceRuleRemap=true —— 忽略磁盘上陈旧的 blocks.map.json，用当前规则版 Mapper 重新生成 Stage 3 提案并重放闸门与物化，用于 Mapper/采集内核升级后使旧作业获得新规则修复；显式传 false 则仅按磁盘现有提案重放（等价 regen）。规则档映射会覆盖落盘，LLM 作者档（source=llm/mixed）绝不回写、仅内存生效。回包含 pipeline 判读事实（pages/views/accepted/degraded/ruleRemapApplied/usedDiskBlocksMap/artifactsWritten）、IR 与草稿摘要、report.md 原文与重放后的结构化 fidelity.json（新 ruleVersion，可再给 reverse_inspect 核对 ruleStale 已消除）。产物只落 {workDir}/.webcraft/reverse/<jobId>/，绝不改当前场景与数据库（DB WRITE RULE）；作业未采齐页面会明确报错而不是静默产空草稿。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ jobId, forceRuleRemap? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "反推作业 id，形如 'agent-reverse-v3'。经 reverse_inspect 枚举已有作业，不得猜测。"
+          },
+          "forceRuleRemap": {
+            "type": "boolean",
+            "description": "仅接受布尔值 true：忽略磁盘上陈旧的 blocks.map.json，强制重放规则版映射。字符串 'true' 不视为有效真值。"
+          }
+        },
+        "required": [
+          "jobId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "reverse_apply",
+      "category": "反推/落库",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "把**已有反推作业**的 scene.draft.json 显式落库（DB WRITE）：{jobId, name?, createNew?}。落库语义按绑定目录分流（2026-11-20 冗余卡片治理）：默认 createNew 缺省 = 按 metadata.localWorkDir 匹配现有场景——唯一命中则**原地更新该网站**（保留 id/name/绑定/发布状态/分类标签，替换 views/组件/主题/画布等内容字段，审计链刷新为本次导入），**绝不新建卡片**；多命中回 WC_REVERSE_IMPORT_AMBIGUOUS 拒绝（先在「我的网站」清理重复卡片）；零命中回 WC_REVERSE_IMPORT_NO_TARGET 拒绝——目录没有已绑定的网站卡，落库无目标，默认语义绝不新建。只有用户明确要求新建网站时才显式传 createNew:true（唯一的新建通道：新建场景继承当前活动场景的 boundSiteId / localWorkDir 并设为活动场景；目录已被其它场景占用时会被 WC_SCENE_WORKDIR_TAKEN 拒绝——一目录一活场景）。复用向导同一条 parseSceneDraftJson → prepareImportedScene 落库通道，落库前全量普查组件类型（未知 type 原地降级 container + importNotes 留痕）。产物缺失、草稿缺 views、落库抛错一律回 ok:false + howToContinue，绝不将空草稿包装为成功响应。调用本动作即视为用户已授权本次落库；reverse_from_dir / reverse_remap 仍只产磁盘草稿、绝不自动建场景。落库后用 scene_list 看 id、scene_open 切过去、overview 核对装配。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ jobId, name?, createNew? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "description": "反推作业 id，形如 'agent-reverse-v3'。经 reverse_inspect 枚举已有作业，不得猜测。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "createNew": {
+            "type": "boolean",
+            "description": "reverse_apply 专用（冗余站点卡治理）：缺省 false = 落库前按绑定目录匹配现有场景原地更新（唯一命中→更新该站点，多命中→拒绝，零命中→拒绝）；仅当确需新建独立站点卡时才显式传 true。非布尔值会被闸门拒绝。"
+          }
+        },
+        "required": [
+          "jobId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_reparent",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "改组件的父容器（重挂父级）：parentId 给容器组件 id 时将组件挂载至该容器，给 null/空串移回画布根级。坐标自动换算（保持视觉位置不变：按祖先链原点累加差值改写 x/y），layerId 自动继承新父所在层，新旧父的 children 登记双向维护。环检测：新父不能是组件自己或它的子孙（记名拒绝）。父组件须是 nestable=true 的容器（container/grid/columns/tabs/form-container/auth-guard/card），挂载至非容器父级时仅编辑区可见、发布产物不渲染（返回警告）。tablet/mobile 断点覆盖不自动换算（返回警告提示需重新调整）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ id, parentId }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          }
+        },
+        "required": [
+          "id",
+          "parentId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "design_guide",
+      "category": "反推/侦察",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读设计规范速查：全站复刻实施前应首先调用，一次性获取完整方法论——①七阶段流程（1 绑定+记忆；2 分析参考项目；3 规划视图清单并 view_add 建视图；4 定画布；5 组件组合与布局=结构期不做联动；6 联动与跳转=结构齐才开始；7 验收与修正回路），每阶段带完成判据；②画布规则（宽全站统一=主视口 1440，高按各视图内容自适应，navbar 置顶/footer 收底，背景色取自 reverse_inspect.backgrounds，四配方 solid/gradient/image/video 经 canvas_get）；③视图推导法（views.derive）与建议草案来源（reverse_inspect.viewPlan）；④组件六类组合模式、按区块建层、布局两步法（实测坐标取 IR 的 block.provenance.sourceRect）、嵌套经 component_reparent；⑤review 反馈映射表（颜色/大小/位置/内容/联动/组件定位失败/整站风格 → locate 定位动作 → fix 修正动作）；⑥推进记忆机制（{workDir}/agent-memory/，由 Agent 每阶段自行 memory_write，平台不代写）。同时带当前场景的视图/画布现状摘要，绝不改动场景。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "memory_read",
+      "category": "推进记忆",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "只读推进记忆：读 {workDir}/agent-memory/ 下的按日分档 markdown（agent-memory/YYYY-MM-DD.md）。缺省全量（按日期升序、最新在最后）；latestOnly:true 仅返回最新一档——**每轮作业开始前先调用**，以接续上次进度；date 参数可查指定一天。回包带每档条目数与原文。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ date?, latestOnly? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD（memory_write/memory_read 的记忆档日期）。缺省 = 今天；严格校验，非法直接拒绝。"
+          },
+          "latestOnly": {
+            "type": "string",
+            "description": "boolean（memory_read）：true 仅返回最新一档记忆——每轮作业开始前先调用 memory_read {latestOnly:true} 以接续上次进度。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "memory_write",
+      "category": "推进记忆",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "追加一条推进记忆（append-only，平台盖戳）：写入 {workDir}/agent-memory/{今天}.md，条目格式为 '## #序号 HH:MM:SS · tag' + 正文。**每完成一轮设计/装配/修正必须写一条**：完成内容、变更的视图/画布/组件、对照参考项目的偏差结论、下一步计划。序号 = 当日推进频率，由平台按档内已有条目数自动递增，顺序无法伪造；tag 单行短词（如 canvas / navbar / assets / review）。内容应为事实与结论，而非过程口号。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ content, tag?, date? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "memory_write 的记忆正文：本轮完成内容、变更的视图/画布/组件、对照参考项目的结论、下一步计划。应记录事实与结论，不写过程性口号。"
+          },
+          "tag": {
+            "type": "string",
+            "description": "memory_write 的单行短词标签（canvas / navbar / assets / review 等），进条目头 '## #序号 时间 · tag'。"
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD（memory_write/memory_read 的记忆档日期）。缺省 = 今天；严格校验，非法直接拒绝。"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_create",
+      "category": "场景",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "创建一个新的空白场景（纯 Rust-native，无需编辑器窗口）。可选 siteMode 声明站点性质：static=纯静态（数据内联，无需配置 baseUrl，事件中 callApi/数据触发不可用）；dynamic=依赖 API 取数（装配后必须 api_set 配置 baseUrl）；auto/不传=按组件内容自动判定。创建后 scene_read detail=list 可取新 id，再 stage_editor 拉起编辑器。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ name, categoryId?, description?, siteMode? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "categoryId": {
+            "type": "string",
+            "description": "场景分类 id。scene_create 用来把新场景挂到指定分类；null 或不传 = 无分类。"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述 / 备注文字。scene_create / scene_rename 用。"
+          },
+          "siteMode": {
+            "type": "string",
+            "description": "站点性质声明（scene_create 用）：static=纯静态站（数据内联，无需配置 baseUrl，事件中 callApi/数据触发不可用）；dynamic=动态站（依赖 API 取数，装配后必须 api_set 配置 baseUrl）；auto 或不传 = 按组件内容自动判定。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_rename",
+      "category": "场景",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "重命名/改描述一个场景（纯 Rust-native，无需编辑器窗口）。先 get_by_id 再 update_row（update-only，防 delete-revival）。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id, name, description? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "description": {
+            "type": "string",
+            "description": "描述 / 备注文字。scene_create / scene_rename 用。"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_delete",
+      "category": "场景",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "删除一个场景（纯 Rust-native，无需编辑器窗口）。破坏性动作：外部调用必须带 confirm=true。",
+      "executor": "rust",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ id, confirm? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "breakpoint_list",
+      "category": "响应式断点",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出所有可用断点及其画布宽度（desktop=1920、tablet=768、mobile=393），只读。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "breakpoint_get",
+      "category": "响应式断点",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "查询当前 canvasops 写侧默认断点（executor 内部状态），只读。默认是 desktop；scene_open 后自动重置为 desktop。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "breakpoint_switch",
+      "category": "响应式断点",
+      "sideEffect": "none",
+      "planForbidden": false,
+      "purpose": "切换 canvasops 写侧默认断点（desktop|tablet|mobile）。**只改 executor 内部的写侧默认断点，不调 store.setActiveBreakpoint**——后者会修改画布宽度并复位超出基线的组件 x 坐标。画布基线（canvasConfig.width + 组件 transform.x）完全不变。component_update / component_align 等几何动作若未显式传 breakpoint 参数，将默认写到当前断点的 responsiveOverrides 上（tablet/mobile）或基线 transform 上（desktop）。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ breakpoint }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "breakpoint": {
+            "type": "string",
+            "description": "断点名（desktop / tablet / mobile），写侧几何的基准。"
+          }
+        },
+        "required": [
+          "breakpoint"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "codegen_publish",
+      "category": "发布与部署",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "把当前编辑器打开的场景打包成项目产物写入 outputDir。复用 generateProjectScaffold → write_publish_file，与 preview_open 共用同一条 codegen 链（零分叉）。**纯产物生成，不做 nginx 部署、不绑站点**——site_deploy 是 CMS 站点实体的部署，那是 Phase 9 已暴露的另一条链。本动作写入磁盘后即返回，回包带产物清单（文件列表、总字节、输出目录）。framework 必填四选一（vue/react/angular/svelte），static-html 已退役，不再对用户暴露。preview=true 时不执行 minify、利于调试；false 时执行 minify。force=true 允许覆盖已存在文件（adopted 写回保护将以冲突拒绝）。三层分离架构：生成的产物自带 L1 传输层（src/api/http.*）、L2 业务 API（src/api/index.* 自动从数据源扫描）、L3 数据/事件脚本（走 window.__wc_http.request）。",
+      "executor": "orchestrated",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ dir, framework?, preview?, force?, confirm? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "目录绝对路径。workDir / referenceDir 的完整值从 agent-api/project.json 读取，不得拼凑猜测。"
+          },
+          "framework": {
+            "type": "string",
+            "description": "产物框架名（react / vue / angular / svelte；static-html 仅存量兜底）。网站模板在新建时一次定死：已锁定模板的场景传入不一致值会被 WC_PREVIEW_FRAMEWORK_LOCKED 拒收，省略即按锁定模板生成。仅存量未锁定场景可把本参数作为首次选择。"
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "是否预览态（codegen_publish）：true = 不 minify HTML、利于调试；false（默认）= minifyHTML 压缩发布产物。"
+          },
+          "force": {
+            "type": "boolean",
+            "description": "仅接受布尔值 true（preview_open 测试态 / codegen_publish 覆盖）：强制清空 foreign 模板目录（非空、无 manifest 的历史目录）后再生成，或覆盖已存在文件。默认 false，受 WC_FOREIGN_DIR 写保护与 adopted 冲突保护；编辑器手动预览从不携带此参数。字符串 'true' 不视为有效真值。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          }
+        },
+        "required": [
+          "dir"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "component_batch_remove",
+      "category": "组件写",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "批量移除多个组件（ids 数组）。atomic=true（默认）遇首个失败即停止；atomic=false 逐条执行并如实回报成功/失败项。每个组件复用 component_remove 的闸门（locked 拒写 + 子孙级联删除）。plan_apply 亦可实现同类操作，但本动作语义更明确、不占用批处理额度、护栏集中。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": false,
+      "argsHint": "{ ids, atomic?, confirm? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素都是组件 id，空白会被滤掉；至少 1 条才放行。",
+            "items": {
+              "type": "string"
+            }
+          },
+          "atomic": {
+            "type": "boolean",
+            "description": "批量执行是否作为原子事务；false 时逐条执行并如实回报失败项。"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "icon_list",
+      "category": "资源与资产",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出图标库（分组 + 图标条目）。link-button / backtop 等组件的 icon 字段写值前先查可用图标。纯只读 Rust native 桥接（list_custom_icons + list_icon_groups），不暴露 upload/delete —— 二者需要文件二进制或属于破坏性操作。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_duplicate",
+      "category": "场景",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "复制一个现有场景并保存为新记录（Rust-native：读 DB → 深拷贝 → 新 id → insert_new）。适用于外部 Agent 先复制再修改的工作流，较从零创建更高效。新场景名字默认 `<原名> 副本`（可通过 name 参数覆盖），categoryId 跟随原场景。非破坏性（不删除原场景、也不覆盖目标）。",
+      "executor": "rust",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id, name?, categoryId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          },
+          "categoryId": {
+            "type": "string",
+            "description": "场景分类 id。scene_create 用来把新场景挂到指定分类；null 或不传 = 无分类。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_definition_list",
+      "category": "事件",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "列出当前网站的站点级事件定义（「先定义、再绑定」的定义侧）。定义是**网站级**资产：同一网站内可被多个组件实例 / 多个视图通过 EventBinding.definitionId 复用，不跨网站共享。返回每条定义的 id / name / sourceEvent / triggerSource / 动作目标与引用计数。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{  }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_definition_add",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "新增一条站点级事件定义（事件链接的定义侧）。必填 name；可选 triggerSource（interaction/data/threshold/timer/state）、sourceEvent、targetComponentId、targetAction、params、actions[]（动作序列）、condition、throttle、debounce 及数据/阈值/定时触发配置。定义先建好，再用 event_bind 传 definitionId 绑定到具体组件实例；定义里给出的触发/动作字段会作为绑定默认值。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ definition?, name }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "type": "object",
+            "description": "站点级事件定义对象（event_definition_add / event_definition_update 用）。键：name（必填，展示名）/ description / triggerSource（interaction/data/threshold/timer/state）/ sourceEvent / targetComponentId / targetAction / params / actions[] / condition / throttle / debounce / dataTrigger / thresholdTrigger / timerTrigger。定义是网站级资产，可被同一网站的多个组件实例、多个视图通过 definitionId 复用。"
+          },
+          "name": {
+            "type": "string",
+            "description": "显示名 / 新实体名。空白名会被闸门如实拒绝而不是静默忽略。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_definition_update",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "局部修改一条站点级事件定义。注意口径：event_bind 在绑定时已把定义里的触发/动作字段**继承进绑定实例**，因此改定义只影响之后的新绑定；已建绑定需同步变更时，用 event_update 修改对应绑定，或 event_unbind 后按新定义重绑。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": true,
+      "argsHint": "{ definition?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "type": "object",
+            "description": "站点级事件定义对象（event_definition_add / event_definition_update 用）。键：name（必填，展示名）/ description / triggerSource（interaction/data/threshold/timer/state）/ sourceEvent / targetComponentId / targetAction / params / actions[] / condition / throttle / debounce / dataTrigger / thresholdTrigger / timerTrigger。定义是网站级资产，可被同一网站的多个组件实例、多个视图通过 definitionId 复用。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_definition_remove",
+      "category": "事件",
+      "sideEffect": "write",
+      "planForbidden": false,
+      "purpose": "删除一条站点级事件定义。仍被任何视图的绑定引用时（EventBinding.definitionId 指向它）默认拒绝，防止悬空引用；仅当用户明确要求删除时才带 confirm:true（删除后相关绑定失去定义，需自行改绑或重建）。删前可经 event_definition_refs 查询引用。",
+      "executor": "frontend",
+      "destructive": true,
+      "confirmRequired": true,
+      "sceneWrite": true,
+      "argsHint": "{ confirm?, id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "description": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。"
+          },
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "event_definition_refs",
+      "category": "事件",
+      "sideEffect": "read",
+      "planForbidden": false,
+      "purpose": "定义↔绑定的关联查询（全网站，不只看活动视图）。给 definitionId：反查所有引用它的绑定（含所属视图 viewId/viewName、绑定摘要）；给 bindingId：正查该绑定引用的定义；都不给：列出全部定义及各自引用计数。",
+      "executor": "frontend",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ bindingId?, definitionId? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "description": "事件绑定 id，event_update / event_unbind / event_definition_refs 用。"
+          },
+          "definitionId": {
+            "type": "string",
+            "description": "站点级事件定义 id（SceneDSL.eventDefinitions[].id）。event_bind 传它即为「先定义、再绑定」：绑定只需再给 sourceComponentId，触发/动作字段从定义继承（绑定显式给的字段优先）。定义属**当前网站**，不跨网站共享；经 event_definition_list 获取真实 id，不得编造。"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "checkpoint_delete",
+      "category": "检查点",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "按 id 删除检查点（锚点清理或误存版本清理）。destructive=false，不创建执行前快照；删除后该版本不可恢复，执行前应通过 checkpoint_list 确认 id。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ id }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "action": "scene_undo",
+      "category": "检查点",
+      "sideEffect": "write",
+      "planForbidden": true,
+      "purpose": "撤销最近 N 个 AI 写动作（steps 缺省 1，上限 10）：回滚至对应写动作执行前的自动快照。恢复前自动创建快照，撤销操作本身可再撤销（checkpoint_restore）。回包不含 payload，无需先 checkpoint_list 查询 id；撤销栈为空时自动回退至检查点池中最近的写前快照。",
+      "executor": "orchestrated",
+      "destructive": false,
+      "confirmRequired": false,
+      "sceneWrite": false,
+      "argsHint": "{ steps? }",
+      "argsSchema": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "number",
+            "description": "scene_undo 专用：一次撤销最近 N 个 AI 写动作。缺省 1，上限 10；需回到更早的版本时使用 checkpoint_restore。",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { invoke as _tInvoke } from "@tauri-apps/api/core";
 // 环境下 `invoke` 函数内部会访问 `undefined.invoke` 抛 TypeError。
 // 这里包一层守卫，浏览器模式下拒绝调用并给出明确提示，store 侧
 // 仍按 reject 处理（不污染控制台），不影响 UI 渲染。
+// 浏览器预览 mock（dev-only，?mock=1 激活）见 index.html + browserPreviewBootstrap.ts。
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }

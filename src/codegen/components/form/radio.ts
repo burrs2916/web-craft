@@ -3,6 +3,7 @@ import { parseOptionItems } from "../../../editor/data/optionItems";
 import { RADIO_FIT, stageAlignOf, stageVAlignOf } from "../../../editor/data/scaleFit";
 import { resolveBoundData } from "../../../editor/data/boundData";
 import { dataLoaderScript } from "../../dataLoader";
+import { normalizeResponseMapping } from "../../../shared/responseMapping";
 import { liveValidateScript, validationHTML } from "../../fieldChrome";
 import { renderMenuIcon } from "../../iconPipeline";
 import { escapeHTML } from "../../layout";
@@ -143,6 +144,7 @@ window["__wcRadio_${uid}"]=function(data){
         apiBody: String(eff.apiBody ?? ""),
         apiInterval: Number(eff.apiInterval ?? 0) || 0,
         apiDataPath: String(eff.apiDataPath ?? ""),
+        apiMapping: normalizeResponseMapping(eff.responseMapping),
         authEnabled,
         renderBody: `if (window["__wcRadio_${uid}"]) window["__wcRadio_${uid}"](data);`,
       })

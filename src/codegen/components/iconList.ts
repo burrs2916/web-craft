@@ -1,6 +1,7 @@
 import type { ComponentCodegenFn } from "../types";
 import { renderMenuIcon, RUNTIME_ICON_RENDERER_JS, RUNTIME_ICON_ITEMS_JS } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import {
   ICON_LIST_FIT,
@@ -142,6 +143,7 @@ ${RUNTIME_ICON_RENDERER_JS}${RUNTIME_ICON_ITEMS_JS}
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody: `if (window["__wcIconList_${uid}"]) window["__wcIconList_${uid}"](data);`,
   });

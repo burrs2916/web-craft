@@ -1,6 +1,8 @@
 import type { ComponentCodegenFn } from "../types";
+import { resolveCardLink } from "./cardLinkCodegen";
 import { renderMenuIcon, RUNTIME_ICON_RENDERER_JS, RUNTIME_ICON_ITEMS_JS } from "../iconPipeline";
 import { dataLoaderScript } from "../dataLoader";
+import { normalizeResponseMapping } from "../../shared/responseMapping";
 import { MATERIAL_ICON_PATHS } from "../materialIcons";
 import {
   ICON_BUTTON_FIT,
@@ -61,11 +63,25 @@ export const iconButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     + (label ? `<span style="line-height:1">${escapeHTML(label)}</span>` : "");
 
   /** 按钮本体：有链接且未禁用时用 `<a>`，否则用 `<div>` */
+  // 视图收口（2026-11-19）：站内页面/锚点走 resolveCardLink 单源（四键契约，
+  // s.href 作 link）；url 链接与历史逐字节一致；不可解析的 page 链接诚实落 <div>。
+  const pageResolved =
+    isLink && (c.linkType === "page" || c.linkType === "anchor")
+      ? resolveCardLink(
+          { link: s.href, linkType: c.linkType, sourceUrl: c.sourceUrl ?? "", linkTarget: s.linkTarget },
+          ctx.scene?.views ?? [],
+          !!ctx.preview,
+        )
+      : null;
+  const linkClickable = isLink && (!pageResolved || pageResolved.clickable);
+
   const buttonHTML = (iconHTML: string, label: string) => {
-    const tag = isLink ? "a" : "div";
-    const linkAttrs = isLink
-      ? ` href="${escapeAttr(s.href)}" target="${escapeAttr(s.linkTarget)}"`
-      : "";
+    const tag = linkClickable ? "a" : "div";
+    const linkAttrs = !linkClickable
+      ? ""
+      : pageResolved
+        ? ` href="${pageResolved.href}"${pageResolved.attrs}`
+        : ` href="${escapeAttr(s.href)}" target="${escapeAttr(s.linkTarget)}"`;
     const disabledAttr = s.disabled ? ' aria-disabled="true"' : "";
     return `<${tag} data-icon-button="1" class="${uid}"${linkAttrs}${disabledAttr} style="${btnCss}">`
       + `${contentHTML(iconHTML, label)}</${tag}>`;
@@ -135,6 +151,7 @@ ${RUNTIME_ICON_RENDERER_JS}${RUNTIME_ICON_ITEMS_JS}
     apiBody: String(eff.apiBody ?? ""),
     apiInterval: Number(eff.apiInterval ?? 0),
     apiDataPath: String(eff.apiDataPath ?? ""),
+    apiMapping: normalizeResponseMapping(eff.responseMapping),
     authEnabled: readAuthEnabled(eff.authEnabled),
     renderBody: `if (window["__wcIconBtn_${uid}"]) window["__wcIconBtn_${uid}"](data);`,
   });

@@ -3,6 +3,8 @@
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
 import { componentRegistry, lazy } from "../registryCore";
+import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
+import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
 
 export function registerAuthRegisterForm(): void {
   // ─── 注册表单 ───
@@ -13,6 +15,7 @@ export function registerAuthRegisterForm(): void {
     description: "用户自助注册表单，字段完全可配置，注册成功后可自动登录并联动认证体系",
     category: "ccat_auth",
     version: "3.0.0",
+    backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-register-form"],
     builtIn: true,
     enabled: true,
     defaultSize: { width: 360, height: 380 },
@@ -58,7 +61,7 @@ export function registerAuthRegisterForm(): void {
       connectable: false,
       embeddable: false,
     },
-    renderer: lazy(() => import("../renderers/RegisterFormRenderer").then(m => ({ default: m.RegisterFormRenderer }))),
+    renderer: lazy(() => import("../renderers/RegisterFormRenderer").then(m => ({ default: withStaticSiteAuthGate(m.RegisterFormRenderer) }))),
     configSchema: [
       // ─── API 配置 ───
       { key: "apiUrl", label: "API 地址", type: "text", placeholder: "https://api.example.com/register", group: "API 配置" },

@@ -113,10 +113,10 @@ export function CarouselRenderer({ config, mode }: ComponentRendererProps) {
   const apiSlides = isPreview ? normalizeSlidesFromData(apiData) : [];
   const srcSlides = apiSlides.length > 0 ? apiSlides : slides;
 
-  const autoplay = (config.autoplay as boolean) ?? true;
+  const autoplay = (config.autoplay as boolean) !== false;
   const interval = (config.interval as number) ?? 4000;
-  const showArrows = (config.showArrows as boolean) ?? true;
-  const showDots = (config.showDots as boolean) ?? true;
+  const showArrows = (config.showArrows as boolean) !== false;
+  const showDots = (config.showDots as boolean) !== false;
   const transition = (config.transition as string) ?? "slide";
   const arrowColor = (config.arrowColor as string) ?? "rgba(255,255,255,0.8)";
   const dotColor = (config.dotColor as string) ?? "rgba(255,255,255,0.3)";

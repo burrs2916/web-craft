@@ -295,6 +295,20 @@ impl OllamaProvider {
                 "role": m.role,
                 "content": m.content,
             });
+            // 视觉回读：Ollama 的 `images` 是消息级数组（裸 base64，去掉 data: 前缀）。
+            // 闸门：目标模型不支持图片（options.supports_image=false，运行时回退到非视觉模型）
+            // 时整段丢弃，退化为纯文本，避免把视觉模型才截的图发给非视觉模型触发 API 报错。
+            if options.supports_image {
+                if let Some(images) = m.images.as_ref().filter(|v| !v.is_empty()) {
+                let raw: Vec<String> = images
+                    .iter()
+                    .map(|img| super::provider::split_data_url(&img.url).1)
+                    .collect();
+                msg["images"] = serde_json::Value::Array(
+                    raw.into_iter().map(serde_json::Value::String).collect(),
+                );
+                }
+            }
             // 工具调用消息（assistant 角色）
             if let Some(tool_calls) = &m.tool_calls {
                 if !tool_calls.is_empty() {

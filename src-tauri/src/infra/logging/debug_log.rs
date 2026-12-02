@@ -14,7 +14,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
 /// Maximum size of debug.log before it gets truncated in-place.
@@ -175,8 +175,8 @@ pub fn structured(
     phase: &str,
     event: &str,
     detail: &str,
-) {
-    write(&format_entry(
+) -> String {
+    let line = format_entry(
         scope,
         next_seq(),
         &now_hms_millis(),
@@ -186,7 +186,9 @@ pub fn structured(
         phase,
         event,
         detail,
-    ));
+    );
+    write(&line);
+    line
 }
 
 /// Pure formatter behind [`structured`], split out so the on-disk shape of an
@@ -211,17 +213,30 @@ fn format_entry(
     )
 }
 
-/// Scope tag for the Remote Desktop setup guide trace.
-pub const RD_SCOPE: &str = "rd-guide";
+// ===== Terminal transport diagnostics trace =====
 
-/// Backend-side entry of the Remote Desktop setup guide trace.
-pub fn rd(level: &str, run_id: &str, phase: &str, event: &str, detail: &str) {
-    structured(RD_SCOPE, level, "be", run_id, phase, event, detail);
+/// Scope tag for the Terminal diagnostics trace (PTY spawn, ConPTY handshake,
+/// native SSH transport, output coalescing).
+pub const TERM_SCOPE: &str = "term";
+
+/// Backend-side entry of the Terminal diagnostics trace.
+pub fn term(level: &str, phase: &str, event: &str, detail: &str) {
+    structured(TERM_SCOPE, level, "be", "-", phase, event, detail);
 }
 
-/// Frontend-side entry (bridged through the `append_remote_desktop_log` command).
-pub fn rd_frontend(level: &str, run_id: &str, phase: &str, event: &str, detail: &str) {
-    structured(RD_SCOPE, level, "fe", run_id, phase, event, detail);
+/// Frontend-side entry of the Terminal diagnostics trace
+/// (bridged through the `append_terminal_log` command).
+pub fn term_frontend(level: &str, phase: &str, event: &str, detail: &str) {
+    structured(TERM_SCOPE, level, "fe", "-", phase, event, detail);
+}
+
+/// Scope tag for webview-level diagnostics (uncaught errors, unhandled
+/// rejections, CSP violations) bridged from the frontend.
+pub const WEBVIEW_SCOPE: &str = "webview";
+
+/// Frontend-side entry of the webview diagnostics trace.
+pub fn webview_frontend(level: &str, phase: &str, detail: &str) {
+    structured(WEBVIEW_SCOPE, level, "fe", "-", phase, "log", detail);
 }
 
 // ===== Env Ops (环境检测 & AI 修复) trace =====
@@ -237,6 +252,76 @@ pub fn env_ops(level: &str, run_id: &str, phase: &str, event: &str, detail: &str
 /// Frontend-side entry of the env-ops trace.
 pub fn env_ops_frontend(level: &str, run_id: &str, phase: &str, event: &str, detail: &str) {
     structured(ENV_OPS_SCOPE, level, "fe", run_id, phase, event, detail);
+}
+
+// ===== AI 执行流（通用 agent 引擎全链路）trace =====
+
+/// 刀 99 · scope 标签：**所有** AI 助手/工作台运行都归流到这里（李先生口径：
+/// 「把 AI 的执行流程、过程统一输出到日志，出问题通过日志反馈去修复」）。
+/// 与 env-ops 的分工：env-fix/ops 那三路保原 scope 不动（既有 grep 习惯与文档不破坏），
+/// 其余 agent 走本 scope —— 一条 `grep '\[ai-exec\]'` 看全任意一次运行的完整故事。
+pub const AI_EXEC_SCOPE: &str = "ai-exec";
+
+/// 刀 106（李先生点名：「日志要输出到目录里，到时候看一看」）：AI 执行流的**跨启动**留痕。
+/// `debug.log` 是会话口径 —— 每次启动清零（lib.rs 截断），跑完 AI 再重启对账就没了。
+/// 本文件对照探针文件的成功模式：**只追加、重启不清**；2MB 上限，打满换 `.old`（自愈式，
+/// 永不停写）。目录跟着注册路径走：项目 `logs/` 与 AppData 各一份，和 debug.log 同盘同侪。
+pub const AI_EXEC_LOG_FILE: &str = "ai-exec.log";
+const AI_EXEC_LOG_MAX_SIZE: u64 = 2 * 1024 * 1024;
+
+/// 从 debug.log 路径派生同目录文件（纯函数 = 可单测）。无父目录时退回裸文件名。
+pub fn sibling_log_path(debug_log: &Path, file: &str) -> PathBuf {
+    debug_log
+        .parent()
+        .map(|dir| dir.join(file))
+        .unwrap_or_else(|| PathBuf::from(file))
+}
+
+/// 纯判据：打满换档（>=，与探针口径一致）。
+fn should_rotate_ai_exec(current_len: u64) -> bool {
+    current_len >= AI_EXEC_LOG_MAX_SIZE
+}
+
+/// 本进程首笔前写一行会话标头（每次启动各留一段，供跨启动对账切段）。
+static AI_EXEC_BANNER_DONE: AtomicBool = AtomicBool::new(false);
+
+fn append_ai_exec_trace(line: &str) {
+    let is_first = !AI_EXEC_BANNER_DONE.swap(true, Ordering::SeqCst);
+    let Some(registry) = PATHS.get() else { return };
+    for path in registry.iter() {
+        let target = sibling_log_path(&path, AI_EXEC_LOG_FILE);
+        // 换档自愈：打满先整份换 .old，新文件从标头重写
+        if std::fs::metadata(&target).map(|m| should_rotate_ai_exec(m.len())).unwrap_or(false) {
+            let old = sibling_log_path(&path, &format!("{AI_EXEC_LOG_FILE}.old"));
+            let _ = std::fs::rename(&target, &old);
+        }
+        let mut contents = String::new();
+        if is_first {
+            contents.push_str(&format!(
+                "=== [{}] ai-exec 留痕开始（追加制 · 跨启动存活）===\n",
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or_default()
+            ));
+        }
+        contents.push_str(line);
+        contents.push('\n');
+        let _ = std::fs::OpenOptions::new().create(true).append(true).open(&target)
+            .and_then(|mut f| f.write_all(contents.as_bytes()));
+    }
+}
+
+/// Backend-side entry of the generic AI agent execution trace.
+pub fn ai_exec(level: &str, run_id: &str, phase: &str, event: &str, detail: &str) {
+    let line = structured(AI_EXEC_SCOPE, level, "be", run_id, phase, event, detail);
+    append_ai_exec_trace(&line);
+}
+
+/// Frontend-side entry (kickoff click / probe / 落库 / 出码 —— 工作台的人手动作)。
+pub fn ai_exec_frontend(level: &str, run_id: &str, phase: &str, event: &str, detail: &str) {
+    let line = structured(AI_EXEC_SCOPE, level, "fe", run_id, phase, event, detail);
+    append_ai_exec_trace(&line);
 }
 
 // ===== Deploy (站点部署) trace =====
@@ -261,6 +346,27 @@ mod tests {
     #[test]
     fn one_line_escapes_control_characters() {
         assert_eq!(one_line("a\nb\tc\rd"), "a\\nb\\tc\\rd");
+    }
+
+    /// 刀 99：ai-exec 落盘形状锁 —— 换行折成字面 \\n、run/phase/evt 槽位齐、scope 前缀固定。
+    /// 这条锁的是"排查者能不能一条 grep 读懂一次运行"，改格式必须先过这里。
+    #[test]
+    fn ai_exec_entry_shape_carries_run_phase_event_on_one_line() {
+        let line = format_entry(
+            AI_EXEC_SCOPE,
+            7,
+            "12:00:00.000",
+            "ERROR",
+            "be",
+            "run-42",
+            "model_fallback",
+            "primary_dead",
+            "model=gpt-x\terr=403 quota\n第二行会被折进来",
+        );
+        assert!(line.starts_with("[ai-exec] #000007 12:00:00.000 ERROR src=be run=run-42 phase=model_fallback evt=primary_dead | "));
+        assert!(!line.contains('\n'), "日志行必须物理单行，否则 grep/tail 会割裂一次运行");
+        assert!(line.contains("\\n第二行"));
+        assert!(!line.contains("run=-"), "带 run_id 的条目不许把槽位写成占位符");
     }
 
     #[test]
@@ -293,6 +399,26 @@ mod tests {
     }
 
     #[test]
+    fn sibling_log_path_keeps_the_same_directory() {
+        // 刀 106：ai-exec.log 必须落在 debug.log 的同目录（项目 logs/ 与 AppData 各一份）
+        assert_eq!(
+            sibling_log_path(Path::new("/proj/logs/debug.log"), "ai-exec.log"),
+            PathBuf::from("/proj/logs/ai-exec.log")
+        );
+        assert_eq!(
+            sibling_log_path(Path::new("debug.log"), "ai-exec.log"),
+            PathBuf::from("ai-exec.log"),
+            "无父目录退回裸名，不许 panic"
+        );
+    }
+
+    #[test]
+    fn ai_exec_rotates_at_cap_and_never_stops_writing() {
+        assert!(!should_rotate_ai_exec(AI_EXEC_LOG_MAX_SIZE - 1));
+        assert!(should_rotate_ai_exec(AI_EXEC_LOG_MAX_SIZE));
+    }
+
+    #[test]
     fn clamp_leaves_short_payloads_untouched() {
         assert_eq!(clamp("short", MAX_DETAIL_LEN), "short");
     }
@@ -316,7 +442,7 @@ mod tests {
     #[test]
     fn entry_is_one_greppable_line() {
         let line = format_entry(
-            RD_SCOPE,
+            TERM_SCOPE,
             42,
             "12:34:56.789",
             "INFO",
@@ -328,7 +454,7 @@ mod tests {
         );
         assert_eq!(
             line,
-            "[rd-guide] #000042 12:34:56.789 INFO  src=be run=rd-host-1 phase=probe evt=probe.output | line1\\nline2"
+            "[term] #000042 12:34:56.789 INFO  src=be run=rd-host-1 phase=probe evt=probe.output | line1\\nline2"
         );
         // A multi-line detail must never become multiple physical lines, or
         // `grep`/`tail -f` on debug.log would split one event into fragments.
@@ -337,7 +463,7 @@ mod tests {
 
     #[test]
     fn entry_falls_back_to_dash_for_missing_context() {
-        let line = format_entry(RD_SCOPE, 0, "00:00:00.000", "WARN", "fe", "", "", "boot", "x");
+        let line = format_entry(TERM_SCOPE, 0, "00:00:00.000", "WARN", "fe", "", "", "boot", "x");
         assert!(line.contains("run=- phase=- evt=boot"));
     }
 
@@ -354,7 +480,7 @@ mod tests {
             "upload_failed",
             "dir=/srv/x error=路径不存在",
         );
-        // 部署链路要能靠 scope 单独 grep 出来，且与 rd-guide / env-ops 区分开
+        // 部署链路要能靠 scope 单独 grep 出来，且与 env-ops 区分开
         assert!(line.starts_with("[deploy] #000007 "));
         assert!(line.contains("run=dep-1"));
         assert!(line.contains("phase=upload"));
@@ -375,4 +501,46 @@ mod tests {
 
     /// 与 `deploy_service::STEP_UPLOAD` 一致，仅用于断言输出形态。
     const STEP_UPLOAD_LABEL: &str = "upload";
+
+    // ===== 刀 100 · AI 执行流细化词表锁 =====
+
+    /// 源码级锁（先例：kickoffBrief STUDIO_SURFACES 扫描）：测试对象是 .rs 源文件本身。
+    /// 这些事件名就是李先生统一自测时要 grep 的通道口径 —— 谁把打点删了/改名了，
+    /// 锁先红，账不能悄悄断。（刻意不抽 event-name 常量表：那是为测试重构生产码。）
+    fn read_engine_source(rel: &str) -> String {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(rel);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("读不到 {}（文件被移动？先对上路径再谈锁）: {}", path.display(), e))
+    }
+
+    #[test]
+    fn ai_exec_stream_vocabulary_covers_quota_switch_and_chat_out() {
+        let retry = read_engine_source("src/plugins/ai_agent/engine/retry.rs");
+        for evt in [
+            "not_eligible", "quota_exhausted", "primary_dead", "chain_skip_same_name",
+            "chain_empty", "chain_ready", "params_adjust", "try", "switched",
+            "candidate_retry", "candidate_dead", "chain_exhausted", "health_mark", "model_retry",
+        ] {
+            assert!(retry.contains(&format!("\"{}\"", evt)), "retry.rs 缺换模决策树事件 {}（日志断链）", evt);
+        }
+        let llm = read_engine_source("src/plugins/ai_agent/engine/run/llm_call.rs");
+        for evt in [
+            "chat_out", "provider_error", "provider_error_after_compression",
+            "fallback_result", "truncate_exhausted",
+        ] {
+            assert!(llm.contains(&format!("\"{}\"", evt)), "llm_call.rs 缺聊天合流/恢复事件 {}（提示了什么将无从对账）", evt);
+        }
+        // scope 归流：命令层运行账不许再硬编码回 env-ops 一路
+        let cmd = read_engine_source("src/interface/commands/agent/run.rs");
+        assert!(cmd.contains("is_env_ops_agent"), "命令层运行账必须走共用判据分 scope");
+        assert!(cmd.contains("chain_assembled") && cmd.contains("rotation_no_healthy"),
+            "接班名册装配账与轮转失败账不许删 —— 「配了链怎么没换」全靠这两行回答");
+    }
+
+    #[test]
+    fn env_ops_identity_predicate_is_the_single_source() {
+        // 三路保原 scope 的名单若被改动，必须同时过这条锁与 util 里的同族锁
+        assert!(crate::plugins::ai_agent::engine::is_env_ops_agent("env-fix-assistant"));
+        assert!(!crate::plugins::ai_agent::engine::is_env_ops_agent("reverse-studio-assistant"));
+    }
 }

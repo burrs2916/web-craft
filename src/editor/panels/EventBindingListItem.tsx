@@ -7,7 +7,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import BoltIcon from "@mui/icons-material/Bolt";
 import { useEffect, useRef } from "react";
-import type { EventBinding } from "../../types/editor";
+import type { EventBinding, EventTriggerSource } from "../../types/editor";
 import { useEditorStore } from "../../store/editorStore";
 
 interface EventBindingListItemProps {
@@ -16,7 +16,17 @@ interface EventBindingListItemProps {
   highlighted?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  sourceComponentName?: string;
 }
+
+/** 触发源 → 主题色 token（用于卡片左侧色条 + BoltIcon） */
+const TRIGGER_SOURCE_COLORS: Record<EventTriggerSource, { border: string; icon: string }> = {
+  interaction: { border: "primary.main", icon: "primary.main" },
+  data:        { border: "secondary.main", icon: "secondary.main" },
+  threshold:   { border: "warning.main", icon: "warning.main" },
+  timer:       { border: "info.main",     icon: "info.main" },
+  state:       { border: "success.main",  icon: "success.main" },
+};
 
 const ACTION_LABELS: Record<string, string> = {
   highlight: '高亮',
@@ -55,9 +65,18 @@ const TRIGGER_SOURCE_LABELS: Record<string, string> = {
   state: '状态',
 };
 
-export function EventBindingListItem({ binding, isSource, highlighted, onEdit, onDelete }: EventBindingListItemProps) {
+export function EventBindingListItem({ binding, isSource, highlighted, onEdit, onDelete, sourceComponentName }: EventBindingListItemProps) {
   const components = useEditorStore((s) => s.components);
+  const eventDefinitions = useEditorStore((s) => s.eventDefinitions);
+  const dataSources = useEditorStore((s) => s.dataSources);
   const updateEventBinding = useEditorStore((s) => s.updateEventBinding);
+  const definitionName = binding.definitionId
+    ? eventDefinitions.find((d) => d.id === binding.definitionId)?.name
+    : undefined;
+  // callApi 引用接口定义：摘要直接显示定义名（活引用的可见性 —— 用户看列表即知调用的是哪个接口）
+  const refDsName = typeof binding.params?.dataSourceId === "string"
+    ? dataSources?.find((d) => d.id === binding.params?.dataSourceId)?.name
+    : undefined;
 
   const targetComp = components.find((c) => c.id === binding.targetComponentId);
   const sourceComp = components.find((c) => c.id === binding.sourceComponentId);
@@ -65,9 +84,10 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
   const eventLabel = EVENT_LABELS[binding.sourceEvent] ?? binding.sourceEvent;
   const actionLabel = ACTION_LABELS[binding.targetAction] ?? binding.targetAction;
   const targetName = targetComp?.name ?? binding.targetComponentId;
-  const sourceName = binding.sourceComponentId === '*'
-    ? '任意组件'
-    : (sourceComp?.name ?? binding.sourceComponentId);
+  const sourceName = sourceComponentName
+    ?? (binding.sourceComponentId === '*'
+      ? '任意组件'
+      : (sourceComp?.name ?? binding.sourceComponentId));
   const isEnabled = binding.enabled !== false;
   const triggerLabel = TRIGGER_SOURCE_LABELS[binding.triggerSource ?? 'interaction'] ?? '';
 
@@ -82,15 +102,20 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
     }
   }, [highlighted]);
 
+  const triggerSrc = (binding.triggerSource ?? "interaction") as EventTriggerSource;
+  const colors = TRIGGER_SOURCE_COLORS[triggerSrc] ?? TRIGGER_SOURCE_COLORS.interaction;
+
   return (
     <Box
       ref={rootRef}
       sx={{
+        position: 'relative',
         display: 'flex',
         alignItems: 'center',
         gap: 0.5,
         py: 0.75,
         px: 1,
+        pl: 1.75,
         borderRadius: 1,
         border: 1,
         borderColor: highlighted ? 'primary.main' : 'divider',
@@ -113,7 +138,22 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
         transition: highlighted ? 'background-color 0.3s, box-shadow 0.3s' : undefined,
       }}
     >
-      <BoltIcon sx={{ fontSize: 14, color: isEnabled ? 'primary.main' : 'text.disabled', flexShrink: 0 }} />
+      {/* 触发源色条（左侧 3px） */}
+      <Box
+        sx={{
+          position: 'absolute',
+          left: 0,
+          top: 4,
+          bottom: 4,
+          width: 3,
+          borderTopRightRadius: 3,
+          borderBottomRightRadius: 3,
+          bgcolor: colors.border,
+          opacity: isEnabled ? 1 : 0.4,
+        }}
+      />
+
+      <BoltIcon sx={{ fontSize: 14, color: isEnabled ? colors.icon : 'text.disabled', flexShrink: 0 }} />
 
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography
@@ -137,8 +177,24 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
           <Box component="span" sx={{ color: 'primary.main' }}>
             {binding.targetAction === 'callApi' ? '调用接口' : `${targetName}.${actionLabel}`}
             {binding.params?.boundCompApi ? '（绑定组件）' : ''}
+            {refDsName ? `（接口定义：${refDsName}）` : binding.params?.dataSourceId ? '（接口定义：引用失效）' : ''}
           </Box>
         </Typography>
+        {binding.definitionId && (
+          <Typography
+            variant="caption"
+            sx={{
+              display: "block",
+              fontSize: "0.62rem",
+              color: "text.secondary",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            定义：{definitionName ?? `${binding.definitionId}（已删除）`}
+          </Typography>
+        )}
         {binding.condition && (
           <Typography
             variant="caption"

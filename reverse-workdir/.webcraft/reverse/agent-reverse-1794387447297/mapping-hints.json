@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "generatedBy": "webcraft-reverse-pipeline-v1",
+  "types": {
+    "header": [
+      "navbar-horizontal",
+      "container"
+    ],
+    "nav": [
+      "navbar-horizontal",
+      "container"
+    ],
+    "hero": [
+      "hero-band",
+      "container",
+      "text",
+      "image",
+      "video",
+      "link-button"
+    ],
+    "feature-grid": [
+      "feature-cards",
+      "check-list",
+      "list",
+      "container"
+    ],
+    "steps": [
+      "steps",
+      "steps-vertical",
+      "list"
+    ],
+    "pricing": [
+      "feature-cards",
+      "list",
+      "container"
+    ],
+    "gallery": [
+      "gallery-grid",
+      "carousel",
+      "list"
+    ],
+    "faq": [
+      "accordion",
+      "list"
+    ],
+    "form": [
+      "form-container",
+      "container"
+    ],
+    "cta": [
+      "container",
+      "text",
+      "link-button",
+      "float-button"
+    ],
+    "list": [
+      "list",
+      "article-list-card",
+      "check-list",
+      "table"
+    ],
+    "table": [
+      "table",
+      "list"
+    ],
+    "select": [
+      "form-select",
+      "container"
+    ],
+    "media": [
+      "image",
+      "video",
+      "container"
+    ],
+    "text": [
+      "text",
+      "container"
+    ],
+    "footer": [
+      "site-footer",
+      "container",
+      "text",
+      "list",
+      "link-button"
+    ],
+    "section": [
+      "section-band",
+      "stat-band",
+      "logo-marquee",
+      "testimonial-wall",
+      "container",
+      "text",
+      "image",
+      "list"
+    ],
+    "unknown": [
+      "container",
+      "text"
+    ]
+  },
+  "note": "推荐 ≠ 白名单：权威闸门是 validateBlocksMap（type ∈ 注册表、config 键 ∈ configSchema，越界降级/丢弃并写入 report.md）。规则版提案是下限基线，LLM 只需改进 unknown/降级/低置信区块。"
+}

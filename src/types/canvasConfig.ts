@@ -19,6 +19,11 @@ export interface CanvasMetadata {
   description: string;
   keywords: string[];
   favicon: string;
+  /**
+   * 反推占位视图标记（materialize 为 skipped 页生成占位时置 true）。
+   * 预览/发布链路据此提示「链接可达但内容为空」的断头路视图；非反推场景不设置。
+   */
+  placeholder?: boolean;
 }
 
 export interface CanvasConfig {
@@ -35,6 +40,12 @@ export interface CanvasConfig {
   maxWidth: number | null;
   /** 页面 SEO 元数据 */
   metadata: CanvasMetadata;
+  /**
+   * 站点呈现模式（S1，2026-10-30 决策 1A）：
+   * - undefined / 'contain' —— 缺省：等比塞进视口、居中、禁滚动（2026-10-26 定案，老场景零变化）
+   * - 'width-fill'         —— 按宽铺满 + 纵向滚动 + 内容高画布（文档流长页，反推导入站点）
+   */
+  fitMode?: "contain" | "width-fill";
 }
 
 export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
@@ -68,7 +79,7 @@ export const DEFAULT_CANVAS_CONFIG: CanvasConfig = {
 
 export function normalizeCanvasConfig(raw: Partial<CanvasConfig> | undefined): CanvasConfig {
   if (!raw) return { ...DEFAULT_CANVAS_CONFIG };
-  return {
+  const cfg: CanvasConfig = {
     ...DEFAULT_CANVAS_CONFIG,
     ...raw,
     minHeight: clampNumber(raw.minHeight, 200, 8640, DEFAULT_CANVAS_CONFIG.minHeight),
@@ -77,6 +88,13 @@ export function normalizeCanvasConfig(raw: Partial<CanvasConfig> | undefined): C
     padding: { ...DEFAULT_CANVAS_CONFIG.padding, ...raw.padding },
     metadata: { ...DEFAULT_CANVAS_CONFIG.metadata, ...raw.metadata },
   };
+  // fitMode 只认白名单值；脏值/缺省不落键 → 老场景对象形状与序列化字节零变化
+  if (raw.fitMode === "contain" || raw.fitMode === "width-fill") {
+    cfg.fitMode = raw.fitMode;
+  } else {
+    delete cfg.fitMode;
+  }
+  return cfg;
 }
 
 function clampNumber(value: number | undefined, min: number, max: number, fallback: number): number {

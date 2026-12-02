@@ -10,9 +10,11 @@ import {
   ClipboardIcon,
   ClipboardTextIcon,
   MagnifyingGlassIcon,
-  MonitorIcon,
   PlugsConnectedIcon,
   FolderIcon,
+  FolderOpenIcon,
+  SelectionIcon,
+  UploadSimpleIcon,
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
@@ -22,7 +24,6 @@ interface TerminalToolbarProps {
   onNewTab?: () => void;
   onCloseTab?: () => void;
   onOpenAiCopilot?: () => void;
-  onOpenRemoteDesktop?: () => void;
   onOpenSftp?: () => void;
   onClearBuffer?: () => void;
   onCopy?: () => void;
@@ -30,15 +31,19 @@ interface TerminalToolbarProps {
   onFind?: () => void;
   findOpen?: boolean;
   isSshSession?: boolean;
-  activeTabKind?: 'terminal' | 'sftp';
   onOpenConnections?: () => void;
+  onSelectAll?: () => void;
+  /** Current working directory of the active local session — enables "open folder". */
+  cwd?: string;
+  onRevealCwd?: () => void;
+  /** 选文件放入当前目录：本地复制进 cwd，SSH 上传到远端。 */
+  onUploadToCwd?: () => void;
 }
 
 export function TerminalToolbar({
   onNewTab,
   onCloseTab,
   onOpenAiCopilot,
-  onOpenRemoteDesktop,
   onOpenSftp,
   onClearBuffer,
   onCopy,
@@ -46,10 +51,12 @@ export function TerminalToolbar({
   onFind,
   findOpen,
   isSshSession,
-  activeTabKind = 'terminal',
   onOpenConnections,
+  onSelectAll,
+  cwd,
+  onRevealCwd,
+  onUploadToCwd,
 }: TerminalToolbarProps) {
-  const isSftpTab = activeTabKind === 'sftp';
   const { t } = useTranslation('terminal');
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -87,8 +94,8 @@ export function TerminalToolbar({
         </Tooltip>
       </Box>
 
-      {/* 编辑操作按钮组（仅终端标签显示） */}
-      {!isSftpTab && (
+      {/* 编辑操作按钮组 */}
+      {(
         <>
           <Divider orientation="vertical" flexItem sx={{ mx: 0.5, borderColor: 'divider' }} />
           <Box sx={{ display: 'flex', gap: 0.25, alignItems: 'center' }}>
@@ -120,6 +127,29 @@ export function TerminalToolbar({
                 />
               </IconButton>
             </Tooltip>
+            <Tooltip title={t('select_all')}>
+              <IconButton size="small" onClick={onSelectAll}>
+                <SelectionIcon size={16} color={isDark ? '#8FA3B0' : '#5A6B64'} />
+              </IconButton>
+            </Tooltip>
+            {!isSshSession && (
+              <Tooltip title={t('reveal_cwd')}>
+                <IconButton size="small" onClick={onRevealCwd} disabled={!cwd}>
+                  <FolderOpenIcon size={16} color={isDark ? '#8FA3B0' : '#5A6B64'} />
+                </IconButton>
+              </Tooltip>
+            )}
+            {/* 上传到当前目录：本地 = 复制进 cwd；SSH = 上传到远端。
+                本地会话未知 cwd 时禁用；SSH 始终可用（落远端 home）。 */}
+            <Tooltip title={t('upload_to_cwd')}>
+              <IconButton
+                size="small"
+                onClick={onUploadToCwd}
+                disabled={!isSshSession && !cwd}
+              >
+                <UploadSimpleIcon size={16} color={isDark ? '#8FA3B0' : '#5A6B64'} />
+              </IconButton>
+            </Tooltip>
           </Box>
         </>
       )}
@@ -134,19 +164,11 @@ export function TerminalToolbar({
           </IconButton>
         </Tooltip>
         {isSshSession && (
-          <Tooltip title={t('open_remote_desktop')}>
-            <IconButton size="small" onClick={onOpenRemoteDesktop}>
-              <MonitorIcon size={16} color={isDark ? '#38BDF8' : '#0277BD'} />
-            </IconButton>
-          </Tooltip>
-        )}
-        {isSshSession && (
           <Tooltip title={t('open_sftp')}>
-            <IconButton size="small" onClick={onOpenSftp} sx={isSftpTab ? activeBtnSx : {}}>
+            <IconButton size="small" onClick={onOpenSftp}>
               <FolderIcon
                 size={16}
-                color={isSftpTab ? '#FBBF24' : isDark ? '#FBBF24' : '#D97706'}
-                weight={isSftpTab ? 'fill' : 'regular'}
+                color={isDark ? '#FBBF24' : '#D97706'}
               />
             </IconButton>
           </Tooltip>

@@ -54,3 +54,6 @@ start.sh
 # Temp dirs (icon generation intermediates, batch6 decision)
 .tmp/
 .tmp-theme-demo/
+
+# Dumate session/inbox scratch (runtime error dumps must never be committed)
+.dumate/

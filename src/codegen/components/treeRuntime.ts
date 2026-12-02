@@ -361,25 +361,32 @@ function loadInto(lbl){
   var txt = lbl.querySelector('.${uid}-${TC}');
   setHint(key, LAZY_LOADING_TEXT, false);
   var url = buildUrl(tpl, txt ? txt.textContent : '', lbl.getAttribute('data-value') || '', key);
-  var init = { method: LAZY_METHOD };
   var headers = {};
   if (LAZY_HEADERS) {
-    try { var h = JSON.parse(LAZY_HEADERS); if (h && typeof h === 'object') { for (var hk in h) headers[hk] = h[hk]; } } catch (e) { /* 非法 JSON 忽略，不阻断加载 */ }
+    try { var h = JSON.parse(LAZY_HEADERS); if (h && typeof h === 'object') { for (var hk in h) headers[hk] = h[hk]; } } catch (e) {}
   }
-  if (LAZY_AUTH) {
-    try { var tk = localStorage.getItem('token') || ''; if (tk) headers['Authorization'] = 'Bearer ' + tk; } catch (e) {}
+  if (LAZY_METHOD !== 'GET') headers['Content-Type'] = 'application/json';
+  var bodyObj = LAZY_METHOD !== 'GET' ? { key: key, value: lbl.getAttribute('data-value') || '', label: txt ? txt.textContent : '' } : undefined;
+  /* 三层分离：window.__wc_http.request 是首选（http.ts 内部处理 auth 三态/拼 base/JSON 序列化）。
+     若 http.js 未加载（纯内联 IIFE/沙箱 eval 场景），降级到内联 fetch 保持兼容（自带鉴权头）。 */
+  var reqApi = window.__wc_http;
+  var p;
+  if (reqApi && typeof reqApi.request === 'function') {
+    p = reqApi.request(url, { method: LAZY_METHOD, headers: headers, data: bodyObj, auth: LAZY_AUTH === null ? undefined : LAZY_AUTH })
+      .then(function(res){ return res.data; });
+  } else {
+    var init = { method: LAZY_METHOD, headers: headers };
+    if (LAZY_AUTH) {
+      try { var tk = localStorage.getItem('token') || ''; if (tk) headers['Authorization'] = 'Bearer ' + tk; } catch (e) {}
+    }
+    if (LAZY_METHOD !== 'GET') init.body = JSON.stringify(bodyObj);
+    p = fetch(url, init).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
   }
-  if (LAZY_METHOD !== 'GET') {
-    init.body = JSON.stringify({ key: key, value: lbl.getAttribute('data-value') || '', label: txt ? txt.textContent : '' });
-    headers['Content-Type'] = 'application/json';
-  }
-  init.headers = headers;
-  fetch(url, init).then(function(r){
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
-  }).then(function(json){
+  p.then(function(json){
     var kids = normalize(json);
-    /* 重建型变体在加载期间已重绘 → 按 key 现查当前元素再打标记（变量名沿用 lbl，parity 契约不断） */
     lbl = ${o.container}.querySelector('.${uid}-${RC}[data-key="' + key + '"]') || lbl;
     lbl.setAttribute('data-loaded', '1');
     if (!kids.length) {
@@ -480,12 +487,16 @@ function fire(el){
      解析失败诚实回落空对象，绝不崩事件编排。 */
   try { detail.record = JSON.parse(el.getAttribute('data-record') || '{}'); }
   catch (recErr) { detail.record = {}; }
-  /* 通道 A：派发 node-click 源事件（bubbles 冒泡到组件根，事件 tab 绑定可观测/编排） */
+  /* 通道 A：派发 node-click 源事件（bubbles 冒泡到组件根，事件 tab 绑定可观测/编排）。
+     try 抛错 ≠ 只有老浏览器：Node 测试环境（无 CustomEvent/document）也会进 catch，
+     兜底前必须探测 document 存在，否则沙箱 eval 里把 catch 变成二次 ReferenceError。 */
   try { el.dispatchEvent(new CustomEvent(NODE_CLICK_EVENT, { detail: detail, bubbles: true })); }
   catch (err) {
-    var ev = document.createEvent('CustomEvent');
-    ev.initCustomEvent(NODE_CLICK_EVENT, true, false, detail);
-    el.dispatchEvent(ev);
+    if (typeof document !== "undefined") {
+      var ev = document.createEvent('CustomEvent');
+      ev.initCustomEvent(NODE_CLICK_EVENT, true, false, detail);
+      el.dispatchEvent(ev);
+    }
   }
   /* 真跳转：url 与（发布端解析成功的）page —— 树节点非 <a>，无原生导航行为 */
   if (href) {

@@ -1,5 +1,7 @@
-import type { KeyboardEvent } from "react";
+import { useMemo, type KeyboardEvent } from "react";
 import { useWebsiteAuthStore, extractUserFromJwt, encodeAuthBody } from "../../../store/websiteAuthStore";
+import { useEditorStore } from "../../../store/editorStore";
+import { findResolvedEndpoint, withApiBase } from "../../data/endpointRef";
 import type { LoginFormConfigValues } from "./config";
 import type { LoginFormState } from "./useLoginFormState";
 import { getNested, parseExpiresIn } from "./shared";
@@ -39,8 +41,20 @@ export function useLoginActions(
   const extractAndCacheResponse = useWebsiteAuthStore((s) => s.extractAndCacheResponse);
   const getUserProfileCandidateKeys = useWebsiteAuthStore((s) => s.getUserProfileCandidateKeys);
 
+  // 登录端点地址解析：端点编排（含接口定义引用）优先，旧 apiUrl/method 字段兜底 ——
+  // 与发布端 codegen（scriptFlow）同一优先级，编辑器预览与产物行为一致。
+  const dataSources = useEditorStore((s) => s.dataSources);
+  const apiBaseUrl = useEditorStore((s) => s.apiConfig?.baseUrl);
+  const loginEndpoint = useMemo(
+    () => findResolvedEndpoint(endpoints, "login", dataSources),
+    [endpoints, dataSources],
+  );
+  // 相对路径拼全局根地址（完整 URL 豁免）——与产物 __wc_buildUrl 同语义，三端同一地址
+  const loginUrl = withApiBase(loginEndpoint?.path || apiUrl, apiBaseUrl);
+  const loginMethod = loginEndpoint?.method || method;
+
   const handleLogin = async () => {
-    if (!apiUrl) {
+    if (!loginUrl) {
       setError("未配置 API 地址");
       return;
     }
@@ -58,8 +72,8 @@ export function useLoginActions(
           const tv = tenant || tenantDefaultValue;
           if (tv) headers[tenantHeaderName] = tv;
         }
-        const response = await fetch(apiUrl, {
-          method,
+        const response = await fetch(loginUrl, {
+          method: loginMethod,
           headers,
           body: JSON.stringify({ phone: smsPhone, code: smsCode, captcha: captchaValue || undefined }),
           credentials: authMode === "session" ? "include" : "same-origin",
@@ -142,8 +156,8 @@ export function useLoginActions(
         const tv = tenant || tenantDefaultValue;
         if (tv) headers[tenantHeaderName] = tv;
       }
-      const response = await fetch(apiUrl, {
-        method,
+      const response = await fetch(loginUrl, {
+        method: loginMethod,
         headers,
         body: enc.body,
         credentials: authMode === "session" ? "include" : "same-origin",
@@ -197,7 +211,7 @@ export function useLoginActions(
 
   // ─── v5 动态参数模式：从 authParams 构建请求 ───
   async function handleDynamicLogin() {
-    if (!apiUrl) { setError("未配置 API 地址"); return; }
+    if (!loginUrl) { setError("未配置 API 地址"); return; }
 
     // 校验必填
     for (const p of authParams) {
@@ -226,7 +240,7 @@ export function useLoginActions(
       });
 
       // 构建 URL（含 query 参数）
-      let url = apiUrl;
+      let url = loginUrl;
       if (Object.keys(queryParams).length > 0) {
         const sep = url.includes("?") ? "&" : "?";
         url += sep + new URLSearchParams(queryParams).toString();
@@ -345,7 +359,7 @@ export function useLoginActions(
         const tv = tenant || tenantDefaultValue;
         if (tv) headers[tenantHeaderName] = tv;
       }
-      const resp = await fetch(smsEndpoint, {
+      const resp = await fetch(withApiBase(smsEndpoint, apiBaseUrl), {
         method: "POST",
         headers,
         body: JSON.stringify({ phone: smsPhone }),

@@ -131,9 +131,9 @@ describe("P0-2 codegen POST apiBody", () => {
     );
     expect(html).toContain("var apiBodyRaw = ");
     // 请求体按原文 JSON 字符串发送（对象直传 fetch 会抛 TypeError），并自动补 Content-Type
-    expect(html).toContain("body = apiBodyRaw");
-    expect(html).toContain('headers["Content-Type"] = "application/json"');
-    expect(html).toContain('(apiMethod === "GET" || apiMethod === "HEAD") ? undefined : body');
+    expect(html).toContain("data: (apiBodyRaw && apiMethod !== \"GET\" && apiMethod !== \"HEAD\") ? apiBodyRaw : undefined");
+    // 降级分支（__wc_http 未就绪时）请求体同口径
+    expect(html).toContain('var __body = (apiBodyRaw && apiMethod !== "GET" && apiMethod !== "HEAD") ? apiBodyRaw : undefined;');
   });
 
   test("静态模式不生成 apiBody 逻辑", () => {
@@ -270,7 +270,7 @@ describe("P2-数值格式化与趋势行为", () => {
     expect(html).toContain('("加载失败")');
     // 统一骨架承载取数（URL/认证/请求体/轮询）
     expect(html).toContain("doFetch");
-    expect(html).toContain("getNestedValue");
+    expect(html).toContain("responsePath:");
 
     const staticHtml2 = genMetric(scene, baseComponent({ config: { title: "M", value: 42 } }));
     expect(staticHtml2).not.toContain('-status" style="display:none');

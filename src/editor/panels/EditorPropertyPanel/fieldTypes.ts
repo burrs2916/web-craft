@@ -41,6 +41,8 @@ export const HANDLED_FIELD_TYPES = [
   "list-editor",
   "category-values",
   "series-values",
+  "matrix-values",
+  "dataset-transform",
   "tree-editor",
   "form-fields",
   "global-datasource",

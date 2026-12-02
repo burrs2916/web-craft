@@ -7,6 +7,7 @@
 
 import { getEffectiveTransform } from "../../types/editor";
 import type { SceneComponent, BreakpointId } from "../../types/editor";
+import { isStickyFooter } from "../renderers/siteFooterShared";
 
 /**
  * 计算所有可见组件在指定断点下的绝对底部坐标。
@@ -20,6 +21,9 @@ export function computeContentBottom(
   let maxBottom = 0;
   for (const comp of components) {
     if (!comp.visible) continue;
+    // 贴底页脚靠 bottom:0 挂在内容底，自身不参与内容高计算——否则形成
+    // 「页脚撑高画布 → 画布决定页脚位置」的循环依赖。与发布端 scrollHeight 同口径。
+    if (isStickyFooter(comp)) continue;
     const tf = getEffectiveTransform(comp, breakpoint);
     let absY = tf.y;
     let pid: string | null = comp.parentId ?? null;

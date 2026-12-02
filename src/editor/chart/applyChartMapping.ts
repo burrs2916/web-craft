@@ -20,6 +20,27 @@
  *       data.cats          → 本身已是数组则原样返回（适合已结构化的字段）
  */
 
+import {
+  assembleShape,
+  roleConfigKey,
+  shapeDef,
+  shapeRolesReady,
+  type ChartMapShape,
+} from "./chartMappingShapes";
+
+export type { ChartMapShape };
+// 形状层统一从这里出线：面板 / 渲染器 / codegen 只认一个入口，避免两处各写一份 import 路径。
+export {
+  APPLY_CHART_SHAPE_JS,
+  CHART_MAP_SHAPES,
+  CHART_SHAPE_OF_TYPE,
+  roleConfigKey,
+  shapeDef,
+  shapeMissingRoles,
+  shapeRolesReady,
+} from "./chartMappingShapes";
+export type { ChartMapRole, ChartMapShapeDef } from "./chartMappingShapes";
+
 export interface ChartDataMap {
   /** X 轴类目字段路径；留空 → 自动用 1、2、3… 编号 */
   chartMapCategories?: string;
@@ -27,17 +48,51 @@ export interface ChartDataMap {
   chartMapValues?: string;
   /** 系列名称（逗号分隔，与数值字段一一对应）；留空 = 自动取字段名 */
   chartMapSeriesName?: string;
+  /**
+   * 映射形状（2026-10-30 形状层）：结构型图表按自身数据契约收敛后端返回。
+   * 未写 = "name-value"（类目-数值老路径）→ 老实例与既有 12 图行为零变化。
+   */
+  chartMapShape?: ChartMapShape;
+  /** 其余形状角色键（chartMapSource / chartMapName / chartMapDims …）按形状声明落在这里 */
+  [roleKey: string]: unknown;
 }
 
 export interface ChartMappedData {
   categories: string[];
   values: number[] | number[][];
   seriesName: string[];
+  /** 形状装配（非 name-value）写回的是该图自己的存储键，故允许任意键 */
+  [storageKey: string]: unknown;
 }
 
-/** 是否真的配置了映射（数值字段是必填项，缺它等于没映射） */
+/** 本组件配置的映射形状；未写 = name-value（老实例零变化） */
+export function chartMapShapeOf(map: ChartDataMap | undefined | null): ChartMapShape {
+  const s = map?.chartMapShape;
+  return s && shapeDef(s as ChartMapShape) ? (s as ChartMapShape) : "name-value";
+}
+
+/** 是否真的配置了映射（name-value 看数值字段；其余形状看必填角色是否配齐） */
 export function hasChartMapping(map: ChartDataMap | undefined | null): boolean {
-  return Boolean(map && map.chartMapValues && String(map.chartMapValues).trim());
+  if (!map) return false;
+  const shape = chartMapShapeOf(map);
+  if (shape === "name-value") return Boolean(map.chartMapValues && String(map.chartMapValues).trim());
+  return shapeRolesReady(shape, map as Record<string, unknown>);
+}
+
+/**
+ * 收集 config 里属于「接口映射」的全部键（chartMap*）。
+ * 编辑区取数骨架与发布端编译期共用这一份口径 —— 形状再怎么加，两端拿到的都是同一组键，
+ * 不会出现「面板写了新角色、发布端没带走」的异形。键序排序固定，产物可复现。
+ */
+export function collectChartMap(config: Record<string, unknown> | undefined | null): ChartDataMap {
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(config ?? {}).sort()) {
+    if (!k.startsWith("chartMap")) continue;
+    const v = config![k];
+    if (v == null || String(v).trim() === "") continue;
+    out[k] = String(v);
+  }
+  return out as ChartDataMap;
 }
 
 /** 点路径 / [n] 下标取值（不动通配 []） */
@@ -89,7 +144,42 @@ function toNum(v: unknown): number {
   return isNaN(n) ? 0 : n;
 }
 
+/**
+ * 形状装配的取数前置：把每个角色的字段路径解析成原始数组，再交给 assembleShape。
+ * 这里只管「取哪一列」，不管「拼成什么形状」—— 后者两端同构的唯一本体在 chartMappingShapes.ts。
+ */
+function assembleForShape(raw: unknown, map: ChartDataMap, shape: ChartMapShape): Record<string, unknown> {
+  const cols: Record<string, unknown> = {};
+  for (const role of shapeDef(shape).roles) {
+    const path = map[roleConfigKey(role.key)];
+    if (path == null || String(path).trim() === "") continue;
+    // text 角色是用户直接打的字（系列名），绝不能当路径去解析
+    if (role.input === "text") {
+      cols[role.key] = String(path).split(",").map((s) => s.trim()).filter(Boolean);
+      continue;
+    }
+    const parts = String(path).split(",").map((s) => s.trim()).filter(Boolean);
+    if (role.multi) {
+      if (role.key === "dims") {
+        cols.dims = parts.map(leafName);
+        cols.dimsLists = parts.map((p) => resolveSeries(raw, p));
+      } else {
+        cols[role.key] = parts.map((p) => resolveSeries(raw, p));
+        cols[`${role.key}Labels`] = parts.map(leafName);
+      }
+      continue;
+    }
+    cols[role.key] = resolveSeries(raw, String(path));
+    cols[`${role.key}Label`] = leafName(String(path));
+  }
+  return assembleShape(shape, cols);
+}
+
 export function applyChartMapping(raw: unknown, map: ChartDataMap): ChartMappedData {
+  // 形状分派：非「类目-数值」的图表按自己的数据契约装配（结构型图表 14 个）。
+  const shape = chartMapShapeOf(map);
+  if (shape !== "name-value") return assembleForShape(raw, map, shape) as unknown as ChartMappedData;
+
   const valuePaths = String(map.chartMapValues ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -144,6 +234,10 @@ export function applyChartMapping(raw: unknown, map: ChartDataMap): ChartMappedD
  */
 export const APPLY_CHART_MAPPING_JS = `
 function applyChartMapping(raw, map) {
+  // 形状分派（与编辑区 applyChartMapping 同一判据）：非类目-数值 → 交给形状装配器。
+  // assembleChartShape 由 codegen 在同批注入（仅当 shape 非 name-value，其余产物零字节）。
+  var shape = map.chartMapShape || "name-value";
+  if (shape !== "name-value") return assembleChartShape(shape, raw, map, resolveSeries, toNum);
   function resolvePath(obj, path) {
     if (!obj || !path) return undefined;
     var keys = path.replace(/\\[(\\d+)\\]/g, ".$1").split(".").filter(Boolean);

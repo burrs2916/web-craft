@@ -142,6 +142,7 @@ pub fn ensure_server_env_setup_agent(
         existing.temperature = 0.2;
         existing.max_iterations = 80;
         existing.fallback_model_id = None;
+        existing.fallback_model_ids = vec![]; // 刀 98：重置即清空备用链
         existing.workspace_dir = crate::plugins::ai_agent::file_tool::get_default_workspace_dir(SRV_ENV_SETUP_AGENT_ID)
             .to_string_lossy()
             .to_string();
@@ -150,10 +151,9 @@ pub fn ensure_server_env_setup_agent(
         return Ok(SRV_ENV_SETUP_AGENT_ID.to_string());
     }
 
-    let resolved_model = match model_id {
-        Some(m) if !m.is_empty() => Some(m),
-        _ => service.list_models()?.first().map(|m| m.id.clone()),
-    };
+    // 模型绑定口径（2026-12 李先生）：模型由用户自己绑，播种不静默替挑；
+    // 未绑定时前端发送闸门提示（useAgentChat dispatchRun）。
+    let resolved_model = model_id.filter(|m| !m.is_empty());
 
     let (agent_name, agent_desc) = if is_en {
         ("Server Environment Setup Assistant", "Dedicated assistant that probes and installs the deploy environment (nginx, systemd, firewall) on the site's bound server via the terminal_session tool.")
@@ -175,6 +175,7 @@ pub fn ensure_server_env_setup_agent(
         permission_mode: "auto".to_string(),
         always_allowed_tools: vec!["terminal_session".to_string()],
         fallback_model_id: None,
+        fallback_model_ids: vec![], // 刀 98：内置助手不预设备用链（用户自己加）
         workspace_dir: crate::plugins::ai_agent::file_tool::get_default_workspace_dir(SRV_ENV_SETUP_AGENT_ID)
             .to_string_lossy()
             .to_string(),

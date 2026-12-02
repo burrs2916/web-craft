@@ -6,10 +6,10 @@ import MenuItem from '@mui/material/MenuItem';
 import Slider from '@mui/material/Slider';
 import Switch from '@mui/material/Switch';
 import IconButton from '@mui/material/IconButton';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 import type { ConfigField } from '../../../types/editor';
 import { useEditorStore } from '../../../store/editorStore';
+import { apiDataSourceOptions } from '../../data/endpointRef';
 import { FormFieldsEditor } from '../../fields/FormFieldsEditor';
 import { GlobalDataSourceSelect } from '../../fields/GlobalDataSourceSelect';
 import { ButtonActionEditor } from '../../fields/ButtonActionEditor';
@@ -41,6 +41,8 @@ import { CalendarGridEditor } from './fields/CalendarGridEditor';
 import { CalendarBasicEditor } from './fields/CalendarBasicEditor';
 import { CategoryValuesEditor } from './fields/CategoryValuesEditor';
 import { SeriesValuesEditor } from './fields/SeriesValuesEditor';
+import { MatrixValuesEditor } from './fields/MatrixValuesEditor';
+import { DatasetTransformEditor } from './fields/DatasetTransformEditor';
 import type { FieldRendererProps } from './shared';
 
 export function SchemaFieldRow({
@@ -61,33 +63,14 @@ export function SchemaFieldRow({
   // 与 ConfigFieldRenderer 的 hidden 判定一致：隐藏字段整行（含帮助/诊断）都不渲染
   if (field.hidden?.(config)) return null;
   const diag = field.diagnose?.(config) ?? null;
-  // help ⓘ 渲染规则（用户多次反馈「多余的按钮不需要、这个 help 也不需要在这里放」）：
-  // 判据一句话 = 「ⓘ 绝对定位在行右上（top:2; right:0），简单内联控件右上本就是空位、不压人；
-  // 复合编辑器右侧全是操作钮/触发器/内容，ⓘ 要么压住它们、要么只是个没人理的悬浮按钮」—— 后者删。
-  // 演进（全部来自用户实测，不是猜的）：
-  // - number：行尾 +/- 步进钮，ⓘ 压住钮（2026-10-13 拍板）；
-  // - toggle：行是「label 左 + Switch 右」（space-between），ⓘ 正压住 Switch（2026-10-14）；
-  // - text / textarea **且已有 placeholder**：浮动标签升到上沿，ⓘ 压标签观感突兀（2026-10-14）；
-  // - **复合编辑器一律不渲染**（2026-10-16 用户实测）：懒加载「请求头」(map-editor) 与
-  //   「节点结构」(tree-editor) 最右的 ⓘ 只有 hover tooltip、没有实际作用，还会压住页面控件
-  //   （树节点行 hover 展开的上移/下移/删除钮正被它压住）→ 按「有类似问题的也删掉」扩到全部
-  //   复合/dense 类型：map-editor / tree-editor / list-editor / cascader-options / menu-items /
-  //   pane-editor / tab-editor / form-fields / table-editor / json-data / icon-picker /
-  //   metric-icon-picker / api-field-picker / api-columns-picker / row-filters / file /
-  //   tagMultiSelect / button-action / calendar-*-editor / keyValueMapping 等。
-  //   （table-editor / json-data 的 help 本就走 props 由编辑器内部呈现，ⓘ 属于重复。）
-  // - slider：行尾是「数值显示 + 左右步进钮」，ⓘ 压数值 → 同删。
-  // 保留面只剩「简单内联控件」：text / textarea **无 placeholder** / select / color
-  // （控件不占右上，ⓘ 落在标签旁空位 → 2026-10-14 定调照常渲染，不丢必要口径）。
-  // 判据用**白名单**而非排除名单：新 type 进来默认不渲染 ⓘ，不会再漏一个撞一个。
-  // schema 里的 help 一律保留（信息不丢，待更合适的呈现面）。
-  const showHelp =
-    Boolean(field.help) &&
-    (field.type === 'text' || field.type === 'textarea' || field.type === 'select' || field.type === 'color') &&
-    !((field.type === 'text' || field.type === 'textarea') && Boolean(field.placeholder));
-
+  // help ⓘ 已全量下线（2026-11-16 用户定调）：属性栏任何字段都不再渲染右上角信息图标。
+  // 演进：先逐类删（number / toggle / 带 placeholder 的 text / 复合编辑器 / slider），
+  // 最后连「简单内联控件」白名单（text 无 placeholder / select / color）也一并清除——
+  // 用户实测该图标只有 hover 提示、没有实际操作价值，还占右上角视觉。
+  // schema 里的 help 字段本身保留不删：table-editor / json-data / static-data 等编辑器
+  // 仍通过 props 把 help 渲染成内部 caption（见下方 ConfigFieldRenderer 分支），信息不丢。
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0, position: 'relative' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <ConfigFieldRenderer
         field={field}
         value={value}
@@ -97,24 +80,50 @@ export function SchemaFieldRow({
         componentId={componentId}
       />
       <DiagLine diag={diag} />
-      {showHelp && (
-        <Box
-          component="span"
-          sx={{
-            position: 'absolute',
-            top: 2,
-            right: 0,
-            display: 'inline-flex',
-            lineHeight: 1,
-            opacity: 0.4,
-            cursor: 'help',
-            '&:hover': { opacity: 1 },
-          }}
-        >
-          <InfoOutlined sx={{ fontSize: 12, color: 'text.disabled' }} titleAccess={field.help} />
-        </Box>
-      )}
     </Box>
+  );
+}
+
+/**
+ * 普通下拉（非 editable / 非 dynamicOptions 的 select 分支）。
+ *
+ * ConfigFieldRenderer 是普通函数调用、case 内不能挂 hook，故抽成组件：
+ * - `optionsSource:"apiDataSources"`：选项以 store 的接口定义列表为真源
+ *   （与 ObjectListEditor 条目下拉同一 `apiDataSourceOptions` 口径），并前置
+ *   「不引用（手填地址）」空选项 —— 引用与手填双轨并存，codegen 引用优先；
+ * - 无 optionsSource：维持 `field.options` 静态候选，行为不变。
+ */
+function PlainSelectConfigField({
+  field,
+  value,
+  onChange,
+}: {
+  field: ConfigField;
+  value: unknown;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  const dataSources = useEditorStore((s) => s.dataSources);
+  const staticOpts = field.options ?? [];
+  const opts = field.optionsSource === "apiDataSources"
+    ? [{ label: '不引用（手填地址）', value: '' }, ...apiDataSourceOptions(dataSources)]
+    : staticOpts;
+  return (
+    <TextField
+      label={field.label}
+      value={selectDisplayValue(field, value, opts)}
+      size="small"
+      fullWidth
+      select
+      slotProps={{ ...floatedLabelProps }}
+      onChange={(e) => onChange(field.key, resolveSelectValue(field, e.target.value, opts))}
+      sx={fieldSx}
+    >
+      {opts.map((opt) => (
+        <MenuItem key={String(opt.value)} value={String(opt.value)} sx={{ fontSize: 11 }}>
+          {opt.label}
+        </MenuItem>
+      ))}
+    </TextField>
   );
 }
 
@@ -298,24 +307,9 @@ export function ConfigFieldRenderer({
           />
         );
       }
-      return (
-        <TextField
-          label={field.label}
-          value={selectDisplayValue(field, value)}
-          size="small"
-          fullWidth
-          select
-          slotProps={{ ...floatedLabelProps }}
-          onChange={(e) => onChange(field.key, resolveSelectValue(field, e.target.value))}
-          sx={fieldSx}
-        >
-          {field.options?.map((opt) => (
-            <MenuItem key={String(opt.value)} value={String(opt.value)} sx={{ fontSize: 11 }}>
-              {opt.label}
-            </MenuItem>
-          ))}
-        </TextField>
-      );
+      // 普通下拉抽成组件（ConfigFieldRenderer 是普通函数调用，case 内不能挂 hook）：
+      // optionsSource 声明时以 store 为选项真源（接口定义引用），与 ObjectListEditor 条目下拉同一口径
+      return <PlainSelectConfigField field={field} value={value} onChange={onChange} />;
 
     case 'color': {
       // 类型级内建诊断：非法颜色（拼错的 #12345 之类）/ 含透明度（取色器改色会丢 alpha）。
@@ -603,7 +597,9 @@ export function ConfigFieldRenderer({
     case 'api-field-picker':
       return <ApiFieldPickerField config={config} onChange={onChange} />;
     case 'chart-api-mapper':
-      return <ChartApiMapperField config={config} onChange={onChange} />;
+      // field 一并透传：映射形状声明在该图 configSchema 的这个字段上（mapShape），
+      // 面板按它决定「要问用户哪几列」，不让面板自己猜组件类型。
+      return <ChartApiMapperField config={config} onChange={onChange} field={field} />;
 
     case 'list-editor':
       return (
@@ -639,6 +635,34 @@ export function ConfigFieldRenderer({
             {field.label}
           </Typography>
           <SeriesValuesEditor field={field} config={config} onChange={onChange} />
+        </Box>
+      );
+    }
+
+    case 'matrix-values': {
+      // 矩阵/网格数据编辑器（图表族 2026-10-29 去 JSON 化）：一个字段声明、多个 config key
+      //（field.matrixKeys：rows = labels+values / grid = cols+rowLabels+cells / points = names+values）。
+      // 与 series-values 同款走「多次单 key patch」—— handleChange 是 merge 语义，互不覆盖。
+      return (
+        <Box>
+          <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>
+            {field.label}
+          </Typography>
+          <MatrixValuesEditor field={field} config={config} onChange={onChange} />
+        </Box>
+      );
+    }
+
+    case 'dataset-transform': {
+      // 数据转换步骤编辑器（数据集折线图 2026-10-30 去 JSON 化收尾）：单键字段 ——
+      // 行模型序列化后整包写回 datasetTransform（ECharts 原生形态），消费端是两端孪生
+      // chartDatasetTransform（编辑区 builder 预应用 ↔ codegen 运行时同判据）。
+      return (
+        <Box>
+          <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>
+            {field.label}
+          </Typography>
+          <DatasetTransformEditor field={field} config={config} onChange={onChange} />
         </Box>
       );
     }

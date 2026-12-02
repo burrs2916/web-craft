@@ -53,11 +53,41 @@ export function ModelRow({
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: 8 }}>
             {model.refKey}
           </Typography>
+          {/* 刀 111（C 端）：一句话把模型"性质"说清，免得用户自己拼徽标含义 */}
+          <Typography variant="caption" color="text.secondary" sx={{ fontSize: 8, display: 'block', mt: 0.25 }}>
+            {[
+              t('model.nature_chat'),
+              model.inputTypes.includes('image') ? t('model.nature_vision') : null,
+              model.reasoning ? t('model.nature_reasoning') : null,
+              model.healthStatus === 'no_tools' ? t('model.nature_no_tools') : null,
+            ].filter(Boolean).join(' · ')}
+          </Typography>
         </Box>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0 }}>
-        {model.reasoning && <Chip label={t('model.reasoning_badge')} size="small" color="warning" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />}
-        {model.inputTypes.includes('image') && <Chip label={t('model.image_badge')} size="small" color="info" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />}
+        {model.reasoning && (
+          <Tooltip title={t('model.reasoning_hint')}>
+            <Chip label={t('model.reasoning_badge')} size="small" color="warning" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />
+          </Tooltip>
+        )}
+        {model.inputTypes.includes('image') && (
+          <Tooltip title={t('model.image_hint')}>
+            <Chip label={t('model.image_badge')} size="small" color="info" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />
+          </Tooltip>
+        )}
+        {/* 刀 98：访问中判死的徽标 —— 错误摘要与时间收进 tooltip，行上不展开脏数据 */}
+        {model.healthStatus === 'unreachable' && (
+          <Tooltip title={`${t('model.unreachable_hint')}${model.healthError ? ` · ${model.healthError}` : ''}${model.healthAt ? ` · ${new Date(model.healthAt).toLocaleString()}` : ''}`}>
+            <Chip label={t('model.unreachable')} size="small" color="error" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />
+          </Tooltip>
+        )}
+        {/* 刀 110：另一种"活着但干不了这活" —— 有工具可用却连催 3 次零 tool_calls。
+            不标出来就只能从日志里读，界面上它会以"能聊不能干活"的形态混在可用模型里。 */}
+        {model.healthStatus === 'no_tools' && (
+          <Tooltip title={`${t('model.no_tools_hint')}${model.healthError ? ` · ${model.healthError}` : ''}${model.healthAt ? ` · ${new Date(model.healthAt).toLocaleString()}` : ''}`}>
+            <Chip label={t('model.no_tools')} size="small" color="warning" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />
+          </Tooltip>
+        )}
         {modelTestResult && (
           modelTestResult.success
             ? <CheckCircleIcon size={10} color={successColor} weight="fill" />
@@ -73,8 +103,9 @@ export function ModelRow({
           <PencilSimpleIcon size={10} />
         </IconButton>
         <IconButton size="small" sx={{ p: 0.15 }} onClick={() => {
+          // 刀 98：影响面要认**备用链**（旧单枚字段仅作历史兼容）
           const affectedAgents = agents.filter(a =>
-            a.modelId === model.id || a.fallbackModelId === model.id
+            a.modelId === model.id || a.fallbackModelId === model.id || (a.fallbackModelIds ?? []).includes(model.id)
           );
           let msg = t('model.delete_confirm', { name: model.name });
           if (affectedAgents.length > 0) {
