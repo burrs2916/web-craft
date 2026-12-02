@@ -228,7 +228,8 @@ describe("text：声明式跳转（四键契约，与 card / link-button / icon 
 
   it("注册表：四键进 configSchema（交互组），Agent 契约可见", () => {
     const src = readFileSync(resolve(process.cwd(), "src/editor/registerBasicComponents/text.ts"), "utf8");
-    expect(src).toContain("cardLinkFieldsWithGroup(\"交互\")");
+    // i18n 后组名走 editor:text.group_交互_1 词表键（zh 值仍为「交互」）
+    expect(src).toContain('cardLinkFieldsWithGroup(i18n.t("editor:text.group_交互_1"))');
     expect(src).toContain("...DEFAULT_CARD_LINK");
   });
 });
