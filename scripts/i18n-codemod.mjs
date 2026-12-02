@@ -77,14 +77,20 @@ for (const relFile of files) {
   }
 }
 
-// 词表落盘
+// 词表落盘（嵌套结构：<file>: { <subkey>: value }——扁平键里的 '.'/':' 会被
+// i18next 当分隔符解析导致查不到，键名两段必须分层存放）
 if (apply) {
   for (const [ns, entries] of Object.entries(wordbooks)) {
     for (const lang of ['zh-CN', 'en-US']) {
       const p = path.join(ROOT, 'src', 'locales', lang, `${ns}.json`);
       const book = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
       for (const [key, { zh: v }] of Object.entries(entries)) {
-        book[key] = lang === 'zh-CN' ? v : ''; // 英文占位待译
+        // key 形如 "editor:chartCommonFields.label_x_1"
+        const rest = key.slice(key.indexOf(':') + 1);
+        const dot = rest.indexOf('.');
+        const fileKey = rest.slice(0, dot);
+        const sub = rest.slice(dot + 1);
+        (book[fileKey] ??= {})[sub] = lang === 'zh-CN' ? v : ''; // 英文占位待译
       }
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, JSON.stringify(book, null, 2) + '\n');
