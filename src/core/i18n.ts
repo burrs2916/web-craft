@@ -2,50 +2,17 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-import commonZh from '../locales/zh-CN/common.json';
-import terminalZh from '../locales/zh-CN/terminal.json';
-import agentZh from '../locales/zh-CN/agent.json';
-import commandZh from '../locales/zh-CN/command.json';
-import fileTransferZh from '../locales/zh-CN/fileTransfer.json';
-import backendZh from '../locales/zh-CN/backend.json';
-import cmsZh from '../locales/zh-CN/cms.json';
-import opsZh from '../locales/zh-CN/ops.json';
-import automationZh from '../locales/zh-CN/automation.json';
+// 动态全量加载词表：locales/<lang>/<ns>.json 自动注册，新增命名空间文件无需改这里
+// （i18n codemod 会按命名空间产出词表，见 scripts/i18n-codemod.mjs）。
+const modules = import.meta.glob('../locales/*/*.json', { eager: true }) as Record<string, { default?: object }>;
 
-import commonEn from '../locales/en-US/common.json';
-import terminalEn from '../locales/en-US/terminal.json';
-import agentEn from '../locales/en-US/agent.json';
-import commandEn from '../locales/en-US/command.json';
-import fileTransferEn from '../locales/en-US/fileTransfer.json';
-import backendEn from '../locales/en-US/backend.json';
-import cmsEn from '../locales/en-US/cms.json';
-import opsEn from '../locales/en-US/ops.json';
-import automationEn from '../locales/en-US/automation.json';
-
-const resources = {
-  'zh-CN': {
-    common: commonZh,
-    terminal: terminalZh,
-    agent: agentZh,
-    command: commandZh,
-    fileTransfer: fileTransferZh,
-    backend: backendZh,
-    cms: cmsZh,
-    ops: opsZh,
-    automation: automationZh,
-  },
-  'en-US': {
-    common: commonEn,
-    terminal: terminalEn,
-    agent: agentEn,
-    command: commandEn,
-    fileTransfer: fileTransferEn,
-    backend: backendEn,
-    cms: cmsEn,
-    ops: opsEn,
-    automation: automationEn,
-  },
-};
+const resources: Record<string, Record<string, object>> = {};
+for (const [p, mod] of Object.entries(modules)) {
+  const m = p.match(/locales\/([^/]+)\/([^/]+)\.json$/);
+  if (!m) continue;
+  const [, lang, ns] = m;
+  (resources[lang] ??= {})[ns] = mod.default ?? mod;
+}
 
 i18n
   .use(LanguageDetector)
@@ -54,7 +21,7 @@ i18n
     resources,
     fallbackLng: 'zh-CN',
     defaultNS: 'common',
-    ns: ['common', 'terminal', 'agent', 'command', 'fileTransfer', 'backend', 'cms', 'ops', 'automation'],
+    ns: Object.keys(resources['zh-CN'] ?? {}),
     interpolation: {
       escapeValue: false,
     },

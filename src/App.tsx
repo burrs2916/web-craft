@@ -52,6 +52,9 @@ export default function App() {
   useEffect(() => {
     if (language && i18n.language !== language) {
       i18n.changeLanguage(language);
+      // 组件 schema 文案在模块加载时求值（registerXxxComponents 等），切语言必须
+      // 整页重载才能全量生效；画布有 1s 防抖自动保存兜底，重载后从库恢复。
+      window.location.reload();
     }
   }, [language]);
 
