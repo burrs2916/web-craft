@@ -237,11 +237,15 @@ jobs:
           "MAIN_EXE=$target" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # ---- Build MSIX (Windows only) ----
+      # MSIX 是商店上架的附加产物，第三方打包工具偶发静默失败——设为非阻塞，
+      # 不拖累 NSIS/MSI 主产物（失败仅丢 MSIX，job 照常 success）。
       - name: Install msixbundle-cli
+        continue-on-error: true
         if: runner.os == 'Windows'
         run: cargo install msixbundle-cli 2>&1 || echo "msixbundle-cli install skipped, will be auto-installed by tauri-windows-bundle"
 
       - name: Build MSIX package
+        continue-on-error: true
         if: runner.os == 'Windows'
         run: npx @choochmeque/tauri-windows-bundle@latest build --runner pnpm 2>&1
 
@@ -249,7 +253,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           echo "=== Searching for MSIX files ==="
-          Get-ChildItem -Path "src-tauri/target" -Recurse -Include "*.msix","*.msixbundle" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+          Get-ChildItem -Path "target" -Recurse -Include "*.msix","*.msixbundle" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
           echo "=== Done ==="
         shell: pwsh
 
