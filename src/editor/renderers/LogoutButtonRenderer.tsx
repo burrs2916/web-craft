@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -27,7 +28,9 @@ export function LogoutButtonRenderer({ config, mode }: ComponentRendererProps) {
   const isAuthenticated = useWebsiteAuthStore((s) => s.isAuthenticated);
   const setAuthConfig = useWebsiteAuthStore((s) => s.setConfig);
 
-  const text = (config.text as string) || "退出登录";
+  const { t } = useTranslation();
+
+  const text = (config.text as string) || t("common.dialog.logout_button");
   const redirectUrl = (config.redirectUrl as string) || "/login";
   const variant = (config.variant as "contained" | "outlined" | "text") || "contained";
   const bgColor = (config.bgColor as string) || "#f44336";
@@ -35,7 +38,7 @@ export function LogoutButtonRenderer({ config, mode }: ComponentRendererProps) {
   const fontSize = (config.fontSize as number) || 14;
   const borderRadius = (config.borderRadius as number) ?? 4;
   const confirmBeforeLogout = (config.confirmBeforeLogout as boolean) ?? false;
-  const confirmText = (config.confirmText as string) || "确定要退出登录吗？";
+  const confirmText = (config.confirmText as string) || t("common.dialog.confirm_logout_default");
   const callLogoutApi = (config.callLogoutApi as boolean) ?? false;
   const logoutApiUrl = (config.logoutApiUrl as string) || "";
   const logoutMethod = (config.logoutMethod as string) || "POST";

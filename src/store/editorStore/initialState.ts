@@ -1,5 +1,6 @@
 import type { EditorState, EditorTool } from "./types";
 import { deepClone, DEFAULT_VIEWPORT } from "./shared";
+import i18n from "../../core/i18n";
 import { createDefaultApiConfig } from "../../types/scene";
 import { DEFAULT_CANVAS_CONFIG } from "../../types/canvasConfig";
 import type { SceneComponent, LayerNode, EventBinding, BreakpointId, HistoryEntry } from "../../types/editor";
@@ -39,7 +40,7 @@ export function createInitialState(): EditorState {
     saveAuthPreset: (cfg, onCh) => {
       const name = (cfg.savePresetName as string || "").trim();
       if (!name) {
-        alert("请先填写预设名称");
+        alert(i18n.t("common.dialog.preset_name_required"));
         return;
       }
       // 收集需要保存的认证配置字段
@@ -65,9 +66,9 @@ export function createInitialState(): EditorState {
         localStorage.setItem(key, JSON.stringify(existing));
         // 切换到刚保存的预设
         onCh("authPreset", name);
-        alert(`预设 "${name}" 已保存，可在下拉中复用`);
+        alert(i18n.t("common.dialog.preset_saved", { name }));
       } catch {
-        alert("保存失败，localStorage 不可用");
+        alert(i18n.t("common.dialog.preset_save_failed"));
       }
     },
   },

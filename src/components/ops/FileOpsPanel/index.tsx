@@ -7,6 +7,7 @@ import type { SxProps } from '@mui/material/styles';
 import { opsReadFile, opsWriteFile, opsListDir, opsGetCertInfo, opsRunScript, opsListScripts, opsScriptRuns } from '../../../core/services/ops.service';
 import { getSite, updateSite } from '../../../core/services/cms.service';
 import type { RemoteFileItem, RemoteFileContent, CertInfo, OpsScript, OpsDanger, RemoteExecResult, OpsScriptRun } from '../../../proto/ops';
+import i18n from '../../../core/i18n';
 
 import { CATEGORIES, type OpsCategory, type NginxQuickItem } from './shared';
 import { NginxQuickView } from './NginxQuickView';
@@ -242,7 +243,7 @@ export default function FileOpsPanel({
   // 保存文件
   const handleSaveFile = useCallback(async () => {
     if (!connectionId || !selectedFile) return;
-    if (!confirm('确定要保存文件修改吗？保存后原文件将被覆盖（会自动创建 .bak 备份）。')) {
+    if (!confirm(i18n.t('common.dialog.confirm_save_file'))) {
       return;
     }
     setSaving(true);
@@ -278,7 +279,7 @@ export default function FileOpsPanel({
   // 关闭文件视图
   const handleBackFromFile = useCallback(() => {
     if (isDirty && editing) {
-      if (!confirm('文件有未保存的修改，确定要离开吗？')) return;
+      if (!confirm(i18n.t('common.dialog.confirm_leave_unsaved'))) return;
     }
     setSelectedFile(null);
     setEditing(false);
@@ -478,11 +479,11 @@ export default function FileOpsPanel({
   // 续期证书
   const handleRenewCert = useCallback(() => {
     if (!connectionId) return;
-    if (!confirm('确定要续期证书吗？这将调用 certbot renew 命令。')) return;
+    if (!confirm(i18n.t('common.dialog.confirm_renew_cert'))) return;
     setError('');
     opsRunScript('ops-cert-renew', { domain: siteDomain || '' }, connectionId)
       .then(() => {
-        alert('证书续期命令已执行，请刷新查看结果');
+        alert(i18n.t('common.dialog.cert_renew_done'));
         void loadCategoryContent();
       })
       .catch((e) => setError(String(e)));

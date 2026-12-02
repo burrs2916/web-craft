@@ -12,6 +12,7 @@
  * （props 全部显式传入，不偷 store），后续加导出/对比也有落点。
  */
 import Box from "@mui/material/Box";
+import i18n from "../../core/i18n";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Menu from "@mui/material/Menu";
@@ -80,7 +81,7 @@ export function CheckpointHistoryMenu({
             disabled={busy}
             // window.confirm 二次确认：删除检查点为不可逆操作，删除后无法再恢复到该版本
             onClick={() => {
-              if (window.confirm(`确定删除锚点「${cp.label}」？删除后这一版不可再恢复。`)) onDelete(cp);
+              if (window.confirm(i18n.t("common.dialog.checkpoint_delete_confirm", { label: cp.label }))) onDelete(cp);
             }}
           >
             删除

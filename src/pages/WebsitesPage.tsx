@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
+import i18n from '../core/i18n';
 import {
   Box,
   Typography,
@@ -379,8 +380,7 @@ export function WebsitesPage() {
           }
           const stamp = new Date(disk.updatedAt * 1000).toLocaleString();
           const ok = window.confirm(
-            `该目录已有网站数据「${disk.scene.name}」（${stamp}）。\n` +
-            `继续将以目录数据为准替换当前画布；取消则保留现状，不切换目录。`,
+            i18n.t('common.dialog.workdir_replace_confirm', { name: disk.scene.name, stamp }),
           );
           if (!ok) return;
           await sceneApi.adoptWorkdir(scene.id, selected);

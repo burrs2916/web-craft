@@ -6,6 +6,7 @@ import { useAgentStore } from '../../store/agentStore';
 import { useAiHandoffStore, resolveHandoffDisplay } from '../../../../store/aiHandoffStore';
 import type { MessageDto } from '../../../../proto/agent';
 import { useNotify } from '../../../../core/notification';
+import i18n from '../../../../core/i18n';
 import { runAgent, saveMessage, stopAgent, respondPermission, cleanupOldConversations } from '../../../../core/services/agent.service';
 import { localizeBackendError } from '../../../../core/backendError';
 import { effectiveConversationModel } from '../../utils/conversationModel';
@@ -516,7 +517,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
 
   const handleCleanupConversations = useCallback(async () => {
     if (!activeAgentId) return;
-    if (!confirm(`确认清理旧会话？将保留最近 20 个未运行的会话。`)) return;
+    if (!confirm(i18n.t("common.dialog.confirm_cleanup_conversations"))) return;
     setCleaningUp(true);
     try {
       const deleted = await cleanupOldConversations(activeAgentId, 20, 30);

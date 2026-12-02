@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -135,7 +136,7 @@ export function EventDefinitionSection() {
 
   const deleteDefinition = (def: SceneEventDefinition) => {
     const refs = refCounts.get(def.id) ?? 0;
-    if (refs > 0 && !window.confirm(`事件定义「${def.name}」仍被 ${refs} 条绑定引用，删除后这些绑定会失去定义（悬空）。确定删除？`)) {
+    if (refs > 0 && !window.confirm(i18n.t("common.dialog.event_delete_with_refs", { name: def.name, refs }))) {
       return;
     }
     removeEventDefinition(def.id);

@@ -81,7 +81,21 @@
     "unsaved_changes_desc": "Save changes before leaving?",
     "save_changes": "Save Changes",
     "discard_changes": "Discard Changes",
-    "continue_editing": "Continue Editing"
+    "continue_editing": "Continue Editing",
+    "preset_name_required": "Please enter a preset name first",
+    "preset_saved": "Preset \"{{name}}\" saved. Reuse it from the dropdown",
+    "preset_save_failed": "Save failed: localStorage is unavailable",
+    "confirm_cleanup_conversations": "Clean up old conversations? The 20 most recent non-running conversations will be kept.",
+    "confirm_save_file": "Save file changes? The original file will be overwritten (a .bak backup is created automatically).",
+    "confirm_leave_unsaved": "The file has unsaved changes. Leave anyway?",
+    "confirm_renew_cert": "Renew certificate? This runs the certbot renew command.",
+    "cert_renew_done": "Certificate renewal command executed. Refresh to see the result",
+    "event_delete_with_refs": "Event definition \"{{name}}\" is still referenced by {{refs}} binding(s). Deleting it leaves those bindings dangling. Delete anyway?",
+    "checkpoint_delete_confirm": "Delete checkpoint \"{{label}}\"? This version cannot be restored afterwards.",
+    "api_delete_with_refs": "API definition \"{{name}}\" is still referenced in {{refs}} place(s) (component bindings / auth endpoints / event calls). Deleting it breaks those references. Delete anyway?",
+    "workdir_replace_confirm": "This directory already contains site data \"{{name}}\" ({{stamp}}).\nContinuing will replace the current canvas with the directory data; cancel keeps the status quo.",
+    "confirm_logout_default": "Are you sure you want to log out?",
+    "logout_button": "Log Out"
   },
   "language": {
     "title": "Language",

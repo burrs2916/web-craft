@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -135,7 +136,7 @@ export function ApiDefinitionSection() {
 
   const deleteDefinition = (ds: SceneDataSource) => {
     const refs = refCounts.get(ds.id) ?? 0;
-    if (refs > 0 && !window.confirm(`接口「${ds.name}」仍被 ${refs} 处引用（组件绑定/认证端点/事件调用），删除后这些引用会失效。确定删除？`)) {
+    if (refs > 0 && !window.confirm(i18n.t("common.dialog.api_delete_with_refs", { name: ds.name, refs }))) {
       return;
     }
     removeDataSource(ds.id);
