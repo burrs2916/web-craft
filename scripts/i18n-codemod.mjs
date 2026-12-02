@@ -22,8 +22,11 @@ const explicitNs = nsIdx >= 0 ? args[nsIdx + 1] : null;
 const files = args.filter(a => !a.startsWith('--') && a !== explicitNs);
 
 // schema 文案字段名（只动这些 key 的 value，防误伤逻辑字符串/正则/路径）
-const SCHEMA_KEYS = ['label', 'placeholder', 'group', 'title', 'description', 'text', 'tooltip', 'unit', 'hint', 'msg'];
+// name/help：组件名、事件/动作名、字段帮助文案；labelsLabel/valuesLabel：多系列编辑器列头
+const SCHEMA_KEYS = ['label', 'placeholder', 'group', 'title', 'description', 'text', 'tooltip', 'unit', 'hint', 'msg', 'name', 'help', 'labelsLabel', 'valuesLabel', 'addItemLabel', 'matrixLabelHeader', 'seriesName'];
 const zh = /[\u4e00-\u9fff]/;
+// key 名必须整词匹配：防止 filename:/domain 之类含 "name:"/"label:" 子串的标识符被误改
+const keyPat = (k) => `(?<![\\w$])${k}\\s*:`;
 
 // 命名空间推断：src/<first>/... -> <first>（editor/canvasops/components/pages/...）
 function nsOf(file) {
@@ -47,7 +50,7 @@ for (const relFile of files) {
 
   for (const k of SCHEMA_KEYS) {
     // 匹配 key: "中文..."（含转义引号安全：[^"]* 不跨引号）
-    src = src.replace(new RegExp(`(${k}\\s*:)\\s*"([^"]*[\\u4e00-\\u9fff][^"]*)"`, 'g'), (m, prefix, val) => {
+    src = src.replace(new RegExp(`(${keyPat(k)})\\s*"([^"]*[\\u4e00-\\u9fff][^"]*)"`, 'g'), (m, prefix, val) => {
       const short = val.replace(/[^\u4e00-\u9fff\w]+/g, '_').slice(0, 18).replace(/^_+|_+$/g, '') || 'text';
       const key = `${ns}:${path.basename(file).replace(/\.[jt]sx?$/, '')}.${k}_${short}_${++seq}`;
       wordbooks[ns][key] = { zh: val };
@@ -55,7 +58,7 @@ for (const relFile of files) {
       return `${prefix} i18n.t("${key}")`;
     });
     // label: '中文'（单引号）
-    src = src.replace(new RegExp(`(${k}\\s*:)\\s*'([^']*[\u4e00-\u9fff][^']*)'`, 'g'), (m, prefix, val) => {
+    src = src.replace(new RegExp(`(${keyPat(k)})\\s*'([^']*[\u4e00-\u9fff][^']*)'`, 'g'), (m, prefix, val) => {
       const short = val.replace(/[^\u4e00-\u9fff\w]+/g, '_').slice(0, 18).replace(/^_+|_+$/g, '') || 'text';
       const key = `${ns}:${path.basename(file).replace(/\.[jt]sx?$/, '')}.${k}_${short}_${++seq}`;
       wordbooks[ns][key] = { zh: val };
