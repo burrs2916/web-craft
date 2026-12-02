@@ -14,6 +14,7 @@
  *   5. 锁定的组件拒绝写（locked = 用户明确要求不可改动）。
  */
 
+import i18n from "../core/i18n";
 import { CAPABILITY_ORDER, PLAN_FORBIDDEN_ACTIONS } from "./capabilities";
 import { BREAKPOINTS, type BreakpointId } from "../types/editor";
 import {
@@ -466,10 +467,10 @@ export type LayerPatch = Partial<Pick<OpsLayer, "name" | "visible" | "locked" | 
 
 /** 存得下、但渲染端没人读的死键（第五十二轮全仓 grep 实测）：拒收理由必须说"写了画面不变"，而不是"不认识" */
 export const DEAD_LAYER_KEYS: Record<string, string> = {
-  blendMode: "图层面板有这个下拉，但画布渲染与发布产物都不读它 —— 写了屏幕与产物都不会变。这是拒绝死字段，不是遗漏",
-  isBackground: "背景层目前只是图层面板徽标：编辑器画布与发布产物都不按它渲染（实测 engine.ts 层 div 只带 opacity）—— 写了画面不会变",
-  background: "层上的 background 负载同样没有渲染消费点。要设**画布整体背景**用 canvas_set {canvas:{background}}，那条链两端都真实生效",
-  metadata: "层的 metadata 全仓零消费点（面板不显示、画布与产物不读）—— 写了没有任何可见效果",
+  blendMode: i18n.t("canvasops:executor.blendMode_1"),
+  isBackground: i18n.t("canvasops:executor.isBackground_2"),
+  background: i18n.t("canvasops:executor.background_3"),
+  metadata: i18n.t("canvasops:executor.metadata_4"),
 };
 
 /** 产物链的路径唯一净化器（编辑期与发布期共用同一规则，杜绝"存得住、链不上"） */
@@ -704,7 +705,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
 
   if (config === undefined || config === null) return { accepted, droppedKeys, warnings, unvalidatedKeys };
   if (typeof config !== "object" || Array.isArray(config)) {
-    return { accepted, droppedKeys, warnings: [{ code: "config-not-object", detail: "config 必须是对象，本次忽略" }], unvalidatedKeys };
+    return { accepted, droppedKeys, warnings: [{ code: "config-not-object", detail: i18n.t("canvasops:executor.detail_config_必须是对象_本次忽略_1") }], unvalidatedKeys };
   }
 
   const entries = Object.entries(config as Record<string, unknown>);
@@ -729,7 +730,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
       continue;
     }
     if (!isPlainJsonValue(value)) {
-      droppedKeys.push({ key, reason: "value-unserializable（需纯 JSON，深度≤12，禁函数/类实例/NaN）" });
+      droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_value_unserializab_29") });
       continue;
     }
     const verdict = judgeFieldValue(fieldByKey.get(key), value);
@@ -741,7 +742,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
       accepted[key] = verdict.value;
       warnings.push({
         code: "value-coerced",
-        detail: `${key}：${verdict.reason} —— 实际写入 ${JSON.stringify(verdict.value)}`,
+        detail: i18n.t(`canvasops:executor.t_5`, { p0: key, p1: verdict.reason, p2: JSON.stringify(verdict.value) }),
       });
       continue;
     }
@@ -753,7 +754,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
   if (schemaUnknown && unvalidatedKeys.length > 0) {
     warnings.push({
       code: "schema-unknown",
-      detail: `该组件在注册表里没有可校验的键清单（defaultConfig 与 configSchema 均为空），下列 ${unvalidatedKeys.length} 个键**未经白名单校验**直接写入：${unvalidatedKeys.join(" / ")}。写入成功 ≠ 键名有效 —— 这些键可能根本不会被该组件消费（此为如实上报，不代表写入安全）`,
+      detail: i18n.t(`canvasops:executor.t_6`, { p0: unvalidatedKeys.length, p1: unvalidatedKeys.join(" / ") }),
     });
   }
   return { accepted, droppedKeys, warnings, unvalidatedKeys };
@@ -790,7 +791,7 @@ export function gateTransform(transform: unknown): {
     if (Number.isFinite(sx) && Number.isFinite(sy)) {
       accepted.scale = { x: sx, y: sy };
     } else {
-      droppedKeys.push({ key: "scale", reason: "scale 必须是 {x:number, y:number}（有限数值）" });
+      droppedKeys.push({ key: "scale", reason: i18n.t("canvasops:executor.reason_scale_必须是_x_number_30") });
     }
   }
   for (const [key, value] of Object.entries(obj)) {
@@ -798,17 +799,17 @@ export function gateTransform(transform: unknown): {
     if (!(TRANSFORM_KEYS as readonly string[]).includes(key)) {
       droppedKeys.push({
         key,
-        reason: `transform 只认 ${TRANSFORM_KEYS.join("/")} 与 scale，其余键（包括将 responsiveOverrides 写入 transform）本动作不受理 —— 断点几何请走 args.responsiveOverrides`,
+        reason: i18n.t(`canvasops:executor.t_7`, { p0: TRANSFORM_KEYS.join("/") }),
       });
       continue;
     }
     const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
     if (!Number.isFinite(n)) {
-      droppedKeys.push({ key, reason: "值必须是有限数值" });
+      droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_值必须是有限数值_31") });
       continue;
     }
     if ((key === "width" || key === "height") && (n < TRANSFORM_MIN_SIZE || n > TRANSFORM_MAX_SIZE)) {
-      droppedKeys.push({ key, reason: `宽高必须在 ${TRANSFORM_MIN_SIZE} ~ ${TRANSFORM_MAX_SIZE} 之间（收到 ${n}）—— 0 或负数宽高会让组件在画布上不可见` });
+      droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_8`, { p0: TRANSFORM_MIN_SIZE, p1: TRANSFORM_MAX_SIZE, p2: n }) });
       continue;
     }
     accepted[key as TransformKey] = n;
@@ -835,12 +836,12 @@ export function gateResponsiveTransformOverrides(input: unknown): {
     if (!(RESPONSIVE_OVERRIDE_BPS as readonly string[]).includes(bp)) {
       droppedKeys.push({
         key: bp,
-        reason: `responsiveOverrides 只接受断点 ${RESPONSIVE_OVERRIDE_BPS.join("/")}（desktop 几何走 args.transform，不进 override）`,
+        reason: i18n.t(`canvasops:executor.t_9`, { p0: RESPONSIVE_OVERRIDE_BPS.join("/") }),
       });
       continue;
     }
     if (val === null || typeof val !== "object" || Array.isArray(val)) {
-      droppedKeys.push({ key: bp, reason: `${bp} 的值必须是 { transform?: {...} }` });
+      droppedKeys.push({ key: bp, reason: i18n.t(`canvasops:executor.t_10`, { p0: bp }) });
       continue;
     }
     const t = (val as Record<string, unknown>).transform;
@@ -850,23 +851,23 @@ export function gateResponsiveTransformOverrides(input: unknown): {
       continue;
     }
     if (typeof t !== "object" || Array.isArray(t)) {
-      droppedKeys.push({ key: bp, reason: `${bp}.transform 必须是 {x,y,width,height,rotation} 的有限数值子集` });
+      droppedKeys.push({ key: bp, reason: i18n.t(`canvasops:executor.t_11`, { p0: bp }) });
       continue;
     }
     const tAccepted: Record<string, number> = {};
     for (const [k, v] of Object.entries(t as Record<string, unknown>)) {
       if (!(TRANSFORM_KEYS as readonly string[]).includes(k)) {
-        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: `断点 transform 只认 ${TRANSFORM_KEYS.join("/")}` });
+        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: i18n.t(`canvasops:executor.t_12`, { p0: TRANSFORM_KEYS.join("/") }) });
         continue;
       }
       const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
       if (!Number.isFinite(n)) {
-        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: "值必须是有限数值" });
+        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: i18n.t("canvasops:executor.reason_值必须是有限数值_32") });
         continue;
       }
       // 与桌面几何同一条边界（P1-6）：断点宽高为 0/负数一样会让组件在该断点不可见
       if ((k === "width" || k === "height") && (n < TRANSFORM_MIN_SIZE || n > TRANSFORM_MAX_SIZE)) {
-        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: `宽高必须在 ${TRANSFORM_MIN_SIZE} ~ ${TRANSFORM_MAX_SIZE} 之间（收到 ${n}）—— 0 或负数宽高会让组件在该断点不可见` });
+        droppedKeys.push({ key: `${bp}.transform.${k}`, reason: i18n.t(`canvasops:executor.t_13`, { p0: TRANSFORM_MIN_SIZE, p1: TRANSFORM_MAX_SIZE, p2: n }) });
         continue;
       }
       tAccepted[k] = n;
@@ -895,28 +896,28 @@ export function gateCanvas(input: unknown): {
   const droppedKeys: Array<{ key: string; reason: string }> = [];
   const drop = (key: string, reason: string) => droppedKeys.push({ key, reason });
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    if (input !== undefined && input !== null) drop("canvas", "canvas_set 的参数必须是对象");
+    if (input !== undefined && input !== null) drop("canvas", i18n.t("canvasops:executor.s_14"));
     return { accepted, droppedKeys };
   }
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
     if (!(CANVAS_TOP_KEYS as readonly string[]).includes(key)) {
-      drop(key, `画布只认 ${CANVAS_TOP_KEYS.join("/")}，其余键（如 backgroundOpacity）不受理`);
+      drop(key, i18n.t(`canvasops:executor.t_15`, { p0: CANVAS_TOP_KEYS.join("/") }));
       continue;
     }
     if (!isPlainJsonValue(value)) {
-      drop(key, "值必须是纯 JSON（禁函数/类实例/NaN）");
+      drop(key, i18n.t("canvasops:executor.s_16"));
       continue;
     }
     if (key === "width" || key === "height") {
       const n = finite(value);
-      if (n === null || n <= 0) drop(key, "必须是正数");
+      if (n === null || n <= 0) drop(key, i18n.t("canvasops:executor.s_17"));
       else accepted[key] = n;
       continue;
     }
     if (key === "minHeight") {
       const n = finite(value);
-      if (n === null) drop(key, "必须是数值");
-      else if (n < CANVAS_MIN_H || n > CANVAS_MAX_H) drop(key, `区间 ${CANVAS_MIN_H}~${CANVAS_MAX_H}（越界时拒绝，不静默夹值）`);
+      if (n === null) drop(key, i18n.t("canvasops:executor.s_18"));
+      else if (n < CANVAS_MIN_H || n > CANVAS_MAX_H) drop(key, i18n.t(`canvasops:executor.t_19`, { p0: CANVAS_MIN_H, p1: CANVAS_MAX_H }));
       else accepted[key] = n;
       continue;
     }
@@ -924,26 +925,26 @@ export function gateCanvas(input: unknown): {
       if (value === null) accepted[key] = null;
       else {
         const n = finite(value);
-        if (n === null || n <= 0) drop(key, "maxWidth 只接受 null 或正数");
+        if (n === null || n <= 0) drop(key, i18n.t("canvasops:executor.s_20"));
         else accepted[key] = n;
       }
       continue;
     }
     if (key === "fitMode") {
-      if (!(FIT_MODES as readonly string[]).includes(String(value))) drop(key, `fitMode 只能是 ${FIT_MODES.join("/")}`);
+      if (!(FIT_MODES as readonly string[]).includes(String(value))) drop(key, i18n.t(`canvasops:executor.t_21`, { p0: FIT_MODES.join("/") }));
       else accepted[key] = value;
       continue;
     }
     if (key === "background") {
       const bg = value as Record<string, unknown>;
-      if (typeof bg !== "object") { drop(key, "background 必须是对象"); continue; }
+      if (typeof bg !== "object") { drop(key, i18n.t("canvasops:executor.s_22")); continue; }
       if (bg.type !== undefined && !(BG_TYPES as readonly string[]).includes(String(bg.type))) {
-        drop(`${key}.type`, `背景类型只能是 ${BG_TYPES.join("/")}`);
+        drop(`${key}.type`, i18n.t(`canvasops:executor.t_23`, { p0: BG_TYPES.join("/") }));
         continue;
       }
       const g = bg.gradient as Record<string, unknown> | undefined;
       if (g && Array.isArray(g.colors) && g.colors.length !== 2) {
-        drop(`${key}.gradient.colors`, "渐变必须恰好 2 个色值（渲染层限制）");
+        drop(`${key}.gradient.colors`, i18n.t("canvasops:executor.s_24"));
         continue;
       }
       accepted[key] = bg;
@@ -953,7 +954,7 @@ export function gateCanvas(input: unknown): {
       const p = value as Record<string, unknown>;
       const nums = ["top", "right", "bottom", "left"];
       const bad = nums.filter((k) => p[k] !== undefined && finite(p[k]) === null);
-      if (bad.length > 0) { drop(`${key}.${bad.join("/")}`, "内边距必须是数值"); continue; }
+      if (bad.length > 0) { drop(`${key}.${bad.join("/")}`, i18n.t("canvasops:executor.s_25")); continue; }
       accepted[key] = p;
       continue;
     }
@@ -974,14 +975,14 @@ function completeFullTheme(full: Record<string, unknown>, warnings: OpsWarning[]
   const c = completeTheme(full);
   if (c.filled.length === 0) return c.theme;
   const sample = c.filled.slice(0, 8).join("、");
-  const more = c.filled.length > 8 ? `…（共 ${c.filled.length} 项）` : "";
+  const more = c.filled.length > 8 ? i18n.t(`canvasops:executor.t_26`, { p0: c.filled.length }) : "";
   const darkNote =
     full.scheme === "dark" && c.filled.some((k) => k.startsWith("surface.") || k.startsWith("text."))
-      ? "；scheme=dark 但补入的基线是亮面深字，如需真实暗色请提供 surface/text 的完整真实值"
+      ? i18n.t("canvasops:executor.s_27")
       : "";
   warnings.push({
     code: "theme-filled",
-    detail: `本次缺 ${c.filled.length} 枚令牌（缺任何一枚都会让画布与产物都不注入主题），已用品牌色推导基线补齐：${sample}${more}${darkNote}`,
+    detail: i18n.t(`canvasops:executor.t_28`, { p0: c.filled.length, p1: sample, p2: more, p3: darkNote }),
   });
   return c.theme;
 }
@@ -1008,7 +1009,7 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
   const droppedKeys: Array<{ key: string; reason: string }> = [];
   const warnings: OpsWarning[] = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    return { mode: "none", value: {}, droppedKeys: input === undefined ? [] : [{ key: "theme", reason: "theme_set 需要对象" }], warnings };
+    return { mode: "none", value: {}, droppedKeys: input === undefined ? [] : [{ key: "theme", reason: i18n.t("canvasops:executor.reason_theme_set_需要对象_33") }], warnings };
   }
   const raw = input as Record<string, unknown>;
 
@@ -1016,21 +1017,21 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
   if (!current) {
     const scheme = raw.scheme === "light" || raw.scheme === "dark" ? raw.scheme : "light";
     if (raw.scheme !== undefined && scheme !== raw.scheme) {
-      droppedKeys.push({ key: "scheme", reason: `scheme 只能是 light/dark，已按 light 处理（并如实记名）` });
+      droppedKeys.push({ key: "scheme", reason: i18n.t(`canvasops:executor.t_29`) });
     }
     const full: Record<string, unknown> = { scheme };
     let groups = 0;
     for (const [k, v] of Object.entries(raw)) {
       if (k === "scheme") continue;
-      if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: `主题分组只认 ${THEME_GROUPS.join("/")}` }); continue; }
-      if (!v || typeof v !== "object") { droppedKeys.push({ key: k, reason: "分组值必须是令牌对象" }); continue; }
+      if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: i18n.t(`canvasops:executor.t_30`, { p0: THEME_GROUPS.join("/") }) }); continue; }
+      if (!v || typeof v !== "object") { droppedKeys.push({ key: k, reason: i18n.t("canvasops:executor.reason_分组值必须是令牌对象_34") }); continue; }
       full[k] = v;
       groups += 1;
     }
     if (groups === 0) {
-      return { mode: "none", value: {}, droppedKeys, warnings: [{ code: "theme-empty", detail: "没有任何合法令牌分组，未改动主题" }] };
+      return { mode: "none", value: {}, droppedKeys, warnings: [{ code: "theme-empty", detail: i18n.t("canvasops:executor.detail_没有任何合法令牌分组_未改动主题_2") }] };
     }
-    warnings.push({ code: "theme-opened", detail: "该场景原本未开启主题，本次整包开启" });
+    warnings.push({ code: "theme-opened", detail: i18n.t("canvasops:executor.detail_该场景原本未开启主题_本次整包开启_3") });
     return { mode: "full", value: completeFullTheme(full, warnings), droppedKeys, warnings };
   }
 
@@ -1042,10 +1043,10 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
     const full: Record<string, unknown> = { scheme };
     for (const [k, v] of Object.entries(rest)) {
       if (k === "scheme") continue;
-      if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: `主题分组只认 ${THEME_GROUPS.join("/")}` }); continue; }
+      if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: i18n.t(`canvasops:executor.t_31`, { p0: THEME_GROUPS.join("/") }) }); continue; }
       full[k] = v;
     }
-    warnings.push({ code: "theme-replaced", detail: "full=true：整包替换主题，旧主题里未提及的令牌一律不沿用（缺的由品牌色基线补齐并在 theme-filled 里逐枚记名）" });
+    warnings.push({ code: "theme-replaced", detail: i18n.t("canvasops:executor.detail_full_true_整包替换主题_旧_4") });
     return { mode: "full", value: completeFullTheme(full, warnings), droppedKeys, warnings };
   }
 
@@ -1053,16 +1054,16 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
   const patch: Record<string, Record<string, unknown>> = {};
   for (const [k, v] of Object.entries(raw)) {
     if (k === "scheme") {
-      droppedKeys.push({ key: k, reason: "scheme 是顶层字段，局部更新不受理 —— 需要换深浅色请带 full:true 整包替换" });
+      droppedKeys.push({ key: k, reason: i18n.t("canvasops:executor.reason_scheme_是顶层字段_局部更新不_35") });
       continue;
     }
     if (k === "full") continue;
-    if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: `主题分组只认 ${THEME_GROUPS.join("/")}` }); continue; }
-    if (!v || typeof v !== "object") { droppedKeys.push({ key: k, reason: "分组值必须是令牌对象" }); continue; }
+    if (!(THEME_GROUPS as readonly string[]).includes(k)) { droppedKeys.push({ key: k, reason: i18n.t(`canvasops:executor.t_32`, { p0: THEME_GROUPS.join("/") }) }); continue; }
+    if (!v || typeof v !== "object") { droppedKeys.push({ key: k, reason: i18n.t("canvasops:executor.reason_分组值必须是令牌对象_36") }); continue; }
     patch[k] = v as Record<string, unknown>;
   }
   if (Object.keys(patch).length === 0) {
-    return { mode: "none", value: {}, droppedKeys, warnings: [{ code: "theme-empty", detail: "没有合法令牌分组，未改动主题" }] };
+    return { mode: "none", value: {}, droppedKeys, warnings: [{ code: "theme-empty", detail: i18n.t("canvasops:executor.detail_没有合法令牌分组_未改动主题_5") }] };
   }
   // 刀 72：局部更新**没有**补齐义务（AI 仅要求修改一枚时，不应擅自写入整包），但残缺底座是真实事故：
   // 主题可能是本次修复之前落库的半成品，merge 之后依旧过不了 isSceneTheme ⇒ 画布与产物都不注入。
@@ -1076,7 +1077,7 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
   if (missing.length > 0) {
     warnings.push({
       code: "theme-incomplete",
-      detail: `本次局部更新已生效，但改完的主题仍缺 ${missing.length} 枚令牌（${missing.slice(0, 8).join("、")}${missing.length > 8 ? "…" : ""}）—— 缺任何一枚画布与产物都不注入主题、重开场景还会读不出来。修正方式：带 full:true 发完整包（缺的会由基线补齐）`,
+      detail: i18n.t(`canvasops:executor.t_33`, { p0: missing.length, p1: missing.slice(0, 8).join("、"), p2: missing.length > 8 ? "…" : "" }),
     });
   }
   return { mode: "patch", value: patch, droppedKeys, warnings };
@@ -1089,7 +1090,7 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
  * 外链、协议相对、`..` 回溯、反斜杠与控制字符都会在那里被拒。
  * 这里绝不另立一套路径规则 —— 两套规则就等于"编辑器里存得住、发布出去是断链"。
  */
-const PATH_REJECTED = "路径不合法（禁外链 / //开头 / .. 回溯 / 反斜杠 / 控制字符）；净化器 normalizeViewPath 拒绝采纳";
+const PATH_REJECTED = i18n.t("canvasops:executor.s_34");
 
 const API_KEYS = ["baseUrl", "authEnabled", "defaultHeaders", "timeout", "siteMode", "loadingFeedback", "cacheTtl", "credentials"] as const;
 const SITE_MODES = ["static", "dynamic", "auto"] as const;
@@ -1102,42 +1103,42 @@ export function gateApi(input: unknown): {
   const accepted: Record<string, unknown> = {};
   const droppedKeys: Array<{ key: string; reason: string }> = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    if (input !== undefined && input !== null) droppedKeys.push({ key: "api", reason: "api_set 的参数必须是对象" });
+    if (input !== undefined && input !== null) droppedKeys.push({ key: "api", reason: i18n.t("canvasops:executor.reason_api_set_的参数必须是对象_37") });
     return { accepted, droppedKeys };
   }
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
     if (!(API_KEYS as readonly string[]).includes(key)) {
-      droppedKeys.push({ key, reason: `全局 API 只认 ${API_KEYS.join("/")}；组件级数据配置请改组件 config` });
+      droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_35`, { p0: API_KEYS.join("/") }) });
       continue;
     }
-    if (!isPlainJsonValue(value)) { droppedKeys.push({ key, reason: "值必须是纯 JSON" }); continue; }
-    if (key === "baseUrl" && typeof value !== "string") { droppedKeys.push({ key, reason: "baseUrl 必须是字符串" }); continue; }
-    if (key === "authEnabled" && typeof value !== "boolean") { droppedKeys.push({ key, reason: "authEnabled 必须是布尔" }); continue; }
+    if (!isPlainJsonValue(value)) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_值必须是纯_JSON_38") }); continue; }
+    if (key === "baseUrl" && typeof value !== "string") { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_baseUrl_必须是字符串_39") }); continue; }
+    if (key === "authEnabled" && typeof value !== "boolean") { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_authEnabled_必须是布尔_40") }); continue; }
     if (key === "timeout") {
       const n = finite(value);
-      if (n === null || n <= 0) { droppedKeys.push({ key, reason: "timeout 必须是正数（ms）" }); continue; }
+      if (n === null || n <= 0) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_timeout_必须是正数_ms_41") }); continue; }
       accepted[key] = n;
       continue;
     }
     if (key === "cacheTtl") {
       const n = finite(value);
-      if (n === null || n < 0) { droppedKeys.push({ key, reason: "cacheTtl 必须是非负数（秒，0=不缓存；仅 GET 生效）" }); continue; }
+      if (n === null || n < 0) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_cacheTtl_必须是非负数_秒_42") }); continue; }
       accepted[key] = n;
       continue;
     }
     if (key === "credentials") {
-      if (!(CREDENTIAL_MODES as readonly string[]).includes(String(value))) { droppedKeys.push({ key, reason: `credentials 只能是 ${CREDENTIAL_MODES.join("/")}` }); continue; }
+      if (!(CREDENTIAL_MODES as readonly string[]).includes(String(value))) { droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_36`, { p0: CREDENTIAL_MODES.join("/") }) }); continue; }
       accepted[key] = value;
       continue;
     }
     if (key === "siteMode") {
-      if (!(SITE_MODES as readonly string[]).includes(String(value))) { droppedKeys.push({ key, reason: `siteMode 只能是 ${SITE_MODES.join("/")}` }); continue; }
+      if (!(SITE_MODES as readonly string[]).includes(String(value))) { droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_37`, { p0: SITE_MODES.join("/") }) }); continue; }
       accepted[key] = value;
       continue;
     }
     if (key === "defaultHeaders") {
       const bad = Object.entries((value ?? {}) as Record<string, unknown>).filter(([, v]) => typeof v !== "string");
-      if (bad.length > 0) { droppedKeys.push({ key, reason: `请求头的值必须是字符串（${bad.map(([k]) => k).join("/")}）` }); continue; }
+      if (bad.length > 0) { droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_38`, { p0: bad.map(([k]) => k).join("/") }) }); continue; }
     }
     accepted[key] = value;
   }
@@ -1159,10 +1160,10 @@ const DS_KEYS = ["name", "dataMode", "staticData", "apiUrl", "apiPath", "apiMeth
  * —— 两套形状，不得将老体系的字段名当作这里的真源。
  */
 const DS_DEAD_KEYS: Record<string, string> = {
-  apiParams: "数据源没有独立的查询参数字段（SceneDataSource 上没有它，产物端也不读）：查询参数请写进 apiUrl（https://x/y?a=1&b=2），请求头走全局 API 配置的 defaultHeaders",
-  enabled: "数据源没有启用开关（SceneDataSource 上没有它，产物端也不读）：要停用请删掉这个数据源，或把 dataMode 改成 static",
-  description: "数据源没有描述字段（面板只展示 name）：要留说明请写进 name",
-  sourceType: "sourceType 是老 IoT 数据源体系的键（http/iot 那种），网站编辑器的数据源没有这个维度：来源类型用 dataMode（static=内置静态数据 / api=接口取数）",
+  apiParams: i18n.t("canvasops:executor.apiParams_39"),
+  enabled: i18n.t("canvasops:executor.enabled_40"),
+  description: i18n.t("canvasops:executor.description_数据源没有描述字段_面板只展示_na_1"),
+  sourceType: i18n.t("canvasops:executor.sourceType_41"),
 };
 const DS_MODES = ["static", "api"] as const;
 
@@ -1175,7 +1176,7 @@ export function gateDataSource(input: unknown, partial: boolean): {
   const droppedKeys: Array<{ key: string; reason: string }> = [];
   const errors: string[] = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    errors.push("数据源配置必须是对象");
+    errors.push(i18n.t("canvasops:executor.s_42"));
     return { accepted, droppedKeys, errors };
   }
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
@@ -1187,22 +1188,22 @@ export function gateDataSource(input: unknown, partial: boolean): {
       continue;
     }
     if (!(DS_KEYS as readonly string[]).includes(key)) {
-      droppedKeys.push({ key, reason: `数据源只认 ${DS_KEYS.join("/")}` });
+      droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_43`, { p0: DS_KEYS.join("/") }) });
       continue;
     }
-    if (!isPlainJsonValue(value)) { droppedKeys.push({ key, reason: "值必须是纯 JSON（staticData 不能是组件实例/函数）" }); continue; }
+    if (!isPlainJsonValue(value)) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_值必须是纯_JSON_staticD_43") }); continue; }
     if (key === "dataMode" && !(DS_MODES as readonly string[]).includes(String(value))) {
-      droppedKeys.push({ key, reason: `dataMode 只能是 ${DS_MODES.join("/")}` });
+      droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_44`, { p0: DS_MODES.join("/") }) });
       continue;
     }
     if (key === "apiMethod" && value !== "GET" && value !== "POST") {
-      droppedKeys.push({ key, reason: "apiMethod 只能是 GET/POST" });
+      droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_apiMethod_只能是_GET_44") });
       continue;
     }
     // apiDataPath：响应取值路径（如 "data.metrics.cpu"），产物端 getNestedValue 用它；
     // apiInterval：轮询间隔（秒），0 = 仅拉取一次 —— 两端均真实消费，写入才会生效。
     if (key === "apiDataPath" && typeof value !== "string") {
-      droppedKeys.push({ key, reason: "apiDataPath 必须是字符串（响应取值路径，如 \"data.metrics.cpu\"）" });
+      droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_apiDataPath_必须是字符串_45") });
       continue;
     }
     // responseMapping：响应字段映射（sourcePath→targetKey 别名追加），编辑端 useApiDataFetch
@@ -1210,7 +1211,7 @@ export function gateDataSource(input: unknown, partial: boolean): {
     if (key === "responseMapping") {
       const norm = normalizeResponseMapping(value);
       if (!norm) {
-        droppedKeys.push({ key, reason: 'responseMapping 必须是 [{sourcePath:"响应路径",targetKey:"组件字段名"}] 数组（至少一个有效条目）' });
+        droppedKeys.push({ key, reason: i18n.t('canvasops:executor.reason_responseMapping_必须_69') });
         continue;
       }
       accepted[key] = norm;
@@ -1219,7 +1220,7 @@ export function gateDataSource(input: unknown, partial: boolean): {
     if (key === "apiInterval") {
       const n = typeof value === "number" ? value : Number(value);
       if (!Number.isFinite(n) || n < 0) {
-        droppedKeys.push({ key, reason: "apiInterval 必须是非负数值（秒；0 = 只拉取一次）" });
+        droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_apiInterval_必须是非负数_46") });
         continue;
       }
       accepted[key] = n;
@@ -1228,9 +1229,9 @@ export function gateDataSource(input: unknown, partial: boolean): {
     accepted[key] = value;
   }
   if (!partial) {
-    if (typeof accepted.name !== "string" || !accepted.name.trim()) errors.push("新建数据源必须有 name");
+    if (typeof accepted.name !== "string" || !accepted.name.trim()) errors.push(i18n.t("canvasops:executor.s_45"));
     if (accepted.dataMode !== undefined && accepted.dataMode === "api" && !accepted.apiUrl && !accepted.apiPath) {
-      errors.push("dataMode=api 但 apiUrl / apiPath 都为空");
+      errors.push(i18n.t("canvasops:executor.s_46"));
     }
   }
   return { accepted, droppedKeys, errors };
@@ -1260,7 +1261,7 @@ function dsIsApiWithoutEndpoint(d: Record<string, unknown>): boolean {
 function dsUndoWarning(verb: string): OpsWarning {
   return {
     code: "undo-uncovered",
-    detail: `${verb}数据源**已进编辑器撤销快照**（2026-11 起快照覆盖主题/API/数据源/事件绑定四个面），本次${verb}可通过 Ctrl+Z 撤销。但这次调用仍会占用一格历史并**截断 redo 段**（用户此前撤销的内容从此无法重做）—— 需保留更稳妥的回退路径时使用 checkpoint_*（数据源为整包替换，检查点可恢复，与请求头不同）`,
+    detail: i18n.t(`canvasops:executor.t_47`, { p0: verb, p1: verb }),
   };
 }
 
@@ -1315,22 +1316,22 @@ export function gateActionParams(action: string, params: unknown, componentType?
     if (builtin === undefined && componentType) {
       const loose = componentActionByName(action);
       if (loose) {
-        return { droppedKeys, errors: [`动作 "${action}" 只对 ${loose.componentTypes.join("/")} 成立，目标组件是 ${componentType}`] };
+        return { droppedKeys, errors: [i18n.t(`canvasops:executor.t_48`, { p0: action, p1: loose.componentTypes.join("/"), p2: componentType })] };
       }
     }
     if (componentActionByName(action)) {
-      return { droppedKeys, errors: [`动作 "${action}" 是组件动作，校验参数必须带目标组件类型`] };
+      return { droppedKeys, errors: [i18n.t(`canvasops:executor.t_49`, { p0: action })] };
     }
-    return { droppedKeys, errors: [`动作 "${action}" 不是内置动作`] };
+    return { droppedKeys, errors: [i18n.t(`canvasops:executor.t_50`, { p0: action })] };
   }
   const schema = (builtin?.paramsSchema ?? comp?.paramsSchema) ?? [];
   if (params === undefined || params === null) {
     const missing = schema.filter((p) => p.required).map((p) => p.key);
-    if (missing.length > 0) errors.push(`动作 ${action} 缺必填参数 ${missing.join("/")}`);
+    if (missing.length > 0) errors.push(i18n.t(`canvasops:executor.t_51`, { p0: action, p1: missing.join("/") }));
     return { droppedKeys, errors };
   }
   if (typeof params !== "object" || Array.isArray(params)) {
-    errors.push(`动作 ${action} 的 params 必须是对象`);
+    errors.push(i18n.t(`canvasops:executor.t_52`, { p0: action }));
     return { droppedKeys, errors };
   }
   const out: Record<string, unknown> = {};
@@ -1338,27 +1339,27 @@ export function gateActionParams(action: string, params: unknown, componentType?
   if (schema.length === 0) {
     // 该动作声明为无参数：多余参数一律丢弃并说明，避免"配了没用的参数还以为生效了"
     for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
-      droppedKeys.push({ key: `params.${k}`, reason: `${action} 在注册表里没有参数定义，已忽略` });
+      droppedKeys.push({ key: `params.${k}`, reason: i18n.t(`canvasops:executor.t_53`, { p0: action }) });
       void v;
     }
     return { droppedKeys, errors };
   }
   for (const [k, v] of Object.entries(params as Record<string, unknown>)) {
     if (!known.has(k)) {
-      droppedKeys.push({ key: `params.${k}`, reason: `${action} 只认 ${[...known].join("/")}（其余会被忽略）` });
+      droppedKeys.push({ key: `params.${k}`, reason: i18n.t(`canvasops:executor.t_54`, { p0: action, p1: [...known].join("/") }) });
       continue;
     }
     const field = schema.find((p) => p.key === k)!;
-    if (!isPlainJsonValue(v)) { droppedKeys.push({ key: `params.${k}`, reason: "值必须是纯 JSON" }); continue; }
-    if (field.type === "number" && finite(v) === null) { droppedKeys.push({ key: `params.${k}`, reason: "该参数要求数值" }); continue; }
+    if (!isPlainJsonValue(v)) { droppedKeys.push({ key: `params.${k}`, reason: i18n.t("canvasops:executor.reason_值必须是纯_JSON_47") }); continue; }
+    if (field.type === "number" && finite(v) === null) { droppedKeys.push({ key: `params.${k}`, reason: i18n.t("canvasops:executor.reason_该参数要求数值_48") }); continue; }
     if (field.type === "select" && Array.isArray(field.options) && !field.options.some((o) => o.value === v)) {
-      droppedKeys.push({ key: `params.${k}`, reason: `只接受 ${field.options.map((o) => o.value).join("/")} 之一` });
+      droppedKeys.push({ key: `params.${k}`, reason: i18n.t(`canvasops:executor.t_55`, { p0: field.options.map((o) => o.value).join("/") }) });
       continue;
     }
     out[k] = v;
   }
   const missing = schema.filter((p) => p.required && out[p.key] === undefined).map((p) => p.key);
-  if (missing.length > 0) errors.push(`动作 ${action} 缺必填参数 ${missing.join("/")}`);
+  if (missing.length > 0) errors.push(i18n.t(`canvasops:executor.t_56`, { p0: action, p1: missing.join("/") }));
   return { value: out, droppedKeys, errors };
 }
 
@@ -1378,10 +1379,7 @@ function dsStaticBlocked(ctx: OpsCtx, ds: Record<string, unknown>): string | nul
   const declared = (apiCfg as Record<string, unknown> | undefined)?.siteMode;
   if (declared !== "static") return null;
   if (String(ds.dataMode ?? "static") !== "api") return null;
-  return (
-    "站点已声明为纯静态（siteMode=static）：没有后端可调，api 数据源创建后无数据通道。" +
-    "需接接口时先改判动态：api_set {\"api\":{\"siteMode\":\"dynamic\"}} 并配 baseUrl（或组件 apiUrl 填绝对地址）；否则 dataMode 用 static（数据内联）"
-  );
+  return i18n.t("canvasops:executor.t_ds_site_mode_blocked");
 }
 
 /**
@@ -1396,12 +1394,7 @@ function componentSiteModeBlocked(
 ): string | null {
   if (!def?.backendRequirement) return null;
   if ((apiCfg as Record<string, unknown> | undefined)?.siteMode !== "static") return null;
-  return (
-    "站点已声明为纯静态（siteMode=static）：组件依赖后端 API（backendRequirement=" + def.backendRequirement +
-    "），静态站没有后端可联动，创建后不会生效。两条出路：" +
-    "① api_set {\"api\":{\"siteMode\":\"dynamic\"}} 并配 baseUrl，把站点改判为动态站；" +
-    "② 换用不依赖后端的组件（component_catalog 查看 types 清单）。"
-  );
+  return i18n.t("canvasops:executor.t_site_mode_blocked", { req: def.backendRequirement });
 }
 
 /**
@@ -1427,12 +1420,12 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
   const errors: string[] = [];
   const gateWarnings: OpsWarning[] = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    errors.push("事件绑定配置必须是对象");
+    errors.push(i18n.t("canvasops:executor.s_64"));
     return { accepted, droppedKeys, errors };
   }
   const raw: Record<string, unknown> = { ...(input as Record<string, unknown>) };
   for (const key of Object.keys(raw)) {
-    if (!(EB_KEYS as readonly string[]).includes(key)) droppedKeys.push({ key, reason: `绑定只认 ${EB_KEYS.join("/")}` });
+    if (!(EB_KEYS as readonly string[]).includes(key)) droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_65`, { p0: EB_KEYS.join("/") }) });
   }
 
   // definitionId：网站级定义引用（先定义、再绑定）。存在性先查；再把定义里
@@ -1441,11 +1434,11 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
   // 目标组件真实类型裁决（继承进来的 targetComponentId 会走下面的存在性/类型校验）。
   if (raw.definitionId !== undefined) {
     if (typeof raw.definitionId !== "string" || !raw.definitionId.trim()) {
-      errors.push("definitionId 必须是非空字符串");
+      errors.push(i18n.t("canvasops:executor.s_66"));
     } else {
       const def = ctx.eventDefinitions().find((d) => d.id === raw.definitionId);
       if (!def) {
-        errors.push(`definitionId "${raw.definitionId}" 不在当前网站的事件定义里（先 event_definition_list / event_definition_add）`);
+        errors.push(i18n.t(`canvasops:executor.t_67`, { p0: raw.definitionId }));
       } else {
         for (const key of DEF_INHERIT_KEYS) {
           if (raw[key] === undefined && def[key] !== undefined) raw[key] = def[key];
@@ -1461,16 +1454,16 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
 
   const needsTarget = action ? !TARGETLESS_ACTIONS.has(action) : true;
 
-  if (!partial && !sourceId) errors.push("缺 sourceComponentId");
-  if (!partial && !targetId && needsTarget) errors.push("缺 targetComponentId");
-  if (!partial && !action) errors.push("缺 targetAction（可先 event_actions_doc 查词表）");
+  if (!partial && !sourceId) errors.push(i18n.t("canvasops:executor.s_68"));
+  if (!partial && !targetId && needsTarget) errors.push(i18n.t("canvasops:executor.s_69"));
+  if (!partial && !action) errors.push(i18n.t("canvasops:executor.s_70"));
 
   // 存在性 + 活动视图约束：绑定两端都必须是当前活动视图里的真实组件
   const source = sourceId ? ctx.getComponent(sourceId) : undefined;
   const target = targetId ? ctx.getComponent(targetId) : undefined;
-  if (sourceId && !source) errors.push(`源组件 ${sourceId} 不在当前活动视图（本工具不能跨视图绑）`);
-  if (targetId && !target) errors.push(`目标组件 ${targetId} 不在当前活动视图`);
-  if (needsTarget && sourceId && targetId && sourceId === targetId) errors.push("源与目标不能是同一个组件");
+  if (sourceId && !source) errors.push(i18n.t(`canvasops:executor.t_71`, { p0: sourceId }));
+  if (targetId && !target) errors.push(i18n.t(`canvasops:executor.t_72`, { p0: targetId }));
+  if (needsTarget && sourceId && targetId && sourceId === targetId) errors.push(i18n.t("canvasops:executor.s_73"));
 
   // 站点性质闸门（创建时声明 / api_set 可改）：显式 static 的站点没有 API 数据通道，
   // data/threshold 触发与 callApi 绑上就是"改了必然不生效"的假控件 —— 如实拒绝并给出
@@ -1483,14 +1476,14 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
     const trig = typeof raw.triggerSource === "string" ? raw.triggerSource : "interaction";
     if (trig === "data" || trig === "threshold") {
       errors.push(
-        `站点已声明为纯静态（siteMode=static）：没有 API 数据通道，${trig} 触发绑定后不会生效。` +
-          `需取数时先改判动态：api_set {"api":{"siteMode":"dynamic"}} 并用 datasource_add 建 API 数据源；否则改绑交互触发（onClick 等）`,
+        i18n.t(`canvasops:executor.t_74`, { p0: trig }) +
+          i18n.t(`canvasops:executor.t_75`),
       );
     }
     if (action === "callApi") {
       errors.push(
-        `站点已声明为纯静态（siteMode=static）：callApi 没有可调的后端，绑定后不会生效。` +
-          `需取数时先改判动态并配 baseUrl（api_set），或改用 navigate/switchView 等不依赖网络的动作`,
+        i18n.t(`canvasops:executor.t_76`) +
+          i18n.t(`canvasops:executor.t_77`),
       );
     }
   }
@@ -1498,14 +1491,14 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
   // event_definition_add 闸门、UI 下拉（IMPLEMENTED_TRIGGER_SOURCE_IDS）同一口径。
   const bindTrig = typeof raw.triggerSource === "string" ? raw.triggerSource : "interaction";
   if (bindTrig === "state") {
-    errors.push(STATE_TRIGGER_UNIMPLEMENTED_NOTE + "（绑定未创建/未改动）");
+    errors.push(STATE_TRIGGER_UNIMPLEMENTED_NOTE + i18n.t("canvasops:executor.s_78"));
   }
 
   if (source) {
     const allowed = getEventsForComponent(source.type, typeof raw.triggerSource === "string" ? raw.triggerSource : "interaction");
-    if (!partial && !raw.sourceEvent) errors.push(`缺 sourceEvent（${source.type} 可用：${allowed.map((e) => e.name).join("/")})`);
+    if (!partial && !raw.sourceEvent) errors.push(i18n.t(`canvasops:executor.t_79`, { p0: source.type, p1: allowed.map((e) => e.name).join("/") }));
     if (raw.sourceEvent !== undefined && !allowed.some((e) => e.name === raw.sourceEvent)) {
-      errors.push(`sourceEvent "${String(raw.sourceEvent)}" 不在 ${source.type} 的事件表里（可用：${allowed.map((e) => e.name).join("/")}）`);
+      errors.push(i18n.t(`canvasops:executor.t_80`, { p0: String(raw.sourceEvent), p1: source.type, p2: allowed.map((e) => e.name).join("/") }));
     }
   }
 
@@ -1524,8 +1517,8 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
       const loose = componentActionByName(action);
       errors.push(
         loose
-          ? `targetAction "${action}" 是组件动作，只对 ${loose.componentTypes.join("/")} 成立；目标组件是 ${targetType ?? "未知类型"}`
-          : `targetAction "${action}" 不是内置动作，也不是任何组件动作（用 event_actions_doc 查词表）`,
+          ? i18n.t(`canvasops:executor.t_81`, { p0: action, p1: loose.componentTypes.join("/"), p2: targetType ?? "未知类型" })
+          : i18n.t(`canvasops:executor.t_82`, { p0: action }),
       );
     } else {
       paramsGate = gateActionParams(action, raw.params, targetType);
@@ -1540,15 +1533,15 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
         const hasUrl = typeof p.url === "string" && p.url.trim() !== "";
         if (!refId && !hasUrl) {
           errors.push(
-            "callApi 需要 url 或 dataSourceId 至少其一：优先引用接口定义" +
-              "（dataSourceId 取 datasource_list 中 dataMode=api 的 id，地址/方式随定义）",
+            i18n.t("canvasops:executor.s_83") +
+              i18n.t("canvasops:executor.s_84"),
           );
         } else if (refId) {
           const ds = (typeof ctx.dataSources === "function" ? ctx.dataSources() : []).find((d) => d.id === refId);
           if (!ds || ds.dataMode !== "api") {
-            errors.push(`callApi 的 dataSourceId "${refId}" 不是有效的 API 数据源（用 datasource_list 查询真实 id）`);
+            errors.push(i18n.t(`canvasops:executor.t_85`, { p0: refId }));
           } else if (!ds.apiUrl && !ds.apiPath) {
-            errors.push(`callApi 引用的数据源 "${refId}" 未配置地址（datasource_update 补 apiUrl 或 apiPath）`);
+            errors.push(i18n.t(`canvasops:executor.t_86`, { p0: refId }));
           }
         }
       }
@@ -1557,14 +1550,14 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
 
   for (const key of ["condition", "dataTrigger", "thresholdTrigger", "timerTrigger"] as const) {
     if (raw[key] === undefined) continue;
-    if (!isPlainJsonValue(raw[key]) && typeof raw[key] !== "string") { droppedKeys.push({ key, reason: "值必须是纯 JSON" }); continue; }
+    if (!isPlainJsonValue(raw[key]) && typeof raw[key] !== "string") { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_值必须是纯_JSON_49") }); continue; }
     accepted[key] = raw[key];
   }
   if (typeof raw.enabled === "boolean") accepted.enabled = raw.enabled;
   for (const key of ["throttle", "debounce"] as const) {
     if (raw[key] === undefined) continue;
     const n = finite(raw[key]);
-    if (n === null || n < 0) droppedKeys.push({ key, reason: "必须是 ≥0 的毫秒数" });
+    if (n === null || n < 0) droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_必须是_0_的毫秒数_50") });
     else accepted[key] = n;
   }
   if (typeof raw.triggerSource === "string") accepted.triggerSource = raw.triggerSource;
@@ -1577,9 +1570,8 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
   if (!partial && raw.definitionId === undefined) {
     gateWarnings.push({
       code: "inline-binding-without-definition",
-      detail:
-        "本次绑定没有引用网站级事件定义（内联形态）。规范通道是先 event_definition_add 定义事件（触发源/动作序列集中一处、可被多组件多视图复用），" +
-        "再 event_bind 只带 {definitionId, sourceComponentId} 绑定实例。内联绑定建议仅用于一次性私有逻辑",
+      detail: i18n.t("canvasops:executor.detail_本次绑定没有引用网站级事件定义_内联_6") +
+        i18n.t("canvasops:executor.s_87"),
     });
   }
   if (sourceId) accepted.sourceComponentId = sourceId;
@@ -1593,13 +1585,13 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
   }
 
   if (raw.actions !== undefined) {
-    if (!Array.isArray(raw.actions)) droppedKeys.push({ key: "actions", reason: "动作序列必须是数组" });
+    if (!Array.isArray(raw.actions)) droppedKeys.push({ key: "actions", reason: i18n.t("canvasops:executor.reason_动作序列必须是数组_51") });
     else {
       const seqErrors: string[] = [];
       raw.actions.forEach((step, i) => {
         const s = step as Record<string, unknown>;
         const stepAction = typeof s?.targetAction === "string" ? s.targetAction : "";
-        if (!stepAction) { seqErrors.push(`序列第 ${i + 1} 步缺 targetAction`); return; }
+        if (!stepAction) { seqErrors.push(i18n.t(`canvasops:executor.t_88`, { p0: i + 1 })); return; }
         // 序列步各有自己的目标组件 ⇒ 组件动作按**这一步**的目标类型校验。
         const stepTargetId = typeof s.targetComponentId === "string" ? s.targetComponentId : "";
         const stepTarget = stepTargetId ? ctx.getComponent(stepTargetId) : undefined;
@@ -1611,13 +1603,13 @@ export function gateEventBinding(input: unknown, ctx: OpsCtx, partial: boolean):
           const loose = componentActionByName(stepAction);
           seqErrors.push(
             loose
-              ? `序列第 ${i + 1} 步动作 "${stepAction}" 是组件动作，只对 ${loose.componentTypes.join("/")} 成立；该步目标是 ${stepType ?? "未知类型"}`
-              : `序列第 ${i + 1} 步动作 "${stepAction}" 不是内置动作`,
+              ? i18n.t(`canvasops:executor.t_89`, { p0: i + 1, p1: stepAction, p2: loose.componentTypes.join("/"), p3: stepType ?? "未知类型" })
+              : i18n.t(`canvasops:executor.t_90`, { p0: i + 1, p1: stepAction }),
           );
           return;
         }
         const g = gateActionParams(stepAction, s.params, stepType);
-        g.errors.forEach((e) => seqErrors.push(`序列第 ${i + 1} 步：${e}`));
+        g.errors.forEach((e) => seqErrors.push(i18n.t(`canvasops:executor.t_91`, { p0: i + 1, p1: e })));
       });
       if (seqErrors.length > 0) errors.push(...seqErrors);
       else accepted.actions = raw.actions;
@@ -1641,76 +1633,76 @@ export function gateEventDefinition(input: unknown, partial: boolean): BindingGa
   const droppedKeys: Array<{ key: string; reason: string }> = [];
   const errors: string[] = [];
   if (!input || typeof input !== "object" || Array.isArray(input)) {
-    errors.push("事件定义必须是对象");
+    errors.push(i18n.t("canvasops:executor.s_92"));
     return { accepted, droppedKeys, errors };
   }
   const raw = input as Record<string, unknown>;
   for (const key of Object.keys(raw)) {
-    if (!(ED_KEYS as readonly string[]).includes(key)) droppedKeys.push({ key, reason: `事件定义只认 ${ED_KEYS.join("/")}` });
+    if (!(ED_KEYS as readonly string[]).includes(key)) droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_93`, { p0: ED_KEYS.join("/") }) });
   }
 
   if (raw.name !== undefined) {
     const name = typeof raw.name === "string" ? raw.name.trim() : "";
-    if (!name) errors.push("name 必须是非空字符串");
+    if (!name) errors.push(i18n.t("canvasops:executor.s_94"));
     else accepted.name = name;
   } else if (!partial) {
-    errors.push("缺 name（事件定义必须有展示名）");
+    errors.push(i18n.t("canvasops:executor.s_95"));
   }
 
   if (raw.description !== undefined) {
-    if (typeof raw.description !== "string") droppedKeys.push({ key: "description", reason: "必须是字符串" });
+    if (typeof raw.description !== "string") droppedKeys.push({ key: "description", reason: i18n.t("canvasops:executor.reason_必须是字符串_52") });
     else accepted.description = raw.description;
   }
 
   if (raw.triggerSource !== undefined) {
     if (typeof raw.triggerSource !== "string" || !(TRIGGER_SOURCE_IDS as readonly string[]).includes(raw.triggerSource)) {
-      droppedKeys.push({ key: "triggerSource", reason: `只接受 ${TRIGGER_SOURCE_IDS.join("/")} 之一` });
+      droppedKeys.push({ key: "triggerSource", reason: i18n.t(`canvasops:executor.t_96`, { p0: TRIGGER_SOURCE_IDS.join("/") }) });
     } else if (!(IMPLEMENTED_TRIGGER_SOURCE_IDS as readonly string[]).includes(raw.triggerSource)) {
       // state 在类型词表里但两端未实现 —— 收下就是造假定义，明确拒绝
-      errors.push(STATE_TRIGGER_UNIMPLEMENTED_NOTE + "（定义未创建/未改动）");
+      errors.push(STATE_TRIGGER_UNIMPLEMENTED_NOTE + i18n.t("canvasops:executor.s_97"));
     } else accepted.triggerSource = raw.triggerSource;
   }
 
   if (raw.sourceEvent !== undefined) {
     const sourceEvent = typeof raw.sourceEvent === "string" ? raw.sourceEvent.trim() : "";
-    if (!sourceEvent) errors.push("sourceEvent 必须是非空字符串");
+    if (!sourceEvent) errors.push(i18n.t("canvasops:executor.s_98"));
     else accepted.sourceEvent = sourceEvent;
   }
 
   if (raw.targetComponentId !== undefined) {
     const targetIdStr = typeof raw.targetComponentId === "string" ? raw.targetComponentId.trim() : "";
-    if (!targetIdStr) droppedKeys.push({ key: "targetComponentId", reason: "必须是非空组件 id 字符串" });
+    if (!targetIdStr) droppedKeys.push({ key: "targetComponentId", reason: i18n.t("canvasops:executor.reason_必须是非空组件_id_字符串_53") });
     else accepted.targetComponentId = targetIdStr;
   }
   if (raw.targetAction !== undefined) {
     const actionStr = typeof raw.targetAction === "string" ? raw.targetAction.trim() : "";
-    if (!actionStr) droppedKeys.push({ key: "targetAction", reason: "必须是非空动作名字符串" });
+    if (!actionStr) droppedKeys.push({ key: "targetAction", reason: i18n.t("canvasops:executor.reason_必须是非空动作名字符串_54") });
     else accepted.targetAction = actionStr;
   }
 
   if (raw.params !== undefined) {
-    if (!isPlainJsonValue(raw.params)) droppedKeys.push({ key: "params", reason: "必须是纯 JSON" });
+    if (!isPlainJsonValue(raw.params)) droppedKeys.push({ key: "params", reason: i18n.t("canvasops:executor.reason_必须是纯_JSON_55") });
     else accepted.params = raw.params;
   }
   if (raw.condition !== undefined) {
-    if (typeof raw.condition !== "string") droppedKeys.push({ key: "condition", reason: "必须是字符串" });
+    if (typeof raw.condition !== "string") droppedKeys.push({ key: "condition", reason: i18n.t("canvasops:executor.reason_必须是字符串_56") });
     else accepted.condition = raw.condition;
   }
 
   for (const key of ["dataTrigger", "thresholdTrigger", "timerTrigger"] as const) {
     if (raw[key] === undefined) continue;
-    if (!isPlainJsonValue(raw[key])) { droppedKeys.push({ key, reason: "值必须是纯 JSON" }); continue; }
+    if (!isPlainJsonValue(raw[key])) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_值必须是纯_JSON_57") }); continue; }
     accepted[key] = raw[key];
   }
   for (const key of ["throttle", "debounce"] as const) {
     if (raw[key] === undefined) continue;
     const n = finite(raw[key]);
-    if (n === null || n < 0) droppedKeys.push({ key, reason: "必须是 ≥0 的毫秒数" });
+    if (n === null || n < 0) droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_必须是_0_的毫秒数_58") });
     else accepted[key] = n;
   }
 
   if (raw.actions !== undefined) {
-    if (!Array.isArray(raw.actions)) droppedKeys.push({ key: "actions", reason: "动作序列必须是数组" });
+    if (!Array.isArray(raw.actions)) droppedKeys.push({ key: "actions", reason: i18n.t("canvasops:executor.reason_动作序列必须是数组_59") });
     else {
       const seqErrors: string[] = [];
       const steps: Record<string, unknown>[] = [];
@@ -1718,9 +1710,9 @@ export function gateEventDefinition(input: unknown, partial: boolean): BindingGa
         const s = step as Record<string, unknown>;
         const stepAction = typeof s?.targetAction === "string" ? s.targetAction.trim() : "";
         const stepTarget = typeof s?.targetComponentId === "string" ? s.targetComponentId.trim() : "";
-        if (!stepAction) { seqErrors.push(`序列第 ${i + 1} 步缺 targetAction`); return; }
-        if (!stepTarget) { seqErrors.push(`序列第 ${i + 1} 步缺 targetComponentId`); return; }
-        if (s.params !== undefined && !isPlainJsonValue(s.params)) { seqErrors.push(`序列第 ${i + 1} 步 params 必须是纯 JSON`); return; }
+        if (!stepAction) { seqErrors.push(i18n.t(`canvasops:executor.t_99`, { p0: i + 1 })); return; }
+        if (!stepTarget) { seqErrors.push(i18n.t(`canvasops:executor.t_100`, { p0: i + 1 })); return; }
+        if (s.params !== undefined && !isPlainJsonValue(s.params)) { seqErrors.push(i18n.t(`canvasops:executor.t_101`, { p0: i + 1 })); return; }
         steps.push({ targetComponentId: stepTarget, targetAction: stepAction, ...(s.params !== undefined ? { params: s.params } : {}) });
       });
       if (seqErrors.length > 0) errors.push(...seqErrors);
@@ -1993,7 +1985,7 @@ interface AssemblyIssue {
 
 function idSample(ids: string[]): string {
   const head = ids.slice(0, ASSEMBLY_DIGEST_MAX_SAMPLES);
-  return head.join("/") + (ids.length > head.length ? `…等 ${ids.length} 个` : "");
+  return head.join("/") + (ids.length > head.length ? i18n.t(`canvasops:executor.t_102`, { p0: ids.length }) : "");
 }
 
 export function buildAssemblyDigest(layers: OpsLayer[], components: OpsComponent[]): Record<string, unknown> {
@@ -2058,35 +2050,38 @@ export function buildAssemblyDigest(layers: OpsLayer[], components: OpsComponent
     needsAttention.push({
       issue: "unassigned-component",
       count: unassigned.length,
-      detail: `${unassigned.length} 个根组件的 layerId 指不到任何层 = 画布上不存在（装配事故）。${idSample(unassigned)} —— 先 layer_tree 看有哪些层，再 component_move_to_layer {componentIds:[…], layerId} 一次性迁回（产物侧单图层模式连 layerId 都不看 engine.ts:283，所以它们可能仍被发布，不能以"产物里有"推断"画布上可见"）`,
+      detail: i18n.t(`canvasops:executor.t_103`, { p0: unassigned.length, p1: idSample(unassigned) }),
     });
   }
   if (inGroup.length > 0) {
     needsAttention.push({
       issue: "component-in-group",
       count: inGroup.length,
-      detail: `${inGroup.length} 个根组件挂在**分组**上：画布只渲染 type=layer 的节点（useCanvasScene.ts:18），画布上看不见它们；但产物侧 codegen 对层节点只筛 visible、不看 type（engine.ts:238-241），于是它们**可能仍被发布** = 编辑器里没有、线上却有。所在分组：${keyList(groupKeys)}；组件：${idSample(inGroup)} —— component_move_to_layer {componentIds:[…], layerId} 一次迁移到具体图层，分组仅用于组织`,
+      detail: i18n.t(`canvasops:executor.t_104`, { p0: inGroup.length, p1: keyList(groupKeys), p2: idSample(inGroup) }),
     });
   }
   if (inHidden.length > 0) {
     needsAttention.push({
       issue: "component-in-hidden-layer",
       count: inHidden.length,
-      detail: `${inHidden.length} 个根组件所在的层当前 visible=false：画布一定不渲染（useCanvasScene.ts:25），产物只在多图层模式筛隐藏层（engine.ts:240，单图层模式不筛）。所在层：${keyList(hiddenKeys)}；件：${idSample(inHidden)}。若属刻意隐藏可忽略本条；否则执行 layer_update {layerId, visible:true}`,
+      detail: i18n.t(`canvasops:executor.t_105`, { p0: inHidden.length, p1: keyList(hiddenKeys), p2: idSample(inHidden) }),
     });
   }
   if (inOrphan.length > 0) {
     needsAttention.push({
       issue: "component-in-orphan-layer",
       count: inOrphan.length,
-      detail: `${inOrphan.length} 个根组件在**孤层**里（父链断裂/成环，从任何根都到不了，flattenLayerTree 走不到 = 画布上不存在）。所在层：${keyList(orphanKeys)}；件：${idSample(inOrphan)} —— layer_tree 的 orphanLayers 会点名是哪一层，用 layer_move {layerId, parentId:null} 把它挂回根层（codegen 不摊平层树，这些件可能仍在产物里，先挂回再判断）`,
+      detail: i18n.t(`canvasops:executor.t_106`, { p0: inOrphan.length, p1: keyList(orphanKeys), p2: idSample(inOrphan) }),
     });
   }
   if (orphans.length > 0) {
     needsAttention.push({
       issue: "orphan-layer",
       count: orphans.length,
-      detail: `${orphans.length} 个层从任何根层都到不了（${orphans.slice(0, ASSEMBLY_DIGEST_MAX_SAMPLES).map((o) => `${o.layerId}:${o.reason}`).join(" / ")}）。层本身不出现在画布上，里面的东西画布上一律看不见`,
+      detail: i18n.t("canvasops:executor.t_layers_unreachable", {
+        n: orphans.length,
+        list: orphans.slice(0, ASSEMBLY_DIGEST_MAX_SAMPLES).map((o) => `${o.layerId}:${o.reason}`).join(" / "),
+      }),
     });
   }
   // selfHidden 刻意**不进** needsAttention：那份清单的契约是"事故"，而组件自己隐藏多半是设计
@@ -2110,18 +2105,18 @@ export function buildAssemblyDigest(layers: OpsLayer[], components: OpsComponent
     /** 一眼数：装上了但不会出现在画布上的根组件（明细在 placement 各桶，事故判定在 needsAttention） */
     notRenderedRoots,
     notRenderedRootsWhy:
-      "其中 inGroup / inOrphanLayer / unassigned 是装配事故（画布看不见，产物可能照发）；" +
-      "inHiddenLayer / selfHidden 常常是刻意隐藏。notRenderedRoots>0 不直接判为失败，按 needsAttention 逐条判定。",
+      i18n.t("canvasops:executor.s_108") +
+      i18n.t("canvasops:executor.s_109"),
     layers: rows,
     layersListed: rows.length,
     layersTruncated: rows.length < layers.length,
     needsAttention,
     howToReview:
-      "placement 只对**根组件**计数：子组件随父渲染（useCanvasScene.ts:28 + EditorCanvas/index.tsx:202），单独算会把看得见的报成事故。" +
-      "renderable = 落位正确且自己 visible!=false 的根件（画布真会画出来的那一集合）；selfHidden 单列，不混进 renderable 也不算事故。" +
-      "画布口径与产物口径**不完全相同**：codegen 不看层的 type、不摊平层树，单图层模式还不筛隐藏层（engine.ts:225/238-241/283-288），" +
-      "所以 inGroup/inOrphanLayer/unassigned 是『编辑器里看不见、发布出去可能有』—— 一律挪回可见图层，不依据产物行为反推画布状态。" +
-      "逐件详情用 layer_tree {layerId?, includeComponents:true}；批量修复落位用 component_move_to_layer {componentIds, layerId}。",
+      i18n.t("canvasops:executor.s_110") +
+      i18n.t("canvasops:executor.s_111") +
+      i18n.t("canvasops:executor.s_112") +
+      i18n.t("canvasops:executor.s_113") +
+      i18n.t("canvasops:executor.s_114"),
   };
 }
 
@@ -2136,7 +2131,7 @@ function safeAssemblyDigest(ctx: OpsCtx, why: string): Record<string, unknown> {
   } catch (err) {
     return {
       error: `assembly-digest-failed: ${err instanceof Error ? err.message : String(err)}`,
-      note: `${why} —— 请先发一次 layer_tree 复核，不得凭记忆声称结构已核对`,
+      note: i18n.t(`canvasops:executor.t_115`, { p0: why }),
     };
   }
 }
@@ -2173,14 +2168,14 @@ function activeViewIdOf(ctx: OpsCtx): string | null {
 
 function lockedBlockReason(ctx: OpsCtx, comp: OpsComponent): string | null {
   if (comp.locked === true) {
-    return `组件 ${comp.id}（${comp.name ?? comp.id}）自身被用户锁定，拒绝改动 —— 需要用户先在图层面板解锁`;
+    return i18n.t(`canvasops:executor.t_116`, { p0: comp.id, p1: comp.name ?? comp.id });
   }
   const compById = new Map(ctx.listComponents().map((c) => [c.id, c]));  let pid: string | null | undefined = comp.parentId ?? null;
   while (pid) {
     const p = compById.get(pid);
     if (!p) break;
     if (p.locked === true) {
-      return `组件 ${comp.id}（${comp.name ?? comp.id}）的父组件 ${p.id}（${p.name ?? p.id}）被用户锁定，连带拒绝改动 —— 先解锁父组件 ${p.id}`;
+      return i18n.t(`canvasops:executor.t_117`, { p0: comp.id, p1: comp.name ?? comp.id, p2: p.id, p3: p.name ?? p.id, p4: p.id });
     }
     pid = p.parentId ?? null;
   }
@@ -2191,7 +2186,7 @@ function lockedBlockReason(ctx: OpsCtx, comp: OpsComponent): string | null {
     const l = layerById.get(lid);
     if (!l) break;
     if (l.locked === true) {
-      return `组件 ${comp.id}（${comp.name ?? comp.id}）所在图层 ${l.id}（${l.name}）被用户锁定，连带拒绝改动 —— 先解锁该图层 ${l.id}`;
+      return i18n.t(`canvasops:executor.t_118`, { p0: comp.id, p1: comp.name ?? comp.id, p2: l.id, p3: l.name, p4: l.id });
     }
     lid = l.parentId ?? null;
   }
@@ -2284,9 +2279,9 @@ export function gateLayerPatch(
   if (args.name !== undefined) {
     const raw = args.name;
     if (typeof raw !== "string" || raw.trim() === "") {
-      droppedKeys.push({ key: "name", reason: "需要非空字符串" });
+      droppedKeys.push({ key: "name", reason: i18n.t("canvasops:executor.reason_需要非空字符串_60") });
     } else if (raw.trim().length > LAYER_NAME_MAX) {
-      droppedKeys.push({ key: "name", reason: `长度 ${raw.trim().length} 超过上限 ${LAYER_NAME_MAX}（层名是面板与回包里的标识，不是文案位）` });
+      droppedKeys.push({ key: "name", reason: i18n.t(`canvasops:executor.t_119`, { p0: raw.trim().length, p1: LAYER_NAME_MAX }) });
     } else {
       accepted.name = raw.trim();
     }
@@ -2294,21 +2289,21 @@ export function gateLayerPatch(
   for (const key of ["visible", "locked"] as const) {
     if (args[key] === undefined) continue;
     if (typeof args[key] !== "boolean") {
-      droppedKeys.push({ key, reason: "需要布尔值" });
+      droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_需要布尔值_61") });
       continue;
     }
     accepted[key] = args[key] as boolean;
   }
   if (args.opacity !== undefined) {
     const n = typeof args.opacity === "number" ? args.opacity : Number(args.opacity);
-    if (!Number.isFinite(n)) droppedKeys.push({ key: "opacity", reason: "需要有限数值" });
-    else if (n < 0 || n > 1) droppedKeys.push({ key: "opacity", reason: `只在 0~1 之间，收到 ${n}（已拒收：不做静默夹值）` });
+    if (!Number.isFinite(n)) droppedKeys.push({ key: "opacity", reason: i18n.t("canvasops:executor.reason_需要有限数值_62") });
+    else if (n < 0 || n > 1) droppedKeys.push({ key: "opacity", reason: i18n.t(`canvasops:executor.t_120`, { p0: n }) });
     else accepted.opacity = n;
   }
   if (args.color !== undefined) {
     const raw = typeof args.color === "string" ? args.color.trim() : "";
     if (typeof args.color !== "string" || !LAYER_COLOR_RE.test(raw)) {
-      droppedKeys.push({ key: "color", reason: `需要十六进制色（#RGB/#RGBA/#RRGGBB/#RRGGBBAA），收到 ${JSON.stringify(args.color)}。色板参考：#2196F3 #4CAF50 #FF9800 #9C27B0 #F44336 #00BCD4 #E91E63 #8BC34A` });
+      droppedKeys.push({ key: "color", reason: i18n.t(`canvasops:executor.t_121`, { p0: JSON.stringify(args.color) }) });
     } else {
       accepted.color = raw;
     }
@@ -2321,10 +2316,10 @@ export function gateLayerPatch(
   // 除控制键/特殊警告键/死键外，任何键都必须被点名 —— 静默丢 = droppedKeys 说谎。
   const knownKeys = new Set<string>(["name", "visible", "locked", "opacity", "color", "type", "order", ...Object.keys(DEAD_LAYER_KEYS), ...(opts.exclude ?? [])]);
   for (const key of Object.keys(args)) {
-    if (!knownKeys.has(key)) droppedKeys.push({ key, reason: "layer 闸门不认识这个键（能写的只有 name/visible/locked/opacity/color；排序/换父级走 layer_move，层身份 type 不可改）—— 未应用" });
+    if (!knownKeys.has(key)) droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_layer_闸门不认识这个键_能写的_63") });
   }
-  if (args.type !== undefined) warnings.push({ code: "layer-type-immutable", detail: "不支持改层身份（layer↔group）：它决定画布渲不渲染，改等于挪一整批组件的可见性 —— 如需更换：新建一层并把组件挪过去" });
-  if (args.order !== undefined) warnings.push({ code: "use-layer-move", detail: "layer_update 不管排序：排序/换父级请用 layer_move" });
+  if (args.type !== undefined) warnings.push({ code: "layer-type-immutable", detail: i18n.t("canvasops:executor.detail_不支持改层身份_layer_grou_7") });
+  if (args.order !== undefined) warnings.push({ code: "use-layer-move", detail: i18n.t("canvasops:executor.detail_layer_update_不管排序_8") });
   return { accepted, droppedKeys, warnings };
 }
 
@@ -2363,17 +2358,17 @@ function normalizeMoveIds(args: Record<string, unknown>): { ids: string[]; dupes
   if (single) ids.push(single);
   if (args.componentIds !== undefined) {
     if (!Array.isArray(args.componentIds)) {
-      return { ids: [], dupes: 0, error: "componentIds 需要字符串数组（只挪一件请用 componentId）" };
+      return { ids: [], dupes: 0, error: i18n.t("canvasops:executor.error_122") };
     }
     for (const item of args.componentIds) {
       if (typeof item !== "string" || item.trim() === "") {
-        return { ids: [], dupes: 0, error: `componentIds 里混进了非字符串/空项：${JSON.stringify(item)} —— 已整批拒收，不做猜测性修正` };
+        return { ids: [], dupes: 0, error: i18n.t(`canvasops:executor.t_123`, { p0: JSON.stringify(item) }) };
       }
       ids.push(item.trim());
     }
   }
   if (ids.length === 0) {
-    return { ids: [], dupes: 0, error: "component_move_to_layer 需要 {componentId, layerId} 或 {componentIds:[…], layerId}" };
+    return { ids: [], dupes: 0, error: i18n.t("canvasops:executor.error_124") };
   }
   const deduped = [...new Set(ids)];
   return { ids: deduped, dupes: ids.length - deduped.length };
@@ -2529,7 +2524,7 @@ export function computeAlignTargets(rects: OpsRect[], opts: AlignOptions): Align
     if (n < 3) {
       issues.push({
         code: "distribute-noop",
-        detail: `等间距需要 ≥3 件才有意义（两件之间只有一个间隙，均分等于不动）。本次只执行了其余部分 —— 需拉开两件距离时用 component_align 的 align，或逐件 component_update 写坐标`,
+        detail: i18n.t(`canvasops:executor.t_125`),
       });
     } else if (opts.gap !== undefined) {
       applied.gap = opts.gap;
@@ -2549,7 +2544,7 @@ export function computeAlignTargets(rects: OpsRect[], opts: AlignOptions): Align
         // 空间不足：不猜测意图、不写入负间隙（否则组件将落入重叠更严重的状态），按零间隙紧排并如实上报
         issues.push({
           code: "distribute-overlap",
-          detail: `现有跨度容纳不下这 ${n} 件（均分算出间隙 ${round2(gap)}px < 0）：已按 0 间隙从最靠前那件的原位紧排。若需真实等距，请先用 equalSize 收窄尺寸、或减少件数、或直接提供 gap`,
+          detail: i18n.t(`canvasops:executor.t_126`, { p0: n, p1: round2(gap) }),
         });
         gap = 0;
         applied.gap = 0;
@@ -2823,7 +2818,7 @@ function buildLinkSummary(views: OpsInspectionView[]): Record<string, unknown> {
           // 反推采集会把参考站的资源投影成 loopback（127.0.0.1/localhost）绝对地址，
           // 服务一停即 404。外部 Agent 光看 url 类型发现不了这是死链，这里显式标出。
           broken = true;
-          suspicious.push(`${v.name}/${c.name}(${c.type}): url→${l.href}（loopback 死链，服务停止后即 404）`);
+          suspicious.push(i18n.t(`canvasops:executor.t_127`, { p0: v.name, p1: c.name, p2: c.type, p3: l.href }));
         }
         entries.push({
           viewId: v.id,
@@ -2847,7 +2842,7 @@ function buildLinkSummary(views: OpsInspectionView[]): Record<string, unknown> {
     entries,
     unresolvedInternal,
     suspicious,
-    note: "entries 枚举全站每个链接型组件实例的真实跳转目标；broken=true 表示该链接不可用（page 指向不存在的视图，或 url 为 loopback 死链）；suspicious 列出 loopback 死链，外部 AI 据此完全接管跳转。",
+    note: i18n.t("canvasops:executor.note_128"),
   };
 }
 
@@ -2932,7 +2927,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
   try {
     if (!CANVAS_OPS_ACTION_LIST.includes(req?.action as CanvasOpsAction)) {
-      return wrap(fail("WC_CANVAS_BAD_ACTION", `未知动作 ${String(req?.action)}，词表 = ${CANVAS_OPS_ACTION_LIST.join("/")}`));
+      return wrap(fail("WC_CANVAS_BAD_ACTION", i18n.t(`canvasops:executor.t_129`, { p0: String(req?.action), p1: CANVAS_OPS_ACTION_LIST.join("/") })));
     }
     const action = req.action as CanvasOpsAction;
     const args = asObject(req.args);
@@ -2942,7 +2937,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       return wrap(
         fail(
           "WC_CANVAS_NO_SCENE",
-          "编辑器已连接但当前没有载入任何场景 —— 请到「我的网站」打开该站点的编辑器后重试（本工具只作用于编辑器当前打开的场景与活动视图）",
+          i18n.t("canvasops:executor.s_130"),
         ),
       );
     }
@@ -2964,16 +2959,16 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             // 刀 63：进门即带装配账。为什么值得占用这点上下文 ——
             // "这个站点有多少组件已装配但不可见"是 AI 执行前必须掌握的事实（不可见 = 修改后无反馈），
             // 等装完才发现就是拿整轮往返换一次本可以免费拿到的回读。
-            assembly: safeAssemblyDigest(ctx, "overview 读到了场景，但装配摘要没算出来"),
+            assembly: safeAssemblyDigest(ctx, i18n.t("canvasops:executor.s_131")),
             actions: CANVAS_OPS_ACTION_LIST,
             rules: [
-              "写 config 前必须先 component_schema 取键白名单，越界键会被丢弃并记入 droppedKeys",
-              "只作用于编辑器当前打开的场景与活动视图；多窗口并用时用 windowLabel 指定目标窗口",
-              "写动作一律走 editorStore 既有 action：置脏 → 编辑器自动保存落库，写入即已落库，不应声称『没保存』",
-              "可撤销范围 = 组件与画布；主题令牌不在 undo 快照内 → 修改前先 theme_get 留存当前值",
-              "每次写都回读真值（canvasConfig/theme/component），以回读结果为准，不以你发出的参数为准",
-              "层级可写：layer_add/layer_update/layer_move/layer_remove + component_move_to_layer；删层要 confirm 且不许进 plan_apply",
-              "assembly.notRenderedRoots>0 = 存在已装配但画布不可见的组件：按 needsAttention 逐条自行修复（多数可通过一次 component_move_to_layer 批量迁移），修复完成后再向用户汇报",
+              i18n.t("canvasops:executor.s_132"),
+              i18n.t("canvasops:executor.s_133"),
+              i18n.t("canvasops:executor.s_134"),
+              i18n.t("canvasops:executor.s_135"),
+              i18n.t("canvasops:executor.s_136"),
+              i18n.t("canvasops:executor.s_137"),
+              i18n.t("canvasops:executor.s_138"),
             ],
           },
         });
@@ -3010,12 +3005,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           viewIntegrity: insp ? auditViewIntegrity(insp.views as never) : null,
           degraded: !insp,
           ...(insp ? {} : {
-            howToFix: "当前 host 未提供 inspectViews 适配器（旧版宿主或非真编辑器窗口）。先调 stage_editor 拉起场景编辑器；若仍不可用，用 scene_read {sceneId, detail:'full'} 读持久化全貌，并注意那不是实时内存态。",
+            howToFix: i18n.t("canvasops:executor.howToFix_139"),
           }),
           nextActions: [
-            "复刻前先比对参考项目，挑出要保留的视图 id，再调 scene_reset {keepViewIds:[...], confirm:true}；想从零开始就不传 keepViewIds",
-            "清理后再次 scene_inspect 比对 digest，确认残留已清且 digest 变了",
-            "scene_read {sceneId, detail:'full'} 读持久化真源；preview_open + preview_screenshot 看发布产物像素",
+            i18n.t("canvasops:executor.s_140"),
+            i18n.t("canvasops:executor.s_141"),
+            i18n.t("canvasops:executor.s_142"),
           ],
         };
         if (detail === "ids") return wrap({ ok: true, data: { ...common, detail } });
@@ -3038,17 +3033,17 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           : [];
         const clearKept = args.clearKeptComponents === true;
         const clearGlobals = args.clearGlobals === true;
-        const newViewName = str(args, "newViewName") || "首页";
+        const newViewName = str(args, "newViewName") || i18n.t("canvasops:executor.s_143");
 
         const allViews = ctx.views();
         if (allViews.length === 0) {
-          return wrap(fail("WC_CANVAS_NO_SCENE", "当前没有任何视图，未做任何清理"));
+          return wrap(fail("WC_CANVAS_NO_SCENE", i18n.t("canvasops:executor.s_144")));
         }
         const unknown = keepIds.filter((id) => !allViews.some((v) => v.id === id));
         if (unknown.length > 0) {
           return wrap(fail(
             "WC_CANVAS_NOT_FOUND",
-            `keepViewIds 含不存在的视图 ${unknown.join(", ")}，未做任何改动；先用 scene_inspect 取真实 id`,
+            i18n.t(`canvasops:executor.t_145`, { p0: unknown.join(", ") }),
           ));
         }
 
@@ -3062,7 +3057,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (keepIds.length === 0) {
           createdViewId = ctx.addView(newViewName);
           if (!createdViewId) {
-            return wrap(fail("WC_CANVAS_VIEW_ADD_FAILED", `无法新建空白视图「${newViewName}」，未删除任何东西`));
+            return wrap(fail("WC_CANVAS_VIEW_ADD_FAILED", i18n.t(`canvasops:executor.t_146`, { p0: newViewName })));
           }
           keepIds.push(createdViewId);
         }
@@ -3101,17 +3096,17 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const warnings: OpsWarning[] = [
           {
             code: "history-wiped",
-            detail: "新建/删除/切换视图会清空编辑器历史栈，Ctrl+Z 无法回到清理之前；需要恢复请使用 checkpoint_restore（本动作执行前已自动保存快照）。",
+            detail: i18n.t("canvasops:executor.detail_新建_删除_切换视图会清空编辑器历史_9"),
           },
           {
             code: "persisted",
-            detail: "store 已置脏，编辑器自动保存会把清理结果写回 SQLite 与 {workDir}/.webcraft/scene.json；发布产物要下次 preview_open 才重建。",
+            detail: i18n.t("canvasops:executor.detail_store_已置脏_编辑器自动保存会_10"),
           },
         ];
         if (skippedLocked.length > 0) {
           warnings.push({
             code: "locked-skipped",
-            detail: `${skippedLocked.length} 个锁定组件被跳过（已由用户锁定，清理不越权）：${skippedLocked.join(", ")}`,
+            detail: i18n.t(`canvasops:executor.t_147`, { p0: skippedLocked.length, p1: skippedLocked.join(", ") }),
           });
         }
 
@@ -3135,7 +3130,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             skippedLocked,
             cleared,
             warnings,
-            howToVerify: "scene_inspect 比对 digest；scene_read {sceneId, detail:'full'} 查持久化真源；preview_open + preview_screenshot 看发布产物是否还有旧视图内容。",
+            howToVerify: i18n.t("canvasops:executor.howToVerify_148"),
           },
         });
       }
@@ -3146,12 +3141,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (!facts) {
           return wrap(fail(
             "WC_CANVAS_NO_FACTS",
-            "当前 host 未提供 editorFacts 适配器（旧版宿主或非真编辑器窗口）。先调 stage_editor 拉起场景编辑器；静态全量说明书仍可用 contract_sync 刷进工作目录后读 agent-api/component-api.json。",
+            i18n.t("canvasops:executor.s_149"),
           ));
         }
         const detail = str(args, "detail") || "overview";
         if (detail !== "overview" && detail !== "full" && !(INTROSPECT_SECTIONS as readonly string[]).includes(detail)) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `detail 只能是 overview/full/${INTROSPECT_SECTIONS.join("/")}，收到 "${detail}"`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_150`, { p0: INTROSPECT_SECTIONS.join("/"), p1: detail })));
         }
         const configFieldCount = facts.components.reduce(
           (n, c) => n + (Array.isArray(c.configSchema) ? c.configSchema.length : 0), 0,
@@ -3177,11 +3172,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           uiGaps: gaps.map((g) => ({ feature: g.feature, note: g.note })),
           sources: facts.sources,
           howToUse: [
-            "overview 只给计数与缺口；要某个组件的全量属性定义用 {detail:'components', type:'<type>'}",
-            "写 config 前用 component_schema 取键白名单；条件显隐（hidden 是函数，静态契约只给 hasHiddenCondition 标记）必须用 field_state 在当前 config 上求值，否则会写出 ok:true 但预览不变的无效键",
-            "parity_audit 对当前场景逐件核对编辑区与预览/发布端的交互（含 draggable）",
-            "targetAction 有两类：内置动作（任意目标）+ 组件动作（只对特定组件类型成立）。{detail:'events'} 给全表 + componentActionTargets（当前场景每个实例的参数候选 id），{detail:'full'} 含 componentActions/allActions；逐动作参数定义用 event_actions_doc 查",
-            "静态事实不等于运行时验证：最终用 preview_open + preview_screenshot 看真像素",
+            i18n.t("canvasops:executor.s_151"),
+            i18n.t("canvasops:executor.s_152"),
+            i18n.t("canvasops:executor.s_153"),
+            i18n.t("canvasops:executor.s_154"),
+            i18n.t("canvasops:executor.s_155"),
           ],
         };
         if (detail === "overview") return wrap({ ok: true, data: common });
@@ -3238,8 +3233,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
                 // Tier A（2026-11-14）：显式告诉外部 Agent「如何设置」跳转，
                 // 把读侧（linkSummary 枚举真实目标）与写侧（设 link 字段）接起来。
                 setHint:
-                  "要让某组件点击跳转，优先用 component_schema 返回的 navigation.declarative.keys（如 link / linkType / linkTarget）经 component_update / component_config_set 直接设值；纯跳转不必绑 onClick→navigate 事件（会触发 link 与事件双导航去重）。linkType=page 填视图 id（如 view_home）、=url 填完整外链、=anchor 填元素 id；新窗口打开 url 时把 linkTarget 设 _blank。",
-                instances: "实际跳转实例（每个菜单项 / 树节点 / 链接按钮的真实目标、是否断裂）见 scene_inspect.linkSummary —— 那是实时全站枚举，本处只给链接词汇与解析口径",
+                  i18n.t("canvasops:executor.s_156"),
+                instances: i18n.t("canvasops:executor.instances_157"),
               };
               break;
             case "coverage": data.uiCoverage = facts.coverage; break;
@@ -3252,14 +3247,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       case "parity_audit": {
         const facts = ctx.editorFacts?.();
         if (!facts) {
-          return wrap(fail("WC_CANVAS_NO_FACTS", "当前 host 未提供 editorFacts 适配器；先调 stage_editor 拉起场景编辑器"));
+          return wrap(fail("WC_CANVAS_NO_FACTS", i18n.t("canvasops:executor.s_158")));
         }
         const insp = ctx.inspectViews?.();
         const viewFilter = str(args, "viewId");
         let views = insp?.views ?? [];
         if (viewFilter) views = views.filter((v) => v.id === viewFilter);
         if (viewFilter && views.length === 0) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${viewFilter} 不存在，未审计`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_159`, { p0: viewFilter })));
         }
         const defs = new Map(facts.components.map((c) => [String(c.type), c]));
         const norm = (s: string) => s.toLowerCase().replace(/[-_]/g, "");
@@ -3368,14 +3363,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             dualNavigation: {
               total: dualNavRows.length,
               entries: dualNavRows,
-              note: "声明式 link 与 onClick→navigate/switchView/navigateToScene 事件并存的组件：发布端 link 优先（<a href>），事件侧 navigate 被 codegen 去重；建议删除事件侧冗余绑定或清空 link 改用事件，二者不可并存。",
+              note: i18n.t("canvasops:executor.note_160"),
             },
-            note: "静态事实审计：只读注册表与已存在的 codegen 模块/契约测试清单，不修改任何渲染、codegen 或拖动实现，也不能替代运行时行为验证。注意：组件 capability.draggable=true 表示「编辑器内可拖到画布重新定位」（设计期能力，169 个组件全 true），不属于发布端运行时交互，因此不据它要求发布端模块；发布端交互要求只来自 requiresInteraction / 事件 / 动作 / 链接 / 事件绑定。",
+            note: i18n.t("canvasops:executor.note_161"),
             howToVerify: [
-              "preview_open {sceneId} 生成发布产物并打开 preview-* 窗口",
-              "preview_screenshot 取真像素，与编辑区画布逐区块比对",
-              "拖动类组件（tree-draggable / tree-table 排序等）在预览窗口里实测拖放，两端行为应一致",
-              "发现 gap 时先补对应 codegen 模块 + parity 契约测试，再跑本动作复查",
+              i18n.t("canvasops:executor.s_162"),
+              i18n.t("canvasops:executor.s_163"),
+              i18n.t("canvasops:executor.s_164"),
+              i18n.t("canvasops:executor.s_165"),
             ],
           },
         });
@@ -3429,11 +3424,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               (canvas.width != null && n.transform.x + n.transform.w > canvas.width + 1) ||
               (canvas.height != null && n.transform.y + n.transform.h > canvas.height + 1),
           )
-          .map((n) => ({ id: n.id, type: n.type, reason: "尺寸非正或超出画布" }));
+          .map((n) => ({ id: n.id, type: n.type, reason: i18n.t("canvasops:executor.reason_尺寸非正或超出画布_64") }));
         return wrap({
           ok: true,
           data: {
-            note: "结构化快照（非像素）：组件树 + 几何 + 关键样式，供核对布局/溢出/图裂；像素级回读需原生截图插件（后续）",
+            note: i18n.t("canvasops:executor.note_166"),
             scene: meta,
             componentCount: all.length,
             hiddenCount: all.filter((c) => c.visible === false).length,
@@ -3458,7 +3453,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (id) {
           const found = ctx.getComponent(id);
           if (!found) {
-            return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里（component_list 可查）`));
+            return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_167`, { p0: id })));
           }
           type = found.type;
           config = { ...(found.config ?? {}) };
@@ -3468,24 +3463,24 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           config = { ...(rawConfig as Record<string, unknown>) };
         }
         if (!type) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "field_state 需要 {id} 或 {type}；可选 {config} 覆盖当前值做写前预演"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_168")));
         }
         if (!ctx.fieldStateOf) {
           return wrap(fail(
             "WC_CANVAS_NO_FIELD_STATE",
-            "当前宿主未提供 fieldStateOf 适配器（非真编辑器窗口）。静态契约的 hasHiddenCondition 只说明「该字段有条件」，不说明「当前是否生效」；先 stage_editor 拉起真实编辑器。",
+            i18n.t("canvasops:executor.s_169"),
           ));
         }
         const state = ctx.fieldStateOf(type, config);
-        if (!state) return wrap(fail("WC_CANVAS_NO_TYPE", `组件类型 "${type}" 不在注册表里`));
+        if (!state) return wrap(fail("WC_CANVAS_NO_TYPE", i18n.t(`canvasops:executor.t_170`, { p0: type })));
         return wrap({ ok: true, data: state });
       }
       case "component_schema": {
         const type = str(args, "type");
-        if (!type) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_schema 需要 {type}"));
+        if (!type) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_171")));
         const def = ctx.registryGet(type);
         if (!def) {
-          return wrap(fail("WC_CANVAS_NO_TYPE", `组件类型 "${type}" 不在注册表里（用 component_list 看现有类型，或让用户从组件面板拖入以确认名称）`));
+          return wrap(fail("WC_CANVAS_NO_TYPE", i18n.t(`canvasops:executor.t_172`, { p0: type })));
         }
         // 全量可写键的显式化（2026-11-17）：fields 只登记 configSchema（按变体/能力裁剪），
         // 而 defaultConfig 是全组件共享的超集模板 —— 数据键走复合编辑器 writes 映射、
@@ -3538,7 +3533,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             // 写值前先 component_get 一个同类实例照抄形状（宁缺勿假）。
             extraWritableKeys: extraWritableKeys.length > 0
               ? {
-                  note: "这些键在 fields 里没有逐条说明（数据键由复合编辑器写回 / 惰性默认键），但同样在 allowedKeys 白名单内、经 component_update/component_config_set 可写；值形状参照 defaultConfig 同名键的样例，不确定时先 component_get 同类实例。",
+                  note: i18n.t("canvasops:executor.note_173"),
                   keys: extraWritableKeys,
                   samples: Object.fromEntries(extraWritableKeys.map((k) => [k, defaults[k]])),
                 }
@@ -3565,7 +3560,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (viewId) {
           const target = viewsMeta.find((v) => v.id === viewId);
           if (!target) {
-            return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${viewId} 不存在（view_list 可查全部视图）`));
+            return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_174`, { p0: viewId })));
           }
           listedViewId = viewId;
           listedViewActive = target.active === true;
@@ -3597,8 +3592,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               storeBreakpoint: storeBp ?? null,
               effective: effectiveBp,
               note: override
-                ? `由 breakpoint_switch "${override}" 覆写（不碰 store 画布宽度）`
-                : `跟随编辑器 store.activeBreakpoint = ${effectiveBp}`,
+                ? i18n.t(`canvasops:executor.t_175`, { p0: override })
+                : i18n.t(`canvasops:executor.t_176`, { p0: effectiveBp }),
             },
             computedTransform,
             isResponsiveEdit: effectiveBpIsOverride,
@@ -3640,7 +3635,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             ...(listedViewActive
               ? {}
               : {
-                  crossViewNote: `列出的是视图 ${listedViewId} 的组件 —— **写动作仍落在当前活动视图**（AI 不能跨视图写），改这里之前先 view_switch`,
+                  crossViewNote: i18n.t(`canvasops:executor.t_177`, { p0: listedViewId }),
                 }),
             breakpointContext: {
               writeSideOverride: override ?? null,
@@ -3648,22 +3643,22 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               effective: effectiveBp,
               ...(detail
                 ? { note: override
-                    ? `当前由 breakpoint_switch "${override}" 覆写。未显式传 breakpoint 参数的几何写入将落到这个断点`
-                    : `跟随编辑器 store.activeBreakpoint = ${effectiveBp}` }
+                    ? i18n.t(`canvasops:executor.t_178`, { p0: override })
+                    : i18n.t(`canvasops:executor.t_179`, { p0: effectiveBp }) }
                 : {}),
             },
             nextActionTip: effectiveBpIsOverride
-              ? `当前在 ${effectiveBp} 断点覆写态 —— component_update.transform 会自动写到 responsiveOverrides.${effectiveBp}.transform`
-              : "当前在 desktop 基线态 —— 几何写入改基线 transform。切断点用 breakpoint_switch",
+              ? i18n.t(`canvasops:executor.t_180`, { p0: effectiveBp, p1: effectiveBp })
+              : i18n.t("canvasops:executor.s_181"),
           },
         });
       }
 
       case "component_get": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_get 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_182")));
         const found = ctx.getComponent(id);
-        if (!found) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里（AI 不能跨视图操作，请让用户在编辑器切到目标视图）`));
+        if (!found) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_183`, { p0: id })));
         return wrap({ ok: true, data: brief(found, true) });
       }
 
@@ -3672,7 +3667,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const includeComponents = args.includeComponents !== false;
         const layers = ctx.layers();
         if (rootLayerId && !layers.some((l) => l.id === rootLayerId)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${rootLayerId} 不在当前活动视图里（layer_tree 不带 layerId 可看全树）`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_184`, { p0: rootLayerId })));
         }
         const active = ctx.views().find((v) => v.active);
         return wrap({
@@ -3684,25 +3679,25 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               includeComponents,
             }),
             howToUse:
-              "tree 里 children 按 order 升序（与图层面板同序）；components.items 按 zIndex 升序、用 parentId 嵌套。" +
-              "unassignedComponents.total>0 = 有组件落不进任何层（画布上不可见，装配事故，必须处理）。" +
-              "本动作不回 config —— 看内容用 component_get。层级现在是可写的：layer_add / layer_update / layer_move / layer_remove，" +
-              "组件跨层迁移用 component_move_to_layer（刀 47D）—— **禁止以删除后重建的方式实现移动**；" +
-              "一次迁移多件带 {componentIds:[…], layerId}（刀 62），逐件 from→to 的账目在回包 moved[] 中。",
+              i18n.t("canvasops:executor.s_185") +
+              i18n.t("canvasops:executor.s_186") +
+              i18n.t("canvasops:executor.s_187") +
+              i18n.t("canvasops:executor.s_188") +
+              i18n.t("canvasops:executor.s_189"),
           },
         });
       }
 
       case "component_add": {
         const type = str(args, "type");
-        if (!type) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_add 需要 {type}"));
+        if (!type) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_190")));
         const def = ctx.registryGet(type);
-        if (!def) return wrap(fail("WC_CANVAS_NO_TYPE", `组件类型 "${type}" 不在注册表里，未创建任何东西（先 component_schema 核对，或 overview 看 types 清单）`));
+        if (!def) return wrap(fail("WC_CANVAS_NO_TYPE", i18n.t(`canvasops:executor.t_191`, { p0: type })));
         const siteModeBlock = componentSiteModeBlocked(def, typeof ctx.apiConfig === "function" ? (ctx.apiConfig() as Record<string, unknown> | undefined) : undefined);
-        if (siteModeBlock) return wrap(fail("WC_SITE_MODE_COMPONENT_BLOCKED", siteModeBlock + "未创建任何东西"));
+        if (siteModeBlock) return wrap(fail("WC_SITE_MODE_COMPONENT_BLOCKED", siteModeBlock + i18n.t("canvasops:executor.s_192")));
         const parentId = str(args, "parentId") || null;
         if (parentId && !ctx.getComponent(parentId)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `父组件 ${parentId} 不存在，未创建任何东西`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_193`, { p0: parentId })));
         }
         const tGate = gateTransform(args.transform);
         const position = typeof tGate.accepted.x === "number" && typeof tGate.accepted.y === "number"
@@ -3711,10 +3706,10 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
         const layerId = str(args, "layerId") || undefined;
         if (layerId && !ctx.layers().some((l) => l.id === layerId)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${layerId} 不存在，未创建任何东西（先 layer_tree 查看现有图层 id —— 错误的 layerId 会被 store 静默改派到默认层，组件将落到错误位置）`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_194`, { p0: layerId })));
         }
         const created = ctx.addComponent(type, { position, parentId, layerId });
-        if (!created) return wrap(fail("WC_CANVAS_ADD_FAILED", `未创建 ${type}（图层不可用或注册表缺 defaultSize）—— 未做任何改动`));
+        if (!created) return wrap(fail("WC_CANVAS_ADD_FAILED", i18n.t(`canvasops:executor.t_195`, { p0: type })));
 
         const cGate = gateConfig(args.config, def);
         const warnings: OpsWarning[] = [...cGate.warnings];
@@ -3726,7 +3721,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           if (parent && !nestingOf(ctx.registryGet(parent.type)).canNestChildren) {
             warnings.push({
               code: "parent-not-container",
-              detail: `父组件 ${parentId}（${parent.type}）的发布端不渲染子件：该子件只在编辑区叠加，预览/发布产物里不会出现。请改用 embeddable=true 的容器（component_catalog 的 nestable / component_schema 的 nesting.canNestChildren 可筛）。`,
+              detail: i18n.t(`canvasops:executor.t_196`, { p0: parentId, p1: parent.type }),
             });
           }
         }
@@ -3742,11 +3737,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (typeof args.name === "string") {
           const trimmed = (args.name as string).trim();
           if (trimmed) ctx.updateComponent(created.id, { name: trimmed });
-          else droppedKeys.push({ key: "name", reason: "name 是纯空白（trim 后为空）—— 组件名不能是空白，本次未命名" });
+          else droppedKeys.push({ key: "name", reason: i18n.t("canvasops:executor.reason_name_是纯空白_trim_后为空_65") });
         }
 
         if (droppedKeys.length > 0) {
-          warnings.push({ code: "partial-apply", detail: `组件已创建，但 ${droppedKeys.length} 个键未生效（见 droppedKeys）` });
+          warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_197`, { p0: droppedKeys.length }) });
         }
         const after = ctx.getComponent(created.id) ?? created;
         return wrap({
@@ -3763,9 +3758,9 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "component_update": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_update 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_198")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_199`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         const def = ctx.registryGet(target.type);
@@ -3777,12 +3772,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         // 没有它，外部 Agent 在用户停在 tablet 断点时**改不动桌面基线**（写入会落到断点覆盖上）。
         const bpArg = str(args, "breakpoint");
         if (bpArg && bpArg !== "desktop" && bpArg !== "tablet" && bpArg !== "mobile") {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `breakpoint="${bpArg}" 不在词表：desktop|tablet|mobile（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_200`, { p0: bpArg })));
         }
         // breakpoint 与 responsiveOverrides 是两套断点写法，并列会歧义（同一件的两个断点谁说了算？）
         // ⇒ 记名拒绝，让调用方选一个。
         if (bpArg && args.responsiveOverrides !== undefined) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "breakpoint 与 responsiveOverrides 不能同时给（两套断点写法并列会歧义）—— 选一个：整体切基准用 breakpoint，逐断点逐键用 responsiveOverrides（未做任何改动）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_201")));
         }
 
         if (Object.keys(cGate.accepted).length > 0) ctx.mergeConfig(id, cGate.accepted);
@@ -3799,8 +3794,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (tGate.accepted.scale) {
           warnings.push({
             code: "scale-not-previewed",
-            detail:
-              "scale 已写入，发布产物会按 transform: scale(x, y) 生效；但**编辑器画布不预览 scale**（画布按 x/y/width/height/rotation 摆放，命中区也按未缩放几何算）—— 画布上看不出缩放是正常的，以发布产物为准。",
+            detail: i18n.t("canvasops:executor.detail_scale_已写入_发布产物会按_t_11"),
           });
         }
 
@@ -3810,7 +3804,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (bpArg && bpArg !== (editorBp ?? "desktop")) {
           warnings.push({
             code: "breakpoint-basis",
-            detail: `本次几何写入落在 **${bpArg}** 基准（编辑器当前断点是 ${editorBp ?? "desktop"}）—— 这只是决定这一次写到哪里，并没有切换编辑器的断点`,
+            detail: i18n.t(`canvasops:executor.t_202`, { p0: bpArg, p1: editorBp ?? "desktop" }),
           });
         }
 
@@ -3832,7 +3826,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (typeof args.name === "string") {
           const trimmed = (args.name as string).trim();
           if (trimmed) patch.name = trimmed;
-          else structuralDrops.push({ key: "name", reason: "name 是纯空白（trim 后为空）—— 组件名不能是空白，本次未改名" });
+          else structuralDrops.push({ key: "name", reason: i18n.t("canvasops:executor.reason_name_是纯空白_trim_后为空_66") });
         }
         if (typeof args.visible === "boolean") patch.visible = args.visible;
         if (typeof args.locked === "boolean") patch.locked = args.locked;
@@ -3842,13 +3836,13 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (args.parentId !== undefined) {
           structuralDrops.push({
             key: "parentId",
-            reason: "component_update 不受理 parentId（改父子关系会连带改子件坐标系，不是单字段改动）—— 改父请用 component_reparent {id, parentId}（自动坐标换算 + children 双向维护 + 环检测）；挪层用 component_move_to_layer。父组件必须是 nestable=true 的容器（component_schema 的 nesting / component_catalog 的 nestable 可筛），否则子件不会进发布产物",
+            reason: i18n.t("canvasops:executor.reason_component_update_不_67"),
           });
         }
 
         const droppedKeys = [...cGate.droppedKeys, ...tGate.droppedKeys, ...rGate.droppedKeys, ...structuralDrops];
         if (droppedKeys.length > 0) {
-          warnings.push({ code: "partial-apply", detail: `${droppedKeys.length} 个键未生效（见 droppedKeys），其余改动已生效` });
+          warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_203`, { p0: droppedKeys.length }) });
         }
         const after = ctx.getComponent(id) ?? target;
         return wrap({
@@ -3866,35 +3860,35 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       /* ── 组件重挂父级（reparent）：改父 + 坐标换算 + children 双向维护 ───────────── */
       case "component_reparent": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_reparent 需要 {id, parentId}（parentId=null 或 \"\" = 移回画布根级）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_component_reparent_args")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_206`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
 
         // parentId 必须显式给：省略 = 歧义（"没传"与"想移回根"分不清，诚实拒绝不猜）
         if (args.parentId === undefined) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_reparent 需要 {id, parentId}；parentId 给 null / 空串 = 移回画布根级，给容器组件 id = 挂进去。省略 parentId 是歧义调用，未做任何改动"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_207")));
         }
         const parentIdRaw = args.parentId;
         const parentId = typeof parentIdRaw === "string" && parentIdRaw.trim() !== "" ? parentIdRaw.trim() : null;
         const oldParentId = target.parentId ?? null;
         if (parentId === oldParentId) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `组件 ${id} 已经在 ${parentId ?? "画布根级"} 下（parentId 未变），未做任何改动`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_208`, { p0: id, p1: parentId ?? "画布根级" })));
         }
 
         let parent: OpsComponent | null = null;
         if (parentId) {
           parent = ctx.getComponent(parentId) ?? null;
           if (!parent) {
-            return wrap(fail("WC_CANVAS_NOT_FOUND", `父组件 ${parentId} 不存在（同视图），未做任何改动 —— 先 layer_tree {includeComponents:true} 或 component_get 核对 id`));
+            return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_209`, { p0: parentId })));
           }
           // 环检测：沿新父的 parentId 链向上走，撞到 id ⇒ 新父是自己的子孙，挂上去成环。
           let walker: OpsComponent | null = parent ?? null;
           const chain: string[] = [];
           while (walker) {
             if (walker.id === id) {
-              return wrap(fail("WC_CANVAS_BAD_ARGS", `环拒绝：新父 ${parentId} 是组件 ${id} 自己的子孙（${[...chain, parentId].join(" → ")}），挂上去会成环 —— 未做任何改动`));
+              return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_210`, { p0: parentId, p1: id, p2: [...chain, parentId].join(" → ") })));
             }
             chain.push(walker.id);
             walker = walker.parentId ? (ctx.getComponent(walker.parentId) ?? null) : null;
@@ -3931,7 +3925,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         // 主写：parentId + layerId 继承新父所在层（防父子跨层断链孤儿）+ 基线 x/y 换算。
         // 子孙件（若挂走的是容器）坐标系相对本件、跟随父移动，视觉不变，无需换算。
         if (typeof ctx.reparentComponent !== "function") {
-          return wrap(fail("WC_CANVAS_NO_REPARENT", "当前宿主未提供 reparentComponent 适配（旧版宿主/测试 fake ctx）—— 未做任何改动"));
+          return wrap(fail("WC_CANVAS_NO_REPARENT", i18n.t("canvasops:executor.s_211")));
         }
         const wrote = ctx.reparentComponent({
           id,
@@ -3940,19 +3934,19 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           x: newX,
           y: newY,
         });
-        if (wrote === false) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 在写入前消失（并发改动），未做任何改动`));
+        if (wrote === false) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_212`, { p0: id })));
 
         const warnings: OpsWarning[] = [];
         if (parent && !nestingOf(ctx.registryGet(parent.type)).canNestChildren) {
           warnings.push({
             code: "parent-not-container",
-            detail: `新父 ${parentId}（${parent.type}）非容器（nestable=false）：子件只在编辑区叠加，预览/发布产物不渲染。请改用 embeddable=true 的容器（component_catalog 的 nestable / component_schema 的 nesting.canNestChildren 可筛）。`,
+            detail: i18n.t(`canvasops:executor.t_213`, { p0: parentId, p1: parent.type }),
           });
         }
         if (target.responsiveOverrides && Object.keys(target.responsiveOverrides).length > 0) {
           warnings.push({
             code: "bp-overrides-not-rebased",
-            detail: "该组件带 tablet/mobile 断点覆盖（覆盖里的 transform 是按旧父坐标写的），本次只换算了桌面基线 —— 请重调各断点覆盖，否则断点下位置可能跳。",
+            detail: i18n.t("canvasops:executor.detail_该组件带_tablet_mobile_12"),
           });
         }
         const after = ctx.getComponent(id) ?? target;
@@ -3971,19 +3965,19 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       /* ── 层 2：结构化写入（整键 patch + 删键 / 字段内路径写入） ───────────── */
       case "component_config_set": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_config_set 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_214")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_215`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
 
         const patch = args.patch;
         if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_config_set 需要 {patch:{键:值}}（值为 null 表示删键）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_216")));
         }
         const entries = Object.entries(patch as Record<string, unknown>);
         if (entries.length === 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_config_set 的 patch 是空的（至少要给一个键）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_217")));
         }
 
         const def = ctx.registryGet(target.type);
@@ -3997,7 +3991,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         for (const [k, v] of entries) {
           if (v === null) {
             if (!schemaUnknown && !allowed.has(k)) {
-              droppedKeys.push({ key: k, reason: "key-not-in-schema（不在该组件的可写键表里，不予删除）" });
+              droppedKeys.push({ key: k, reason: i18n.t("canvasops:executor.reason_key_not_in_schema_68") });
               continue;
             }
             removeKeys.push(k);
@@ -4010,7 +4004,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const warnings: OpsWarning[] = [...cGate.warnings];
         const allDropped = [...droppedKeys, ...cGate.droppedKeys];
         if (allDropped.length > 0) {
-          warnings.push({ code: "partial-apply", detail: `${allDropped.length} 个键未生效（见 droppedKeys），其余改动已生效` });
+          warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_218`, { p0: allDropped.length }) });
         }
 
         // 站点性质闸门（组件旁路）：直接给组件写 dataMode:"api" 与创建 api 数据源性质相同 ——
@@ -4019,7 +4013,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           const merged: Record<string, unknown> = { ...(target.config ?? {}), ...cGate.accepted };
           for (const k of removeKeys) delete merged[k];
           const staticBlocked = dsStaticBlocked(ctx, merged);
-          if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", `${staticBlocked}（本次改动未生效）`));
+          if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_219`, { p0: staticBlocked })));
         }
 
         // 写前快照：ctx.getComponent 返回的 config 是**活对象**（真宿主 toOps 直接透传
@@ -4052,17 +4046,17 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const id = str(args, "id");
         const fieldKey = str(args, "field");
         const pathRaw = str(args, "path");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_field_set 需要 {id}"));
-        if (!fieldKey) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_field_set 需要 {field}（面板字段名）"));
-        if (!pathRaw) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_field_set 需要 {path}（字段内路径，如 0.href）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_220")));
+        if (!fieldKey) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_221")));
+        if (!pathRaw) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_222")));
         if (args.value === undefined || args.value === null) {
           // null 同样拒绝：setAtPath 对 null 无类型检查，放行会把 href:null 之类的脏值
           // 静默写进结构化字段（2026-11-19 审计 P1-C）。清空整键走 component_config_set。
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_field_set 需要 {value}（非 null 的值；清空整键用 component_config_set 把键写 null，未做任何改动）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_223")));
         }
 
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_224`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
 
@@ -4072,7 +4066,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           return wrap(
             fail(
               "WC_CANVAS_BAD_ARGS",
-              `组件类型「${target.type}」没有名为「${fieldKey}」的面板字段（先用 component_schema 看字段清单；未做任何改动）`,
+              i18n.t(`canvasops:executor.t_225`, { p0: target.type, p1: fieldKey }),
             ),
           );
         }
@@ -4081,27 +4075,27 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           return wrap(
             fail(
               "WC_CANVAS_BAD_ARGS",
-              `「${fieldKey}」是面板字段名、不是 config 键（面板写的是 ${(field.writes ?? []).join(" / ") || "其它键"}）—— 请对 ${(field.writes ?? []).join(" / ") || "真实键"} 用 component_config_set（未做任何改动）`,
+              i18n.t(`canvasops:executor.t_226`, { p0: fieldKey, p1: (field.writes ?? []).join(" / ") || "其它键", p2: (field.writes ?? []).join(" / ") || "真实键" }),
             ),
           );
         }
 
         const parsedPath = parseFieldPath(pathRaw);
         if (!parsedPath.ok) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `path 非法：${parsedPath.error}（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_227`, { p0: parsedPath.error })));
         }
 
         const raw = target.config[fieldKey];
         const struct = parseStructuredField(field, raw);
         if (!struct.ok) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `${struct.error}（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_228`, { p0: struct.error })));
         }
 
         // 深拷贝：路径写入要能改结构，但不能就地改 ctx 里的活对象（写前快照会被污染）
         const draft = cloneJson(struct.structure);
         const write = setAtPath(draft, parsedPath.segments, args.value);
         if (!write.ok) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `路径写入失败：${write.error}（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_229`, { p0: write.error })));
         }
 
         const stored = serializeStructuredField(struct.codec, field, draft, raw);
@@ -4115,7 +4109,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             field: fieldKey,
             path: pathRaw,
             value: args.value,
-            note: "已按面板同一口径改写该结构化字段并整键写回（面板里改同一个字段得到同样的存储形态）",
+            note: i18n.t("canvasops:executor.note_230"),
           },
         });
       }
@@ -4127,9 +4121,9 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
        */
       case "layout_get": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "layout_get 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_231")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_232`, { p0: id })));
         const children = ctx.listComponents().filter((c) => c.parentId === id);
         return wrap({
           ok: true,
@@ -4139,16 +4133,16 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             container: { width: target.transform.width, height: target.transform.height },
             childCount: children.length,
             children: children.map((c) => ({ id: c.id, name: c.name, transform: c.transform })),
-            note: "布局规格是元数据，不改变样式；真正生效的是子件的 transform。layout_set 可重排并重新落坐标。",
+            note: i18n.t("canvasops:executor.note_233"),
           },
         });
       }
 
       case "layout_set": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "layout_set 需要 {id, layout:{mode,...}}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_234")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_235`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         const g = normalizeLayout(args.layout ?? null);
@@ -4161,7 +4155,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           ctx.mergeConfig(id, cleared);
           return wrap({
             ok: true,
-            data: { id, cleared: true, applied: [], droppedKeys: g.droppedKeys, note: "已清除布局规格；已排好的子件坐标保持不变。" },
+            data: { id, cleared: true, applied: [], droppedKeys: g.droppedKeys, note: i18n.t("canvasops:executor.note_236") },
           });
         }
 
@@ -4193,7 +4187,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
         const warnings: OpsWarning[] = [];
         if (skippedLocked.length > 0) {
-          warnings.push({ code: "locked-child-skipped", detail: `${skippedLocked.length} 个锁定子件未参与排布` });
+          warnings.push({ code: "locked-child-skipped", detail: i18n.t(`canvasops:executor.t_237`, { p0: skippedLocked.length }) });
         }
         // Honesty guard: row/column never clamp the cursor, so a wide child set
         // can be planned outside the container. Report it instead of returning
@@ -4218,8 +4212,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             overflow: overflowReport.overflow,
             warnings,
             note: args.apply === false
-              ? "只存了布局规格，未改写子件坐标（apply:false）；再调一次 layout_set 或 layout_get 后手工应用。"
-              : "已按布局计算并改写子件 transform；编辑器与发布产物同用这些坐标，无需 CSS flex/grid。",
+              ? i18n.t("canvasops:executor.s_238")
+              : i18n.t("canvasops:executor.s_239"),
           },
         });
       }
@@ -4228,14 +4222,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "component_style_set": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_style_set 需要 {id, style:{...}}；可选 bp=desktop/tablet/mobile（缺省 desktop）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_240")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_241`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         const bpRaw = str(args, "bp") || str(args, "breakpoint") || "desktop";
         if (!(STYLE_BREAKPOINTS as readonly string[]).includes(bpRaw)) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `bp 只认 ${STYLE_BREAKPOINTS.join("/")}，收到 "${bpRaw}"`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_242`, { p0: STYLE_BREAKPOINTS.join("/"), p1: bpRaw })));
         }
         const bp = bpRaw as StyleBreakpoint;
         const gate = gateStyleWrite(args.style);
@@ -4253,15 +4247,15 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             }
           }
           if (redundantKeys.length > 0) {
-            warnings.push({ code: "redundant-override", detail: `${redundantKeys.join("/")} 的值与该件桌面基线一致，不必写进 ${bp} 覆盖 ⇒ 本动作没存它（如需真实覆盖请给出与基线不同的值）` });
+            warnings.push({ code: "redundant-override", detail: i18n.t(`canvasops:executor.t_243`, { p0: redundantKeys.join("/"), p1: bp }) });
           }
         }
 
         if (Object.keys(gate.accepted).length === 0 && gate.removals.length === 0) {
           if (gate.droppedKeys.length > 0) {
-            warnings.push({ code: "no-op", detail: "所有样式键都被拒收，组件未改动" });
+            warnings.push({ code: "no-op", detail: i18n.t("canvasops:executor.detail_所有样式键都被拒收_组件未改动_13") });
           } else {
-            warnings.push({ code: "no-op", detail: "style 里既没有新值也没有 null，组件未改动" });
+            warnings.push({ code: "no-op", detail: i18n.t("canvasops:executor.detail_style_里既没有新值也没有_nu_14") });
           }
           return wrap({ ok: true, data: { component: brief(ctx.getComponent(id) ?? target, true), bp, applied: [], removedKeys: [], droppedKeys: gate.droppedKeys, warnings } });
         }
@@ -4269,13 +4263,13 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const before = bp === "desktop" ? target.style : target.responsiveOverrides?.[bp]?.style;
         const merged = applyStyleMerge(before, gate);
         if (!ctx.patchComponentStyle(id, bp, merged.next)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 在写入瞬间不在了，本次改动未完成（重新 overview 确认落点）`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_244`, { p0: id })));
         }
         if (gate.droppedKeys.length > 0) {
-          warnings.push({ code: "partial-apply", detail: `${gate.droppedKeys.length} 枚键被拒收（见 droppedKeys），其余改动已生效` });
+          warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_245`, { p0: gate.droppedKeys.length }) });
         }
         if (bp !== "desktop" && gate.removals.length > 0) {
-          warnings.push({ code: "override-cleared", detail: `${gate.removals.join("/")} 的 ${bp} 覆盖已取消 ⇒ 这些键在该断点**回到桌面基线值**，不是"这个断点没样式"（要在这个断点彻底不显示某声明，请给一个明确不同的值）` });
+          warnings.push({ code: "override-cleared", detail: i18n.t(`canvasops:executor.t_246`, { p0: gate.removals.join("/"), p1: bp }) });
         }
         const after = ctx.getComponent(id) ?? target;
         return wrap({
@@ -4290,7 +4284,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             responsiveStyle: bp === "desktop" ? undefined : after.responsiveOverrides?.[bp]?.style ?? null,
             // 诚实记账：件级样式两端都真读（画布 componentCanvasStyle / 产物 componentWrapperStyle），
             // 所以这里可以也应该说"画布上现在就该看到"。
-            note: "件级样式已落到组件：画布按当前断点实时渲染，产物端同一条判据输出 CSS。撤销 = 一次 Ctrl+Z",
+            note: i18n.t("canvasops:executor.note_247"),
             warnings,
           },
         });
@@ -4298,9 +4292,9 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "component_bind": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_bind 需要 {id, sourceId, field, targetProperty, type?}（或以完整对象传入 binding）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_248")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_249`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         // 平包形态（sourceId/field/targetProperty 直接放在 args 上）必须把**组件 id** 摘掉再进闸门：
@@ -4323,19 +4317,24 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           const head = knownIds.slice(0, 8).join(", ");
           return wrap(fail(
             "WC_CANVAS_NO_SOURCE",
-            `数据源 "${binding.sourceId}" 不存在 ⇒ 未做任何改动（当前数据源：${head || "无"}${knownIds.length > 8 ? "…" : ""}${ownSourceId ? `；本件 config.dataSourceId=${ownSourceId}` : ""}）。先 datasource_list 看有什么、或 datasource_add 建一个，不得以虚构 id 占位`,
+            i18n.t("canvasops:executor.t_source_missing", {
+              id: binding.sourceId,
+              head: head || i18n.t("canvasops:executor.s_none"),
+              more: knownIds.length > 8 ? "…" : "",
+              own: ownSourceId ? i18n.t("canvasops:executor.t_own_source", { id: ownSourceId }) : "",
+            }),
           ));
         }
 
         const res = upsertBinding(id, target.bindings, binding);
         if (!ctx.patchComponentBindings(id, res.next)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 在写入瞬间不在了，本次绑定未完成`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_252`, { p0: id })));
         }
         const after = ctx.getComponent(id) ?? target;
         const warnings: OpsWarning[] = gate.normalized.map((detail) => ({ code: "binding-normalized", detail }));
         warnings.push({
           code: "canvas-not-fetching",
-          detail: "件级绑定写在场景里、由**产物端运行时**取数（发布/生成代码后生效）；编辑器画布不会因为这条绑定去请求接口，所以画布上看不见数据变化是正常的，不应视为失败而重复绑定",
+          detail: i18n.t("canvasops:executor.detail_件级绑定写在场景里_由_产物端运行时_15"),
         });
         return wrap({
           ok: true,
@@ -4347,8 +4346,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             droppedKeys: [],
             warnings,
             note: res.mode === "replaced"
-              ? `已替换同属性上的旧绑定（一个 targetProperty 只留一条，换来源/换字段即替换），撤销 = 一次 Ctrl+Z`
-              : `已新增绑定（现共 ${(after.bindings ?? []).length} 条），撤销 = 一次 Ctrl+Z；解绑用 component_unbind`,
+              ? i18n.t(`canvasops:executor.t_253`)
+              : i18n.t(`canvasops:executor.t_254`, { p0: (after.bindings ?? []).length }),
           },
         });
       }
@@ -4358,12 +4357,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const bindingId = str(args, "bindingId");
         const targetProperty = str(args, "targetProperty");
         const typeFilter = str(args, "type");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_unbind 需要 {id, bindingId} 或 {id, targetProperty[, type]}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_255")));
         if (!bindingId && !targetProperty) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_unbind 要说清删哪条：给 bindingId 精确删，或给 targetProperty（可再加 type 收窄）。未提供删除目标时不做猜测"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_256")));
         }
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_257`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         const { next, removedIds } = removeMatchingBindings(target.bindings, { bindingId: bindingId || undefined, targetProperty: targetProperty || undefined, type: typeFilter || undefined });
@@ -4374,12 +4373,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               component: brief(target, true),
               removed: [],
               bindings: target.bindings ?? [],
-              warnings: [{ code: "no-match", detail: `没找到匹配的绑定，组件未改动。它现在有的绑定见 bindings（比对 id/targetProperty/type 后再发一次）` }],
+              warnings: [{ code: "no-match", detail: i18n.t(`canvasops:executor.t_258`) }],
             },
           });
         }
         if (!ctx.patchComponentBindings(id, next.length > 0 ? next : null)) {
-          return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 在写入瞬间不在了，本次解绑未完成`));
+          return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_259`, { p0: id })));
         }
         const after = ctx.getComponent(id) ?? target;
         return wrap({
@@ -4389,7 +4388,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             removed: removedIds,
             bindings: after.bindings ?? [],
             warnings: [],
-            note: `已删除 ${removedIds.length} 条绑定（撤销 = 一次 Ctrl+Z）`,
+            note: i18n.t(`canvasops:executor.t_260`, { p0: removedIds.length }),
           },
         });
       }
@@ -4404,7 +4403,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const g = gateCanvas(args.canvas ?? args);
         const warnings: OpsWarning[] = [];
         if (Object.keys(g.accepted).length > 0) ctx.setCanvasConfig(g.accepted);
-        else if (g.droppedKeys.length > 0) warnings.push({ code: "no-op", detail: "所有键都被拒绝，画布未改动" });
+        else if (g.droppedKeys.length > 0) warnings.push({ code: "no-op", detail: i18n.t("canvasops:executor.detail_所有键都被拒绝_画布未改动_16") });
         // 视图级统筹提示（2026-11-16）：canvasConfig 挂在活动视图上；多视图站点改背景必须逐视图统筹，
         // 否则外部 Agent 以为改了"站点背景"实际只改了一个页面 —— 这里把视图清单如实告诉它。
         const allViews = viewsSafely(ctx);
@@ -4412,7 +4411,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           const active = allViews.find((v) => v.active);
           warnings.push({
             code: "view-scoped-canvas",
-            detail: `canvasConfig 是**视图级**配置，本次只作用于活动视图「${active?.name ?? active?.id ?? "?"}」；该站点共 ${allViews.length} 个视图（${allViews.map((v) => v.name).join("、")}），统一背景/画布请逐视图 canvas_set 统筹`,
+            detail: i18n.t(`canvasops:executor.t_261`, { p0: active?.name ?? active?.id ?? "?", p1: allViews.length, p2: allViews.map((v) => v.name).join("、") }),
           });
         }
         return wrap({
@@ -4432,7 +4431,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           ok: true,
           data: t
             ? { theme: t, on: true }
-            : { theme: null, on: false, hint: "该场景未开启主题：theme_set 传完整令牌即可开启（brand/surface/text/shape/type）" },
+            : { theme: null, on: false, hint: i18n.t("canvasops:executor.hint_该场景未开启主题_theme_set_2") },
         });
       }
 
@@ -4452,7 +4451,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           ...(themeViews.length > 1
             ? [{
                 code: "scene-wide-theme",
-                detail: `主题族是**场景级**令牌，本次已联动该站点全部 ${themeViews.length} 个视图（${themeViews.map((v) => v.name).join("、")}）；但各视图画布背景 canvasConfig 是**视图级**的，统一背景需逐视图 canvas_set`,
+                detail: i18n.t(`canvasops:executor.t_262`, { p0: themeViews.length, p1: themeViews.map((v) => v.name).join("、") }),
               } as OpsWarning]
             : []),
           // 2026-11（P1-2）：主题**已进编辑器撤销快照**，Ctrl+Z 撤得回 ——
@@ -4461,8 +4460,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           {
             code: "undo-uncovered",
             // code 刻意不改（外部 Agent 可能按 code 解析），只将 detail 更正为事实陈述。
-            detail:
-              "主题**已进编辑器撤销快照**（2026-11 起快照覆盖主题/API/数据源/事件绑定四个面），本次主题可通过 Ctrl+Z 撤销。但这次调用仍会占用一格历史并**截断 redo 段**（用户此前撤销的内容从此无法重做）—— 需要保留更稳妥的回退路径时使用 checkpoint_restore（主题为整包替换，检查点可恢复）",
+            detail: i18n.t("canvasops:executor.detail_主题_已进编辑器撤销快照_2026_17"),
           },
         ];
         return wrap({
@@ -4477,34 +4475,34 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "view_add": {
         const name = str(args, "name");
-        if (!name) return wrap(fail("WC_CANVAS_BAD_ARGS", "view_add 需要 {name}（不能是纯空白）"));
+        if (!name) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_263")));
         // 重名拒收：两个同名视图在回包（views 列表）和产物文件名（slugify(name)）上都区分不开，
         // 而 view_set_path 的 path 冲突闸门只管 path、不管 name —— 放行重名必然导致冲突。
         const dup = ctx.views().find((v) => (v.name ?? "").trim() === name);
         if (dup) {
           return wrap(fail(
             "WC_CANVAS_VIEW_NAME_DUP",
-            `已经有一个视图叫 "${dup.name}"（${dup.id}）—— 同名视图在回包和产物文件名上无法区分，本次未创建。请更换名称，或直接 view_switch 切换到 ${dup.id} 继续编辑`,
+            i18n.t(`canvasops:executor.t_264`, { p0: dup.name, p1: dup.id, p2: dup.id }),
           ));
         }
         const createdId = ctx.addView(name);
-        if (!createdId) return wrap(fail("WC_CANVAS_VIEW_ADD_FAILED", `视图 "${name}" 未创建`));
+        if (!createdId) return wrap(fail("WC_CANVAS_VIEW_ADD_FAILED", i18n.t(`canvasops:executor.t_265`, { p0: name })));
         return wrap({
           ok: true,
           data: {
             viewId: createdId,
             views: ctx.views(),
-            warnings: [{ code: "history-wiped", detail: "新建视图会清空编辑器历史栈（Ctrl+Z 无法回到创建视图之前）；需要恢复请使用 checkpoint_restore" }],
+            warnings: [{ code: "history-wiped", detail: i18n.t("canvasops:executor.detail_新建视图会清空编辑器历史栈_Ctrl_18") }],
           },
         });
       }
 
       case "view_remove": {
         const id = str(args, "viewId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "view_remove 需要 {viewId}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_266")));
         const all = ctx.views();
-        if (!all.some((v) => v.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${id} 不存在，未删除任何东西`));
-        if (all.length <= 1) return wrap(fail("WC_CANVAS_LAST_VIEW", "站点仅剩一个视图，拒绝删除（站点至少需保留一个视图）"));
+        if (!all.some((v) => v.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_267`, { p0: id })));
+        if (all.length <= 1) return wrap(fail("WC_CANVAS_LAST_VIEW", i18n.t("canvasops:executor.s_268")));
         // 刀 71：删的是活动页 ⇒ store 会连历史栈一起清（views.ts removeView），落点切换到另一页；
         // 删的是其他页 ⇒ 活动页未变，本页撤销账保持不动。两种情况分别说明，不再以一句"撤销请用
         // checkpoint_restore"含糊带过（AI 会据此决定是否重做整页）。回包形状不变。
@@ -4520,8 +4518,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               {
                 code: "history-wiped",
                 detail: wasActive
-                  ? `该视图及其组件已移除，活动视图已切换到视图 ${landedViewId}；换页同时清空了编辑器历史栈（Ctrl+Z 无法恢复），需要恢复请使用 checkpoint_restore`
-                  : `该视图及其组件已移除；活动视图未变（${landedViewId}），本页撤销账保持原样，但已删视图的组件无法通过 Ctrl+Z 恢复，请改用 checkpoint_restore`,
+                  ? i18n.t(`canvasops:executor.t_269`, { p0: landedViewId })
+                  : i18n.t(`canvasops:executor.t_270`, { p0: landedViewId }),
               },
             ],
           },
@@ -4530,14 +4528,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "view_switch": {
         const id = str(args, "viewId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "view_switch 需要 {viewId}"));
-        if (!ctx.switchView(id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${id} 不存在，未切换`));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_271")));
+        if (!ctx.switchView(id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_272`, { p0: id })));
         return wrap({
           ok: true,
           data: {
             activeViewId: id,
             views: ctx.views(),
-            warnings: [{ code: "view-switched", detail: "后续组件类动作都作用在切换后的活动视图上；本次切换同时清空了历史栈" }],
+            warnings: [{ code: "view-switched", detail: i18n.t("canvasops:executor.detail_后续组件类动作都作用在切换后的活动视_19") }],
           },
         });
       }
@@ -4545,14 +4543,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       case "view_rename": {
         const id = str(args, "viewId");
         const name = str(args, "name");
-        if (!id || !name) return wrap(fail("WC_CANVAS_BAD_ARGS", "view_rename 需要 {viewId, name}（name 不能是纯空白）"));
-        if (!ctx.views().some((v) => v.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${id} 不存在，未改名`));
+        if (!id || !name) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_273")));
+        if (!ctx.views().some((v) => v.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_274`, { p0: id })));
         // 重名拒收（与 view_add 同口径）：改名撞上另一个视图的名字，等于制造两个同名视图。
         const dup = ctx.views().find((v) => v.id !== id && (v.name ?? "").trim() === name);
         if (dup) {
           return wrap(fail(
             "WC_CANVAS_VIEW_NAME_DUP",
-            `视图 ${dup.name}（${dup.id}）已经使用该名称 —— 改成同名后两个视图在回包和产物文件名上无法区分，本次未改名。请更换名称，或将 ${dup.id} 改名后重试`,
+            i18n.t(`canvasops:executor.t_275`, { p0: dup.name, p1: dup.id, p2: dup.id }),
           ));
         }
         ctx.renameView(id, name);
@@ -4561,29 +4559,32 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "view_set_path": {
         const id = str(args, "viewId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "view_set_path 需要 {viewId, path}；path 传空串 = 清除"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_276")));
         const view = ctx.views().find((v) => v.id === id);
-        if (!view) return wrap(fail("WC_CANVAS_NOT_FOUND", `视图 ${id} 不存在，未设置路径`));
+        if (!view) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_277`, { p0: id })));
         const raw = args.path;
         if (raw === "" || raw === null || raw === undefined) {
           ctx.setViewPath(id, null);
-          return wrap({ ok: true, data: { views: ctx.views(), notes: ["已清除 path：该页产物名回到既有命名规则（slugify(name)）"] } });
+          return wrap({ ok: true, data: { views: ctx.views(), notes: [i18n.t("canvasops:executor.s_278")] } });
         }
         const clean = normalizeViewPath(raw);
-        if (clean === null) return wrap(fail("WC_CANVAS_BAD_PATH", `${PATH_REJECTED}；本次未改动，收到的是 ${JSON.stringify(raw)}`));
+        if (clean === null) return wrap(fail("WC_CANVAS_BAD_PATH", i18n.t(`canvasops:executor.t_279`, { p0: PATH_REJECTED, p1: JSON.stringify(raw) })));
         const clash = ctx.views().filter((v) => v.id !== id && normalizeViewPath(v.path) === clean);
         if (clash.length > 0 && args.confirm !== true) {
           return wrap(fail(
             "WC_CANVAS_PATH_CONFLICT",
-            `视图 ${clash.map((v) => `${v.name}(${v.id})`).join("/")} 已经使用了 path ${clean}：两个视图使用同一 path，产物文件名会互相覆盖（发布时文件冲突）。` +
-              `仅当用户明确要求改为该 path 时才带 confirm:true 重新提交；否则为该视图更换一个不冲突的 path。`,
+            i18n.t("canvasops:executor.t_path_conflict", {
+              views: clash.map((v) => `${v.name}(${v.id})`).join("/"),
+              path: clean,
+            }) +
+              i18n.t("canvasops:executor.t_path_conflict_hint"),
           ));
         }
         ctx.setViewPath(id, clean);
         const vWarnings: OpsWarning[] = [];
-        if (clean !== String(raw)) vWarnings.push({ code: "path-normalized", detail: `已按产物规则净化为 ${clean}` });
+        if (clean !== String(raw)) vWarnings.push({ code: "path-normalized", detail: i18n.t(`canvasops:executor.t_282`, { p0: clean }) });
         if (clash.length > 0) {
-          vWarnings.push({ code: "path-duplicated", detail: `视图 ${clash.map((v) => v.name).join("/")} 用了同一个 path，产物文件名会冲突` });
+          vWarnings.push({ code: "path-duplicated", detail: i18n.t(`canvasops:executor.t_283`, { p0: clash.map((v) => v.name).join("/") }) });
         }
         return wrap({ ok: true, data: { views: ctx.views(), normalized: clean, warnings: vWarnings } });
       }
@@ -4611,10 +4612,10 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             effectiveSiteMode: explicit ? configured : inferred,
             siteModeSource: explicit ? "explicit" : "inferred",
             siteModeHint: explicit
-              ? "siteMode 由场景显式指定。"
+              ? i18n.t("canvasops:executor.s_284")
               : inferred === "static"
-                ? "场景没有任何 API 数据源/接口绑定 ⇒ 已自动判定为纯静态站点：baseUrl 可留空，不需要为静态产物配置后端地址。"
-                : "场景存在 API 数据源或接口绑定 ⇒ 已自动判定为动态站点：请在全局配置填 baseUrl（或组件 apiUrl 填绝对地址）。",
+                ? i18n.t("canvasops:executor.s_285")
+                : i18n.t("canvasops:executor.s_286"),
           },
         });
       }
@@ -4624,8 +4625,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const warnings: OpsWarning[] = [];
         const wrote = Object.keys(g.accepted).length > 0;
         if (wrote) ctx.setApiConfig(g.accepted);
-        else if (g.droppedKeys.length > 0) warnings.push({ code: "no-op", detail: "所有键都被拒绝，全局 API 配置未改动" });
-        if (g.accepted.baseUrl !== undefined) warnings.push({ code: "affects-dynamic-mode", detail: "改 baseUrl 只影响 api 模式数据源/组件，静态数据不受影响" });
+        else if (g.droppedKeys.length > 0) warnings.push({ code: "no-op", detail: i18n.t("canvasops:executor.detail_所有键都被拒绝_全局_API_配置未_20") });
+        if (g.accepted.baseUrl !== undefined) warnings.push({ code: "affects-dynamic-mode", detail: i18n.t("canvasops:executor.detail_改_baseUrl_只影响_api_21") });
         // 改判成 static 的连带后果如实点名（不拒绝 —— 改判是用户的权利，但要知道代价）：
         // 已有的 api 数据源/组件接口绑定会被发布端 isStaticBlocked 全部停用。
         if (g.accepted.siteMode === "static") {
@@ -4636,21 +4637,21 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           if (apiDsCount + apiCompCount > 0) {
             warnings.push({
               code: "static-blocks-api",
-              detail: `站点改判为纯静态：已有 ${apiDsCount} 个 api 数据源、${apiCompCount} 个 api 模式组件的请求将被发布端停用（页面拿不到数据）。要么把数据源/组件改回 static 内联，要么改回 dynamic 并配 baseUrl`,
+              detail: i18n.t(`canvasops:executor.t_287`, { p0: apiDsCount, p1: apiCompCount }),
             });
           }
         }
         if (g.accepted.defaultHeaders !== undefined) {
           // 刀 73 · 真 store 实测（editorStore/actions/config.ts:27）：defaultHeaders 落库逐键合并，
           // 只增不减 —— 面板删行提交的也是"不含该键的完整对象"，同样被旧值覆盖（共用层的账，§4⑰）。
-          warnings.push({ code: "headers-merge-only", detail: "defaultHeaders 落库为逐键合并：未提交的键保留原值，**已写入的键无法删除** —— 再次提交不含该键的完整对象也会被旧值覆盖（面板删除行同样会恢复）；checkpoint_restore 也无法删除快照之后新增的请求头。当前可删除请求头键的途径只有两个：① 撤销（Ctrl+Z 为整包恢复，可将该格之前写入的请求头一并撤销）；② 直接编辑 apiConfig。修改前先 api_get 获取真值，不得以上次发送的请求包推断现状" });
+          warnings.push({ code: "headers-merge-only", detail: i18n.t("canvasops:executor.detail_defaultHeaders_落库为_22") });
         }
         if (wrote) {
           // 2026-11（P1-2）：apiConfig **已进编辑器撤销快照**，Ctrl+Z 可撤销。
           // 剩下的边界只有两条：占用一格 + 截断 redo 段。
           // ⚠️ defaultHeaders 的逐键合并仍然成立 —— 但 undo 是**整包恢复**，
           // 所以「写入后无法删除的残留键」Ctrl+Z 能一次性撤销（覆盖能力强于 checkpoint_restore）。
-          warnings.push({ code: "undo-uncovered", detail: "apiConfig **已进编辑器撤销快照**（2026-11 起快照覆盖主题/API/数据源/事件绑定四个面），本次改动可通过 Ctrl+Z 撤销（包括写入 defaultHeaders 后无法删除的残留键 —— undo 为整包恢复，覆盖能力强于 checkpoint_restore）。但这次调用仍会占用一格历史并**截断 redo 段**（用户此前撤销的内容从此无法重做）—— 需保留更稳妥的回退路径时使用 checkpoint_*" });
+          warnings.push({ code: "undo-uncovered", detail: i18n.t("canvasops:executor.detail_apiConfig_已进编辑器撤销快_23") });
         }
         return wrap({ ok: true, data: { applied: Object.keys(g.accepted), droppedKeys: g.droppedKeys, warnings, apiConfig: ctx.apiConfig() } });
       }
@@ -4660,66 +4661,66 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "datasource_add": {
         const g = gateDataSource(args.dataSource ?? args, false);
-        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", g.errors.join("；") + "（未创建）"));
+        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", g.errors.join("；") + i18n.t("canvasops:executor.s_288")));
         // 站点性质闸门（数据源侧，与 event_bind 同口径）：显式 static 的站点建 api 数据源
         // = 假数据通道（发布端 isStaticBlocked 会拦掉所有请求），如实拒绝并给改判路。
         const staticBlocked = dsStaticBlocked(ctx, g.accepted);
-        if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", `${staticBlocked}（未创建）`));
+        if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_289`, { p0: staticBlocked })));
         const created = ctx.addDataSource(g.accepted);
-        if (!created) return wrap(fail("WC_CANVAS_DS_FAILED", "数据源未创建"));
+        if (!created) return wrap(fail("WC_CANVAS_DS_FAILED", i18n.t("canvasops:executor.s_290")));
         const dsWarnings: OpsWarning[] = [];
         if (dsIsApiWithoutEndpoint(created)) {
-          dsWarnings.push({ code: "api-endpoint-empty", detail: "数据源已创建，但 api 模式下 apiUrl/apiPath 均为空：绑定它的组件将取不到数据。请用 datasource_update 补充地址，或将 dataMode 改回 static" });
+          dsWarnings.push({ code: "api-endpoint-empty", detail: i18n.t("canvasops:executor.detail_数据源已创建_但_api_模式下_a_24") });
         }
-        dsWarnings.push(dsUndoWarning("新建"));
+        dsWarnings.push(dsUndoWarning(i18n.t("canvasops:executor.s_291")));
         return wrap({
           ok: true,
-          data: { dataSource: created, droppedKeys: g.droppedKeys, warnings: dsWarnings, dataSources: ctx.dataSources(), note: "组件用 config.dataSourceId 绑定它" },
+          data: { dataSource: created, droppedKeys: g.droppedKeys, warnings: dsWarnings, dataSources: ctx.dataSources(), note: i18n.t("canvasops:executor.note_292") },
         });
       }
 
       case "datasource_update": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "datasource_update 需要 {id, ...字段}"));
-        if (!ctx.dataSources().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `数据源 ${id} 不存在，未做任何改动`));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_293")));
+        if (!ctx.dataSources().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_294`, { p0: id })));
         const g = gateDataSource(args.dataSource ?? args, true);
         const warnings: OpsWarning[] = [];
         // 站点性质闸门（改侧）：把数据源改成/补成 api 模式在显式 static 站点同样拒绝
         //（按"合并后终态"判，与 event_update 同款：改一半不误伤）。
         const existingDs = ctx.dataSources().find((d) => d.id === id)!;
         const staticBlocked = dsStaticBlocked(ctx, { ...existingDs, ...g.accepted });
-        if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", `${staticBlocked}（未改动）`));
+        if (staticBlocked) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_295`, { p0: staticBlocked })));
         const wrote = Object.keys(g.accepted).length > 0;
         if (wrote) ctx.updateDataSource(id, g.accepted);
-        else warnings.push({ code: "no-op", detail: "没有合法字段，数据源未改动" });
+        else warnings.push({ code: "no-op", detail: i18n.t("canvasops:executor.detail_没有合法字段_数据源未改动_25") });
         const after = ctx.dataSources().find((d) => d.id === id);
         if (wrote && after && dsIsApiWithoutEndpoint(after)) {
           // 闸门的"api 必须有地址"仅约束新建（gateDataSource partial 分支不校验）；面板同样允许
           // 保存半成品，所以此处不改变拒绝语义，只把"绑定后无可用地址"当场说明，而不是等组件取数失败后再回溯排查。
-          warnings.push({ code: "api-endpoint-empty", detail: "修改后终态是 api 模式但 apiUrl/apiPath 均为空：绑定它的组件取不到数据。请补充地址，或将 dataMode 改回 static。本次改动已生效，未回滚" });
+          warnings.push({ code: "api-endpoint-empty", detail: i18n.t("canvasops:executor.detail_修改后终态是_api_模式但_api_26") });
         }
-        if (wrote) warnings.push(dsUndoWarning("修改"));
+        if (wrote) warnings.push(dsUndoWarning(i18n.t("canvasops:executor.s_296")));
         return wrap({ ok: true, data: { dataSource: after, droppedKeys: g.droppedKeys, warnings } });
       }
 
       case "datasource_remove": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "datasource_remove 需要 {id}"));
-        if (!ctx.dataSources().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `数据源 ${id} 不存在，未删除`));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_297")));
+        if (!ctx.dataSources().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_298`, { p0: id })));
         const bound = ctx.listComponents().filter((c) => (c.config as Record<string, unknown> | undefined)?.dataSourceId === id);
         if (bound.length > 0 && args.confirm !== true) {
           return wrap(fail(
             "WC_CANVAS_DATASOURCE_BOUNDED",
-            `数据源 ${id} 仍被 ${bound.length} 个组件引用（${bound.map((c) => c.id).join("/")}），删掉它们就变成悬空引用（页面取不到数）。` +
-              `仅当用户明确要求删除该数据源时才带 confirm:true 重新提交；否则先将组件改绑（component_update 修改 dataSourceId）或删除那些组件。`,
+            i18n.t(`canvasops:executor.t_299`, { p0: id, p1: bound.length, p2: bound.map((c) => c.id).join("/") }) +
+              i18n.t(`canvasops:executor.t_300`),
           ));
         }
         ctx.removeDataSource(id);
         const dWarnings: OpsWarning[] = [];
         if (bound.length > 0) {
-          dWarnings.push({ code: "dangling-binding", detail: `${bound.length} 个组件仍指向该数据源（${bound.map((c) => c.id).join("/")}），请改绑或删除组件` });
+          dWarnings.push({ code: "dangling-binding", detail: i18n.t(`canvasops:executor.t_301`, { p0: bound.length, p1: bound.map((c) => c.id).join("/") }) });
         }
-        dWarnings.push(dsUndoWarning("删除"));
+        dWarnings.push(dsUndoWarning(i18n.t("canvasops:executor.s_302")));
         return wrap({ ok: true, data: { removed: id, dataSources: ctx.dataSources(), warnings: dWarnings } });
       }
 
@@ -4773,11 +4774,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             items,
             fieldsIncluded: withFields,
             howToRead: [
-              "scalarKeys 可以直接写值；trickyKeys 没有 JSON Schema，先 component_get 读一个同类实例照抄形状",
-              "avoidKeys 的取值来自运行时（设备/库表/数据源/媒体库）—— 凭空写会造出坏组件，宁可不写",
-              "description 为 null 表示注册表中未登记说明：请依据 category 与键名推断，或读取同类实例比对",
-              "nestable=true 才能当父组件：用 component_add {parentId} 把按钮等挂进去，编辑区与发布产物都会渲染子件；nestable=false 的类型挂上去只会得到 parent-not-container 警告",
-              "选定类型后再 component_schema 拿全量默认值与键白名单",
+              i18n.t("canvasops:executor.s_303"),
+              i18n.t("canvasops:executor.s_304"),
+              i18n.t("canvasops:executor.s_305"),
+              i18n.t("canvasops:executor.s_306"),
+              i18n.t("canvasops:executor.s_307"),
             ],
           },
         });
@@ -4793,12 +4794,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             total: entries.length,
             returned: docs.length,
             kinds: {
-              scalar: "可直接写值",
-              json: "纯 JSON，结构由组件自己解释",
-              structured: "属性面板专用编辑器产物，无 JSON Schema → 照抄同类实例",
-              runtime: "取值来自运行时资源/接口/库表 → 不得凭空造值",
-              identifier: "名称类，合法集合来自资源清单",
-              action: "按钮动作，不是数据值",
+              scalar: i18n.t("canvasops:executor.scalar_308"),
+              json: i18n.t("canvasops:executor.json_309"),
+              structured: i18n.t("canvasops:executor.structured_310"),
+              runtime: i18n.t("canvasops:executor.runtime_311"),
+              identifier: i18n.t("canvasops:executor.identifier_312"),
+              action: i18n.t("canvasops:executor.action_313"),
             },
             docs,
           },
@@ -4813,7 +4814,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       case "checkpoint_restore":
         // 正常路径下 host 已拦走；落到这里说明编排漏了分支 —— 明确报错，绝不静默成功
         return wrap(
-          fail("WC_CANVAS_ROUTED_IN_HOST", `${action} 属检查点编排（需异步读写检查点库），应由 host 处理而非进入同步裁决器`),
+          fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t(`canvasops:executor.t_314`, { p0: action })),
         );
 
       // ───── 刀 50：事件绑定与组件 API ─────
@@ -4870,54 +4871,54 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             // 避免外部 Agent 为纯跳转重复绑定事件（会与 link 并存触发双导航）。
             navigationGuidance: {
               declarativeLink:
-                "link-button / container / card 等组件已在属性 tab 提供 link/linkType 声明式跳转（发布与预览直接渲染 <a> 跳转），这是纯跳转的首选通道，无需绑事件 —— 用 component_schema 返回的 navigation.declarative.keys 经 component_update / component_config_set 直接设值即可。",
+                i18n.t("canvasops:executor.s_315"),
               eventNavigate:
-                "BUILTIN_ACTIONS 的 navigate/switchView 是命令式跳转，仅用于需要『跳转 + 复合行为』（如跳转前先校验、跳转同时显隐其他组件、带条件 / 节流 / 数据触发）的场景。",
+                i18n.t("canvasops:executor.s_316"),
               conflictRule:
-                "同一组件同时有声明式 link 与 onClick→navigate 事件时，link 为唯一真源，codegen 会去重事件侧的 navigate，避免 <a href> 与 addEventListener 双触发。纯跳转不绑事件；仅复合行为使用事件。",
+                i18n.t("canvasops:executor.s_317"),
             },
-            actionScope: "targetAction 可以是上面的系统内置动作（任何组件都能当目标），也可以是 componentActions 里的组件动作 —— 组件动作**只对目标组件自己的类型成立**（如 openModal 只对 content-modal），绑错类型会被闸门拒绝。组件动作要填的条目 id 不得虚构：componentActionTargets 按当前场景实例给出了每个参数的真实候选值（values），直接从中选。",
-            note: "sourceEvent 必须来自源组件类型在**同一 triggerSource** 下的事件表（见 sourceEventsByTriggerSource）；targetAction 必须是内置动作或目标组件类型支持的组件动作。占位符 {{value}} 可在 params 里引用触发事件载荷。componentActionTargets 只覆盖活动视图，切页后用 view_switch 再查一次；values 为 null 表示该参数不可枚举（需自行从目标组件 config 读取），空数组则表示当前实例确实没有条目。",
+            actionScope: i18n.t("canvasops:executor.actionScope_318"),
+            note: i18n.t("canvasops:executor.note_319"),
           },
         });
       }
 
       case "event_list": {
         const rows = ctx.eventBindings();
-        return wrap({ ok: true, data: { total: rows.length, eventBindings: rows, scope: "只列当前活动视图的绑定" } });
+        return wrap({ ok: true, data: { total: rows.length, eventBindings: rows, scope: i18n.t("canvasops:executor.scope_320") } });
       }
 
       case "event_bind": {
         const g = gateEventBinding(args.binding ?? args, ctx, false);
         if (g.errors.length > 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `未创建绑定：${g.errors.join("；")}（可先 event_actions_doc 查事件与动作词表）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_321`, { p0: g.errors.join("；") })));
         }
         const created = ctx.addEventBinding(g.accepted);
-        if (!created) return wrap(fail("WC_CANVAS_BIND_FAILED", "事件绑定未创建"));
+        if (!created) return wrap(fail("WC_CANVAS_BIND_FAILED", i18n.t("canvasops:executor.s_322")));
         const warnings: OpsWarning[] = [...(g.warnings ?? [])];
-        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: `${g.droppedKeys.length} 个键/参数未采纳（见 droppedKeys）` });
+        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_323`, { p0: g.droppedKeys.length }) });
         return wrap({ ok: true, data: { eventBinding: created, droppedKeys: g.droppedKeys, warnings, total: ctx.eventBindings().length } });
       }
 
       case "event_update": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "event_update 需要 {id, ...改动}"));
-        if (!ctx.eventBindings().some((b) => b.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件绑定 ${id} 不在当前活动视图，未做任何改动`));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_324")));
+        if (!ctx.eventBindings().some((b) => b.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_325`, { p0: id })));
         const patch = { ...(args.binding as Record<string, unknown> ?? args) };
         delete patch.id;
         const g = gateEventBinding({ ...existingBindingForPatch(ctx, id), ...patch }, ctx, true);
-        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", `未改动：${g.errors.join("；")}`));
+        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_326`, { p0: g.errors.join("；") })));
         ctx.updateEventBinding(id, g.accepted);
         const warnings: OpsWarning[] = [...(g.warnings ?? [])];
-        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: `${g.droppedKeys.length} 个键/参数未采纳（见 droppedKeys）` });
+        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_327`, { p0: g.droppedKeys.length }) });
         return wrap({ ok: true, data: { eventBinding: ctx.eventBindings().find((b) => b.id === id), droppedKeys: g.droppedKeys, warnings } });
       }
 
       case "event_unbind": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "event_unbind 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_328")));
         const hit = ctx.eventBindings().find((b) => b.id === id);
-        if (!hit) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件绑定 ${id} 不在当前活动视图，未删除`));
+        if (!hit) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_329`, { p0: id })));
         ctx.removeEventBinding(id);
         return wrap({ ok: true, data: { removed: id, removedSummary: `${String(hit.sourceComponentId)}.${String(hit.sourceEvent)} → ${String(hit.targetComponentId)}.${String(hit.targetAction)}`, total: ctx.eventBindings().length } });
       }
@@ -4931,18 +4932,18 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           data: {
             total: defs.length,
             eventDefinitions: defs.map((d) => ({ ...d, refCount: (refs.get(String(d.id)) ?? []).length })),
-            scope: "网站级（当前场景）；同一网站内可被多个组件实例/视图通过 definitionId 复用，不跨网站",
+            scope: i18n.t("canvasops:executor.scope_330"),
           },
         });
       }
 
       case "event_definition_add": {
         const g = gateEventDefinition(args.definition ?? args, false);
-        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", `未创建事件定义：${g.errors.join("；")}`));
+        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_331`, { p0: g.errors.join("；") })));
         const created = ctx.addEventDefinition(g.accepted);
-        if (!created) return wrap(fail("WC_CANVAS_EVENT_DEF_FAILED", "事件定义未创建"));
+        if (!created) return wrap(fail("WC_CANVAS_EVENT_DEF_FAILED", i18n.t("canvasops:executor.s_332")));
         const warnings: OpsWarning[] = [];
-        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: `${g.droppedKeys.length} 个键未采纳（见 droppedKeys）` });
+        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_333`, { p0: g.droppedKeys.length }) });
         return wrap({
           ok: true,
           data: {
@@ -4950,46 +4951,46 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             droppedKeys: g.droppedKeys,
             warnings,
             total: ctx.eventDefinitions().length,
-            note: "用 event_bind 传 {definitionId, sourceComponentId} 把它绑定到组件实例（定义里的触发/动作字段作为默认值）",
+            note: i18n.t("canvasops:executor.note_334"),
           },
         });
       }
 
       case "event_definition_update": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "event_definition_update 需要 {id, ...改动}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_335")));
         const existing = ctx.eventDefinitions().find((d) => d.id === id);
-        if (!existing) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件定义 ${id} 不存在，未做任何改动`));
+        if (!existing) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_336`, { p0: id })));
         const patch = { ...((args.definition as Record<string, unknown> | undefined) ?? args) };
         delete patch.id;
         // 合并前剥掉 id：id 不在 ED_KEYS 里，留在 merged 里会被当成多余键记进 droppedKeys。
         const existingRest = { ...existing };
         delete existingRest.id;
         const g = gateEventDefinition({ ...existingRest, ...patch }, true);
-        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", `未改动：${g.errors.join("；")}`));
+        if (g.errors.length > 0) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_337`, { p0: g.errors.join("；") })));
         ctx.updateEventDefinition(id, g.accepted);
         const warnings: OpsWarning[] = [];
-        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: `${g.droppedKeys.length} 个键未采纳（见 droppedKeys）` });
+        if (g.droppedKeys.length > 0) warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_338`, { p0: g.droppedKeys.length }) });
         return wrap({ ok: true, data: { eventDefinition: ctx.eventDefinitions().find((d) => d.id === id), droppedKeys: g.droppedKeys, warnings } });
       }
 
       case "event_definition_remove": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "event_definition_remove 需要 {id}"));
-        if (!ctx.eventDefinitions().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件定义 ${id} 不存在，未删除`));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_339")));
+        if (!ctx.eventDefinitions().some((d) => d.id === id)) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_340`, { p0: id })));
         const refs = refsByDefinition(ctx).get(id) ?? [];
         if (refs.length > 0 && args.confirm !== true) {
-          const where = refs.map((r) => `${r.viewName ?? "未知视图"}:${String(r.binding.id)}`).join("/");
+          const where = refs.map((r) => i18n.t(`canvasops:executor.t_341`, { p0: r.viewName ?? "未知视图", p1: String(r.binding.id) })).join("/");
           return wrap(fail(
             "WC_CANVAS_EVENT_DEFINITION_BOUNDED",
-            `事件定义 ${id} 仍被 ${refs.length} 条绑定引用（${where}），删掉会留下悬空 definitionId。` +
-              `只有用户明确要求删除该事件定义时才带 confirm:true 重新提交；否则先 event_unbind 那些绑定或改绑到其他定义。`,
+            i18n.t(`canvasops:executor.t_342`, { p0: id, p1: refs.length, p2: where }) +
+              i18n.t(`canvasops:executor.t_343`),
           ));
         }
         ctx.removeEventDefinition(id);
         const warnings: OpsWarning[] = [];
         if (refs.length > 0) {
-          warnings.push({ code: "dangling-binding", detail: `${refs.length} 条绑定仍指向该定义（${refs.map((r) => String(r.binding.id)).join("/")}），请改绑或重建` });
+          warnings.push({ code: "dangling-binding", detail: i18n.t(`canvasops:executor.t_344`, { p0: refs.length, p1: refs.map((r) => String(r.binding.id)).join("/") }) });
         }
         return wrap({ ok: true, data: { removed: id, eventDefinitions: ctx.eventDefinitions(), warnings } });
       }
@@ -5000,7 +5001,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const all = ctx.allEventBindings();
         if (definitionId) {
           const def = ctx.eventDefinitions().find((d) => d.id === definitionId);
-          if (!def) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件定义 ${definitionId} 不存在（用 event_definition_list 看有哪些）`));
+          if (!def) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_345`, { p0: definitionId })));
           const refs = all
             .filter((r) => r.binding.definitionId === definitionId)
             .map((r) => ({
@@ -5014,7 +5015,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
         if (bindingId) {
           const row = all.find((r) => r.binding.id === bindingId);
-          if (!row) return wrap(fail("WC_CANVAS_NOT_FOUND", `事件绑定 ${bindingId} 不在任何视图（用 event_list 看活动视图绑定）`));
+          if (!row) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_346`, { p0: bindingId })));
           const did = typeof row.binding.definitionId === "string" ? row.binding.definitionId : null;
           const def = did ? (ctx.eventDefinitions().find((d) => d.id === did) ?? null) : null;
           return wrap({ ok: true, data: { binding: row.binding, viewId: row.viewId, viewName: row.viewName, definition: def } });
@@ -5037,14 +5038,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           data: {
             total: rows.length,
             scenes: rows,
-            howToUse: "scene_open {sceneId} 让编辑器切到那个场景（会先把当前场景的改动落库，再装载新场景）；切完必须重新 overview 确认落点。",
-            boundary: "本工具不能创建场景、不能把反推草稿落库 —— 那是用户在向导里的确认动作（DB WRITE RULE）。",
+            howToUse: i18n.t("canvasops:executor.howToUse_347"),
+            boundary: i18n.t("canvasops:executor.boundary_348"),
           },
         });
       }
 
       case "scene_open":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", "scene_open 需要等待编辑器完成落库与装载（异步），由 host 编排，不进同步裁决器"));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t("canvasops:executor.s_349")));
 
       // ───── 第十九轮：视图与画布设计规范速查（纯只读，规范 + 场景现状）─────
       case "design_guide": {
@@ -5075,106 +5076,106 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             // 阶段必须顺序推进：结构（①-⑤）全部完成之前严禁进入联动（⑥），
             // 联动没验收之前不交用户（⑦）。每阶段完成 memory_write 记进度。
             workflow: [
-              "阶段① 绑定与记忆：参考项目与输出目录读 agent-api/project.json（workDir/outputDir/referenceDir），路径一律以此为准、不拼接猜测；先 memory_read {latestOnly:true} 读自己的上次进度，接续而不是重开",
-              "阶段② 分析参考项目（先读源码全貌，再用 IR 骨架）：第一步直接读 referenceDir 源码目录——路由文件（src/routes 或 app/router）、数据模块（如 src/lib/projects.ts 的业务数据/外链）、组件模板——拿到页面清单、业务目标链接、每页该承载什么信息。referenceDir 是源码根，才是全貌真源；site.ir.json / source.json 里的 localPath 和 deployRoot 指向的 .svelte-kit/cloudflare 等是构建产物，仅供启动采集服务使用，绝不是参考项目本身，不应作为源码阅读。第二步 reverse_from_dir {referenceDir, waitSecs} 采集 + 管线（或 reverse_inspect 读已有作业），IR 只是**当时采集到的 DOM 骨架采样**，用来补实测坐标/尺寸/主题色/图片；它并不包含源码里的业务数据模块和全部链接，绝不能当全貌。交叉两者：源码给'应该有什么'，IR 给'实测长什么样'。产出：参考项目信息清单（源码事实 + IR 实测坐标）",
-              "阶段③ 规划视图清单（先规划后实施）：由参考项目推导要创作哪几个视图——主导航每一项 → 一个视图；列表页跳转的详情页 → 各一个视图；对照 siteMap 逐个确定（reverse_inspect 的 viewPlan 字段直接给建议草案）。每个视图定三件事：名称（页面标题）、id（view_<slug>）、path（站内路由）。产出：视图清单表（名称/id/path/承载什么信息）。建视图：按表逐项 view_add {name}（建前 checkpoint_save——view_add/view_switch 清 undo 栈），再 view_set_path 设路由；完成判据：scene_inspect 的 viewCount = 清单行数",
-              "阶段④ 定画布：逐视图 view_switch 过去再 canvas_get → canvas_set。宽全站统一 = 主视口 1440（画布宽度不统一 = 设计事故）；高按各视图内容自适应（高度由内容决定，不人为拉高或压矮）；背景色**取自参考项目**：reverse_inspect.backgrounds[视图].background（或从 ir.theme 取主题色）——不得自行发明配色；四配方见 canvas.backgroundRecipes。完成判据：design_guide.currentViews 里所有 canvasWidth=1440、背景与参考项目一致",
-              "阶段⑤ 组件组合与布局（结构期，不做联动；写侧优先级链见 model.writePriority）：逐视图按参考项目信息块顺序施工——先顶层骨架（区块从上到下纵向堆叠，y 游标累加；navbar 顶部、footer 收底），再容器内细部（嵌套 + 相对坐标）。每块的实测尺寸从 reverse_inspect {detail:'full'} 的 IR 里 block.provenance.sourceRect 取（x/y/width/height 是源站真实坐标，不得在画布上目测猜测）；组合模式 / 图层组织 / 布局工序见本回包 components 段。完成判据：scene_inspect 各视图 componentCount>0、assembly.notRenderedRoots=0（装上的件都看得见）",
-              "阶段⑥ 联动与跳转、数据接线（交互期，结构全部完成之后才开始）：页面间跳转——**一律走视图**：带链接组件写 linkType:'page' + href:'view_<slug>'（支持哪些组件见 views.navigation.supported，跳转不得写死在单视图内部）；组件间联动——event_bind（视图内绑定，动作口径先 event_actions_doc）。**数据与 API 接线——参考项目用到的接口/数据必须落进编辑器，先用既有再新建**：① 先查再建：datasource_list / event_list / event_definition_refs 查到现成的数据源、事件定义一律复用，不重建；② 参考项目的 fetch/axios 端点与业务数据模块（阶段②已分析）→ datasource_add 建全局数据源或 api_set 配置请求端点，组件数据绑定指向数据源 id（一处定义、多组件复用），不得把数据写死在组件 config 里；③ 接线落进编辑器的意义：数据源/绑定/事件在网站编辑界面全部可见、可调，写死在代码里就失去这层可调整能力。逐条补齐每个可交互件与数据件。完成判据：event_list 条数覆盖所有可交互件、数据组件绑定指向 datasource_list 中存在的源 id、发布产物无死链",
-              "阶段⑦ 验收与修正回路：preview_open + preview_screenshot **逐视图**像素对照（每视图先 view_switch 再截图；preview_screenshot 回包直接挂图，非视觉能力退化为 preview_snapshot 文本）→ 提交用户确认效果 → 用户反馈问题（风格/大小/位置/颜色/联动/事件）→ 按本回包 review 段的映射表定位 → 修正 → preview_dom/computed 确认改动落进发布产物 → 再截图复核。循环直到用户确认",
+              i18n.t("canvasops:executor.s_350"),
+              i18n.t("canvasops:executor.s_351"),
+              i18n.t("canvasops:executor.s_352"),
+              i18n.t("canvasops:executor.s_353"),
+              i18n.t("canvasops:executor.s_354"),
+              i18n.t("canvasops:executor.s_355"),
+              i18n.t("canvasops:executor.s_356"),
             ],
             // ── 一·五、层级关系模型与操作优先级（先理清关系再实施）──
             model: {
               // 从属关系一句话版：谁包含谁、谁属于谁
-              hierarchy: "场景(Scene) ⊃ 视图(View)[]；每个视图 = 一份画布(canvasConfig) + 一棵图层树(layers) + 一份组件清单(components)。组件各自带 layerId（挂哪一层，只定层级/可见/锁定）与 parentId（父子嵌套，子件坐标是相对父件的画布坐标）。theme / apiConfig / dataSources 是**场景级**，不属于任何视图、跨视图生效。发布产物 = 每个视图一个页面文件，视图清单就是站点地图",
-              scoping: "动作作用域三级（写错作用域 = 最常见事故）：① view_* 管视图清单本身（建/删/切换/路由）；② component_* / layer_* / canvas_* 只作用于**当前活动视图**——改其他页面必须先 view_switch 过去，否则会改到其他视图的组件且误认为已生效；③ theme_* / api_* / datasource_* / scene_* 是场景级，一次改全站",
-              readOrder: "每换一个视图的施工/排查读序：view_list（站点有哪些页）→ view_switch（切过去）→ canvas_get（尺寸/背景底值）→ layer_tree {includeComponents:true}（层次与件分布）→ component_list / component_get（读现值）→ component_schema（键白名单）→ 然后才写。写前读现值 = 防覆盖；schema 先查 = 防越界键被丢弃",
-              writePriority: "写侧优先级链（上层决定下层，必须自上而下执行）：① canvas.width = 全站统一基准 1440（改宽 = 全站重排，摆放组件前定稿）→ ② transform 几何坐标（画布绝对定位）→ ③ 父子嵌套（component_reparent，子件坐标随父换算）→ ④ 图层归属（component_move_to_layer，只改层级不挪坐标）→ ⑤ config 内容 → ⑥ 件级 style → ⑦ event 联动（阶段⑥，结构齐了才绑）→ ⑧ theme 全局令牌（最后调整；theme 不在 undo 内，改前 theme_get 留存当前值）",
-              conflict: "覆盖裁决（谁压谁）：断点覆盖 responsiveOverrides > 基线 transform（tablet/mobile 视口生效期）；件级 style > config 值 > 组件出厂默认；theme 令牌 > 组件内写死色值（写死色不随换主题——可落到 theme 变量的颜色不写死在组件里）",
+              hierarchy: i18n.t("canvasops:executor.hierarchy_357"),
+              scoping: i18n.t("canvasops:executor.scoping_358"),
+              readOrder: i18n.t("canvasops:executor.readOrder_359"),
+              writePriority: i18n.t("canvasops:executor.writePriority_360"),
+              conflict: i18n.t("canvasops:executor.conflict_361"),
             },
             // ── 二、画布规则 ──
             canvas: {
-              widthRule: "全站统一 = 主视口 1440。读回包 currentViews 里任一视图 canvasWidth≠1440 都是偏差，先 canvas_set 修正再摆件（width 是所有组件绝对坐标的基准，摆完件再改宽 = 重排整站）",
-              heightRule: "按各视图内容自适应：顶层区块纵向堆叠的底部游标 = 该视图内容高度；内容较少的视图不人为拉高",
-              blockOrder: "顶层区块顺序 = 参考项目页面从上到下的顺序：navbar 固定在最顶、footer 永远收底（footer 组件是页面最后一个区块）；中间按信息块顺序排，y 由游标累加，不许重叠",
-              colorSource: "每个视图画布的颜色**从参考项目取，不自创**：reverse_inspect.backgrounds[viewId].background 给逐视图背景配方；ir.theme.surface/brand 给全局色令牌；detail:'full' 的 blocks.map.json 提案里已有源站实测底色/描边/字色。canvas_set 逐视图 patch 写入",
+              widthRule: i18n.t("canvasops:executor.widthRule_362"),
+              heightRule: i18n.t("canvasops:executor.heightRule_363"),
+              blockOrder: i18n.t("canvasops:executor.blockOrder_364"),
+              colorSource: i18n.t("canvasops:executor.colorSource_365"),
               backgroundRecipes: [
-                { type: "solid", rule: "单色 color" },
-                { type: "gradient", rule: "direction + colors（恰 2 色）" },
-                { type: "image", rule: "imageUrl（配 fitMode 口径）" },
+                { type: "solid", rule: i18n.t("canvasops:executor.rule_366") },
+                { type: "gradient", rule: i18n.t("canvasops:executor.rule_367") },
+                { type: "image", rule: i18n.t("canvasops:executor.rule_368") },
                 { type: "video", rule: "videoUrl" },
               ],
-              howToOperate: "canvas_get 一次回包给全（schema + 字段语义 + 背景配方）；canvas_set {canvas:{background}} 是增量 patch、逐视图生效；写前先 canvas_get 留存真值",
+              howToOperate: i18n.t("canvasops:executor.howToOperate_369"),
             },
             // ── 三、视图规则 ──
             views: {
-              derive: "视图清单推导法：① 列出参考项目主导航每一项 → 每项一个视图；② 站内链接落到导航之外的页面（列表→详情）→ 各补一个视图；③ 逐视图写一行「名称 / id / path / 承载什么信息」再开工——视图规划清单是阶段③的唯一产出，缺该清单不得摆放组件",
+              derive: i18n.t("canvasops:executor.derive_370"),
               rules: [
-                "视图命名与 id：view_<slug>（view_home / view_en-about），name 用页面标题，path 用站内路由（/en/about）",
-                "视图间关联：所有站内跳转用 linkType:'page' + href:'view_<slug>'（细则与支持组件见 views.navigation）",
-                "view_add / view_switch 会清空 undo 历史栈（Ctrl+Z 不可恢复）——变更前先 checkpoint_save",
-                "一个视图 = 一张画布；视图数 = 画布数，不存在一个视图多画布",
+                i18n.t("canvasops:executor.s_371"),
+                i18n.t("canvasops:executor.s_372"),
+                i18n.t("canvasops:executor.s_373"),
+                i18n.t("canvasops:executor.s_374"),
               ],
               // ── 视图导航契约（2026-11-19 收口）：站内跳转是一等公民，绝不写单视图内部死链 ──
               navigation: {
-                why: "视图系统解决什么问题：① 多页发布产物里每个视图落**真实文件**（菜单/按钮/页脚/面包屑/图片链接全部互通）；② 预览态 data-view-link **无刷新切换视图**（与 SPA 站点交互体验一致）；③ navbar 路由高亮自动跟随。把站内跳转写成 url/相对路径 = 跳转困在单视图内部——预览（hash 单页）内不可用、发布产物需路径恰好命中文件名才可达、行为与导航栏不一致，这是设计事故不是小瑕疵",
-                how: "目标页先建成视图（阶段③清单 view_add + view_set_path）→ 跳转源写 linkType:'page' + href:'view_<slug>'。目标视图未建/未采集时发布端**自动回退 sourceUrl**（源站真实 URL，data-wc-missing-view 标记），绝不静默产出 href='#' 死链；同一站内路径反推时会自动升级成 page（upgradeInternalNavLinks），手写 url 值会引入死链风险",
-                supported: "带链接组件已全部接入同一四键契约（link/linkType/linkTarget/sourceUrl，逐字同词汇）：navbar-horizontal / sidebar-menu 菜单项、link-button、container / card 整卡链接、feature-cards / article-list-card / gallery-grid / logo-marquee 条目、site-footer 链接列与收起窄条、breadcrumb 面包屑、image / video / audio 整件链接、hero-band CTA 组（ctaItems）、float-button、icon / icon-button（href 作地址键）、iframe 外框。给这些组件写站内跳转时**永远用 page**，不得另造第二套链接写法",
-                vocabulary: "linkType 三值：'page' = 站内切视图（href 填 view_<slug>）；'url' = 外部链接（href 填完整地址，linkTarget:'_blank' 时发布端自动带 rel=noopener noreferrer）；'anchor' = 锚点滚动（href 填锚点 id）。sourceUrl 是反推溯源键（面板恒隐藏），手工构建时不写",
+                why: i18n.t("canvasops:executor.why_375"),
+                how: i18n.t("canvasops:executor.how_376"),
+                supported: i18n.t("canvasops:executor.supported_377"),
+                vocabulary: i18n.t("canvasops:executor.vocabulary_378"),
               },
             },
             // ── 四、组件组合、图层与布局工序（阶段⑤的结构期方法）──
             components: {
-              selection: "component_catalog 按类别/可嵌套筛组件（nestable 容器：container/grid/columns/tabs/form-container/auth-guard/card）；对照参考项目信息块选型，不得用 text 拼凑复杂块",
+              selection: i18n.t("canvasops:executor.selection_379"),
               compositionPatterns: [
-                { block: "导航条", pattern: "navbar-horizontal 组件承载 menuItems（label/linkType/href 逐项写）；不做散件拼接" },
-                { block: "主视觉 hero", pattern: "container 骨架 + text（标题/副标）+ link-button（CTA）+ image（配图），子件 component_reparent 挂进容器" },
-                { block: "卡片列表/特性组", pattern: "优先用 items 型组件（feature-cards / article-list-card）：items 数组逐项写图文与链接，不逐卡手摆" },
-                { block: "表单区", pattern: "form-container 骨架 + fields（submitMethod/submitUrl），字段展开成真实控件（text/select/radio…）" },
-                { block: "页脚 footer", pattern: "site-footer 组件一次承载（品牌 + links 链接列按 group 自动分栏 + 版权 + 收起窄条，链接列同四键契约支持 page 切视图）；它是视图最后一个顶层区块，永远收底" },
-                { block: "图文段落/FAQ", pattern: "text 直接落；问答组用 accordion（items 逐条）；纯图片用 image（先 asset_import 进媒体库）" },
+                { block: i18n.t("canvasops:executor.block_380"), pattern: i18n.t("canvasops:executor.pattern_381") },
+                { block: i18n.t("canvasops:executor.block_382"), pattern: i18n.t("canvasops:executor.pattern_383") },
+                { block: i18n.t("canvasops:executor.block_384"), pattern: i18n.t("canvasops:executor.pattern_385") },
+                { block: i18n.t("canvasops:executor.block_386"), pattern: i18n.t("canvasops:executor.pattern_387") },
+                { block: i18n.t("canvasops:executor.block_388"), pattern: i18n.t("canvasops:executor.pattern_389") },
+                { block: i18n.t("canvasops:executor.block_390"), pattern: i18n.t("canvasops:executor.pattern_391") },
               ],
-              layering: "按区块建层，不逐件建层：典型三到五层（导航层 / 内容层 / 页脚层），每个顶层区块挂进对应层（component_move_to_layer）；容器子件不进图层顶层（随父渲染）",
-              beforeWrite: "component_schema 取键白名单（越界键丢弃并记名）；写 config 前先 component_get 读现值",
-              nesting: "父子用 component_reparent（自动坐标换算 + children 双向维护 + 环检测），component_update 不受理 parentId",
-              layoutSteps: "布局两步走：① 顶层骨架——每区块 makeTransform(0, 游标y, 1440, 实测高)，宽铺满、y 累加、不重叠；② 容器细部——子件用相对父 rect 的坐标（源站实测 x/y − 父源 y），一个容器完成一个具体功能块/视觉效果（如一个 hero、一张卡）",
-              events: "事件联动是阶段⑥：结构没齐不绑事件。event_bind（视图内绑定；跨视图绑定结构性不可为）；动作口径先 event_actions_doc / event_list",
-              coordinateModel: "画布是绝对定位（Figma 式）：x/y/width/height 直接给；顶层区块纵向堆叠（width-fill 承载），容器子件用相对父 rect 的坐标",
+              layering: i18n.t("canvasops:executor.layering_392"),
+              beforeWrite: i18n.t("canvasops:executor.beforeWrite_393"),
+              nesting: i18n.t("canvasops:executor.nesting_394"),
+              layoutSteps: i18n.t("canvasops:executor.layoutSteps_395"),
+              events: i18n.t("canvasops:executor.events_396"),
+              coordinateModel: i18n.t("canvasops:executor.coordinateModel_397"),
             },
             // ── 五、验收与修正回路（阶段⑦）：用户反馈 → 定位 → 修正 → 再验证 ──
             review: {
-              loop: "preview_screenshot 像素对照参考项目 → 交用户 → 用户反馈 → 按下表定位修正 → preview_dom/computed 确认改动落进发布产物 → preview_screenshot 复核 → 再交用户。每轮修正完成 memory_write 记录（反馈原文 / 定位结论 / 改了什么）",
+              loop: i18n.t("canvasops:executor.loop_398"),
               map: [
-                { feedback: "颜色/风格不对", locate: "component_get 读现值（config + style）", fix: "件级 component_style_set 或 config 的 color 键（component_config_set）；全局色 theme_set（注意 theme 不在 undo 内，改前 theme_get 留存当前值）" },
-                { feedback: "大小不对", locate: "component_get.transform 读当前宽高", fix: "component_update {transform:{width,height}}（断点覆盖另见 responsiveOverrides）" },
-                { feedback: "位置不对", locate: "component_get.transform 读 x/y + layer_tree 看归属", fix: "component_update {transform:{x,y}}；挪容器 component_reparent；挪层 component_move_to_layer" },
-                { feedback: "内容/文案不对", locate: "component_get 读 config 文本键", fix: "component_update / component_config_set 改文本键" },
-                { feedback: "点击没反应/联动不对", locate: "event_list 列现有绑定 + event_actions_doc 对动作口径", fix: "event_update 改参 / event_unbind 后重绑；页面跳转检查 linkType 是否 'page' + href 是否 view_<slug>" },
-                { feedback: "列表没内容/数据不对", locate: "datasource_list 查全局数据源 + component_get 看组件数据绑定指向", fix: "datasource_update 改数据 / api_set 调端点；绑定缺失时把组件数据绑定指向 datasource id（先复用既有源，不重建）" },
-                { feedback: "不知道说的是哪个件", locate: "preview_screenshot 像素对照 + component_list / layer_tree 按区块查找", fix: "锁定组件 id 后按上面各行处理；未定位到的组件说明结构缺少区块，返回阶段⑤补齐" },
-                { feedback: "整站风格不对", locate: "theme_get 读主题令牌", fix: "theme_set 换主题族 + 逐组件 component_config_set 清散落色；画布背景 canvas_set 逐视图 patch" },
+                { feedback: i18n.t("canvasops:executor.feedback_399"), locate: i18n.t("canvasops:executor.locate_400"), fix: i18n.t("canvasops:executor.fix_401") },
+                { feedback: i18n.t("canvasops:executor.feedback_402"), locate: i18n.t("canvasops:executor.locate_403"), fix: i18n.t("canvasops:executor.fix_404") },
+                { feedback: i18n.t("canvasops:executor.feedback_405"), locate: i18n.t("canvasops:executor.locate_406"), fix: i18n.t("canvasops:executor.fix_407") },
+                { feedback: i18n.t("canvasops:executor.feedback_408"), locate: i18n.t("canvasops:executor.locate_409"), fix: i18n.t("canvasops:executor.fix_410") },
+                { feedback: i18n.t("canvasops:executor.feedback_411"), locate: i18n.t("canvasops:executor.locate_412"), fix: i18n.t("canvasops:executor.fix_413") },
+                { feedback: i18n.t("canvasops:executor.feedback_414"), locate: i18n.t("canvasops:executor.locate_415"), fix: i18n.t("canvasops:executor.fix_416") },
+                { feedback: i18n.t("canvasops:executor.feedback_417"), locate: i18n.t("canvasops:executor.locate_418"), fix: i18n.t("canvasops:executor.fix_419") },
+                { feedback: i18n.t("canvasops:executor.feedback_420"), locate: i18n.t("canvasops:executor.locate_421"), fix: i18n.t("canvasops:executor.fix_422") },
               ],
             },
             // ── 六、推进记忆 ──
             memory: {
-              dir: "{workDir}/agent-memory/（按日分档 YYYY-MM-DD.md，append-only）",
-              rule: "记忆由你自己写、自己负责——平台只提供受约束的读写 API，绝不代写。每完成一个阶段（阶段①-⑦任一）必须自己 memory_write：做了什么、改了哪些视图/画布/组件、对照参考项目的结论、下一步。开工先 memory_read {latestOnly:true} 读自己的记忆接续进度",
+              dir: i18n.t("canvasops:executor.dir_423"),
+              rule: i18n.t("canvasops:executor.rule_424"),
             },
             // ── 当前场景现状（对照增量设计的事实底）──
             currentViews: canvasFacts,
             currentViewCount: canvasFacts.length,
             nextActions: [
-              "memory_read {latestOnly:true} 先接续上次进度",
-              "reverse_inspect {jobId, detail:'full'} 读参考项目反推产物（视图清单/链接/主题/图片）",
-              "按阶段③先产出视图清单表，再逐视图走阶段④⑤；关系模型与优先级先读 model 段；结构齐了才进阶段⑥联动",
+              i18n.t("canvasops:executor.s_425"),
+              i18n.t("canvasops:executor.s_426"),
+              i18n.t("canvasops:executor.s_427"),
             ],
-            boundary: "本动作纯只读，不改场景；反推/落库走 reverse_from_dir / reverse_apply（DB WRITE RULE）",
+            boundary: i18n.t("canvasops:executor.boundary_428"),
           },
         });
       }
 
       case "asset_import":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", "asset_import 要把素材文件拷进站点媒体库（异步 invoke media_upload），由 host 编排，不进同步裁决器"));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t("canvasops:executor.s_429")));
 
       // Architecture Phase 9 (P0-A): the reverse pipeline needs Tauri capture
       // commands + registry adapters + bounded async waits. The sync executor
@@ -5183,49 +5184,49 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       case "reverse_from_dir":
       case "reverse_remap":
       case "reverse_apply":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", `${action} 要经反推采集/确定性管线或草稿落库（异步 Tauri 命令 + store 写入），由 host 编排，不进同步裁决器`));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t(`canvasops:executor.t_430`, { p0: action })));
 
       // 第十九轮：推进记忆走文件 IO（Tauri 命令），由 host 编排；同步裁决器绝不假装写过文件。
       case "memory_write":
       case "memory_read":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", `${action} 要经 Tauri 记忆命令落/读 {workDir}/agent-memory/（异步文件 IO），由 host 编排，不进同步裁决器`));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t(`canvasops:executor.t_431`, { p0: action })));
 
       case "action_invoke":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", "action_invoke 要经编辑器运行期动作引擎（SceneEditorContext 注册的接缝）执行，由 host 编排；同步裁决器若在此假装成功就是第二事实源"));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_HOST", i18n.t("canvasops:executor.s_432")));
 
       case "window_list":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_RUST", "window_list 由 Rust 侧直接应答（列窗口不需要进前端），不应下发到这里"));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_RUST", i18n.t("canvasops:executor.s_433")));
 
       // 视觉回读第二段：preview_screenshot 由 Rust 侧原生截预览窗口像素图（xcap）并直接把图挂回包，
       // 整支都在 Rust 完成，不进前端同步裁决器。前端若收到它，说明路由漏了拦截。
       case "preview_screenshot":
-        return wrap(fail("WC_CANVAS_ROUTED_IN_RUST", "preview_screenshot 由 Rust 侧原生截预览窗口像素图（视觉模型才真截，非视觉退化为 preview_snapshot 结构化文本），不应下发到前端"));
+        return wrap(fail("WC_CANVAS_ROUTED_IN_RUST", i18n.t("canvasops:executor.s_434")));
 
       case "component_remove": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_remove 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_435")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何删除`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_436`, { p0: id })));
         const lockWhy = lockedBlockReason(ctx, target);
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         ctx.removeComponent(id);
-        return wrap({ ok: true, data: { writtenViewId: activeViewIdOf(ctx), removed: id, removedName: target.name, note: "子孙组件随父级联删除；撤销由用户在编辑器执行 Ctrl+Z" } });
+        return wrap({ ok: true, data: { writtenViewId: activeViewIdOf(ctx), removed: id, removedName: target.name, note: i18n.t("canvasops:executor.note_437") } });
       }
 
       case "component_batch_remove": {
         // 批量移除 —— 每个组件复用 component_remove 闸门；atomic=true 遇第一个失败就停。
         if (args.confirm !== true) {
-          return wrap(fail("WC_GUARD_CONFIRM_REQUIRED", "component_batch_remove 是破坏性动作，必须带 confirm=true"));
+          return wrap(fail("WC_GUARD_CONFIRM_REQUIRED", i18n.t("canvasops:executor.s_438")));
         }
         const rawIds = args.ids;
         if (!Array.isArray(rawIds) || rawIds.length === 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_batch_remove 必填 {ids:[...]}（非空数组）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_439")));
         }
         const ids: string[] = rawIds
           .map((v) => (typeof v === "string" ? v.trim() : ""))
           .filter((v) => v.length > 0);
         if (ids.length === 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_batch_remove ids 解析后为空（全部是空白字符串）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_440")));
         }
         const atomic = args.atomic !== false; // 默认 true
         const removed: Array<{ id: string; name: string }> = [];
@@ -5234,9 +5235,9 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         for (const id of ids) {
           const target = ctx.getComponent(id);
           if (!target) {
-            const err = `组件 ${id} 不在当前活动视图里`;
+            const err = i18n.t(`canvasops:executor.t_441`, { p0: id });
             if (atomic) {
-              return wrap(fail("WC_CANVAS_NOT_FOUND", `${err}；已删除 ${removed.length} 件，其余 ${ids.length - removed.length} 件未处理（atomic=true）`));
+              return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_442`, { p0: err, p1: removed.length, p2: ids.length - removed.length })));
             }
             failures.push({ id, reason: err });
             continue;
@@ -5245,7 +5246,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           if (lockWhy) {
             const err = lockWhy;
             if (atomic) {
-              return wrap(fail("WC_CANVAS_LOCKED", `组件 ${id}（${target.name}）${err}；已删除 ${removed.length} 件，其余 ${ids.length - removed.length} 件未处理（atomic=true）`));
+              return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_443`, { p0: id, p1: target.name, p2: err, p3: removed.length, p4: ids.length - removed.length })));
             }
             failures.push({ id, reason: err });
             continue;
@@ -5263,20 +5264,20 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             removed,
             failures,
             note: failures.length > 0
-              ? `atomic=${atomic ? "true" : "false"}：${removed.length}/${ids.length} 成功，${failures.length} 件被拒或不存在`
-              : `全部 ${removed.length} 件已删除（子孙组件随父级联删除）；撤销由用户 Ctrl+Z`,
+              ? i18n.t(`canvasops:executor.t_444`, { p0: atomic ? "true" : "false", p1: removed.length, p2: ids.length, p3: failures.length })
+              : i18n.t(`canvasops:executor.t_445`, { p0: removed.length }),
           },
         });
       }
 
       case "component_duplicate": {
         const id = str(args, "id");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_duplicate 需要 {id}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_446")));
         const target = ctx.getComponent(id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `组件 ${id} 不在当前活动视图里，未做任何克隆`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_447`, { p0: id })));
         const cloned = ctx.duplicateComponent(id);
         if (!cloned) {
-          return wrap(fail("WC_CANVAS_DUPLICATE_FAILED", `组件 ${id}（${target.name}）克隆失败（store 返回空）—— 未做任何改动`));
+          return wrap(fail("WC_CANVAS_DUPLICATE_FAILED", i18n.t(`canvasops:executor.t_448`, { p0: id, p1: target.name })));
         }
         return wrap({
           ok: true,
@@ -5284,38 +5285,38 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             sourceId: id,
             sourceName: target.name,
             cloned,
-            note: "复用 store 原生 duplicateComponent：含全部子组件子树、根自动 +20/+20 偏移、入撤销栈，与编辑器右键「复制」完全同形；撤销由用户 Ctrl+Z",
+            note: i18n.t("canvasops:executor.note_449"),
           },
         });
       }
 
       case "editor_undo": {
-        if (!ctx.isReady()) return wrap(fail("WC_CANVAS_NO_SCENE", "editor_undo 需要先加载场景"));
+        if (!ctx.isReady()) return wrap(fail("WC_CANVAS_NO_SCENE", i18n.t("canvasops:executor.s_450")));
         if (!ctx.canUndo()) {
           return wrap({
             ok: true,
-            data: { undone: false, reason: "history-bottom", canUndo: false, canRedo: ctx.canRedo(), note: "已到撤销栈底部，没有可撤销的操作（与编辑器 Ctrl+Z 在栈底时的行为一致）" },
+            data: { undone: false, reason: "history-bottom", canUndo: false, canRedo: ctx.canRedo(), note: i18n.t("canvasops:executor.note_451") },
           });
         }
         ctx.undo();
         return wrap({
           ok: true,
-          data: { undone: true, canUndo: ctx.canUndo(), canRedo: ctx.canRedo(), note: "已撤销上一步（组件/图层/画布配置的快照级回退），与编辑器 Ctrl+Z 完全同形" },
+          data: { undone: true, canUndo: ctx.canUndo(), canRedo: ctx.canRedo(), note: i18n.t("canvasops:executor.note_452") },
         });
       }
 
       case "editor_redo": {
-        if (!ctx.isReady()) return wrap(fail("WC_CANVAS_NO_SCENE", "editor_redo 需要先加载场景"));
+        if (!ctx.isReady()) return wrap(fail("WC_CANVAS_NO_SCENE", i18n.t("canvasops:executor.s_453")));
         if (!ctx.canRedo()) {
           return wrap({
             ok: true,
-            data: { redone: false, reason: "history-top", canUndo: ctx.canUndo(), canRedo: false, note: "已到重做栈顶，没有可重做的操作（与编辑器 Ctrl+Y 在栈顶时的行为一致）" },
+            data: { redone: false, reason: "history-top", canUndo: ctx.canUndo(), canRedo: false, note: i18n.t("canvasops:executor.note_454") },
           });
         }
         ctx.redo();
         return wrap({
           ok: true,
-          data: { redone: true, canUndo: ctx.canUndo(), canRedo: ctx.canRedo(), note: "已重做被撤销的一步，与编辑器 Ctrl+Y 完全同形" },
+          data: { redone: true, canUndo: ctx.canUndo(), canRedo: ctx.canRedo(), note: i18n.t("canvasops:executor.note_455") },
         });
       }
 
@@ -5323,32 +5324,32 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
       case "layer_add": {
         const kindRaw = str(args, "kind") || "layer";
         if (!LAYER_KINDS.has(kindRaw as LayerKind)) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_add 的 kind 只认 layer|group，收到 "${kindRaw}"（layer=参与渲染、可承载组件；group=仅用于图层面板组织，组件挂入后不参与渲染）—— 未创建任何东西`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_456`, { p0: kindRaw })));
         }
         const kind = kindRaw as LayerKind;
         // 建层参数一次裁完（name/color 与 layer_update 同一把闸门，口径不许分叉）；带病不落笔
         for (const key of Object.keys(args)) {
           if (["kind", "name", "parentId", "color", "order"].includes(key)) continue;
           if (key === "type") {
-            return wrap(fail("WC_CANVAS_BAD_ARGS", "layer_add 用 kind 选层身份（layer|group），不认 type —— 那个键是 layer_update 里的\"不可改身份\"警告位，未创建任何东西"));
+            return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_layer_add_kind")));
           }
           if (DEAD_LAYER_KEYS[key]) {
-            return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_add 收到死键 ${key}：${DEAD_LAYER_KEYS[key]} —— 未创建任何东西`));
+            return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_459`, { p0: key, p1: DEAD_LAYER_KEYS[key] })));
           }
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_add 不认识参数 ${key}（只收 kind/name/parentId/color/order）—— 未创建任何东西`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_460`, { p0: key })));
         }
         const gAdd = gateLayerPatch({
           ...(args.name !== undefined ? { name: args.name } : {}),
           ...(args.color !== undefined ? { color: args.color } : {}),
         });
         if (gAdd.droppedKeys.length > 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_add 的 ${gAdd.droppedKeys[0].key} 不合格：${gAdd.droppedKeys[0].reason} —— 未创建任何东西`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_461`, { p0: gAdd.droppedKeys[0].key, p1: gAdd.droppedKeys[0].reason })));
         }
         let addOrder: number | undefined;
         if (args.order !== undefined) {
           const n = typeof args.order === "number" ? args.order : Number(args.order);
           if (!Number.isFinite(n) || n < 0 || Math.round(n) !== n) {
-            return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_add 的 order 需要 ≥0 的整数，收到 ${JSON.stringify(args.order)} —— 未创建任何东西`));
+            return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_462`, { p0: JSON.stringify(args.order) })));
           }
           addOrder = n;
         }
@@ -5357,31 +5358,31 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         let parent: OpsLayer | undefined;
         if (parentId) {
           parent = ctx.layers().find((l) => l.id === parentId);
-          if (!parent) return wrap(fail("WC_CANVAS_NOT_FOUND", `父层 ${parentId} 不在当前活动视图里 —— 未创建任何东西（layer_tree 不带参数可看全树）`));
-          if (parent.locked) return wrap(fail("WC_CANVAS_LOCKED", `父层 ${parentId}（${parent.name}）被用户锁定，拒绝在其下创建子层`));
+          if (!parent) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_463`, { p0: parentId })));
+          if (parent.locked) return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_464`, { p0: parentId, p1: parent.name })));
         }
         const created = ctx.addLayer(kind, name || null, parentId);
-        if (!created) return wrap(fail("WC_CANVAS_LAYER_ADD_FAILED", "编辑器未创建该层（store 侧拒绝或返回空）—— 未做任何改动"));
+        if (!created) return wrap(fail("WC_CANVAS_LAYER_ADD_FAILED", i18n.t("canvasops:executor.s_465")));
         const warnings: OpsWarning[] = [];
         let writes = 1;
         // 建层即带 color / 落位 order：用已有 ctx 原语二次落笔（承载层零改动）。
         // 每一步都可能单独失败 —— 失败只许报"这半没写成"，不许把已建成的层说成整体失败或整体成功。
         if (gAdd.accepted.color) {
           if (ctx.updateLayer(created.id, { color: gAdd.accepted.color })) writes += 1;
-          else warnings.push({ code: "color-not-applied", detail: `层已建成，但 color 二次写入未命中 —— 回包不含 color 即为事实，不应声称 color 写入成功` });
+          else warnings.push({ code: "color-not-applied", detail: i18n.t(`canvasops:executor.t_466`) });
         }
         if (addOrder !== undefined) {
           if (ctx.moveLayer(created.id, parentId, addOrder)) writes += 1;
-          else warnings.push({ code: "order-not-applied", detail: `层已建成，但落位 order=${addOrder} 未生效 —— 用 layer_move {layerId:"${created.id}", order:${addOrder}} 重试` });
+          else warnings.push({ code: "order-not-applied", detail: i18n.t(`canvasops:executor.t_467`, { p0: addOrder, p1: created.id, p2: addOrder }) });
         }
         if (parent && parent.type !== "group") {
           warnings.push({
             code: "parent-not-group",
-            detail: `父节点「${parent.name}」是渲染层（type=layer）不是分组。画布仍会渲染它，但图层面板的组织语义以 group 为容器（面板的"新建分组/放入分组"都建 group）—— 请确认该组织形态符合预期后再继续`,
+            detail: i18n.t(`canvasops:executor.t_468`, { p0: parent.name }),
           });
         }
         if (writes > 1) {
-          warnings.push({ code: "multi-write", detail: `本次是 ${writes} 次独立写入（建层/上色/落位各占一次撤销栈）—— 一次 Ctrl+Z 仅回退一步，整批回退使用 checkpoint_restore` });
+          warnings.push({ code: "multi-write", detail: i18n.t(`canvasops:executor.t_469`, { p0: writes }) });
         }
         const afterAdd = ctx.layers().find((l) => l.id === created.id) ?? created;
         return wrap({
@@ -5390,29 +5391,29 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             layer: layerBrief(afterAdd, 0),
             warnings,
             howToUse: addOrder !== undefined
-              ? `新层按 order=${addOrder} 落位（同层其余成员由 store 重排）。往这层放组件：component_add {type, layerId:"${created.id}"}`
-              : `新层已排在同层兄弟末尾（order 由 store 定）。要精确位置：layer_add/layer_move 都收 order（≥0 整数）。往这层放组件：component_add {type, layerId:"${created.id}"}`,
+              ? i18n.t(`canvasops:executor.t_470`, { p0: addOrder, p1: created.id })
+              : i18n.t(`canvasops:executor.t_471`, { p0: created.id }),
           },
         });
       }
 
       case "layer_update": {
         const id = str(args, "layerId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "layer_update 需要 {layerId, name?, visible?, locked?, opacity?, color?(#hex)}（排序/换父级用 layer_move）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_472")));
         const target = ctx.layers().find((l) => l.id === id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${id} 不在当前活动视图里，未做任何改动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_473`, { p0: id })));
         const g = gateLayerPatch(args, { exclude: ["layerId"] });
         if (Object.keys(g.accepted).length === 0) {
           return wrap({
             ok: true,
-            data: { layer: layerBrief(target), applied: [], droppedKeys: g.droppedKeys, warnings: [...g.warnings, { code: "no-op", detail: "没有可应用的改动，图层未变" }] },
+            data: { layer: layerBrief(target), applied: [], droppedKeys: g.droppedKeys, warnings: [...g.warnings, { code: "no-op", detail: i18n.t("canvasops:executor.detail_没有可应用的改动_图层未变_27") }] },
           });
         }
         const unlocking = g.accepted.locked === false;
         if (target.locked && !unlocking) {
-          return wrap(fail("WC_CANVAS_LOCKED", `图层 ${id}（${target.name}）被用户锁定，拒绝改动 —— 确需解锁请显式传 locked:false`));
+          return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_474`, { p0: id, p1: target.name })));
         }
-        if (!ctx.updateLayer(id, g.accepted)) return wrap(fail("WC_CANVAS_LAYER_UPDATE_FAILED", `图层 ${id} 更新失败（store 侧未命中）—— 本次未确认生效，请用 layer_tree 回读`));
+        if (!ctx.updateLayer(id, g.accepted)) return wrap(fail("WC_CANVAS_LAYER_UPDATE_FAILED", i18n.t(`canvasops:executor.t_475`, { p0: id })));
 
         // 级联口径抄图层面板：面板的显隐/锁定对 group 会作用到整棵子树（layers.ts:142-149/162-169）。
         // 差别只在于面板是 toggle、这里是显式赋值 —— 显式赋值更稳定：AI 重试同一个值不会来回翻转。
@@ -5433,42 +5434,42 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (cascadedTo.length > 0) {
           warnings.push({
             code: "cascade",
-            detail: `分组的显隐/锁定按图层面板同规则作用到 ${cascadedTo.length} 个子层（cascadedTo 是实际改到的 id）。注意：这里是逐层写入，每层各占一次撤销栈 —— 一次 Ctrl+Z 仅回退一层，整组回退请使用 checkpoint_restore`,
+            detail: i18n.t(`canvasops:executor.t_476`, { p0: cascadedTo.length }),
           });
         }
         if (after.visible === false) {
-          warnings.push({ code: "layer-hidden", detail: `该层当前隐藏：层内 ${count} 个组件在画布与发布产物里都不可见。这是显隐设计，不是丢件` });
+          warnings.push({ code: "layer-hidden", detail: i18n.t(`canvasops:executor.t_477`, { p0: count }) });
         }
         return wrap({ ok: true, data: { layer: layerBrief(after, count), applied: Object.keys(g.accepted), droppedKeys: g.droppedKeys, cascadedTo, warnings } });
       }
 
       case "layer_move": {
         const id = str(args, "layerId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "layer_move 需要 {layerId, parentId?, order?}；parentId 传 null/空串 = 移到根层，省略 = 不动父级（纯排序）"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_478")));
         const layers = ctx.layers();
         const target = layers.find((l) => l.id === id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${id} 不在当前活动视图里，未做任何移动`));
-        if (target.locked) return wrap(fail("WC_CANVAS_LOCKED", `图层 ${id}（${target.name}）被用户锁定，拒绝移动`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_479`, { p0: id })));
+        if (target.locked) return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_480`, { p0: id, p1: target.name })));
         const hasParentArg = args.parentId !== undefined;
         const parentRaw = hasParentArg ? (typeof args.parentId === "string" ? args.parentId.trim() : args.parentId) : target.parentId ?? null;
         const parentId: string | null = hasParentArg ? (parentRaw === null || parentRaw === "" ? null : String(parentRaw)) : (target.parentId ?? null);
         const reparent = parentId !== (target.parentId ?? null);
 
         if (hasParentArg && reparent && target.isDefault) {
-          return wrap(fail("WC_CANVAS_DEFAULT_LAYER", `默认图层（${target.name}）不许换父级：编辑器在切视图/删层后靠它兜底 activeLayerId，挂进分组会让兜底逻辑找不到它。纯排序（只传 order）是允许的`));
+          return wrap(fail("WC_CANVAS_DEFAULT_LAYER", i18n.t(`canvasops:executor.t_481`, { p0: target.name })));
         }
         if (parentId) {
           const parent = layers.find((l) => l.id === parentId);
-          if (!parent) return wrap(fail("WC_CANVAS_NOT_FOUND", `目标父层 ${parentId} 不存在，未做任何移动`));
-          if (parent.locked) return wrap(fail("WC_CANVAS_LOCKED", `目标父层 ${parentId}（${parent.name}）被锁定，拒绝向其内部移动`));
+          if (!parent) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_482`, { p0: parentId })));
+          if (parent.locked) return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_483`, { p0: parentId, p1: parent.name })));
           if (layerSubtreeIds(layers, id).includes(parentId)) {
-            return wrap(fail("WC_CANVAS_CYCLE", `不能把「${target.name}」放进它自己的子层 ${parentId}：会形成父子环，那棵子树从任何根都到不了（layer_tree 会把它报成 orphanLayers=unreachable_parent_chain）。整批未改动`));
+            return wrap(fail("WC_CANVAS_CYCLE", i18n.t(`canvasops:executor.t_484`, { p0: target.name, p1: parentId })));
           }
         }
         let order: number | undefined;
         if (args.order !== undefined) {
           const n = typeof args.order === "number" ? args.order : Number(args.order);
-          if (!Number.isFinite(n) || n < 0) return wrap(fail("WC_CANVAS_BAD_ARGS", `layer_move 的 order 需要 ≥0 的整数，收到 ${JSON.stringify(args.order)} —— 未做任何移动`));
+          if (!Number.isFinite(n) || n < 0) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_485`, { p0: JSON.stringify(args.order) })));
           order = Math.round(n);
         }
         // from* 必须在执行前复制为标量：若宿主把 store 里的活对象直接递出来（本仓库的 host 是拷贝，
@@ -5476,17 +5477,17 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const fromParentId = target.parentId ?? null;
         const fromOrder = target.order;
         const ok = ctx.moveLayer(id, parentId, order);
-        if (!ok) return wrap(fail("WC_CANVAS_LAYER_MOVE_FAILED", `图层 ${id} 移动失败（store 侧未命中）—— 请用 layer_tree 回读现状`));
+        if (!ok) return wrap(fail("WC_CANVAS_LAYER_MOVE_FAILED", i18n.t(`canvasops:executor.t_486`, { p0: id })));
         const after = ctx.layers().find((l) => l.id === id);
-        if (!after) return wrap(fail("WC_CANVAS_LAYER_MOVE_FAILED", `已发出移动，但回读时图层 ${id} 不见了 —— 立刻 layer_tree 复核，不应声称成功`));
+        if (!after) return wrap(fail("WC_CANVAS_LAYER_MOVE_FAILED", i18n.t(`canvasops:executor.t_487`, { p0: id })));
         const warnings: OpsWarning[] = [];
         if (parentId) {
           const parentAfter = ctx.layers().find((l) => l.id === parentId);
           if (parentAfter && !(parentAfter.children ?? []).includes(id)) {
-            warnings.push({ code: "children-not-registered", detail: `父层「${parentAfter.name}」的 children 里没登记本层（渲染按 parentId 仍正确，但图层面板可能不同步显示）—— 已如实上报，不应声称层级一致` });
+            warnings.push({ code: "children-not-registered", detail: i18n.t(`canvasops:executor.t_488`, { p0: parentAfter.name }) });
           }
         }
-        if (after.visible === false) warnings.push({ code: "layer-hidden", detail: "移动后该层仍是隐藏态：内容不会出现在画布与产物里" });
+        if (after.visible === false) warnings.push({ code: "layer-hidden", detail: i18n.t("canvasops:executor.detail_移动后该层仍是隐藏态_内容不会出现在_28") });
         return wrap({
           ok: true,
           data: {
@@ -5500,13 +5501,13 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
       case "layer_remove": {
         const id = str(args, "layerId");
-        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", "layer_remove 需要 {layerId, confirm?}"));
+        if (!id) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_489")));
         const layers = ctx.layers();
         const target = layers.find((l) => l.id === id);
-        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${id} 不在当前活动视图里，未删除任何东西`));
+        if (!target) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_490`, { p0: id })));
         // store 侧对默认层是静默 return（layers.ts:53）—— 静默失败 = 谎报成功，所以在这里挡并说清原因
-        if (target.isDefault) return wrap(fail("WC_CANVAS_DEFAULT_LAYER", `默认图层（${target.name}）不许删除：它是 activeLayerId 的兜底，编辑器图层面板同样不给删。要清空内容请逐件 component_remove`));
-        if (target.locked) return wrap(fail("WC_CANVAS_LOCKED", `图层 ${id}（${target.name}）被用户锁定，拒绝删除`));
+        if (target.isDefault) return wrap(fail("WC_CANVAS_DEFAULT_LAYER", i18n.t(`canvasops:executor.t_491`, { p0: target.name })));
+        if (target.locked) return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_492`, { p0: id, p1: target.name })));
         // 破坏性账目一律按 store 真正会删的集合算（children 登记口径），不按双向并集：
         // 多报一个"以为被删了"的组件，比少报更坏 —— 它会让 AI 向用户描述一个不存在的现场。
         const willDelete = layerChildSubtree(layers, id);
@@ -5514,27 +5515,27 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         // 只靠 parentId 挂上来、children 却没登记的层：store 不会删它们，它们会变成孤层。这是数据病，如实分账
         const detachedOnly = layerSubtreeIds(layers, id).filter((x) => !willDelete.includes(x));
         if (layers.length <= willDelete.length) {
-          return wrap(fail("WC_CANVAS_LAST_LAYER", `这是当前视图的最后一层（连同其子层共 ${willDelete.length}/${layers.length} 个），删了就没有能放东西的地方了 —— 拒绝`));
+          return wrap(fail("WC_CANVAS_LAST_LAYER", i18n.t(`canvasops:executor.t_493`, { p0: willDelete.length, p1: layers.length })));
         }
         if (doomed.length > 0 && args.confirm !== true) {
           return wrap(fail(
             "WC_CANVAS_LAYER_NOT_EMPTY",
-            `图层「${target.name}」连同 ${willDelete.length - 1} 个子层里装着 ${doomed.length} 个组件，删除会连带删掉它们（store 的级联语义，撤不撤得回见下）。` +
-              `只有用户明确要求删这一层时才带 confirm:true 重来一次；否则先把组件挪走（component_move_to_layer）`,
+            i18n.t(`canvasops:executor.t_494`, { p0: target.name, p1: willDelete.length - 1, p2: doomed.length }) +
+              i18n.t(`canvasops:executor.t_495`),
           ));
         }
-        if (!ctx.removeLayer(id)) return wrap(fail("WC_CANVAS_LAYER_REMOVE_FAILED", `图层 ${id} 删除失败（store 侧未命中或被拒）—— 请用 layer_tree 回读现状`));
+        if (!ctx.removeLayer(id)) return wrap(fail("WC_CANVAS_LAYER_REMOVE_FAILED", i18n.t(`canvasops:executor.t_496`, { p0: id })));
         const remaining = ctx.layers();
         const stranded = ctx.listComponents().filter((c) => !remaining.some((l) => l.id === c.layerId));
         const orphaned = remaining.filter((l) => l.parentId && !remaining.some((p) => p.id === l.parentId));
         const warnings: OpsWarning[] = [];
         if (stranded.length > 0) {
-            warnings.push({ code: "stranded-components", detail: `删完回读：${stranded.length} 个组件的 layerId 指不到任何层（画布上不可见）—— 这些组件本来就已断链，不是本次删除导致（被连带删除的列在 removedComponentIds 里）。逐个 component_get 确认归属，再用 component_move_to_layer 恢复：${stranded.map((c) => c.id).join("/")}` });
+            warnings.push({ code: "stranded-components", detail: i18n.t(`canvasops:executor.t_497`, { p0: stranded.length, p1: stranded.map((c) => c.id).join("/") }) });
         }
         if (detachedOnly.length > 0 || orphaned.length > 0) {
-          warnings.push({ code: "broken-parent-links", detail: `有 ${orphaned.length} 个层只靠 parentId 挂在被删层上、children 里没登记（${orphaned.map((l) => l.id).join("/")}）：store 的级联不认它们，于是它们成了孤层。这是场景本身的层级数据病，layer_tree 会报 orphanLayers=parent_missing` });
+          warnings.push({ code: "broken-parent-links", detail: i18n.t(`canvasops:executor.t_498`, { p0: orphaned.length, p1: orphaned.map((l) => l.id).join("/") }) });
         }
-        warnings.push({ code: "cascade-deleted", detail: `已删 ${willDelete.length} 个层 / ${doomed.length} 个组件；图层与组件都在编辑器 undo 快照范围内，Ctrl+Z 可回，但整批装配里请改用 checkpoint_restore` });
+        warnings.push({ code: "cascade-deleted", detail: i18n.t(`canvasops:executor.t_499`, { p0: willDelete.length, p1: doomed.length }) });
         return wrap({
           ok: true,
           data: {
@@ -5556,19 +5557,19 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const layerId = str(args, "layerId");
         const parsed = normalizeMoveIds(args);
         if (parsed.error) return wrap(fail("WC_CANVAS_BAD_ARGS", parsed.error));
-        if (!layerId) return wrap(fail("WC_CANVAS_BAD_ARGS", "component_move_to_layer 需要 {componentId, layerId} 或 {componentIds:[…], layerId}"));
+        if (!layerId) return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_500")));
         if (parsed.ids.length > MOVE_BATCH_MAX) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `一次最多迁移 ${MOVE_BATCH_MAX} 件（去重后收到 ${parsed.ids.length} 件）—— 请分批执行，每批的逐件明细均可见`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_501`, { p0: MOVE_BATCH_MAX, p1: parsed.ids.length })));
         }
         const layer = ctx.layers().find((l) => l.id === layerId);
-        if (!layer) return wrap(fail("WC_CANVAS_NOT_FOUND", `图层 ${layerId} 不在当前活动视图里，未做任何移动（layer_tree 可看有哪些层）`));
+        if (!layer) return wrap(fail("WC_CANVAS_NOT_FOUND", i18n.t(`canvasops:executor.t_502`, { p0: layerId })));
         if (layer.type !== "layer") {
           return wrap(fail(
             "WC_CANVAS_NOT_RENDER_LAYER",
-            `${layerId}（${layer.name}）是分组（type=group）：画布只渲染 type=layer 的节点（useCanvasScene 的筛选），组件挂入分组等同于从画布上消失。请迁移到具体图层`,
+            i18n.t(`canvasops:executor.t_503`, { p0: layerId, p1: layer.name }),
           ));
         }
-        if (layer.locked) return wrap(fail("WC_CANVAS_LOCKED", `目标图层 ${layerId}（${layer.name}）被锁定，拒绝往它里面放组件`));
+        if (layer.locked) return wrap(fail("WC_CANVAS_LOCKED", i18n.t(`canvasops:executor.t_504`, { p0: layerId, p1: layer.name })));
 
         // 预检：整批零副作用。批量挪层最坏的失败形态是"前 20 件挪完了才发现第 21 件不存在" ——
         // 那 20 件的回撤要靠 Ctrl+Z 按 20 次，所以宁可整批退回让 AI 把清单改对。
@@ -5583,11 +5584,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
         if (missing.length > 0 || lockedComps.length > 0) {
           const bits: string[] = [];
-          if (missing.length > 0) bits.push(`不在当前活动视图里：${missing.join("/")}`);
-          if (lockedComps.length > 0) bits.push(`被用户锁定：${lockedComps.join("/")}`);
+          if (missing.length > 0) bits.push(i18n.t(`canvasops:executor.t_505`, { p0: missing.join("/") }));
+          if (lockedComps.length > 0) bits.push(i18n.t(`canvasops:executor.t_506`, { p0: lockedComps.join("/") }));
           return wrap(fail(
             missing.length > 0 ? "WC_CANVAS_NOT_FOUND" : "WC_CANVAS_LOCKED",
-            `component_move_to_layer 整批未挪动任何一个组件（零改动）—— ${bits.join("；")}。把这几件从清单里去掉再发一次（component_list / layer_tree 可核对 id）`,
+            i18n.t(`canvasops:executor.t_507`, { p0: bits.join("；") }),
           ));
         }
 
@@ -5642,22 +5643,22 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         const landedCount = rows.filter((r) => r.landed).length;
         const warnings: OpsWarning[] = [];
         if (notApplied.length > 0) {
-          warnings.push({ code: "readback-mismatch", detail: `${notApplied.length} 件已发出挪层但回读 layerId 仍不是 ${layerId}：${idSample(notApplied)} —— 以回读为准，不应声称成功` });
+          warnings.push({ code: "readback-mismatch", detail: i18n.t(`canvasops:executor.t_508`, { p0: notApplied.length, p1: layerId, p2: idSample(notApplied) }) });
         }
         if (noopIds.length > 0) {
-          warnings.push({ code: "no-op", detail: `${noopIds.length} 件本来就在「${targetAfter.name}」：${idSample(noopIds)}（写入仍照发，所以撤销栈各占一格，但画布未改动）` });
+          warnings.push({ code: "no-op", detail: i18n.t(`canvasops:executor.t_509`, { p0: noopIds.length, p1: targetAfter.name, p2: idSample(noopIds) }) });
         }
         if (leftBehind.length > 0) {
-          warnings.push({ code: "children-left-behind", detail: `store 的 moveComponentToLayer 已改为连带整棵子树（父子必须同层：子件随父渲染，且 removeLayer 是按 layerId 连带删组件的，子件留在旧层会被删层时一起删掉），但此处仍有 ${leftBehind.length} 个子组件未随之迁移：${idSample(leftBehind)} —— 说明 store 侧语义已变化。补救方式：将这些子组件 id 一并列进 componentIds` });
+          warnings.push({ code: "children-left-behind", detail: i18n.t(`canvasops:executor.t_510`, { p0: leftBehind.length, p1: idSample(leftBehind) }) });
         }
         if (childrenMoved.length > 0) {
-          warnings.push({ code: "children-moved-along", detail: `已连带迁移 ${childrenMoved.length} 个子组件至「${targetAfter.name}」（它们不在你给的清单里，是 store 随父组件一并迁移的）：${idSample(childrenMoved)}` });
+          warnings.push({ code: "children-moved-along", detail: i18n.t(`canvasops:executor.t_511`, { p0: childrenMoved.length, p1: targetAfter.name, p2: idSample(childrenMoved) }) });
         }
-        if (targetAfter.visible === false) warnings.push({ code: "layer-hidden", detail: `目标层「${targetAfter.name}」当前隐藏：迁入的组件在画布与产物里均不可见` });
+        if (targetAfter.visible === false) warnings.push({ code: "layer-hidden", detail: i18n.t(`canvasops:executor.t_512`, { p0: targetAfter.name }) });
         if (landedCount > 1) {
-          warnings.push({ code: "multi-write", detail: `本次共 ${landedCount} 次独立写入：每次各占一格编辑器撤销栈（Ctrl+Z 需按相同次数才能完整回退）。跨页装配请使用 checkpoint_save / checkpoint_restore 保障回退` });
+          warnings.push({ code: "multi-write", detail: i18n.t(`canvasops:executor.t_513`, { p0: landedCount }) });
         }
-        if (parsed.dupes > 0) warnings.push({ code: "duplicate-ids", detail: `清单里有 ${parsed.dupes} 个重复 id，已去重后执行（不会重复写）` });
+        if (parsed.dupes > 0) warnings.push({ code: "duplicate-ids", detail: i18n.t(`canvasops:executor.t_514`, { p0: parsed.dupes }) });
 
         // 回包形状跟着**调用形态**走，不跟着件数走：AI 发的是清单就去吃 moved[]，
         // 发的是单个 componentId 就吃刀 47D 那个形状（去重后只剩 1 件也不许换形状，
@@ -5672,7 +5673,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               data: {
                 component: brief(readback, false),
                 moved: false,
-                warnings: [{ code: "readback-mismatch", detail: `已发出挪层但回读 layerId=${readback.layerId ?? "?"} 不是 ${layerId} —— 以回读为准，不应声称成功` }],
+                warnings: [{ code: "readback-mismatch", detail: i18n.t(`canvasops:executor.t_515`, { p0: readback.layerId ?? "?", p1: layerId }) }],
               },
             });
           }
@@ -5716,19 +5717,19 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
         const rawIds = args.componentIds;
         if (!Array.isArray(rawIds) || rawIds.length === 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_align 需要 {componentIds:[…], align?|distribute?|equalSize?}（对齐一件没有意义，至少 2 件）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_516")));
         }
         const badItem = rawIds.find((x) => typeof x !== "string" || x.trim() === "");
         if (badItem !== undefined) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `componentIds 里混进了非字符串/空项：${JSON.stringify(badItem)} —— 已整批拒收，不做猜测性修正`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_517`, { p0: JSON.stringify(badItem) })));
         }
         const ids = [...new Set((rawIds as string[]).map((s) => s.trim()))];
         const dupes = rawIds.length - ids.length;
         if (ids.length < 2) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `component_align 至少 2 件（去重后只剩 ${ids.length} 件）—— 单件请直接 component_update 写坐标`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_518`, { p0: ids.length })));
         }
         if (ids.length > ALIGN_BATCH_MAX) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `一次最多对齐 ${ALIGN_BATCH_MAX} 件（去重后收到 ${ids.length} 件）—— 请分批执行，每批的逐件明细均可见`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_519`, { p0: ALIGN_BATCH_MAX, p1: ids.length })));
         }
         /* 值闸门先由谓词产出**窄类型**的局部量，再判"给了但不合法"。
          * 上一版是 `if (align && !isAlignEdge(align)) return` + 下游 `align as AlignEdge`：能编过，
@@ -5741,38 +5742,38 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         // 先判"给了 gap 却没给轴向"：这比"三个关系都没给"更常见（AI 想等间距但忘了写 distribute），
         // 报在后面的"至少其一"会把人引到错方向 —— 错误信息的第一价值是让人少改一处
         if (args.gap !== undefined && !axis) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "gap 只在 distribute(x|y) 时有意义（请同时给 distribute，或去掉 gap）—— 未做任何改动"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_520")));
         }
         // 顺序即判据：**先判"给了但不合法"，再判"一个都没给"**。
         // 反过来写会把 align:"middle" 这种拼错的值报成"你没说要干什么"，AI 会补一个参数而不是改那个值
         // （本轮被自己的用例打回来第二次 —— 错误信息把模型往错方向引，比报错更贵）。
         if (align !== undefined && !edge) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `align="${align}" 不在词表：left|hcenter|right|top|vcenter|bottom（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_521`, { p0: align })));
         }
         if (distribute !== undefined && !axis) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `distribute="${distribute}" 只认 x 或 y（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_522`, { p0: distribute })));
         }
         if (equalSize !== undefined && !sizeMode) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `equalSize="${equalSize}" 只认 width|height|both（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_523`, { p0: equalSize })));
         }
         if (sizeRefRaw !== undefined && !sizeRefOpt) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `sizeRef="${sizeRefRaw}" 只认 max|min|first（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_524`, { p0: sizeRefRaw })));
         }
         if (!edge && !axis && !sizeMode) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", "component_align 需要 align(left|hcenter|right|top|vcenter|bottom) / distribute(x|y) / equalSize(width|height|both) 至少其一（未做任何改动）"));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t("canvasops:executor.s_525")));
         }
         let gap: number | undefined;
         if (args.gap !== undefined) {
           const g = args.gap;
           if (typeof g !== "number" || !Number.isFinite(g) || g < 0) {
-            return wrap(fail("WC_CANVAS_BAD_ARGS", `gap 需要 ≥0 的有限数值（收到 ${JSON.stringify(g)}）—— 未做任何改动`));
+            return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_526`, { p0: JSON.stringify(g) })));
           }
           gap = g;
         }
         if (edge && axis && alignAxis(edge) === axis) {
           return wrap(fail(
             "WC_CANVAS_BAD_ARGS",
-            `align:"${edge}" 与 distribute:"${axis}" 在 ${axis} 轴上互相抵消（对齐会使组件集中到同一位置，等间距又会将其分散）。分两次调用：先 align 再 distribute（未做任何改动）`,
+            i18n.t(`canvasops:executor.t_527`, { p0: edge, p1: axis, p2: axis }),
           ));
         }
 
@@ -5788,11 +5789,11 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
         if (missing.length > 0 || lockedComps.length > 0) {
           const bits: string[] = [];
-          if (missing.length > 0) bits.push(`不在当前活动视图里：${missing.join("/")}`);
-          if (lockedComps.length > 0) bits.push(`被用户锁定：${lockedComps.join("/")}`);
+          if (missing.length > 0) bits.push(i18n.t(`canvasops:executor.t_528`, { p0: missing.join("/") }));
+          if (lockedComps.length > 0) bits.push(i18n.t(`canvasops:executor.t_529`, { p0: lockedComps.join("/") }));
           return wrap(fail(
             missing.length > 0 ? "WC_CANVAS_NOT_FOUND" : "WC_CANVAS_LOCKED",
-            `component_align 整批未对齐任何一个组件（零改动）—— ${bits.join("；")}。把这几件从清单里去掉再发一次（component_list 可核对 id；锁定的组件是用户明确要求不可改动的，绕过锁定违背用户意图）`,
+            i18n.t(`canvasops:executor.t_530`, { p0: bits.join("；") }),
           ));
         }
 
@@ -5814,7 +5815,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
          * 既改不了桌面基线、也说不清自己写到了哪里。 */
         const bpArg = str(args, "breakpoint");
         if (bpArg && bpArg !== "desktop" && bpArg !== "tablet" && bpArg !== "mobile") {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `breakpoint="${bpArg}" 不在词表：desktop|tablet|mobile（未做任何改动）`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_531`, { p0: bpArg })));
         }
         const editorBp = editorBreakpoint(ctx);
         const bp = (bpArg || (editorBp === "tablet" || editorBp === "mobile" ? editorBp : "desktop")) as
@@ -5850,22 +5851,22 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         });
 
         const warnings: OpsWarning[] = calc.issues.map((i) => ({ code: i.code, detail: i.detail }));
-        if (dupes > 0) warnings.push({ code: "duplicate-ids", detail: `清单里有 ${dupes} 个重复 id，已去重后执行（不会重复写）` });
+        if (dupes > 0) warnings.push({ code: "duplicate-ids", detail: i18n.t(`canvasops:executor.t_532`, { p0: dupes }) });
 
         if (bp !== "desktop") {
           warnings.push({
             code: "breakpoint-overrides",
-            detail: `本次对齐按 **${bp}** 基准的有效几何（基线 + ${bp} 覆盖）算目标并写进 responsiveOverrides[${bp}]，**桌面坐标一字未动**（这是所见即所得，不是 bug）。要改桌面版请传 breakpoint:"desktop"`,
+            detail: i18n.t(`canvasops:executor.t_533`, { p0: bp, p1: bp, p2: bp }),
           });
         }
         const rotated = ordered.filter((c) => typeof c.transform.rotation === "number" && c.transform.rotation !== 0).map((c) => c.id);
         if (rotated.length > 0) {
-          warnings.push({ code: "rotation-unaccounted", detail: `${rotated.length} 件带旋转：${idSample(rotated)}。本动作按**存储矩形**（x/y/width/height）计算，旋转件的视觉包围盒更大 —— 存储值一致、屏幕视觉可能仍不对齐。这是画布的渲染事实，并非未对齐` });
+          warnings.push({ code: "rotation-unaccounted", detail: i18n.t(`canvasops:executor.t_534`, { p0: rotated.length, p1: idSample(rotated) }) });
         }
 
         // 全批无任何变化 → 不建立撤销边界、不写入（否则会向用户撤销栈写入一格空记录）
         if (changedIdx.length === 0) {
-          warnings.push({ code: "no-op", detail: `${ids.length} 件已经就是这个形状了：本次未写入任何东西，撤销栈也没动` });
+          warnings.push({ code: "no-op", detail: i18n.t(`canvasops:executor.t_535`, { p0: ids.length }) });
           return wrap({
             ok: true,
             data: {
@@ -5875,7 +5876,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               applied: calc.applied,
               moved: [],
               unchanged: ids,
-              undo: { boundaryPushed: false, ctrlZPresses: 0, why: "零改动 → 没立撤销边界，用户的 Ctrl+Z 历史一字未动" },
+              undo: { boundaryPushed: false, ctrlZPresses: 0, why: i18n.t("canvasops:executor.why_536") },
               droppedKeys: [],
               warnings,
             },
@@ -5883,7 +5884,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
 
         // 执行前建立撤销边界：此调用将 before 固定为"对齐之前"（理由见 OpsCtx.pushHistoryBoundary 注释）
-        ctx.pushHistoryBoundary(`component_align ${changedIdx.length} 件`);
+        ctx.pushHistoryBoundary(i18n.t(`canvasops:executor.t_537`, { p0: changedIdx.length }));
 
         const rows = changedIdx.map((i) => {
           const before = ordered[i];
@@ -5920,12 +5921,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
 
         const notApplied = rows.filter((r) => !r.landed).map((r) => r.componentId);
         if (notApplied.length > 0) {
-          warnings.push({ code: "readback-mismatch", detail: `${notApplied.length} 件已发出几何写入但回读与目标不符：${idSample(notApplied)} —— 以回读为准，不应声称对齐完成` });
+          warnings.push({ code: "readback-mismatch", detail: i18n.t(`canvasops:executor.t_538`, { p0: notApplied.length, p1: idSample(notApplied) }) });
         }
         const changedIds = new Set(changedIdx.map((i) => ids[i]));
         const unchangedIds = ids.filter((id) => !changedIds.has(id));
         if (unchangedIds.length > 0) {
-          warnings.push({ code: "no-op", detail: `${unchangedIds.length} 件本来就在目标位置：${idSample(unchangedIds)}（未写入，撤销栈也没占格）` });
+          warnings.push({ code: "no-op", detail: i18n.t(`canvasops:executor.t_539`, { p0: unchangedIds.length, p1: idSample(unchangedIds) }) });
         }
 
         // 画布越界：AI 可从 overview 获知画布尺寸，但计算等间距后未必复核。此步骤代为复核。
@@ -5937,7 +5938,12 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           if (outsideX.length > 0) {
             warnings.push({
               code: "beyond-canvas",
-              detail: `${outsideX.length} 件在 ${bp} 断点下横向越出画布（该断点画布宽 ${bpW}）：${outsideX.map((r) => `${r.componentId}(${r.to.x},${r.to.y},${r.to.width}×${r.to.height})`).join(" ")} —— 画布外不报错但发布产物里可能看不见（断点画布高度按内容自适应，纵向越界本次未判）`,
+              detail: i18n.t("canvasops:executor.t_outside_x", {
+                n: outsideX.length,
+                bp,
+                w: bpW,
+                list: outsideX.map((r) => `${r.componentId}(${r.to.x},${r.to.y},${r.to.width}×${r.to.height})`).join(" "),
+              }),
             });
           }
         } else {
@@ -5946,14 +5952,19 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           if (typeof cw === "number" && typeof chh === "number") {
             const outside = rows.filter((r) => r.to.x < 0 || r.to.y < 0 || r.to.x + r.to.width > cw || r.to.y + r.to.height > chh);
             if (outside.length > 0) {
-              warnings.push({ code: "beyond-canvas", detail: `${outside.length} 件对齐后越出画布（${cw}×${chh}）：${outside.map((r) => `${r.componentId}(${r.to.x},${r.to.y},${r.to.width}×${r.to.height})`).join(" ")} —— 画布外不报错但发布产物里可能看不见` });
+              warnings.push({ code: "beyond-canvas", detail: i18n.t("canvasops:executor.t_outside_align", {
+                n: outside.length,
+                w: cw,
+                h: chh,
+                list: outside.map((r) => `${r.componentId}(${r.to.x},${r.to.y},${r.to.width}×${r.to.height})`).join(" "),
+              }) });
             }
           }
         }
 
         // 撤销账目需说明"按压次数"：本动作建立 1 个真实边界，但编辑器的 transform 去抖 400ms 后
         // 还会再推一格 before==after 的空栈（components.ts:176-180 既有行为）⇒ 实际要按两次。
-        warnings.push({ code: "undo-boundary", detail: `本批 ${changedIdx.length} 件的几何改动共用**一个**撤销边界：第 1 次 Ctrl+Z 无可见变化（那是 updateComponentTransform 去抖自带的空栈，既有行为、本动作不掩盖），第 2 次整批退回对齐之前。整页装配的回退仍首选 checkpoint_restore` });
+        warnings.push({ code: "undo-boundary", detail: i18n.t(`canvasops:executor.t_542`, { p0: changedIdx.length }) });
 
         // 跨度账从**回读后的真态**算，不从 calc.targets 算：期望值不等于画布上的真值（真值才是要汇报的那个）。
         // 断点下读的是有效几何（基线 + 覆盖）—— 否则会报出 before===after 的假账。
@@ -6001,7 +6012,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
               minWidth: b.minWidth,
               maxWidth: (b as { maxWidth?: number }).maxWidth ?? null,
             })),
-            note: "canvasops 提供安全覆写层（breakpoint_switch 只改 executor 内部写侧默认断点），不触碰 editorStore.setActiveBreakpoint——后者会改画布宽度并拉回超出基线的组件 x 坐标。",
+            note: i18n.t("canvasops:executor.note_543"),
           },
         });
       }
@@ -6017,8 +6028,8 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             storeBreakpoint: storeBp ?? null,
             effective,
             note: override
-              ? `当前由 canvasops breakpoint_switch "${override}" 覆写中；scene_open 会自动 reset 为 null`
-              : `跟随编辑器 store 的 activeBreakpoint = ${effective}`,
+              ? i18n.t(`canvasops:executor.t_544`, { p0: override })
+              : i18n.t(`canvasops:executor.t_545`, { p0: effective }),
           },
         });
       }
@@ -6028,7 +6039,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (rawBp !== "desktop" && rawBp !== "tablet" && rawBp !== "mobile") {
           return wrap(fail(
             "WC_BREAKPOINT_BAD_ARGS",
-            `breakpoint_switch 必填 breakpoint ∈ {desktop, tablet, mobile}，收到 ${JSON.stringify(rawBp)}`,
+            i18n.t(`canvasops:executor.t_546`, { p0: JSON.stringify(rawBp) }),
           ));
         }
         const before = getWriteSideBreakpoint();
@@ -6039,14 +6050,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             setTo: rawBp,
             previous: before ?? null,
             resetSceneOnOpen: true,
-            effect: "所有未显式传 breakpoint 参数的几何写入（component_update.transform / component_align / component_style_set）将默认落到这个断点",
-            safety: "⚠️ 只改 canvasops executor 内部状态，不动 store.activeBreakpoint —— 画布宽度和组件基线坐标完全不变",
+            effect: i18n.t("canvasops:executor.effect_547"),
+            safety: i18n.t("canvasops:executor.safety_548"),
           },
         });
       }
 
       default:
-        return wrap(fail("WC_CANVAS_BAD_ACTION", `动作 ${action} 未实现`));
+        return wrap(fail("WC_CANVAS_BAD_ACTION", i18n.t(`canvasops:executor.t_549`, { p0: action })));
     }
   } catch (err) {
     return { requestId, ok: false, error: `WC_CANVAS_EXEC_FAIL: ${err instanceof Error ? err.message : String(err)}` };
@@ -6075,13 +6086,13 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
   const rawOps = args.ops;
 
   if (!Array.isArray(rawOps) || rawOps.length === 0) {
-    return { requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: plan_apply 需要 {ops:[{action, args?}, ...]}，至少一条" };
+    return { requestId, ok: false, error: i18n.t("canvasops:executor.error_550") };
   }
   if (rawOps.length > PLAN_MAX_OPS) {
     return {
       requestId,
       ok: false,
-      error: `WC_CANVAS_PLAN_TOO_LARGE: ${rawOps.length} 条超单批上限 ${PLAN_MAX_OPS}，请分批提交（每批一个页面/一个区块组）`,
+      error: i18n.t(`canvasops:executor.t_551`, { p0: rawOps.length, p1: PLAN_MAX_OPS }),
     };
   }
 
@@ -6091,29 +6102,29 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
   rawOps.forEach((entry, i) => {
     const no = i + 1;
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-      preErrors.push(`第 ${no} 条必须是对象`);
+      preErrors.push(i18n.t(`canvasops:executor.t_552`, { p0: no }));
       return;
     }
     const op = entry as Record<string, unknown>;
     const action = typeof op.action === "string" ? op.action.trim() : "";
     if (!action) {
-      preErrors.push(`第 ${no} 条缺 action`);
+      preErrors.push(i18n.t(`canvasops:executor.t_553`, { p0: no }));
       return;
     }
     if (!vocab.includes(action)) {
-      preErrors.push(`第 ${no} 条动作 "${action}" 不在词表`);
+      preErrors.push(i18n.t(`canvasops:executor.t_554`, { p0: no, p1: action }));
       return;
     }
     if (PLAN_FORBIDDEN.has(action)) {
-      preErrors.push(`第 ${no} 条 "${action}" 不允许出现在批量清单里（检查点/窗口自省/嵌套 plan/删层均须单独调用 —— 删层需让权限卡点名删除哪一层，并通过 confirm 闸门）`);
+      preErrors.push(i18n.t(`canvasops:executor.t_555`, { p0: no, p1: action }));
       return;
     }
     if (op.args !== undefined && (typeof op.args !== "object" || op.args === null || Array.isArray(op.args))) {
-      preErrors.push(`第 ${no} 条 args 必须是对象`);
+      preErrors.push(i18n.t(`canvasops:executor.t_556`, { p0: no }));
     }
   });
   if (preErrors.length > 0) {
-    return { requestId, ok: false, error: `WC_CANVAS_PLAN_PRECHECK 整批未执行（零改动）：${preErrors.join("；")}` };
+    return { requestId, ok: false, error: i18n.t(`canvasops:executor.t_557`, { p0: preErrors.join("；") }) };
   }
 
   const atomic = args.atomic !== false;
@@ -6127,7 +6138,7 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
     const action = (op.action as string).trim();
     const single = executeCanvasOps({ requestId, action, args: (op.args as Record<string, unknown>) ?? {} }, ctx);
     if (!single.ok) {
-      const detail = single.error ?? "未知失败";
+      const detail = single.error ?? i18n.t("canvasops:executor.s_558");
       failed.push({ index: i, action, error: detail });
       if (atomic) {
         // 硬失败 + 原子模式 → 整批退回执行前。回滚本身失败必须说出口，绝不假装回滚成功。
@@ -6138,16 +6149,16 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
             requestId,
             ok: false,
             error:
-              `WC_CANVAS_PLAN_ROLLBACK_FAILED: 第 ${i + 1} 条 ${action} 失败（${detail}），` +
-              `但回滚也失败了（${err instanceof Error ? err.message : String(err)}）—— 场景处于部分完成状态，` +
-              "请立即用 checkpoint_restore 回到批量执行前那一版，并如实告知用户。",
+              i18n.t(`canvasops:executor.t_559`, { p0: i + 1, p1: action, p2: detail }) +
+              i18n.t(`canvasops:executor.t_560`, { p0: err instanceof Error ? err.message : String(err) }) +
+              i18n.t("canvasops:executor.s_561"),
           };
         }
         return {
           requestId,
           ok: false,
-          error: `WC_CANVAS_PLAN_ROLLED_BACK: 第 ${i + 1} 条 ${action} 失败（${detail}），整批 ${rawOps.length} 条已退回执行前状态`,
-          data: { rolledBack: true, failedAt: i, failed, checkpointNote: "批量执行前的检查点仍在，可随时回看" },
+          error: i18n.t(`canvasops:executor.t_562`, { p0: i + 1, p1: action, p2: detail, p3: rawOps.length }),
+          data: { rolledBack: true, failedAt: i, failed, checkpointNote: i18n.t("canvasops:executor.checkpointNote_563") },
         };
       }
       continue; // 非原子：记下失败，继续把能做的做完
@@ -6171,7 +6182,7 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
   // 刀 63 起取数与降级收进 safeAssemblyDigest（与 overview 同一份实现）。
   const assembly = safeAssemblyDigest(
     ctx,
-    "上面这批写入已发生，只是自动摘要没算出来",
+    i18n.t("canvasops:executor.s_564"),
   );
   const ok = failed.length === 0;
   return {
@@ -6190,6 +6201,6 @@ export function executePlan(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsReply 
     },
     ...(ok
       ? {}
-      : { error: `WC_CANVAS_PLAN_PARTIAL: ${failed.length}/${rawOps.length} 条失败（atomic=false，已尽力应用）；逐条见 failed[]` }),
+      : { error: i18n.t(`canvasops:executor.t_566`, { p0: failed.length, p1: rawOps.length }) }),
   };
 }

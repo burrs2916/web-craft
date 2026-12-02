@@ -23,6 +23,7 @@
  * 动作词表 + 数据模型 + 调用约定），二者口径一致（共用 `FIELD_TYPE_DOCS` / `fieldTypeOf`）。
  */
 
+import i18n from "../core/i18n";
 import type {
   ComponentDefinition,
   ConfigField,
@@ -207,29 +208,29 @@ export const ACTION_META: Record<string, ActionMeta> = Object.fromEntries(
   /** 视图画布核心数据模型的字段→类型说明（外部智能体「属性设计」参考）。 */
 export const DATA_MODEL: Record<string, Record<string, string>> = {
   SceneComponent: {
-    id: "string — 组件实例唯一 ID",
-    type: "string — 组件类型，必须 ∈ components[] 的 type",
-    name: "string — 显示名",
-    transform: "{ x, y, width, height, rotation, scale:{x,y} } — 几何与定位",
-    layerId: "string — 所属图层 ID",
-    zIndex: "number — 层内叠放次序",
-    locked: "boolean — 锁定后拒绝被写/删",
-    visible: "boolean — 是否可见",
-    config: "Record<string,unknown> — 组件属性（键集 ⊆ 该组件 configSchema + defaultConfig）",
-    style: "Record<string,unknown>? — 组件级样式（覆盖层）",
-    responsiveOverrides: "{ tablet?, mobile? }? — 响应式断点覆盖（仅存与桌面不同的 transform/style）",
-    bindings: "DataBinding[]? — 数据绑定",
-    events: "EventBinding[]? — 事件绑定",
-    children: "string[]? — 容器类组件子组件 ID 列表",
-    parentId: "string | null — 父组件 ID",
-    metadata: "Record<string,unknown>? — 增量元信息（如反推 provenance）",
+    id: i18n.t("editor:apiSpec.id_1"),
+    type: i18n.t("editor:apiSpec.type_2"),
+    name: i18n.t("editor:apiSpec.name_string_显示名_27"),
+    transform: i18n.t("editor:apiSpec.transform_3"),
+    layerId: i18n.t("editor:apiSpec.layerId_4"),
+    zIndex: i18n.t("editor:apiSpec.zIndex_5"),
+    locked: i18n.t("editor:apiSpec.locked_6"),
+    visible: i18n.t("editor:apiSpec.visible_7"),
+    config: i18n.t("editor:apiSpec.config_8"),
+    style: i18n.t("editor:apiSpec.style_9"),
+    responsiveOverrides: i18n.t("editor:apiSpec.responsiveOverrides_10"),
+    bindings: i18n.t("editor:apiSpec.bindings_11"),
+    events: i18n.t("editor:apiSpec.events_12"),
+    children: i18n.t("editor:apiSpec.children_13"),
+    parentId: i18n.t("editor:apiSpec.parentId_14"),
+    metadata: i18n.t("editor:apiSpec.metadata_15"),
   },
   Transform: {
     x: "number",
     y: "number",
     width: "number",
     height: "number",
-    rotation: "number — 角度",
+    rotation: i18n.t("editor:apiSpec.rotation_16"),
     scale: "{ x: number, y: number }",
   },
   ComponentCapabilities: {
@@ -241,35 +242,35 @@ export const DATA_MODEL: Record<string, Record<string, string>> = {
   },
   EventBinding: {
     id: "string",
-    sourceComponentId: "string — 触发方组件",
-    sourceEvent: "string — 事件名（如 onClick）",
-    targetComponentId: "string — 接收方组件",
-    targetAction: "string — 动作名",
-    params: "Record<string,unknown>? — 动作参数（支持 {{value}} 占位符）",
-    condition: "string? — 触发条件表达式",
-    actions: "EventActionStep[]? — 动作序列（优先于单动作路径）",
-    enabled: "boolean? — 是否启用（默认 true）",
-    throttle: "number? — 节流间隔 ms",
-    debounce: "number? — 防抖延迟 ms",
-    triggerSource: "'interaction'|'data'|'threshold'|'timer'? — 触发源（默认 interaction）。state 尚未实现会被拒绝",
-    dataTrigger: "DataTriggerConfig? — 数据变化触发配置",
-    thresholdTrigger: "ThresholdTriggerConfig? — 阈值触发配置",
-    timerTrigger: "TimerTriggerConfig? — 定时触发配置",
+    sourceComponentId: i18n.t("editor:apiSpec.sourceComponentId_17"),
+    sourceEvent: i18n.t("editor:apiSpec.sourceEvent_18"),
+    targetComponentId: i18n.t("editor:apiSpec.targetComponentId_19"),
+    targetAction: i18n.t("editor:apiSpec.targetAction_20"),
+    params: i18n.t("editor:apiSpec.params_21"),
+    condition: i18n.t("editor:apiSpec.condition_22"),
+    actions: i18n.t("editor:apiSpec.actions_23"),
+    enabled: i18n.t("editor:apiSpec.enabled_24"),
+    throttle: i18n.t("editor:apiSpec.throttle_25"),
+    debounce: i18n.t("editor:apiSpec.debounce_26"),
+    triggerSource: i18n.t("editor:apiSpec.triggerSource_27"),
+    dataTrigger: i18n.t("editor:apiSpec.dataTrigger_28"),
+    thresholdTrigger: i18n.t("editor:apiSpec.thresholdTrigger_29"),
+    timerTrigger: i18n.t("editor:apiSpec.timerTrigger_30"),
   },
   DataBinding: {
     id: "string",
-    sourceId: "string — 数据源/组件 ID",
-    field: "string — 监听字段路径",
-    targetProperty: "string — 绑定到目标组件的属性",
-    transform: "string? — 转换表达式",
-    type: "'value'|'style'|'visibility'|'action' — 绑定类型",
+    sourceId: i18n.t("editor:apiSpec.sourceId_31"),
+    field: i18n.t("editor:apiSpec.field_32"),
+    targetProperty: i18n.t("editor:apiSpec.targetProperty_33"),
+    transform: i18n.t("editor:apiSpec.transform_34"),
+    type: i18n.t("editor:apiSpec.type_35"),
   },
   DataSchema: {
     sourceType: "'static'|'api'|'websocket'|'database'",
-    staticData: "unknown? — 静态数据",
-    apiConfig: "{ url, method, headers?, body?, refreshInterval? }? — 接口配置",
-    websocketConfig: "{ url, protocols? }? — WebSocket 配置",
-    transform: "string? — 数据转换表达式",
+    staticData: i18n.t("editor:apiSpec.staticData_36"),
+    apiConfig: i18n.t("editor:apiSpec.apiConfig_37"),
+    websocketConfig: i18n.t("editor:apiSpec.websocketConfig_38"),
+    transform: i18n.t("editor:apiSpec.transform_39"),
   },
   LayerNode: {
     id: "string",
@@ -280,7 +281,7 @@ export const DATA_MODEL: Record<string, Record<string, string>> = {
     opacity: "number — 0~1",
     blendMode: "string?",
     parentId: "string | null",
-    children: "string[] — 子节点 ID",
+    children: i18n.t("editor:apiSpec.children_40"),
     order: "number",
     expanded: "boolean",
     color: "string?",
@@ -308,24 +309,24 @@ export const DATA_MODEL: Record<string, Record<string, string>> = {
 /** 外部智能体必须遵守的调用约定（写入说明书，作为边界契约）。 */
 export const TRANSPORT = {
   requestShape: {
-    requestId: "string? — 调用方自生成的幂等/追踪 ID，原样回传",
-    action: "string — 动作名，必须 ∈ 下方动作词表",
-    args: "Record<string,unknown>? — 该动作的入参",
+    requestId: i18n.t("editor:apiSpec.requestId_41"),
+    action: i18n.t("editor:apiSpec.action_42"),
+    args: i18n.t("editor:apiSpec.args_43"),
   },
   replyShape: {
-    requestId: "string? — 回传请求 ID",
-    ok: "boolean — 是否成功",
-    data: "unknown? — 成功时的返回体（读动作有内容，写动作多为确认）",
-    error: "string? — 失败时的错误码/描述",
+    requestId: i18n.t("editor:apiSpec.requestId_44"),
+    ok: i18n.t("editor:apiSpec.ok_45"),
+    data: i18n.t("editor:apiSpec.data_46"),
+    error: i18n.t("editor:apiSpec.error_47"),
   },
   conventions: [
-    "外部智能体只能通过已闸门的 canvas_ops 动作面（CanvasOpsRequest{action,args}）操控组件与画布，绝不直接调用 Rust 命令或任意代码执行。",
-    "键闸门：config 只接受该组件 defaultConfig ∪ configSchema[].key 之内的键，越界键一律丢弃并在返回里如实上报（droppedKeys）。",
-    "值形状：transform 只认 x/y/width/height/rotation 且必须是有限数值；config 值必须是纯 JSON（深度 ≤ 12），函数/类实例/循环引用一律拒收。",
-    "锁定即拒写：locked=true 的组件，写与删均被拒绝（对应用户明确的「不要改动」指令）。",
-    "批处理：将多步装配经 plan_apply 的 ops[] 一次性原子提交（单批上限 500），便于回读画布复核；plan_apply 自身及 checkpoint_*/window_list/action_invoke/layer_remove 禁止进入批处理。",
-    "读动作（sideEffect=read，如 component_get / preview_snapshot / component_schema）无副作用，可自由探查；写动作会改变编辑器状态，请在调用前确认意图。",
-    "精确入参形状以运行期执行器闸门为准；调用前优先经 component_schema / field_types / component_catalog 获取最新口径，不得凭记忆填写。",
+    i18n.t("editor:apiSpec.s_48"),
+    i18n.t("editor:apiSpec.s_49"),
+    i18n.t("editor:apiSpec.s_50"),
+    i18n.t("editor:apiSpec.s_51"),
+    i18n.t("editor:apiSpec.s_52"),
+    i18n.t("editor:apiSpec.s_53"),
+    i18n.t("editor:apiSpec.s_54"),
   ],
 } as const;
 
@@ -453,9 +454,8 @@ export function buildComponentApiSpec(
 
   return {
     meta: {
-      title: "组件接口与外部操控说明书",
-      description:
-        "本说明书描述网站编辑器（视图画布）的组件属性设计、视图画布属性，以及外部 AI 智能体如何经已闸门的 canvas_ops 动作面直接操控它们。机器可读（JSON）+ 人类可读（Markdown）同源生成。",
+      title: i18n.t("editor:apiSpec.title_组件接口与外部操控说明书_1"),
+      description: i18n.t("editor:apiSpec.description_本说明书描述网站编辑器_视图画布_的_2"),
       specVersion,
       generatedAt,
       generator: "src/editor/apiSpec.ts",
@@ -534,36 +534,36 @@ export function buildActionsManifest(spec: ComponentApiSpec): ActionsManifest {
  */
 export const COMPONENT_KNOWN_LIMITATIONS: Record<string, string[]> = {
   "link-button": [
-    "hoverEffect 仅支持 none/lift/glow/liftGlow（与 float-button 等复用组件同词表）；悬停换底色/描边色/文字色用独立键 hoverBgColor / hoverBorderColor / hoverTextColor，与 effect 正交——hoverEffect:'none' + hoverBgColor 即「仅换底色、无位移无辉光」。",
-    "反推采集已能从 CSSOM 的 :hover 规则读取声明值（字色/底色/描边色；生产 WKWebView 与 headless CDP 同算法）并自动写入三键。跨域样式表、JS 动态切换 class 或 var(--x) 声明无法获取时仍留空并记录 link-hover-flattened，需按源站 CSS 手动补齐。",
-    "borderEnabled 不是合法键；关闭描边请写 borderWidth:0。",
-    "link/linkType/linkTarget/sourceUrl 为声明式跳转四键；page 跳 view_<slug>，url 走协议白名单。",
+    i18n.t("editor:apiSpec.s_55"),
+    i18n.t("editor:apiSpec.s_56"),
+    i18n.t("editor:apiSpec.s_57"),
+    i18n.t("editor:apiSpec.s_58"),
   ],
   text: [
-    "padding 是四边单值；另有 paddingX / paddingY 两个可选覆盖键（留空沿用 padding，填值 X/Y 优先），可承接源站上下/左右不等的内边距；反推已按采集的 paddingPx 四边数组写分轴值。",
-    "content 是纯文本，段内链接不能表达；另有可选 segments 数组（每项 text/color/backgroundColor/borderRadius/paddingX/paddingY）逐段承接源站异色 pill，填值后覆盖 content 并跳过打字机/逐字/逐行/跑马灯/轮播等文字级动画。它不是通用富文本段。",
+    i18n.t("editor:apiSpec.s_59"),
+    i18n.t("editor:apiSpec.s_60"),
   ],
   container: [
-    "顶层 link/linkType/sourceUrl 可承接整块容器链接；无 linkTarget。",
-    "只有 nestable=true 的容器子件会进入发布产物。",
+    i18n.t("editor:apiSpec.s_61"),
+    i18n.t("editor:apiSpec.s_62"),
   ],
   card: [
-    "顶层 link/linkType/linkTarget/sourceUrl 为整卡链接；有子件时发布端用空覆盖层承接整卡点击。",
+    i18n.t("editor:apiSpec.s_63"),
   ],
   "feature-cards": [
-    "items[] 逐项支持 card link 四键；整组标题/引导语没有源站事实时应显式清空。",
+    i18n.t("editor:apiSpec.s_64"),
   ],
   "article-list-card": [
-    "items[] 逐项支持 card link 四键；不应将整卡链接写成文内链接。",
+    i18n.t("editor:apiSpec.s_65"),
   ],
   "navbar-horizontal": [
-    "menuItems[].href + linkType 才是导航真源；page 值为 view_<slug>。",
+    i18n.t("editor:apiSpec.s_66"),
   ],
   "site-footer": [
-    "columns 是两级 list-editor（列 → 行）：列级 title/icon/fontSize/fontWeight/color + 行级 text/icon/fontSize/fontWeight/color/link/linkType/linkTarget/sourceUrl；写前读取同类实例（行×列嵌套全量见 component_schema 递归展开）。",
-    "层级样式继承链：条目级 fontSize/fontWeight/color（0/空 = 继承）→ 组件级 groupFontSize/groupFontWeight/groupColor → 主题令牌；行缺省 13px/常规 400、列头缺省 13px/加粗 700；逐行逐列可覆盖。",
-    "版权行常驻底部：对齐恒 = peekAlign（与收起窄条所见即所得）；与上方内容的间距 copyrightGap（0-120，默认 14）；组件高度自适应跟随内容（增行/改字号无需手动调整 height）。",
-    "组件恒贴页面底部（bottom:0 语义），draggable=false；位置不可拖动、无需设置 y 坐标。",
+    i18n.t("editor:apiSpec.s_67"),
+    i18n.t("editor:apiSpec.s_68"),
+    i18n.t("editor:apiSpec.s_69"),
+    i18n.t("editor:apiSpec.s_70"),
   ],
 };
 
@@ -598,11 +598,11 @@ export interface ComponentBrief {
 }
 
 const TRIGGER_SOURCE_LABELS: Record<string, string> = {
-  interaction: "用户交互",
-  data: "数据变化",
-  threshold: "阈值越限",
-  timer: "定时触发",
-  state: "状态切换",
+  interaction: i18n.t("editor:apiSpec.interaction_71"),
+  data: i18n.t("editor:apiSpec.data_72"),
+  threshold: i18n.t("editor:apiSpec.threshold_73"),
+  timer: i18n.t("editor:apiSpec.timer_74"),
+  state: i18n.t("editor:apiSpec.state_75"),
 };
 
 /** 从完整组件规范派生轻量工作目录摘要：保真但不含 Markdown/字段类型长文。 */
@@ -645,40 +645,40 @@ export function buildComponentBrief(spec: ComponentApiSpec): ComponentBrief {
     reverseRuleVersion: RULE_VERSION,
     stats: spec.stats,
     sourceOfTruth:
-      "冷启动读取本文件；编辑器服务在线后 component_schema/field_state/component_catalog 返回同一注册表的运行期真值。事件词表以 eventLinks 为准（与写侧闸门同源），不应从 components[].events 反推可用事件名。",
+      i18n.t("editor:apiSpec.s_76"),
     eventLinks: {
       model:
-        "先定义、再绑定：先在网站级 SceneDSL.eventDefinitions 创建定义（触发源 + 源事件 + 动作），再经 EventBinding.definitionId 绑定到具体组件实例。绑定未给出的 sourceEvent 等字段按定义继承，绑定显式字段优先。",
+        i18n.t("editor:apiSpec.s_77"),
       scope:
-        "定义属当前网站（SceneDSL），同网站内可被多个组件实例 / 多个视图复用，绝不跨网站共享；绑定属组件实例（EventBinding）。删除定义前经 event_definition_refs 查询引用，仍被引用时 event_definition_remove 会拒绝（需 confirm:true）。",
+        i18n.t("editor:apiSpec.s_78"),
       definitionFields: {
-        id: "string — 网站内唯一 id（evt_def_*）",
-        name: "string — 必填，展示名",
+        id: i18n.t("editor:apiSpec.id_79"),
+        name: i18n.t("editor:apiSpec.name_string_必填_展示名_28"),
         description: "string?",
-        triggerSource: `interaction | data | threshold | timer | state（缺省 interaction）`,
-        sourceEvent: "string? — 源事件名，如 onClick / input / node-click / onDataChange",
-        targetComponentId: "string? — 目标组件实例 id（可暂缺，绑定时再定）",
-        targetAction: "string? — 目标动作名",
-        params: "Record<string, unknown>? — 单动作参数",
-        actions: "EventActionStep[]? — 动作序列（优先于单动作）",
-        condition: "string? — 触发条件表达式",
-        throttle: "number? — 节流(ms)",
-        debounce: "number? — 防抖(ms)",
+        triggerSource: i18n.t(`editor:apiSpec.t_80`),
+        sourceEvent: i18n.t("editor:apiSpec.sourceEvent_81"),
+        targetComponentId: i18n.t("editor:apiSpec.targetComponentId_82"),
+        targetAction: i18n.t("editor:apiSpec.targetAction_83"),
+        params: i18n.t("editor:apiSpec.params_84"),
+        actions: i18n.t("editor:apiSpec.actions_85"),
+        condition: i18n.t("editor:apiSpec.condition_86"),
+        throttle: i18n.t("editor:apiSpec.throttle_87"),
+        debounce: i18n.t("editor:apiSpec.debounce_88"),
         dataTrigger: "DataTriggerConfig?（triggerSource=data）",
         thresholdTrigger: "ThresholdTriggerConfig?（triggerSource=threshold）",
         timerTrigger: "TimerTriggerConfig?（triggerSource=timer）",
       },
       bindingFields: {
-        id: "string — 绑定 id",
-        definitionId: "string? — 引用网站级事件定义；有值即「先定义、再绑定」",
-        sourceComponentId: "string — 触发事件的组件实例",
-        sourceEvent: "string — 源事件名（缺省从定义继承）",
-        targetComponentId: "string — 目标组件实例（缺省从定义继承）",
-        targetAction: "string — 目标动作（缺省从定义继承）",
+        id: i18n.t("editor:apiSpec.id_89"),
+        definitionId: i18n.t("editor:apiSpec.definitionId_90"),
+        sourceComponentId: i18n.t("editor:apiSpec.sourceComponentId_91"),
+        sourceEvent: i18n.t("editor:apiSpec.sourceEvent_92"),
+        targetComponentId: i18n.t("editor:apiSpec.targetComponentId_93"),
+        targetAction: i18n.t("editor:apiSpec.targetAction_94"),
         params: "Record<string, unknown>?",
         actions: "EventActionStep[]?",
         condition: "string?",
-        enabled: "boolean? — 默认 true",
+        enabled: i18n.t("editor:apiSpec.enabled_95"),
         throttle: "number?",
         debounce: "number?",
         triggerSource: "interaction | data | threshold | timer | state?",
@@ -767,13 +767,12 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
     info: {
       title: "Agent API",
       version: spec.meta.specVersion,
-      description:
-        "网站编辑器的本地智能体操控接口。外部 AI 智能体经已闸门的 canvas_ops 动作面操控组件与画布；所有调用由前端执行器把关（键闸门 / 锁定拒写 / plan 批处理限制）。仅监听 127.0.0.1。写端点另有来源边界（Host/Origin 必须为本机，阻断 DNS rebinding）与可选 token 鉴权 —— GET /health 会回当前真实边界。",
+      description: i18n.t("editor:apiSpec.description_网站编辑器的本地智能体操控接口_外部_3"),
     },
     servers: [
       {
         url: "http://127.0.0.1:18755",
-        description: "本地编辑器 agent 端点（仅 127.0.0.1，不经过网络）",
+        description: i18n.t("editor:apiSpec.description_本地编辑器_agent_端点_仅_1_4"),
       },
     ],
     // Machine-readable per-action argument contracts. Generated from ACTION_ARGS,
@@ -806,9 +805,8 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
       "/canvas-ops": {
         post: {
           tags: ["canvas-ops"],
-          summary: "执行一个 canvas_ops 动作",
-          description:
-            "把请求透传到编辑器前端的 canvas_ops 执行器，回包形状与执行器一致。动作名必须 ∈ 下方 x-agent-actions 列表。",
+          summary: i18n.t("editor:apiSpec.summary_96"),
+          description: i18n.t("editor:apiSpec.description_把请求透传到编辑器前端的_canva_5"),
           requestBody: {
             required: true,
             content: {
@@ -819,7 +817,7 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
           },
           responses: {
             "200": {
-              description: "执行结果（ok=false 时 error 含错误码）",
+              description: i18n.t("editor:apiSpec.description_执行结果_ok_false_时_er_6"),
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/CanvasOpsReply" },
@@ -827,12 +825,10 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
               },
             },
             "401": {
-              description:
-                "未通过 token 鉴权（配了 WEBCRAFT_AGENT_TOKEN 且未带 Authorization: Bearer；默认不接受 ?token= 查询参数）",
+              description: i18n.t("editor:apiSpec.description_未通过_token_鉴权_配了_WE_7"),
             },
             "403": {
-              description:
-                "来源边界拒绝（WC_AGENT_FORBIDDEN）：Host 标识不是本机地址（阻断 DNS rebinding）、或 Origin 不是本机来源",
+              description: i18n.t("editor:apiSpec.description_来源边界拒绝_WC_AGENT_FO_8"),
             },
           },
         },
@@ -840,9 +836,8 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
       "/mcp": {
         post: {
           tags: ["mcp"],
-          summary: "MCP JSON-RPC 端点",
-          description:
-            "实现 MCP 协议的最小 JSON-RPC 2.0 子集：initialize / tools/list / tools/call / ping。每个 canvas_ops 动作暴露为一个 MCP tool；tools/call 的 arguments = { args, target?, waitSecs? }。",
+          summary: i18n.t("editor:apiSpec.summary_97"),
+          description: i18n.t("editor:apiSpec.description_实现_MCP_协议的最小_JSON_9"),
           requestBody: {
             required: true,
             content: {
@@ -853,7 +848,7 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
           },
           responses: {
             "200": {
-              description: "JSON-RPC 响应",
+              description: i18n.t("editor:apiSpec.description_JSON_RPC_响应_10"),
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/JsonRpcResponse" },
@@ -861,12 +856,10 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
               },
             },
             "401": {
-              description:
-                "未通过 token 鉴权（配了 WEBCRAFT_AGENT_TOKEN 且未带 Authorization: Bearer；默认不接受 ?token= 查询参数）",
+              description: i18n.t("editor:apiSpec.description_未通过_token_鉴权_配了_WE_11"),
             },
             "403": {
-              description:
-                "来源边界拒绝（WC_AGENT_FORBIDDEN）：Host 标识不是本机地址（阻断 DNS rebinding）、或 Origin 不是本机来源",
+              description: i18n.t("editor:apiSpec.description_来源边界拒绝_WC_AGENT_FO_12"),
             },
           },
         },
@@ -874,10 +867,10 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
       "/health": {
         get: {
           tags: ["meta"],
-          summary: "存活探针",
+          summary: i18n.t("editor:apiSpec.summary_98"),
           responses: {
             "200": {
-              description: "服务存活（不依赖编辑器窗口）",
+              description: i18n.t("editor:apiSpec.description_服务存活_不依赖编辑器窗口_13"),
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/Health" },
@@ -890,8 +883,8 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
       "/openapi.json": {
         get: {
           tags: ["meta"],
-          summary: "本文件",
-          responses: { "200": { description: "OpenAPI 文档" } },
+          summary: i18n.t("editor:apiSpec.summary_99"),
+          responses: { "200": { description: i18n.t("editor:apiSpec.description_OpenAPI_文档_14") } },
         },
       },
     },
@@ -903,26 +896,25 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
           properties: {
             requestId: {
               type: "string",
-              description: "调用方自生成的追踪 ID，原样回传",
+              description: i18n.t("editor:apiSpec.description_调用方自生成的追踪_ID_原样回传_15"),
             },
             action: {
               type: "string",
               enum: actionNames,
-              description: "动作名，必须 ∈ x-agent-actions",
+              description: i18n.t("editor:apiSpec.description_动作名_必须_x_agent_act_16"),
             },
             args: {
               type: "object",
-              description:
-                "动作入参；精确形状以运行期闸门为准，调用前先经 component_schema / field_types / component_catalog 获取最新口径",
+              description: i18n.t("editor:apiSpec.description_动作入参_精确形状以运行期闸门为准_17"),
             },
             target: {
               type: "string",
-              description: "指定投递的编辑器窗口 label；省略则广播至当前已加载场景的窗口",
+              description: i18n.t("editor:apiSpec.description_指定投递的编辑器窗口_label_省_18"),
             },
             waitSecs: {
               type: "integer",
               default: 30,
-              description: "等待前端应答的超时秒数",
+              description: i18n.t("editor:apiSpec.description_等待前端应答的超时秒数_19"),
             },
           },
         },
@@ -933,9 +925,9 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
             requestId: { type: "string" },
             ok: { type: "boolean" },
             data: {
-              description: "成功返回体（读动作有内容，写动作多为确认）",
+              description: i18n.t("editor:apiSpec.description_成功返回体_读动作有内容_写动作多为_20"),
             },
-            error: { type: "string", description: "失败时的错误码/描述" },
+            error: { type: "string", description: i18n.t("editor:apiSpec.description_失败时的错误码_描述_21") },
           },
         },
         JsonRpcRequest: {
@@ -971,25 +963,24 @@ export function buildOpenApi(spec: ComponentApiSpec): Record<string, unknown> {
             version: { type: "string" },
             port: {
               type: "integer",
-              description: "实际监听端口（端口被占用时会 +1…+10 递增）",
+              description: i18n.t("editor:apiSpec.description_实际监听端口_端口被占用时会_1_1_22"),
             },
             authRequired: {
               type: "boolean",
-              description:
-                "写端点是否必须带 token（配了 WEBCRAFT_AGENT_TOKEN 且未开 WEBCRAFT_AGENT_ALLOW_ANON 时为 true）",
+              description: i18n.t("editor:apiSpec.description_写端点是否必须带_token_配了_23"),
             },
             allowAnon: {
               type: "boolean",
-              description: "是否显式降级为免鉴权（WEBCRAFT_AGENT_ALLOW_ANON=1）",
+              description: i18n.t("editor:apiSpec.description_是否显式降级为免鉴权_WEBCRAF_24"),
             },
             protection: {
               type: "array",
               items: { type: "string" },
-              description: "当前保护边界的可读说明（以服务端返回为准）",
+              description: i18n.t("editor:apiSpec.description_当前保护边界的可读说明_以服务端返回_25"),
             },
             endpoints: {
               type: "object",
-              description: "可用端点清单",
+              description: i18n.t("editor:apiSpec.description_可用端点清单_26"),
               additionalProperties: { type: "string" },
             },
           },
@@ -1013,20 +1004,20 @@ function mdCell(s: unknown): string {
 
 function kindBadge(kind: FieldKind): string {
   const map: Record<FieldKind, string> = {
-    scalar: "可直写",
-    json: "写前读实例",
-    structured: "写前读实例",
-    runtime: "勿凭空构造",
-    action: "非数据",
-    identifier: "照抄实例",
+    scalar: i18n.t("editor:apiSpec.scalar_100"),
+    json: i18n.t("editor:apiSpec.json_101"),
+    structured: i18n.t("editor:apiSpec.structured_102"),
+    runtime: i18n.t("editor:apiSpec.runtime_103"),
+    action: i18n.t("editor:apiSpec.action_104"),
+    identifier: i18n.t("editor:apiSpec.identifier_105"),
   };
   return map[kind] ?? kind;
 }
 
 function renderSchemaTable(fields: Record<string, unknown>[]): string {
-  if (fields.length === 0) return "_（该组件无可配置属性）_\n";
+  if (fields.length === 0) return i18n.t("editor:apiSpec.s_106");
   const lines: string[] = [];
-  lines.push("| key | 标签 | 类型 | 档位 | 默认 | 说明 |");
+  lines.push(i18n.t("editor:apiSpec.s_107"));
   lines.push("| --- | --- | --- | --- | --- | --- |");
   // 递归展开全部嵌套层级（2026-11-21 修复）：此前只展开一层，site-footer 的
   // columns（列）→ links（行）两级 list-editor 的行级字段（text/icon/fontSize/
@@ -1061,24 +1052,24 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
 
   L(`# ${spec.meta.title}`);
   L();
-  L(`> spec 版本 **${spec.meta.specVersion}** · 生成时间 ${spec.meta.generatedAt} · 契约指纹 **${spec.meta.contractDigest}** · 生成器 ${spec.meta.generator}`);
+  L(i18n.t(`editor:apiSpec.t_108`, { p0: spec.meta.specVersion, p1: spec.meta.generatedAt, p2: spec.meta.contractDigest, p3: spec.meta.generator }));
   L();
-  L(`> \`contractDigest\` 对契约语义内容（动作表 / 组件 schema / 字段类型 / 数据模型 / 断点）取稳定哈希，**不含生成时间**；Rust 编译期把同一值嵌进二进制，\`contract_sync\` 回包会带出来。外部 Agent 以此判断本地目录契约是否对应当前运行的编辑器。`);
+  L(i18n.t(`editor:apiSpec.t_109`));
   L();
   L(spec.meta.description);
   L();
-  L(`**规模一览**：组件 ${spec.stats.componentCount} 个 · 分类 ${spec.stats.categoryCount} 个 · 动作 ${spec.stats.actionCount} 个 · 字段类型 ${spec.stats.fieldTypeCount} 种 · 响应式断点 ${spec.stats.breakpointCount} 个。`);
+  L(i18n.t(`editor:apiSpec.t_110`, { p0: spec.stats.componentCount, p1: spec.stats.categoryCount, p2: spec.stats.actionCount, p3: spec.stats.fieldTypeCount, p4: spec.stats.breakpointCount }));
   L();
 
   // ── 调用约定 ──
-  L(`## 一、调用约定（外部智能体必须遵守）`);
+  L(i18n.t(`editor:apiSpec.t_111`));
   L();
-  L(`所有外部操控都通过已闸门的 \`canvas_ops\` 动作面进行。请求/回包形状：`);
+  L(i18n.t(`editor:apiSpec.t_112`));
   L();
   L("```ts");
-  L("// 请求");
+  L(i18n.t("editor:apiSpec.s_113"));
   L(JSON.stringify(spec.transport.requestShape, null, 2));
-  L("// 回包");
+  L(i18n.t("editor:apiSpec.s_114"));
   L(JSON.stringify(spec.transport.replyShape, null, 2));
   L("```");
   L();
@@ -1088,48 +1079,48 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   L();
 
   // ── 动作词表 ──
-  L(`## 二、动作词表（${spec.stats.actionCount} 个）`);
+  L(i18n.t(`editor:apiSpec.t_115`, { p0: spec.stats.actionCount }));
   L();
-  L("| 动作 | 分组 | 应答方 | 副作用 | 计划内禁用 | 破坏性护栏 | 用途 |");
+  L(i18n.t("editor:apiSpec.s_116"));
   L("| --- | --- | --- | --- | --- | --- | --- |");
   for (const a of spec.actions) {
     L(
       `| \`${mdCell(a.action)}\` | ${mdCell(a.category)} | ${mdCell(a.executor)} | ${mdCell(a.sideEffect)} | ${
         a.planForbidden ? "✅" : "—"
       } | ${
-        a.destructive ? "⚠️ 快照 + `confirm:true` + 审计" : "—"
+        a.destructive ? i18n.t("editor:apiSpec.s_117") : "—"
       } | ${mdCell(a.purpose)} |`,
     );
   }
   L();
-  L("**副作用说明**：`read` = 只读无副作用；`write` = 会改变编辑器状态；`none` = 纯元信息。");
-  L("**应答方说明**：`frontend` = 需要编辑器 host；`rust` = Agent API 原生应答（无需 host）；`orchestrated` = 由 host 异步编排（DB 往返）。");
+  L(i18n.t("editor:apiSpec.s_118"));
+  L(i18n.t("editor:apiSpec.s_119"));
   L();
   L(
-    "**破坏性护栏**：标记 `destructive` 的动作（含 `plan_apply` 批量清单里混有破坏性子动作的情况）必须带 `args.confirm=true`；执行前自动存检查点，回包附 `_guard.checkpointId`，可用 `checkpoint_restore {id}` 即时回退，全过程写审计日志（`audit_read` 可查）。该护栏只作用于外部 HTTP/MCP 通道，编辑器 UI 与应用内 AI 不受影响。",
+    i18n.t("editor:apiSpec.s_120"),
   );
   L(
-    "**完整能力注册表（机器可读）**：`GET /openapi.json` 的 `x-capabilities` 给出每个动作的分组、用途、应答方、副作用、护栏等级与逐键入参 schema（`argsSchema`）；`x-action-schemas` 是同一份 schema 的扁平索引。外部 Agent 应以此为唯一依据构造调用，不应依赖手抄的参数名。",
+    i18n.t("editor:apiSpec.s_121"),
   );
   L();
-  L("**检查点与恢复（snapshot & restore）**：");
+  L(i18n.t("editor:apiSpec.s_122"));
   L(
-    "- 保留策略：检查点按来源分池滚动保留，各池独立计数、互不影响 —— `agent` 池（写前快照与执行前快照）50 版、`user` 池（手动存版）20 版、`anchor` 池（锚点）30 版。锚点在发布成功与用户显式保存时自动创建，亦可经 `checkpoint_save {pin:true}` 显式创建。",
+    i18n.t("editor:apiSpec.s_123"),
   );
   L(
-    "- 即时撤销：每个写动作执行前系统自动创建写前快照，写动作回包携带 `undo.checkpointId`。`scene_undo {}` 回滚最近一次写动作，`steps` 参数可一次撤销多步（上限 10）。恢复执行前系统自动创建快照，撤销操作本身可回退；回包不含 payload。",
+    i18n.t("editor:apiSpec.s_124"),
   );
   L(
-    "- 指定版本恢复：`checkpoint_list` 检索版本元数据 → `checkpoint_restore {id}`；`checkpoint_delete {id}` 清理锚点或误存版本。场景绑定工作目录时，全部快照同步镜像至 `snapshots/` 统一目录（见 `checkpoint_list` 回包 `snapshotDir`）。",
+    i18n.t("editor:apiSpec.s_125"),
   );
   L(
-    "- 快照纪律：写前快照由系统在每个写动作执行前强制创建，调用方不得以磁盘空间等理由跳过、延迟或停用；评估后续操作风险较高时，应在操作前显式创建锚点。释放磁盘应清理依赖与构建产物（node_modules / dist / .bak 等），而非缩减快照配置。",
+    i18n.t("editor:apiSpec.s_126"),
   );
   L(
-    "- 落点核对：写动作回包携带 `writtenViewId`，`component_list` 回包携带 `listedViewId`；每次调用核对落点视图，防止跨视图误写。",
+    i18n.t("editor:apiSpec.s_127"),
   );
   L();
-  L("**核心动作入参提示**：");
+  L(i18n.t("editor:apiSpec.s_128"));
   for (const a of spec.actions) {
     if (a.argsHint) {
       L(`- \`${mdCell(a.action)}\`：${mdCell(a.argsHint)}`);
@@ -1143,21 +1134,21 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   L();
 
   // ── 数据模型 ──
-  L(`## 三、视图画布数据模型（属性设计）`);
+  L(i18n.t(`editor:apiSpec.t_129`));
   L();
   for (const [model, fields] of Object.entries(spec.dataModel)) {
     L(`### ${model}`);
     L();
-    L("| 字段 | 类型 / 说明 |");
+    L(i18n.t("editor:apiSpec.s_130"));
     L("| --- | --- |");
     for (const [k, v] of Object.entries(fields)) {
       L(`| \`${mdCell(k)}\` | ${mdCell(v)} |`);
     }
     L();
   }
-  L(`### 响应式断点`);
+  L(i18n.t(`editor:apiSpec.t_131`));
   L();
-  L("| 断点 | 标签 | 画布宽 | 最小宽 | 最大宽 |");
+  L(i18n.t("editor:apiSpec.s_132"));
   L("| --- | --- | --- | --- | --- |");
   for (const b of spec.breakpoints) {
     L(
@@ -1169,9 +1160,9 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   L();
 
   // ── 字段类型说明 ──
-  L(`## 四、字段类型说明（${spec.stats.fieldTypeCount} 种）`);
+  L(i18n.t(`editor:apiSpec.t_133`, { p0: spec.stats.fieldTypeCount }));
   L();
-  L("| 类型 | 档位 | 值形状 | 提示 |");
+  L(i18n.t("editor:apiSpec.s_134"));
   L("| --- | --- | --- | --- |");
   for (const [type, doc] of Object.entries(spec.fieldTypeDocs)) {
     L(
@@ -1183,9 +1174,9 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   L();
 
   // ── 组件接口 ──
-  L(`## 五、组件接口（${spec.stats.componentCount} 个）`);
+  L(i18n.t(`editor:apiSpec.t_135`, { p0: spec.stats.componentCount }));
   L();
-  L("> 每个组件给出：分类、说明、默认尺寸、能力、可配置属性表（递归展开全部嵌套层级：↳ 一层、↳ ↳ 两层）、事件/动作、默认配置摘要（完整 defaultConfig 见 companion JSON）。");
+  L(i18n.t("editor:apiSpec.s_136"));
   L();
 
   const byCategory = new Map<string, Record<string, unknown>[]>();
@@ -1196,28 +1187,28 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   }
 
   for (const [cat, comps] of byCategory) {
-    L(`### 分类：${mdCell(cat)}（${comps.length}）`);
+    L(i18n.t(`editor:apiSpec.t_137`, { p0: mdCell(cat), p1: comps.length }));
     L();
     for (const c of comps) {
       const name = mdCell(c.name);
       const type = mdCell(c.type);
-      const desc = mdCell(c.description ?? "（注册表未提供说明，不应凭空推断用途）");
+      const desc = mdCell(c.description ?? i18n.t("editor:apiSpec.s_138"));
       const size = c.defaultSize as { width?: number; height?: number } | null;
       const sizeStr = size ? `${size.width} × ${size.height}` : "—";
       const caps = c.capabilities as Record<string, boolean>;
       const capStr = Object.entries(caps)
         .filter(([, v]) => v)
         .map(([k]) => k)
-        .join("/") || "无";
+        .join("/") || i18n.t("editor:apiSpec.s_139");
       L(`#### ${name} \`${type}\``);
       L();
-      L(`- **分类**：${mdCell(c.categoryLabel ?? cat)}`);
-      L(`- **说明**：${desc}`);
-      L(`- **默认尺寸**：${sizeStr}`);
-      L(`- **能力**：${capStr}`);
-      if (c.dataConfigMixin) L(`- **通用数据源**：已挂载（dataConfigMixin）`);
+      L(i18n.t(`editor:apiSpec.t_140`, { p0: mdCell(c.categoryLabel ?? cat) }));
+      L(i18n.t(`editor:apiSpec.t_141`, { p0: desc }));
+      L(i18n.t(`editor:apiSpec.t_142`, { p0: sizeStr }));
+      L(i18n.t(`editor:apiSpec.t_143`, { p0: capStr }));
+      if (c.dataConfigMixin) L(i18n.t(`editor:apiSpec.t_144`));
       L();
-      L(`**可配置属性（configSchema）**`);
+      L(i18n.t(`editor:apiSpec.t_145`));
       L();
       L(renderSchemaTable((c.configSchema as Record<string, unknown>[]) ?? []));
       // 层 1：面板字段名 ≠ config 键的地方必须写清楚，否则外部智能体会照字段名写一个没人读的键
@@ -1226,96 +1217,96 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
       if (extraKeys.length || virtualKeys.length) {
         L();
         if (extraKeys.length) {
-          L(`> **另可直接写这些 config 键**（面板的复合编辑器 / 接口映射写的就是它们，不以字段名出现在上表）：${extraKeys.map((k) => `\`${k}\``).join("、")}`);
+          L(i18n.t("editor:apiSpec.t_extra_keys", { keys: extraKeys.map((k) => `\`${k}\``).join("、") }));
           L();
         }
         if (virtualKeys.length) {
-          L(`> **下列是面板字段名、不是 config 键**（写入后无任何消费点）：${virtualKeys.map((k) => `\`${k}\``).join("、")}`);
+          L(i18n.t("editor:apiSpec.t_virtual_keys", { keys: virtualKeys.map((k) => `\`${k}\``).join("、") }));
           L();
         }
       }
       const events = (c.events as Array<{ name: string; description?: string }>) ?? [];
       const actions = (c.actions as Array<{ name: string; description?: string }>) ?? [];
       if (events.length || actions.length) {
-        L(`**事件**：${events.map((e) => `\`${mdCell(e.name)}\``).join("、") || "无"}`);
-        L(`**动作**：${actions.map((a) => `\`${mdCell(a.name)}\``).join("、") || "无"}`);
+        L(i18n.t("editor:apiSpec.t_events_line", { list: events.map((e) => `\`${mdCell(e.name)}\``).join("、") || i18n.t("editor:apiSpec.s_146") }));
+        L(i18n.t("editor:apiSpec.t_actions_line", { list: actions.map((a) => `\`${mdCell(a.name)}\``).join("、") || i18n.t("editor:apiSpec.s_147") }));
         L();
       }
       const dc = JSON.stringify(c.defaultConfig ?? {});
       if (dc.length <= 1200) {
-        L(`**默认配置（defaultConfig）**`);
+        L(i18n.t(`editor:apiSpec.t_148`));
         L();
         L("```json");
         L(dc);
         L("```");
         L();
       } else {
-        L(`**默认配置**：较长（${dc.length} 字符），见 companion JSON 的 \`components.<type>.defaultConfig\`。`);
+        L(i18n.t(`editor:apiSpec.t_149`, { p0: dc.length }));
         L();
       }
     }
   }
 
   // ── API 数据集成（三层分离架构） ──
-  L(`## 六、API 数据集成（三层分离架构）`);
+  L(i18n.t(`editor:apiSpec.t_150`));
   L();
-  L(`发布产物遵循三层分离（对齐企业级 Vue3 后台模板的组织方式），外部智能体为组件接入数据前必须理解这三层：`);
+  L(i18n.t(`editor:apiSpec.t_151`));
   L();
-  L("| 层 | 产物文件 | 职责 | 由谁生成 |");
+  L(i18n.t("editor:apiSpec.s_152"));
   L("| --- | --- | --- | --- |");
-  L("| L1 传输层 | \`src/api/http.*\` | 统一 \`window.__wc_http.request()\`：拼 baseUrl、注入 token、JSON 编解码、错误归一。auth 三态（true/false/null=跟随全局） | codegen 自动生成，读全局 apiConfig |");
-  L("| L2 业务层 | \`src/api/index.*\` | 按 endpoint 路径首段自动分组（\`/metrics/cpu\` → \`MetricsApi.getCpu\`） | codegen 从数据源 + 组件绑定自动扫描生成 |");
-  L("| L3 消费层 | \`pages/*\` + \`scripts/*\` | 组件取数与事件脚本，**只调 L1/L2，绝不裸 fetch** | codegen 自动生成 |");
+  L(i18n.t("editor:apiSpec.s_153"));
+  L(i18n.t("editor:apiSpec.s_154"));
+  L(i18n.t("editor:apiSpec.s_155"));
   L();
-  L(`### 推荐工作流（先定义、后关联）`);
+  L(i18n.t(`editor:apiSpec.t_156`));
   L();
-  L("| 步骤 | 动作 | 说明 |");
+  L(i18n.t("editor:apiSpec.s_157"));
   L("| --- | --- | --- |");
-  L("| 1. 配全局传输 | \`api_set\` | baseUrl / authEnabled / defaultHeaders / timeout / siteMode。siteMode 留 \`auto\`（缺省）时 codegen 会按场景内容自动推断：有 API 绑定 → dynamic，全静态 → static |");
-  L("| 2. 定义数据源 | \`datasource_add\` | dataMode=\`api\` 时必须给 apiUrl 或 apiPath（二选一），可带 apiMethod/apiHeaders/apiBody/apiDataPath/apiInterval/authEnabled。**定义后自动进入 L2 扫描，无需手动声明** |");
-  L("| 3. 绑定到组件 | \`component_config\` | 给组件 config 写 \`dataSourceId\`（引全局源）——或展示型组件直接写 dataMode:'api' + apiUrl/apiPath（绑定型组件如 metric/progress 用 dataMode 档位切换） |");
-  L("| 4. 发布生效 | \`codegen_publish\` | 下次发布时 L1 注入脚本 + L2 业务模块自动生成；\`preview_open\` 同样会带最新配置 |");
+  L(i18n.t("editor:apiSpec.s_158"));
+  L(i18n.t("editor:apiSpec.s_159"));
+  L(i18n.t("editor:apiSpec.s_160"));
+  L(i18n.t("editor:apiSpec.s_161"));
   L();
-  L(`### 组件 API 绑定键（写进 config）`);
+  L(i18n.t(`editor:apiSpec.t_162`));
   L();
-  L("| 键 | 类型 | 说明 |");
+  L(i18n.t("editor:apiSpec.s_163"));
   L("| --- | --- | --- |");
-  L("| \`dataMode\` | \`static \\| api \\| datasource\` | 取数模式；绑全局源用 datasource+dataSourceId，直连用 api |");
-  L("| \`dataSourceId\` | string | 引用 \`datasource_list\` 里的全局源 id（一处定义多组件复用） |");
-  L("| \`apiUrl\` | string | 完整 URL（http/https 开头，跳过 baseUrl 拼接） |");
-  L("| \`apiPath\` | string | 相对路径，发布时拼 \`{baseUrl}{apiPath}\` |");
-  L("| \`apiMethod\` | \`GET \\| POST \\| PUT \\| DELETE \\| PATCH\` | 缺省 GET |");
-  L("| \`apiHeaders\` / \`apiBody\` | object | 请求头 / 请求体 |");
-  L("| \`apiDataPath\` | string | 响应 JSON 的点分取值路径（如 \`data.list\`） |");
-  L("| \`apiInterval\` | number | 轮询间隔 ms（0=只拉一次） |");
-  L("| \`authEnabled\` | boolean | 认证三态；null/缺省=跟随全局 apiConfig.authEnabled |");
+  L(i18n.t("editor:apiSpec.s_164"));
+  L(i18n.t("editor:apiSpec.s_165"));
+  L(i18n.t("editor:apiSpec.s_166"));
+  L(i18n.t("editor:apiSpec.s_167"));
+  L(i18n.t("editor:apiSpec.s_168"));
+  L(i18n.t("editor:apiSpec.s_169"));
+  L(i18n.t("editor:apiSpec.s_170"));
+  L(i18n.t("editor:apiSpec.s_171"));
+  L(i18n.t("editor:apiSpec.s_172"));
   L();
-  L(`### 事件联动调用 API`);
+  L(i18n.t(`editor:apiSpec.t_173`));
   L();
-  L(`事件系统的 \`callApi\` 动作（\`event_add\` 的 targetAction）在产物里走 \`window.__wc_http.request()\` 统一通道（不是裸 fetch），支持 \`{{value}}/{{label}}/{{key}}\` 占位符注入事件负载。为按钮/卡片接入「点击调用接口」使用此链路，不得绕开。`);
-  L(`优先引用「接口定义」：绑定 params 传 \`dataSourceId\`（取 \`datasource_list\` 中 dataMode=api 的 id），地址/方式随定义解析，不必手填 url/method；引用失效或手填 url 的旧写法仍兼容。`);
+  L(i18n.t(`editor:apiSpec.t_174`));
+  L(i18n.t(`editor:apiSpec.t_175`));
   L();
-  L(`### 认证组件组（ccat_auth）使用约定`);
+  L(i18n.t(`editor:apiSpec.t_176`));
   L();
-  L(`组件清单（8 个，\`component_catalog\` 的 \`backendRequirement\` 均为 \`auth\`）：\`auth-login-form\`（登录表单）/ \`auth-register-form\`（注册表单）/ \`auth-guard\`（路由守卫）/ \`auth-logout-button\`（退出登录）/ \`auth-oauth-button\`（OAuth 登录）/ \`auth-sso-button\`（SSO 登录）/ \`auth-user-profile\`（用户信息）/ \`auth-api-key-config\`（API Key 配置）。`);
-  L(`siteMode=static 站**整组拒收**（\`component_add\` 报 \`WC_SITE_MODE_COMPONENT_BLOCKED\`）——认证的登录/注册/会话语义离了后端都不成立，没有例外，也不要尝试变通（如拖表单代替登录）；静态站交付纯前端页面，需要认证先 \`api_set\` 改判 dynamic。存量场景里的认证组件在静态站产物端整组降级（渲染停用态 + 说明条，不产出认证脚本），发布回执 \`degradedComponents\` 如实列出。`);
-  L(`动态站配登录的推荐链路（先定义、后引用，与接口定义同一套引用体系）：`);
-  L(`1. \`api_set\` 配 baseUrl（后端根地址）；`);
-  L(`2. \`datasource_add\` 定义登录接口（如 POST /auth/login）；`);
-  L(`3. \`component_add auth-login-form\`，config.endpoints 每条端点的 \`dataSourceId\` 引用接口定义（地址/方式随定义解析，不手填 path）；短信发送（\`smsDataSourceId\`）与图形验证码（\`captchaDataSourceId\`）端点同理可引用；`);
-  L(`4. 需要门禁的页面 \`component_add auth-guard\`（联动同一认证态，无需单独配接口）；`);
-  L(`5. \`auth-user-profile\` 直接展示当前登录用户（读认证态）；\`auth-logout-button\` / \`auth-api-key-config\` 按需追加。`);
-  L(`表单容器（form-container）**不在**认证组：收集/校验/GET 跳转纯前端，静态站可用；仅"提交到地址"（config.submitUrl）在静态站产物端降级为告警，回执 \`degradedComponents\` 以 \`kind:"submit"\` 标注。`);
+  L(i18n.t(`editor:apiSpec.t_177`));
+  L(i18n.t(`editor:apiSpec.t_178`));
+  L(i18n.t(`editor:apiSpec.t_179`));
+  L(i18n.t(`editor:apiSpec.t_180`));
+  L(i18n.t(`editor:apiSpec.t_181`));
+  L(i18n.t(`editor:apiSpec.t_182`));
+  L(i18n.t(`editor:apiSpec.t_183`));
+  L(i18n.t(`editor:apiSpec.t_184`));
+  L(i18n.t(`editor:apiSpec.t_185`));
   L();
-  L(`### 排查提示`);
+  L(i18n.t(`editor:apiSpec.t_186`));
   L();
-  L(`- \`api_get\` 回包只含全局配置；组件级绑定看 \`component_get\` 的 config（dataSourceId/dataMode/apiUrl…）与 \`datasource_list\`。`);
-  L(`- 场景无任何 API 数据源时，产物 L2 是一行注释空壳（\`http\` 客户端已就绪）——这是正常形态，不是缺文件。`);
-  L(`- 全局源的增删改**不会**自动同步到已绑定它的组件 config；改字段后请自行核对引用它的组件。`);
+  L(i18n.t(`editor:apiSpec.t_187`));
+  L(i18n.t(`editor:apiSpec.t_188`));
+  L(i18n.t(`editor:apiSpec.t_189`));
   L();
 
   L(`---`);
-  L(`*本说明书由 \`${spec.meta.generator}\` 从组件注册表实时生成，与运行期编辑器口径一致。*`);
+  L(i18n.t(`editor:apiSpec.t_190`, { p0: spec.meta.generator }));
 
   return out.join("\n");
 }

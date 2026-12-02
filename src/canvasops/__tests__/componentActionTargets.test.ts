@@ -161,6 +161,8 @@ describe("候选值真的回给外部 Agent", () => {
     const src = readFileSync(resolve(process.cwd(), "src/canvasops/executor.ts"), "utf8");
     expect(src).toContain("data.componentActionTargets = componentActionTargetsOf(ctx)");
     const caps = readFileSync(resolve(process.cwd(), "src/canvasops/capabilities.ts"), "utf8");
-    expect(caps).toContain("componentActionTargets，按当前场景每个组件实例");
+    expect(caps).toContain("i18n.t(\"canvasops:capabilities.purpose_返回事件系统文档_系统内置动作_ta_32\")");
+    const capsZh = JSON.parse(readFileSync(resolve(process.cwd(), "src/locales/zh-CN/canvasops.json"), "utf8"));
+    expect(capsZh.capabilities.purpose_返回事件系统文档_系统内置动作_ta_32).toContain("componentActionTargets，按当前场景每个组件实例");
   });
 });

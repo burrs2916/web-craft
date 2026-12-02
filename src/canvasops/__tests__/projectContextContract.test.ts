@@ -153,10 +153,12 @@ describe("项目目录上下文 · 三个落盘点与对外入口接线", () => 
     expect(readme).toContain("路径②投影");
     expect(readme).toContain("第 7 步的时机语义按装配路径定死");
     expect(readme).toContain("capabilities.workflow 第 10 步即此顺序");
-    // scene_reset purpose：时机语义同步
+    // scene_reset purpose：时机语义同步（文案已入 i18n 词表，源码锁 key + 词表锁文案）
     const caps = src("src/canvasops/capabilities.ts");
-    expect(caps).toContain("时机语义按装配路径定死");
-    expect(caps).toContain("路径②（旧场景手工搭建）必须先 reset 再实施");
+    expect(caps).toContain("i18n.t(\"canvasops:capabilities.purpose_一次调用清掉与参考项目不符的残留视图_60\")");
+    const capsZh = JSON.parse(src("src/locales/zh-CN/canvasops.json"));
+    expect(capsZh.capabilities.purpose_一次调用清掉与参考项目不符的残留视图_60).toContain("时机语义按装配路径定死");
+    expect(capsZh.capabilities.purpose_一次调用清掉与参考项目不符的残留视图_60).toContain("路径②（旧场景手工搭建）必须先 reset 再实施");
   });
 
   it("write_agent_api_contract_command 写并读回校验 project.json", () => {

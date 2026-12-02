@@ -223,7 +223,7 @@ describe("联动④：面板字段接线", () => {
     // schema 里 cellOverrides 只能有一个 owner（list-editor）
     const occurrences = (CAL_SCHEMA.match(/key: "cellOverrides", label:/g) ?? []).length;
     expect(occurrences, "cellOverrides 只能声明一次（单日面板用独立 key）").toBe(1);
-    expect(CAL_SCHEMA).toContain('key: "focusedDay", label: "单日设置"');
+    expect(CAL_SCHEMA).toContain('key: "focusedDay", label: i18n.t("editor:registerTableComponents.label_单日设置_123")');
   });
 
   test("没选中日时整块不渲染（不占属性栏空间），不是 hidden 占位", () => {

@@ -23,7 +23,7 @@ const files = args.filter(a => !a.startsWith('--') && a !== explicitNs);
 
 // schema 文案字段名（只动这些 key 的 value，防误伤逻辑字符串/正则/路径）
 // name/help：组件名、事件/动作名、字段帮助文案；labelsLabel/valuesLabel：多系列编辑器列头
-const SCHEMA_KEYS = ['label', 'placeholder', 'group', 'title', 'description', 'text', 'tooltip', 'unit', 'hint', 'msg', 'name', 'help', 'labelsLabel', 'valuesLabel', 'addItemLabel', 'matrixLabelHeader', 'seriesName', 'msgFallback', 'titleText', 'subtitleText', 'usernameLabel', 'usernamePlaceholder', 'passwordLabel', 'passwordPlaceholder', 'buttonText', 'rememberLabel', 'forgotText', 'tenantLabel', 'tenantPlaceholder', 'captchaLabel', 'captchaPlaceholder', 'smsLabel', 'smsPlaceholder', 'smsCodeLabel', 'smsCodePlaceholder', 'smsButtonText', 'socialLoginTitle', 'buttonLabel', 'okText', 'cancelText', 'content', 'brand', 'copyright'];
+const SCHEMA_KEYS = ['label', 'placeholder', 'group', 'title', 'description', 'text', 'tooltip', 'unit', 'hint', 'msg', 'name', 'help', 'labelsLabel', 'valuesLabel', 'addItemLabel', 'matrixLabelHeader', 'seriesName', 'msgFallback', 'titleText', 'subtitleText', 'usernameLabel', 'usernamePlaceholder', 'passwordLabel', 'passwordPlaceholder', 'buttonText', 'rememberLabel', 'forgotText', 'tenantLabel', 'tenantPlaceholder', 'captchaLabel', 'captchaPlaceholder', 'smsLabel', 'smsPlaceholder', 'smsCodeLabel', 'smsCodePlaceholder', 'smsButtonText', 'socialLoginTitle', 'buttonLabel', 'okText', 'cancelText', 'content', 'brand', 'copyright', 'purpose', 'category', 'detail', 'reason'];
 const zh = /[\u4e00-\u9fff]/;
 // key 名必须整词匹配：防止 filename:/domain 之类含 "name:"/"label:" 子串的标识符被误改
 const keyPat = (k) => `(?<![\\w$])${k}\\s*:`;
