@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import i18n from "../core/i18n";
 
 export type BackgroundType = "solid" | "gradient" | "image" | "video";
 export type GradientDirection = "to-right" | "to-left" | "to-bottom" | "to-top" | "to-bottom-right" | "to-bottom-left" | "to-top-right" | "to-top-left" | "radial";
@@ -777,7 +778,7 @@ export function createDefaultLayer(
 ): LayerNode {
   return {
     id: `layer_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-    name: name || (type === "group" ? "新建分组" : "新建图层"),
+    name: name || (type === "group" ? i18n.t("editor:createDefaultLayer.s_1") : i18n.t("editor:createDefaultLayer.s_2")),
     type,
     visible: true,
     locked: false,

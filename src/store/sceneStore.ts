@@ -7,6 +7,7 @@ import { getSite, updateSite } from "../core/services/cms.service";
 import { pickBindWorkDir } from "./bindWorkDir";
 import { applyWorkdirReconcile, type WorkdirOutcome } from "./workdirReconcile";
 import { useDirtyStore } from "./editorStore/dirtyStore";
+import i18n from "../core/i18n";
 
 const DEFAULT_CATEGORY_ID = "cat_default";
 
@@ -15,11 +16,11 @@ let _loadScenesPromise: Promise<void> | null = null;
 
 const DEFAULT_CATEGORY: SceneCategory = {
   id: DEFAULT_CATEGORY_ID,
-  name: "默认分组",
+  name: i18n.t("editor:sceneStore.s_2"),
   icon: "folder",
   color: "#757575",
   sortOrder: -1,
-  description: "未指定分类的网站",
+  description: i18n.t("editor:sceneStore.s_3"),
   createdAt: Math.floor(Date.now() / 1000),
   updatedAt: Math.floor(Date.now() / 1000),
 };
@@ -338,7 +339,7 @@ export const useSceneStore = create<SceneState>((set, get) => ({
     const now = Math.floor(Date.now() / 1000);
     const category: SceneCategory = {
       id: `cat_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-      name: "新分组",
+      name: i18n.t("editor:sceneStore.s_1"),
       icon: "folder",
       sortOrder: get().categories.length,
       createdAt: now,

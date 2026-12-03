@@ -70,6 +70,7 @@ import { clampNum } from "./data/cssDecls";
 import { PerformanceMonitor } from "./monitors/PerformanceMonitor";
 import { useEditorStore, useDirtyStore } from "../store/editorStore";
 import { BREAKPOINTS, createDefaultLayer } from "../types/editor";
+import i18n from "../core/i18n";
 import { useSceneStore } from "../store/sceneStore";
 import { persistEditorStateToScene } from "../store/scenePersist";
 import { sceneApi } from "../services/tauri/sceneApi";
@@ -342,7 +343,7 @@ export function SceneEditor() {
       }
     } else if (hasComponents || hasLayers) {
       logger.info("SceneEditor", "Migrating legacy scene to views", { sceneId: activeSceneId, components: currentScene.editorComponents?.length || 0, layers: currentScene.editorLayers?.length || 0 });
-      const defaultLayer = hasLayers ? currentScene.editorLayers! : [createDefaultLayer("默认图层", "layer", null, true)];
+      const defaultLayer = hasLayers ? currentScene.editorLayers! : [createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true)];
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
       const views = [{ id: "default", name: currentScene.name || "未命名页面", components: currentScene.editorComponents || [], layers: defaultLayer, canvasConfig }];
       state.loadSceneWithViews(views, [], "default");
@@ -363,7 +364,7 @@ export function SceneEditor() {
       state.setActiveLayer(defaultLayer.find((l: any) => l.isDefault)?.id || defaultLayer[0]?.id);
     } else {
       logger.info("SceneEditor", "Creating default scene", { sceneId: activeSceneId });
-      const defaultLayer = createDefaultLayer("默认图层", "layer", null, true);
+      const defaultLayer = createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true);
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
       const views = [{ id: "default", name: currentScene.name || "未命名页面", components: [], layers: [defaultLayer], canvasConfig }];
       state.loadSceneWithViews(views, [], "default");

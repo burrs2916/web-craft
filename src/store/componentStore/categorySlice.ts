@@ -3,6 +3,7 @@ import type { ComponentCategory } from "../../types/component";
 import { BUILTIN_CATEGORY_IDS } from "../../types/component";
 import { buildCategoryTree, isPluginInCategory } from "../../utils/componentTree";
 import { logger } from "../../utils/logger";
+import i18n from "../../core/i18n";
 import type { ComponentStore } from "./types";
 
 type CategorySlice = Pick<
@@ -17,7 +18,7 @@ export const createCategorySlice: StateCreator<ComponentStore, [], [], CategoryS
       const id = partial?.id ?? `ccat_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
       const payload = {
         id,
-        name: partial?.name ?? "新分组",
+        name: partial?.name ?? i18n.t("editor:categorySlice.s_1"),
         icon: partial?.icon,
         color: partial?.color ?? "#90CAF9",
         sortOrder: partial?.sortOrder ?? get().categories.length,
@@ -76,7 +77,7 @@ export const createCategorySlice: StateCreator<ComponentStore, [], [], CategoryS
 
   deleteCategory: async (id: string) => {
     if (BUILTIN_CATEGORY_IDS.has(id)) {
-      set({ error: "无法删除内置分组" });
+      set({ error: i18n.t("editor:categorySlice.s_2") });
       return;
     }
 
@@ -87,7 +88,7 @@ export const createCategorySlice: StateCreator<ComponentStore, [], [], CategoryS
     // 只允许删除没有组件的分组（使用统一的匹配逻辑）
     const categoryPlugins = plugins.filter((p) => isPluginInCategory(p, id));
     if (categoryPlugins.length > 0) {
-      set({ error: `分组「${prev.name}」下还有 ${categoryPlugins.length} 个组件，请先移除或移动组件后再删除` });
+      set({ error: i18n.t("editor:categorySlice.s_3", { p0: prev.name, p1: categoryPlugins.length }) });
       return;
     }
 
@@ -110,7 +111,7 @@ export const createCategorySlice: StateCreator<ComponentStore, [], [], CategoryS
 
   deleteCategoryWithMigrate: async (id: string, targetCatId: string) => {
     if (BUILTIN_CATEGORY_IDS.has(id)) {
-      set({ error: "无法删除内置分组" });
+      set({ error: i18n.t("editor:categorySlice.s_2") });
       return;
     }
     const { categories, plugins } = get();

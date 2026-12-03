@@ -113,7 +113,9 @@ export function serializeComponent(def: ComponentDefinition): Record<string, unk
     icon: def.icon,
     description: typeof def.description === "string" && def.description.trim() ? def.description.trim() : null,
     category: def.category,
-    categoryLabel: CATEGORY_LABELS[def.category] ?? def.category,
+    categoryLabel: i18n.t(`editor:category.${def.category}`, {
+      defaultValue: CATEGORY_LABELS[def.category] ?? def.category,
+    }),
     version: def.version,
     defaultSize: def.defaultSize ?? null,
     minSize: def.minSize ?? null,

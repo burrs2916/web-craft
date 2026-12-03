@@ -7,6 +7,7 @@ import { createDefaultLayer } from "../../../types/editor";
 import { createDefaultApiConfig } from "../../../types/scene";
 import { DEFAULT_CANVAS_CONFIG, normalizeCanvasConfig } from "../../../types/canvasConfig";
 import logger from "../../../utils/logger";
+import i18n from "../../../core/i18n";
 
 export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "loadScene" | "exportScene" | "clearScene" | "setPreviewMode" | "loadSceneWithViews" | "exportSceneWithViews" | "getResponsiveCSS"> {
   return {
@@ -24,7 +25,7 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       draft.eventBindings = [];
       draft.canvasConfig = deepClone(DEFAULT_CANVAS_CONFIG);
       draft.viewport = deepClone(DEFAULT_VIEWPORT);
-      draft.views = [{ id: "default", name: "默认视图", components: validComponents, layers, canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
+      draft.views = [{ id: "default", name: i18n.t("editor:createDefaultLayer.s_4"), components: validComponents, layers, canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
       draft.activeViewId = "default";
       draft.globalComponents = [];
 
@@ -52,7 +53,7 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
   clearScene: () => {
     logger.warn("EditorStore", "clearScene called, clearing selection");
     set((draft: EditorState) => {
-      const defaultLayer = createDefaultLayer("默认图层", "layer", null, true);
+      const defaultLayer = createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true);
       draft.components = [];
       draft.layers = [defaultLayer];
       draft.selection = { selectedIds: [], hoveredId: null, isMultiSelect: false };
@@ -62,7 +63,7 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       draft.canvasConfig = deepClone(DEFAULT_CANVAS_CONFIG);
       draft.viewport = deepClone(DEFAULT_VIEWPORT);
       draft.previewMode = false;
-      draft.views = [{ id: "default", name: "默认视图", components: [], layers: [defaultLayer], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
+      draft.views = [{ id: "default", name: i18n.t("editor:createDefaultLayer.s_4"), components: [], layers: [defaultLayer], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
       draft.activeViewId = "default";
       draft.globalComponents = [];
       // 站点级配置随场景清空（否则切场景会串台：旧主题/API/数据源泄漏到新场景）

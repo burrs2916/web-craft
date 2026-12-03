@@ -6,6 +6,7 @@ import { getDragInfo, computeGuides } from '../../utils/alignmentGuides';
 import { getEffectiveTransform, type SceneComponent } from '../../../types/editor';
 import { isComponentBlockedBySiteMode, SITE_MODE_STATIC_BLOCK_TEXT } from '../../data/backendRequirement';
 import { getAbsoluteBounds, hitTestContainer } from './hitTest';
+import i18n from '../../../core/i18n';
 import type { DragPreview, DropTargetPreview, GuideLine } from './types';
 
 /**
@@ -41,7 +42,7 @@ export function useCanvasDrop({
     const firstLayer = state.layers.find((l) => l.type === 'layer');
     if (firstLayer) return firstLayer.id;
     const addLayer = state.addLayer;
-    const newLayer = addLayer('默认图层');
+    const newLayer = addLayer(i18n.t('editor:createDefaultLayer.s_3'));
     return newLayer.id;
   }, []);
 

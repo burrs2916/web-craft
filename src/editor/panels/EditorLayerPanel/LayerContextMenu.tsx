@@ -10,6 +10,7 @@ import WallpaperIcon from "@mui/icons-material/Wallpaper";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { NewFolderIcon } from "./NewFolderIcon";
+import i18n from "../../../core/i18n";
 import type { useLayerPanelState } from "./useLayerPanelState";
 
 type LayerPanelState = ReturnType<typeof useLayerPanelState>;
@@ -50,7 +51,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><NewFolderIcon fontSize={18} /></ListItemIcon>
-        <ListItemText>编组到新建分组</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_3")}</ListItemText>
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -64,7 +65,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><FolderOpenIcon fontSize="small" /></ListItemIcon>
-        <ListItemText>取消编组</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_4")}</ListItemText>
       </MenuItem>
       <Divider />
       <MenuItem
@@ -74,7 +75,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><VisibilityIcon fontSize="small" /></ListItemIcon>
-        <ListItemText>切换可见</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_5")}</ListItemText>
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -83,7 +84,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><LockIcon fontSize="small" /></ListItemIcon>
-        <ListItemText>切换锁定</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_6")}</ListItemText>
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -108,7 +109,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><WallpaperIcon fontSize="small" /></ListItemIcon>
-        <ListItemText>{layerMap.get(contextMenu?.layerId || "")?.isBackground ? "取消背景层" : "设为背景层"}</ListItemText>
+        <ListItemText>{layerMap.get(contextMenu?.layerId || "")?.isBackground ? i18n.t("editor:LayerContextMenu.s_1") : i18n.t("editor:LayerContextMenu.s_2")}</ListItemText>
       </MenuItem>
       <Divider />
       <MenuItem
@@ -121,7 +122,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         }}
       >
         <ListItemIcon><ContentCopyIcon fontSize="small" /></ListItemIcon>
-        <ListItemText>复制图层</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_7")}</ListItemText>
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -138,7 +139,7 @@ export function LayerContextMenu({ st }: { st: LayerPanelState }) {
         disabled={!contextMenu || layerMap.get(contextMenu.layerId)?.isDefault}
       >
         <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-        <ListItemText>删除图层</ListItemText>
+        <ListItemText>{i18n.t("editor:LayerContextMenu.s_8")}</ListItemText>
       </MenuItem>
     </Menu>
   );

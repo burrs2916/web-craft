@@ -8,6 +8,7 @@ import { NewFolderIcon } from "./NewFolderIcon";
 import { LayerItem } from "./LayerItem";
 import { LayerInspector } from "./LayerInspector";
 import { LayerContextMenu } from "./LayerContextMenu";
+import i18n from "../../../core/i18n";
 
 /**
  * 图层面板：图层树（含组件树）、选中图层属性面板、右键菜单。
@@ -77,15 +78,15 @@ export function EditorLayerPanelContent() {
           variant="caption"
           sx={{ fontWeight: 600, color: "text.secondary", fontSize: 11 }}
         >
-          图层
+          {i18n.t("editor:EditorLayerPanel.s_1")}
         </Typography>
         <Box sx={{ display: "flex", gap: 0 }}>
-          <Tooltip title="新建图层">
+          <Tooltip title={i18n.t("editor:EditorLayerPanel.s_2")}>
             <IconButton size="small" onClick={handleAddLayer} sx={{ p: 0.25 }}>
               <AddIcon sx={{ fontSize: 14 }} />
             </IconButton>
           </Tooltip>
-          <Tooltip title="新建分组">
+          <Tooltip title={i18n.t("editor:EditorLayerPanel.s_3")}>
             <IconButton size="small" onClick={handleAddGroup} sx={{ p: 0.25 }}>
               <NewFolderIcon fontSize={14} />
             </IconButton>
@@ -109,7 +110,7 @@ export function EditorLayerPanelContent() {
         {rootLayers.length === 0 ? (
           <Box sx={{ p: 2, textAlign: "center" }}>
             <Typography variant="caption" color="text.secondary" sx={{ opacity: 0.5 }}>
-              暂无图层
+              {i18n.t("editor:EditorLayerPanel.s_4")}
             </Typography>
           </Box>
         ) : (

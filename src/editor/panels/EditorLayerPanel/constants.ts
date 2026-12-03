@@ -1,4 +1,5 @@
 /** 图层面板使用的常量：图层色板与混合模式选项。 */
+import i18n from "../../../core/i18n";
 
 export const LAYER_COLORS = [
   "#2196F3", "#4CAF50", "#FF9800", "#9C27B0",
@@ -6,16 +7,16 @@ export const LAYER_COLORS = [
 ];
 
 export const BLEND_MODES = [
-  { label: "正常", value: "normal" },
-  { label: "正片叠底", value: "multiply" },
-  { label: "滤色", value: "screen" },
-  { label: "叠加", value: "overlay" },
-  { label: "变暗", value: "darken" },
-  { label: "变亮", value: "lighten" },
-  { label: "颜色减淡", value: "color-dodge" },
-  { label: "颜色加深", value: "color-burn" },
-  { label: "强光", value: "hard-light" },
-  { label: "柔光", value: "soft-light" },
-  { label: "差值", value: "difference" },
-  { label: "排除", value: "exclusion" },
+  { label: i18n.t("editor:blendModes.normal"), value: "normal" },
+  { label: i18n.t("editor:blendModes.multiply"), value: "multiply" },
+  { label: i18n.t("editor:blendModes.screen"), value: "screen" },
+  { label: i18n.t("editor:blendModes.overlay"), value: "overlay" },
+  { label: i18n.t("editor:blendModes.darken"), value: "darken" },
+  { label: i18n.t("editor:blendModes.lighten"), value: "lighten" },
+  { label: i18n.t("editor:blendModes.color-dodge"), value: "color-dodge" },
+  { label: i18n.t("editor:blendModes.color-burn"), value: "color-burn" },
+  { label: i18n.t("editor:blendModes.hard-light"), value: "hard-light" },
+  { label: i18n.t("editor:blendModes.soft-light"), value: "soft-light" },
+  { label: i18n.t("editor:blendModes.difference"), value: "difference" },
+  { label: i18n.t("editor:blendModes.exclusion"), value: "exclusion" },
 ];

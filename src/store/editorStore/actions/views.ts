@@ -5,6 +5,7 @@ import { useDirtyStore } from "../dirtyStore";
 import { createDefaultLayer } from "../../../types/editor";
 import { DEFAULT_CANVAS_CONFIG, normalizeCanvasConfig } from "../../../types/canvasConfig";
 import logger from "../../../utils/logger";
+import i18n from "../../../core/i18n";
 
 export function createViewActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "addView" | "removeView" | "switchView" | "renameView" | "setViewPath" | "getActiveView"> {
   return {
@@ -18,7 +19,7 @@ export function createViewActions(set: EditorSet, get: EditorGet): Pick<EditorAc
         currentView.viewport = draft.viewport;
       }
       const viewId = `view-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-      const defaultLayer = createDefaultLayer("默认图层", "layer", null, true);
+      const defaultLayer = createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true);
       const newCanvasConfig = draft.canvasConfig;
       const newViewport = draft.viewport;
       draft.views.push({ id: viewId, name, components: [], layers: [defaultLayer], canvasConfig: newCanvasConfig, viewport: newViewport, eventBindings: [] });

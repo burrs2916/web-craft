@@ -7,6 +7,7 @@ import type {
 import { useEditorStore } from "../../../store/editorStore";
 import type { LayerNode } from "../../../types/editor";
 import { getLayerDescendants } from "../../../types/editor";
+import i18n from "../../../core/i18n";
 
 export interface LayerContextMenuState {
   layerId: string;
@@ -124,10 +125,10 @@ export function useLayerPanelState() {
     const source = layerMap.get(selectedLayerId);
     if (!source) return;
     if (source.type === "group") {
-      const group = addLayerGroup(`${source.name} 副本`, source.parentId);
+      const group = addLayerGroup(i18n.t("editor:useLayerPanelState.t_1", { p0: source.name }), source.parentId);
       setSelectedLayerId(group.id);
     } else {
-      const layer = addLayer(`${source.name} 副本`, source.parentId);
+      const layer = addLayer(i18n.t("editor:useLayerPanelState.t_2", { p0: source.name }), source.parentId);
       const layerComps = components.filter((c) => c.layerId === source.id);
       const addComp = useEditorStore.getState().addComponent;
       layerComps.forEach((comp) => {

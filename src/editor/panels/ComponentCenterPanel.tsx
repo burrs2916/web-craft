@@ -16,6 +16,11 @@ import SearchIcon from "@mui/icons-material/Search";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import InputAdornment from "@mui/material/InputAdornment";
+import i18n from "../../core/i18n";
+
+/** 分组名翻译：内置分组按 id 查词表；用户自定义分组查不到则回退原名 */
+const catName = (cat: { id: string; name: string }) =>
+  i18n.t(`editor:category.${cat.id}`, { defaultValue: cat.name });
 
 interface ComponentCenterPanelProps {
   collapsed: boolean;
@@ -161,7 +166,7 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
       >
         <WidgetsIcon sx={{ fontSize: 14, color: "primary.main" }} />
         <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 600 }}>
-          组件库
+          {i18n.t("editor:ComponentCenterPanel.title")}
         </Typography>
         {/* 组件数紧跟标题（括号标注），字号与「组件库」一致（11px）保证同行基线对齐；
             不右对齐——右上角是 PanelWrapper 悬浮收起按钮的地盘 */}
@@ -174,7 +179,7 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
       <Box sx={{ px: 1, py: 0.75, flexShrink: 0 }}>
         <TextField
           size="small"
-          placeholder="搜索组件..."
+          placeholder={i18n.t("editor:ComponentCenterPanel.s_1")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           fullWidth
@@ -253,7 +258,7 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
               }}
             >
               {resolveIcon(cat.icon, "category", 12)}
-              {cat.name}
+              {catName(cat)}
             </Box>
           ))}
         </Box>
@@ -277,7 +282,7 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
         }}
       >
         <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 10 }}>
-          {activeNode?.name || activeCategory}
+          {activeNode ? catName(activeNode) : activeCategory}
         </Typography>
       </Box>
 
@@ -313,7 +318,7 @@ const ComponentLibraryTab = memo(function ComponentLibraryTab() {
         ) : (
           <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
             <Typography variant="caption">
-              {search ? "未找到匹配的组件" : "暂无组件"}
+              {search ? i18n.t("editor:ComponentCenterPanel.s_2") : i18n.t("editor:ComponentCenterPanel.s_3")}
             </Typography>
           </Box>
         )}

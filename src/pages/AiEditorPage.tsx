@@ -42,6 +42,7 @@ import type { MessageDto, ConversationDto } from '../proto/agent';
 import type { SceneDSL, SceneView } from '../types/scene';
 import { createDefaultLayer } from '../types/editor';
 import logger from '../utils/logger';
+import i18n from '../core/i18n';
 
 // --- 流式事件接口 ---
 interface StreamChunk { conversationId: string; chunk: string }
@@ -112,7 +113,7 @@ export function AiEditorPage() {
     } else if (hasComponents || hasLayers) {
       const defaultLayer = hasLayers
         ? scene.editorLayers!
-        : [createDefaultLayer('默认图层', 'layer', null, true)];
+        : [createDefaultLayer(i18n.t('editor:createDefaultLayer.s_3'), 'layer', null, true)];
       const canvasConfig = scene.canvasConfig ? { ...scene.canvasConfig } : undefined;
       const views: SceneView[] = [{
         id: 'default',
@@ -125,7 +126,7 @@ export function AiEditorPage() {
       const defaultLayerId = defaultLayer.find((l) => l.isDefault)?.id || defaultLayer[0]?.id;
       if (defaultLayerId) state.setActiveLayer(defaultLayerId);
     } else {
-      const defaultLayer = createDefaultLayer('默认图层', 'layer', null, true);
+      const defaultLayer = createDefaultLayer(i18n.t('editor:createDefaultLayer.s_3'), 'layer', null, true);
       const canvasConfig = scene.canvasConfig ? { ...scene.canvasConfig } : undefined;
       const views: SceneView[] = [{
         id: 'default',

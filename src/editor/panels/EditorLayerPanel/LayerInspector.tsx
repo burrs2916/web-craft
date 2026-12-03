@@ -13,6 +13,7 @@ import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import WallpaperIcon from "@mui/icons-material/Wallpaper";
 import { LAYER_COLORS, BLEND_MODES } from "./constants";
+import i18n from "../../../core/i18n";
 import type { useLayerPanelState } from "./useLayerPanelState";
 
 type LayerPanelState = ReturnType<typeof useLayerPanelState>;
@@ -58,12 +59,12 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
           }}
           onChange={(e) => updateLayer(selectedLayer.id, { name: e.target.value })}
         />
-        <Tooltip title="复制图层">
+        <Tooltip title={i18n.t("editor:LayerInspector.s_1")}>
           <IconButton size="small" onClick={handleDuplicateLayer} sx={{ p: 0.25 }}>
             <ContentCopyIcon sx={{ fontSize: 12 }} />
           </IconButton>
         </Tooltip>
-        <Tooltip title={selectedLayer.isDefault ? "默认图层不能删除" : "删除图层"}>
+        <Tooltip title={selectedLayer.isDefault ? i18n.t("editor:LayerInspector.s_2") : i18n.t("editor:LayerInspector.s_3")}>
           <IconButton
             size="small"
             onClick={() => {
@@ -83,7 +84,7 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
 
       <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
         <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", flexShrink: 0, width: 32 }}>
-          颜色
+          {i18n.t("editor:LayerInspector.s_8")}
         </Typography>
         <Box sx={{ display: "flex", gap: 0.25, flexWrap: "wrap" }}>
           {LAYER_COLORS.map((color) => (
@@ -107,7 +108,7 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
 
       <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
         <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", flexShrink: 0, width: 32 }}>
-          透明
+          {i18n.t("editor:LayerInspector.s_9")}
         </Typography>
         <Slider
           size="small"
@@ -125,7 +126,7 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
 
       <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
         <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", flexShrink: 0, width: 32 }}>
-          混合
+          {i18n.t("editor:LayerInspector.s_10")}
         </Typography>
         <FormControl size="small" sx={{ flex: 1 }}>
           <Select
@@ -144,9 +145,9 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
 
       <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
         <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", flexShrink: 0, width: 32 }}>
-          背景
+          {i18n.t("editor:LayerInspector.s_11")}
         </Typography>
-        <Tooltip title={selectedLayer.isBackground ? "取消背景层" : "设为背景层"}>
+        <Tooltip title={selectedLayer.isBackground ? i18n.t("editor:LayerInspector.s_4") : i18n.t("editor:LayerInspector.s_5")}>
           <IconButton
             size="small"
             sx={{
@@ -179,18 +180,18 @@ export function LayerInspector({ st }: { st: LayerPanelState }) {
         </Tooltip>
         {selectedLayer.isBackground && (
           <Typography variant="caption" sx={{ fontSize: 9, color: "primary.main" }}>
-            背景层
+            {i18n.t("editor:LayerInspector.s_12")}
           </Typography>
         )}
       </Box>
 
       <Box sx={{ display: "flex", gap: 0.25, justifyContent: "flex-end" }}>
-        <Tooltip title="上移">
+        <Tooltip title={i18n.t("editor:LayerInspector.s_6")}>
           <IconButton size="small" onClick={() => handleMoveUp(selectedLayer)} sx={{ p: 0.25 }}>
             <ArrowUpwardIcon sx={{ fontSize: 12 }} />
           </IconButton>
         </Tooltip>
-        <Tooltip title="下移">
+        <Tooltip title={i18n.t("editor:LayerInspector.s_7")}>
           <IconButton size="small" onClick={() => handleMoveDown(selectedLayer)} sx={{ p: 0.25 }}>
             <ArrowDownwardIcon sx={{ fontSize: 12 }} />
           </IconButton>

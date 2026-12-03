@@ -7,15 +7,16 @@
  * 2. Agent `component_add` 拒收（executor.ts，错误码 `WC_SITE_MODE_COMPONENT_BLOCKED`）；
  * 3. 发布/预览产物降级渲染（codegen 端）。
  */
+import i18n from "../../core/i18n";
 
 /** 组件面板置灰时的提示文案（一条一职责：拖入拦截与 Agent 报错共用同义表述） */
-export const SITE_MODE_STATIC_BLOCK_TEXT = "此组件需要后端 API，当前站点为静态站";
+export const SITE_MODE_STATIC_BLOCK_TEXT = i18n.t("editor:backendRequirement.s_1");
 
 /**
  * 静态站认证组件降级说明条文案（ccat_auth 各组件 codegen 共用，一字不差 → 契约测试锚点）。
  * login-form 沿用既有专属文案（登录功能已停用），不换词。
  */
-export const STATIC_SITE_AUTH_DEGRADE_TEXT = "此组件需要后端 API，当前站点为静态站，认证功能已停用";
+export const STATIC_SITE_AUTH_DEGRADE_TEXT = i18n.t("editor:backendRequirement.s_2");
 
 /** 组件是否声明了后端依赖（未声明 = none = 纯前端组件） */
 export function isBackendDependentDefinition(
