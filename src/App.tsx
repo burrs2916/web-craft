@@ -41,8 +41,13 @@ function RootRouter() {
   );
 }
 
+// 整页重载标记：记录已为哪个语言执行过重载（sessionStorage 跨重载保留），
+// 防止语言同步 effect 在启动时反复 reload 造成整屏闪烁死循环。
+const LANGUAGE_RELOAD_KEY = 'webcraft-language-reload';
+
 export default function App() {
   const initSettings = useSettingsStore((s) => s.init);
+  const initialized = useSettingsStore((s) => s.initialized);
   const language = useSettingsStore((s) => s.settings.language);
 
   useEffect(() => {
@@ -50,13 +55,25 @@ export default function App() {
   }, [initSettings]);
 
   useEffect(() => {
-    if (language && i18n.language !== language) {
-      i18n.changeLanguage(language);
+    // 必须等设置初始化完成：首帧 language 是默认值 zh-CN，而 i18n 语言检测器已从
+    // localStorage 读到持久化语言（如 en-US）。若此时失配就 reload，重载后首帧又是
+    // 默认值 → 再次失配 → 无限重载（启动整屏闪烁）。init 落盘后两者一致，不再触发。
+    if (!initialized || !language) return;
+    if (i18n.language === language) return;
+    // 同一目标语言最多整页重载一次：若重载后仍失配（语言码规范化差异等），
+    // 只对齐 i18n、不再重载，结构性堵死任何残留循环路径。
+    if (sessionStorage.getItem(LANGUAGE_RELOAD_KEY) === language) {
+      void i18n.changeLanguage(language);
+      return;
+    }
+    // 等 changeLanguage 落盘后再重载，避免重载打断在途语言切换。
+    void i18n.changeLanguage(language).finally(() => {
+      sessionStorage.setItem(LANGUAGE_RELOAD_KEY, language);
       // 组件 schema 文案在模块加载时求值（registerXxxComponents 等），切语言必须
       // 整页重载才能全量生效；画布有 1s 防抖自动保存兜底，重载后从库恢复。
       window.location.reload();
-    }
-  }, [language]);
+    });
+  }, [initialized, language]);
 
   return (
     <HashRouter>
