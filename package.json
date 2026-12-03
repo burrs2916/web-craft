@@ -9,6 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "gen:api": "GEN_API=1 vitest run src/editor/__test__/generateComponentApi.test.ts",
+    "gen:api:en": "GEN_API=1 GEN_LANG=en-US vitest run src/editor/__test__/generateComponentApi.test.ts",
     "tauri": "tauri",
     "tauri:windows:build": "tauri-windows-bundle build"
   },

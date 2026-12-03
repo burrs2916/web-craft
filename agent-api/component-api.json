@@ -3,7 +3,7 @@
     "title": "组件接口与外部操控说明书",
     "description": "本说明书描述网站编辑器（视图画布）的组件属性设计、视图画布属性，以及外部 AI 智能体如何经已闸门的 canvas_ops 动作面直接操控它们。机器可读（JSON）+ 人类可读（Markdown）同源生成。",
     "specVersion": "1.1.0",
-    "generatedAt": "2026-12-01T08:07:22.637Z",
+    "generatedAt": "2026-12-03T05:05:26.120Z",
     "generator": "src/editor/apiSpec.ts",
     "contractDigest": "fnv1a-07e9de29"
   },

@@ -27,6 +27,7 @@ import {
   type ComponentApiSpec,
 } from "../apiSpec";
 import { CANVAS_OPS_ACTION_LIST, PLAN_FORBIDDEN } from "../../canvasops/executor";
+import i18n from "../../core/i18n";
 
 const GEN_API = process.env.GEN_API === "1";
 
@@ -144,14 +145,24 @@ describe("外部操控说明书生成器", () => {
     for (const c of spec.components) {
       expect(md.includes(String((c as Record<string, unknown>).type)), `Markdown 漏了组件 ${(c as Record<string,unknown>).type}`).toBe(true);
     }
-    // 关键章节齐全
-    for (const h of ["## 一、调用约定", "## 二、动作词表", "## 三、视图画布数据模型", "## 四、字段类型说明", "## 五、组件接口"]) {
+    // 关键章节齐全（与 renderApiSpecMarkdown 同源同参，随 GEN_LANG 语言变化）
+    const sections = [
+      i18n.t("editor:apiSpec.t_111"),
+      i18n.t("editor:apiSpec.t_115", { p0: spec.stats.actionCount }),
+      i18n.t("editor:apiSpec.t_129"),
+      i18n.t("editor:apiSpec.t_133", { p0: spec.stats.fieldTypeCount }),
+      i18n.t("editor:apiSpec.t_135", { p0: spec.stats.componentCount }),
+    ];
+    for (const h of sections) {
       expect(md.includes(h), `Markdown 缺章节 ${h}`).toBe(true);
     }
     // 递归展开全部嵌套层级（2026-11-21 契约锁）：此前只展开一层，site-footer 的
     // columns（列）→ links（行）两级 list-editor 的行级字段（含 fontWeight）在手册
     // 不可见 —— 外部 Agent 只能靠运行时探测，文档承诺落空。行级字段必须以 ↳ ↳ 前缀出现。
-    const footerTable = md.slice(md.indexOf("#### 站点页脚"));
+    const footerHeading = `#### ${i18n.t("editor:siteFooter.name_站点页脚_116")}`;
+    const footerAt = md.indexOf(footerHeading);
+    expect(footerAt, `Markdown 缺 site-footer 章节 ${footerHeading}`).toBeGreaterThan(-1);
+    const footerTable = md.slice(footerAt);
     expect(footerTable).toContain("| ↳ ↳ text |");
     expect(footerTable).toContain("| ↳ ↳ fontWeight |");
     expect(footerTable).toContain("| ↳ ↳ link |");
@@ -194,7 +205,7 @@ describe("外部操控说明书生成器", () => {
     expect(Object.keys((text?.configFieldTypes as Record<string, string>) ?? {})).toEqual(
       expect.arrayContaining(["paddingX", "paddingY", "segments"]),
     );
-    expect(text?.knownLimitations).toEqual(expect.arrayContaining([expect.stringContaining("富文本段")]));
+    expect(text?.knownLimitations).toEqual(expect.arrayContaining([expect.stringMatching(/富文本段|rich-text segment/)]));
     // 摘要必须保留「键名 → 类型」薄表：冷启动据此判断 number/string/数组怎么写。
     expect(Object.keys((linkButton?.configFieldTypes as Record<string, string>) ?? {})).toContain("hoverEffect");
     // 明确锁死重字段不进摘要：它们由在线 component_schema 给，带进来会让冷启动文件膨胀到接近全量。
@@ -221,15 +232,16 @@ describe("外部操控说明书生成器", () => {
     // 无嵌套的组件不带该键（字段留 null，不造空对象噪音）
     const noNested = byType.get("text");
     expect(noNested?.nestedItemKeys).toBeNull();
-    // purpose 截断 160 → 400（2026-11-21）：site-footer【层级样式】引导段必须完整进 brief
-    expect(String(footer?.purpose)).toContain("【层级样式】");
+    // purpose 截断 160 → 400（2026-11-21）：site-footer 的层级样式引导段必须完整进 brief
+    // （zh 标记【层级样式】@75 / en 标记 [Hierarchy]@258，均在 400 截断线内）
+    expect(String(footer?.purpose)).toMatch(/【层级样式】|\[Hierarchy\]/);
     expect(String(footer?.purpose)).toContain("groupFontWeight");
     // 轻量摘要必须显著小于全量规范；否则工作目录契约会重新膨胀。
     expect(JSON.stringify(brief).length).toBeLessThan(JSON.stringify(spec).length / 2);
 
     // 2026-11-27 事件链接离线词表（先定义、再绑定）：触发源/动作必须与写侧闸门同源，
     // 不能再从组件定义的 events/actions 导旧名（click/dblclick），否则离线 Agent 绑了就被拒。
-    expect(brief.eventLinks.scope).toContain("不跨网站");
+    expect(brief.eventLinks.scope).toMatch(/不跨网站|across sites/);
     expect(brief.eventLinks.triggerSources.find((s) => s.id === "interaction")?.defaultEvent).toBe("onClick");
     expect(brief.eventLinks.builtinActions.map((a) => a.name)).toEqual(
       expect.arrayContaining(["hide", "show", "navigate"]),

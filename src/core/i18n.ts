@@ -14,11 +14,18 @@ for (const [p, mod] of Object.entries(modules)) {
   (resources[lang] ??= {})[ns] = mod.default ?? mod;
 }
 
+// 无头生成场景（npm run gen:api）用 GEN_LANG 强制契约语言；浏览器没有 process，保持探测器行为。
+// 必须在 init 里生效：capabilities / apiSpec / register* 等模块在顶层调用 i18n.t，
+// 语言在这些模块首次求值前就已定死（模块依赖顺序保证 i18n.ts 先执行）。
+const forcedLng =
+  typeof process !== "undefined" && process.env.GEN_LANG ? process.env.GEN_LANG : undefined;
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
+    ...(forcedLng ? { lng: forcedLng } : {}),
     fallbackLng: 'zh-CN',
     defaultNS: 'common',
     ns: Object.keys(resources['zh-CN'] ?? {}),

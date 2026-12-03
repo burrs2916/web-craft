@@ -100,7 +100,7 @@ describe("canvasContract — one table feeds gate, read-back and static contract
   it("gate rejects the exact mistakes the contract warns about", () => {
     expect(gateCanvas({ backgroundOpacity: 0.5 }).droppedKeys[0]).toMatchObject({ key: "backgroundOpacity" });
     expect(gateCanvas({ fitMode: "auto" }).droppedKeys[0].reason).toContain("contain/width-fill");
-    expect(gateCanvas({ minHeight: CANVAS_MAX_H + 1 }).droppedKeys[0].reason).toContain("不静默夹值");
+    expect(gateCanvas({ minHeight: CANVAS_MAX_H + 1 }).droppedKeys[0].reason).toMatch(/不静默夹值|not silently clamped/);
     expect(gateCanvas({ background: { type: "solid", gradient: { colors: ["#a", "#b", "#c"] } } })
       .droppedKeys[0].key).toBe("background.gradient.colors");
     expect(gateCanvas({ background: { type: "pattern" } }).droppedKeys[0].key).toBe("background.type");
@@ -173,8 +173,8 @@ describe("canvasContract — one table feeds gate, read-back and static contract
   });
 
   it("capability purposes tell an external agent where the canvas details are", () => {
-    expect(CAPABILITY_BY_NAME.canvas_get.purpose).toContain("布局前第一动作");
-    expect(CAPABILITY_BY_NAME.canvas_get.purpose).toContain("背景设置配方");
+    expect(CAPABILITY_BY_NAME.canvas_get.purpose).toMatch(/布局前第一动作|first action before layout/);
+    expect(CAPABILITY_BY_NAME.canvas_get.purpose).toMatch(/背景设置配方|background setting recipes/);
     expect(CAPABILITY_BY_NAME.canvas_set.purpose).toContain("solid/gradient/image/video");
     expect(CAPABILITY_BY_NAME.canvas_set.purpose).toContain("droppedKeys");
   });
@@ -206,6 +206,7 @@ describe("canvasContract — one table feeds gate, read-back and static contract
     expect(set.argsSchema).toEqual(argsSchemaOf("canvas_set"));
     expect((set.argsSchema.properties as Record<string, unknown>).canvas).toBeTruthy();
     const get = manifest.actions.find((a) => a.action === "canvas_get")!;
-    expect(get.purpose).toContain("布局前第一动作");
+    // 磁盘 actions.json 可能以任一语言生成（GEN_LANG），两种语言的 purpose 都算过。
+    expect(get.purpose).toMatch(/布局前第一动作|The first action before layout/);
   });
 });
