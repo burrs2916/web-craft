@@ -12,6 +12,7 @@
  * 面板出现这两个控件的前提是渲染端真的消费它们，否则就是"假能力"。
  */
 
+import i18n from "../../core/i18n";
 import type { ConfigField } from "../../types/editor";
 import {
   DECOR_GRADIENT_DIRECTIONS,
@@ -26,30 +27,30 @@ import {
 export const decorGradientFields: ConfigField[] = [
   {
     key: "gradientEnabled",
-    label: "渐变填充",
+    label: i18n.t("editor:decorFields.label_1"),
     type: "toggle",
-    group: "填充",
-    help: "开：用渐变替代纯色填充（起始色→终止色）；关：使用「填充色」",
+    group: i18n.t("editor:decorFields.group_2"),
+    help: i18n.t("editor:decorFields.help_3"),
   },
   {
     key: "gradientFrom",
-    label: "渐变起始色",
+    label: i18n.t("editor:decorFields.label_4"),
     type: "color",
-    group: "填充",
+    group: i18n.t("editor:decorFields.group_5"),
     hidden: (c) => c.gradientEnabled !== true,
   },
   {
     key: "gradientTo",
-    label: "渐变终止色",
+    label: i18n.t("editor:decorFields.label_6"),
     type: "color",
-    group: "填充",
+    group: i18n.t("editor:decorFields.group_7"),
     hidden: (c) => c.gradientEnabled !== true,
   },
   {
     key: "gradientDirection",
-    label: "渐变方向",
+    label: i18n.t("editor:decorFields.label_8"),
     type: "select",
-    group: "填充",
+    group: i18n.t("editor:decorFields.group_9"),
     options: DECOR_GRADIENT_DIRECTIONS,
     hidden: (c) => c.gradientEnabled !== true,
   },
@@ -66,11 +67,11 @@ export const decorGradientDefaults: Record<string, unknown> = {
 /** 轮廓阴影（所有原生装饰都适用：作用在最外层容器上的 drop-shadow） */
 export const decorShadowField: ConfigField = {
   key: "shadow",
-  label: "阴影",
+  label: i18n.t("editor:decorFields.label_10"),
   type: "select",
-  group: "效果",
+  group: i18n.t("editor:decorFields.group_11"),
   options: DECOR_SHADOW_OPTIONS,
-  help: "按形状轮廓投射（drop-shadow，镂空形状不会变成方块阴影）",
+  help: i18n.t("editor:decorFields.help_12"),
 };
 
 /** 阴影字段的默认值（none → 产物不变） */
@@ -93,21 +94,21 @@ export function decorStrokeDetailFields(kind: string): ConfigField[] {
   if (decorSupportsLineCap(kind)) {
     out.push({
       key: "lineCap",
-      label: "端点样式",
+      label: i18n.t("editor:decorFields.label_13"),
       type: "select",
-      group: "描边",
+      group: i18n.t("editor:decorFields.group_14"),
       options: DECOR_LINECAP_OPTIONS,
-      help: "线条两端的收口方式；虚线/点线下最明显（平头=短横、圆头=圆点）",
+      help: i18n.t("editor:decorFields.help_15"),
     });
   }
   if (decorSupportsLineJoin(kind)) {
     out.push({
       key: "lineJoin",
-      label: "转折样式",
+      label: i18n.t("editor:decorFields.label_16"),
       type: "select",
-      group: "描边",
+      group: i18n.t("editor:decorFields.group_17"),
       options: DECOR_LINEJOIN_OPTIONS,
-      help: "多边形/星形等拐角处的连接方式",
+      help: i18n.t("editor:decorFields.help_18"),
     });
   }
   return out;

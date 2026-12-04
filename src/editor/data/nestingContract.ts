@@ -17,6 +17,7 @@
  * 纯函数 leaf：零 React / 零 store / 零编辑器运行时依赖；`codegen` / `canvasops`
  * 反向 import `editor/data/` 是既有口径（同 `cardLink.ts` / `navigationContract.ts`）。
  */
+import i18n from "../../core/i18n";
 
 /** 只取裁决所需的最小形状，避免把整个 ComponentDefinition 拖进各消费点。 */
 export interface NestCapableDef {
@@ -57,7 +58,7 @@ const CREATE_EXAMPLE: NestingCreateExample = {
     parentId: "<父组件 id>",
     transform: { x: 16, y: 280, width: 168, height: 44 },
     config: {
-      text: "在商店下载",
+      text: i18n.t("editor:nestingContract.text_3"),
       link: "https://apps.microsoft.com/detail/9NN9316C8F8K",
       linkType: "url",
       linkTarget: "_blank",
@@ -72,17 +73,9 @@ const RELATION: NestingFacet["relation"] = {
   coordinateBase: "父组件内容盒左上角",
 };
 
-const CONTAINER_NOTE =
-  "子件经 component_add 的 parentId 挂到本组件；transform 的 x/y 相对父组件内容盒左上角，" +
-  "编辑区（EditorCanvasComponent 递归）与发布端（codegen 由 childrenByParent 递归）都会渲染。" +
-  "整卡同时设了 link 时，发布端改用空覆盖层 <a> 承接整卡点击，子件压在其上，避免非法的 <a> 套 <a>。" +
-  "父组件 children[] 只用于排同胞顺序，不必手填。";
+const CONTAINER_NOTE = i18n.t("editor:nestingContract.containerNote");
 
-const NON_CONTAINER_NOTE =
-  "该类型不渲染子件：给 component_add 传 parentId 只会让子件在编辑区叠加，" +
-  "预览/发布产物里不会出现（闸门会回一条警告）。要嵌套请改用 embeddable=true 的容器类型" +
-  "（component_catalog 的 nestable / component_schema 的 nesting.canNestChildren 可筛）。" +
-  "component_update 明确拒收 parentId，目前没有重挂父级的动作：只能删了重建或在图层面板手工拖。";
+const NON_CONTAINER_NOTE = i18n.t("editor:nestingContract.nonContainerNote");
 
 /**
  * 从注册表定义裁决嵌套 facet。

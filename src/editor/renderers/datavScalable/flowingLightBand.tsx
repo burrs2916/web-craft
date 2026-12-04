@@ -5,9 +5,9 @@ import { adjustLightness, blendHex } from "./colorUtils";
 /* ===================== 流光飘带 FlowingLightBand ===================== */
 /* 参考 SVG: vectorstock_53385032.svg
    - viewBox: 0 0 1548 2287
-   - 18 条主路径 (transform="translate(258.65, 24.46)") + 18 条透明度 0.5 的副路径 (transform="translate(0, 24.28)")
+   - 18 条主路径 (transform="translate(258.65, 24.46)i18n.t("editor:flowingLightBand.s_1")translate(0, 24.28)")
    - 2 条大弧形装饰路径（左下/右上）
-   - 所有元素共用一个纵向渐变；通过 gradientTransform 平移实现"流动"动画
+   - 所有元素共用一个纵向渐变；通过 gradientTransform 平移实现i18n.t("editor:flowingLightBand.s_2")动画
    - 默认 2 个色（color1 主色, color2 副色），内部按 4 段派生保证渐变协调
    - 默认动画效果：纵向流光（dur=3s, 无限循环） */
 

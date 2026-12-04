@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useMemo } from "react";
 import { scaleFont } from "./echartsCore";
 import type { ComponentRendererProps } from "../../../types/editor";
@@ -188,19 +189,19 @@ export function buildCommonLegend(
  *（门控①保证）。要不要把面包屑根节点单独钉死，等产品在应用里看过再定，已记入本轮待办。
  */
 export const LEGEND_NAME_BY_SERIES: Record<string, string> = {
-  candlestick: "K线",
-  boxplot: "箱线",
-  effectScatter: "涟漪点",
-  scatter: "数据点",
-  gauge: "指标值",
-  heatmap: "热力值",
-  lines: "航线",
-  map: "区域数值",
-  parallel: "样本",
-  sankey: "流量",
-  sunburst: "层级",
-  tree: "层级",
-  treemap: "层级",
+  candlestick: i18n.t("editor:useEchartOptions.candlestick_1"),
+  boxplot: i18n.t("editor:useEchartOptions.boxplot_2"),
+  effectScatter: i18n.t("editor:useEchartOptions.effectScatter_3"),
+  scatter: i18n.t("editor:useEchartOptions.scatter_4"),
+  gauge: i18n.t("editor:useEchartOptions.gauge_5"),
+  heatmap: i18n.t("editor:useEchartOptions.heatmap_6"),
+  lines: i18n.t("editor:useEchartOptions.lines_7"),
+  map: i18n.t("editor:useEchartOptions.map_8"),
+  parallel: i18n.t("editor:useEchartOptions.parallel_9"),
+  sankey: i18n.t("editor:useEchartOptions.sankey_10"),
+  sunburst: i18n.t("editor:useEchartOptions.sunburst_11"),
+  tree: i18n.t("editor:useEchartOptions.tree_12"),
+  treemap: i18n.t("editor:useEchartOptions.treemap_13"),
 };
 
 /**

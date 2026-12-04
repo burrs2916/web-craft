@@ -12,6 +12,7 @@
  * LEAF: type-only imports, no store / renderer / codegen dependencies. Codegen
  * imports this module in reverse (never the other way round).
  */
+import i18n from "../../core/i18n";
 import type { MouseEvent } from "react";
 import type { ConfigField } from "../../types/editor";
 
@@ -56,33 +57,33 @@ export function normalizeCardLink(raw: unknown): CardLink {
  */
 export const CARD_LINK_FIELDS: ConfigField[] = [
   {
-    key: "link", label: "跳转链接", type: "text", defaultValue: "",
-    placeholder: "如 view_projects、/projects 或 https://…",
-    help: "留空 = 整卡不可点；链接类型=站内页面时填视图 id（如 view_home）",
+    key: "link", label: i18n.t("editor:cardLink.label_1"), type: "text", defaultValue: "",
+    placeholder: i18n.t("editor:cardLink.placeholder_2"),
+    help: i18n.t("editor:cardLink.help_3"),
   },
   {
-    key: "linkType", label: "链接类型", type: "select", defaultValue: "url",
+    key: "linkType", label: i18n.t("editor:cardLink.label_4"), type: "select", defaultValue: "url",
     options: [
-      { label: "站内页面（切视图）", value: "page" },
-      { label: "外部链接", value: "url" },
-      { label: "锚点滚动", value: "anchor" },
+      { label: i18n.t("editor:cardLink.label_5"), value: "page" },
+      { label: i18n.t("editor:cardLink.label_6"), value: "url" },
+      { label: i18n.t("editor:cardLink.label_7"), value: "anchor" },
     ],
     hidden: (c) => !String(c.link ?? "").trim(),
-    help: "与 container / link-button / 导航栏同词汇；站内页面由发布端解析成真实视图文件",
+    help: i18n.t("editor:cardLink.help_8"),
   },
   {
-    key: "linkTarget", label: "打开方式", type: "select", defaultValue: "_self",
+    key: "linkTarget", label: i18n.t("editor:cardLink.label_9"), type: "select", defaultValue: "_self",
     options: [
-      { label: "当前页", value: "_self" },
-      { label: "新窗口", value: "_blank" },
+      { label: i18n.t("editor:cardLink.label_10"), value: "_self" },
+      { label: i18n.t("editor:cardLink.label_11"), value: "_blank" },
     ],
     hidden: (c) => !String(c.link ?? "").trim() || String(c.linkType ?? "url") !== "url",
-    help: "新窗口必带 rel=noopener noreferrer",
+    help: i18n.t("editor:cardLink.help_12"),
   },
   {
-    key: "sourceUrl", label: "源站 URL", type: "text", defaultValue: "",
+    key: "sourceUrl", label: i18n.t("editor:cardLink.label_13"), type: "text", defaultValue: "",
     hidden: () => true,
-    help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址",
+    help: i18n.t("editor:cardLink.help_14"),
   },
 ];
 

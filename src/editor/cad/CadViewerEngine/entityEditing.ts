@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { invoke } from '@tauri-apps/api/core';
 import { logger } from '../../../utils/logger';
 import type { SceneNode } from '../cad_runtime/scene_node';
@@ -52,24 +53,24 @@ export const entityEditingMethods = {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update text');
     if (!f._libraryId) {
-      throw new Error('当前文档不是从 map library 打开的，无法持久化文字编辑');
+      throw new Error(i18n.t("editor:entityEditing.s_1"));
     }
     const node = f._renderer!.getEntityNode(entityId);
     if (!node) {
-      throw new Error(`找不到实体: ${entityId}`);
+      throw new Error(i18n.t(`editor:entityEditing.t_2`, { p0: entityId }));
     }
     if (node.type !== 'text' && node.type !== 'mText') {
-      throw new Error(`实体 ${entityId} 不是文字类型 (type=${node.type})`);
+      throw new Error(i18n.t(`editor:entityEditing.t_3`, { p0: entityId, p1: node.type }));
     }
 
     const numericId = Number(entityId);
     if (!Number.isFinite(numericId)) {
-      throw new Error(`非法 entityId: ${entityId}`);
+      throw new Error(i18n.t(`editor:entityEditing.t_4`, { p0: entityId }));
     }
 
     const ok = f._renderer!.updateTextContent(entityId, newContent);
     if (!ok) {
-      throw new Error('前端替换文字 mesh 失败');
+      throw new Error(i18n.t("editor:entityEditing.s_5"));
     }
 
     await invoke('update_cadbin_text_entity', {
@@ -82,10 +83,10 @@ export const entityEditingMethods = {
   async updateEntityColor(this: CadViewerEngine, entityId: string, newColorRgb: number): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update color');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化颜色编辑');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_6"));
     const numericId = f._toNumericEntityId(entityId);
     const ok = f._renderer!.updateEntityColor(entityId, newColorRgb);
-    if (!ok) throw new Error(`找不到实体: ${entityId}`);
+    if (!ok) throw new Error(i18n.t(`editor:entityEditing.t_7`, { p0: entityId }));
     await invoke('update_cadbin_entity_color', {
       libraryId: f._libraryId,
       entityId: numericId,
@@ -97,10 +98,10 @@ export const entityEditingMethods = {
   async updateEntityLayer(this: CadViewerEngine, entityId: string, newLayer: string): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update layer');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化图层编辑');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_8"));
     const numericId = f._toNumericEntityId(entityId);
     const ok = f._renderer!.updateEntityLayer(entityId, newLayer);
-    if (!ok) throw new Error(`找不到实体: ${entityId}`);
+    if (!ok) throw new Error(i18n.t(`editor:entityEditing.t_9`, { p0: entityId }));
     await invoke('update_cadbin_entity_layer', {
       libraryId: f._libraryId,
       entityId: numericId,
@@ -112,10 +113,10 @@ export const entityEditingMethods = {
   async moveEntity(this: CadViewerEngine, entityId: string, dx: number, dy: number): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('move entity');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化移动');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_10"));
     const numericId = f._toNumericEntityId(entityId);
     const ok = f._renderer!.moveEntity(entityId, dx, dy);
-    if (!ok) throw new Error(`找不到实体: ${entityId}`);
+    if (!ok) throw new Error(i18n.t(`editor:entityEditing.t_11`, { p0: entityId }));
     await invoke('move_cadbin_entity', {
       libraryId: f._libraryId,
       entityId: numericId,
@@ -128,7 +129,7 @@ export const entityEditingMethods = {
   async moveEntities(this: CadViewerEngine, entityIds: string[], dx: number, dy: number): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('move entities');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化移动');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_12"));
     for (const entityId of entityIds) {
       const numericId = f._toNumericEntityId(entityId);
       const ok = f._renderer!.moveEntity(entityId, dx, dy);
@@ -287,7 +288,7 @@ export const entityEditingMethods = {
   async updateEntityProps(this: CadViewerEngine, entityId: string, propsJson: string): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update entity props');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化属性修改');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_13"));
     const numericId = f._toNumericEntityId(entityId);
     const sceneNodeProps = JSON.parse(propsJson);
     const cadEntityProps = f._sceneNodePropsToCadEntityProps(entityId, sceneNodeProps);
@@ -331,7 +332,7 @@ export const entityEditingMethods = {
   async _handleDrawComplete(this: CadViewerEngine, entityJson: string): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('handle draw complete');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化新增');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_14"));
 
     try {
       const newIdStr = await this.addEntity(entityJson);
@@ -350,7 +351,7 @@ export const entityEditingMethods = {
   async deleteEntity(this: CadViewerEngine, entityId: string): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('delete entity');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化删除');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_15"));
     const node = f._renderer!.getEntityNode(entityId);
     const layer = node?.layer;
     const numericId = f._toNumericEntityId(entityId);
@@ -365,11 +366,11 @@ export const entityEditingMethods = {
   async restoreEntity(this: CadViewerEngine, snapshot: SceneNode): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('restore entity');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化恢复');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_16"));
     const numericId = Number(snapshot.id);
-    if (!Number.isFinite(numericId)) throw new Error(`非法 entityId: ${snapshot.id}`);
+    if (!Number.isFinite(numericId)) throw new Error(i18n.t(`editor:entityEditing.t_17`, { p0: snapshot.id }));
     const ok = f._renderer!.restoreEntityLocally(snapshot);
-    if (!ok) throw new Error(`前端恢复实体失败: ${snapshot.id}`);
+    if (!ok) throw new Error(i18n.t(`editor:entityEditing.t_18`, { p0: snapshot.id }));
     await invoke('restore_cadbin_entity', {
       libraryId: f._libraryId,
       entityId: numericId,
@@ -382,7 +383,7 @@ export const entityEditingMethods = {
   async addEntity(this: CadViewerEngine, entityJson: string): Promise<string> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('add entity');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化新增');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_19"));
     const newId = await invoke<number>('add_cadbin_entity', {
       libraryId: f._libraryId,
       entityJson,
@@ -408,7 +409,7 @@ export const entityEditingMethods = {
   }): Promise<string> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('add text entity');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化新增文本');
+    if (!f._libraryId) throw new Error(i18n.t("editor:entityEditing.s_20"));
 
     const entityJson = JSON.stringify({
       type: 'Text',

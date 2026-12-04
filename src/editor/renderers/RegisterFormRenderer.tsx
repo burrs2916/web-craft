@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useMemo, useEffect } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -38,10 +39,10 @@ interface RegisterField {
 }
 
 const DEFAULT_FIELDS: RegisterField[] = [
-  { name: "username", label: "用户名", type: "text", required: true, placeholder: "请输入用户名", minLength: "3", showToggle: false },
-  { name: "password", label: "密码", type: "password", required: true, placeholder: "请输入密码", minLength: "6", showToggle: true },
-  { name: "confirmPassword", label: "确认密码", type: "password", required: true, placeholder: "请再次输入密码", minLength: "0", showToggle: true },
-  { name: "email", label: "邮箱", type: "email", required: false, placeholder: "请输入邮箱", minLength: "0", showToggle: false },
+  { name: "username", label: i18n.t("editor:RegisterFormRenderer.label_1"), type: "text", required: true, placeholder: i18n.t("editor:RegisterFormRenderer.placeholder_2"), minLength: "3", showToggle: false },
+  { name: "password", label: i18n.t("editor:RegisterFormRenderer.label_3"), type: "password", required: true, placeholder: i18n.t("editor:RegisterFormRenderer.placeholder_4"), minLength: "6", showToggle: true },
+  { name: "confirmPassword", label: i18n.t("editor:RegisterFormRenderer.label_5"), type: "password", required: true, placeholder: i18n.t("editor:RegisterFormRenderer.placeholder_6"), minLength: "0", showToggle: true },
+  { name: "email", label: i18n.t("editor:RegisterFormRenderer.label_7"), type: "email", required: false, placeholder: i18n.t("editor:RegisterFormRenderer.placeholder_8"), minLength: "0", showToggle: false },
 ];
 
 export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
@@ -52,14 +53,14 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
 
   const apiUrl = (config.apiUrl as string) ?? "";
   const method = (config.method as string) ?? "POST";
-  const title = (config.title as string) ?? "注册";
-  const buttonText = (config.buttonText as string) ?? "注册";
+  const title = (config.title as string) ?? i18n.t("editor:RegisterFormRenderer.s_9");
+  const buttonText = (config.buttonText as string) ?? i18n.t("editor:RegisterFormRenderer.s_10");
   const bgColor = (config.bgColor as string) ?? "#ffffff";
   const textColor = (config.textColor as string) ?? "#333333";
   const borderColor = (config.borderColor as string) ?? "#e0e0e0";
   const borderRadius = (config.borderRadius as number) ?? 8;
   const fontSize = (config.fontSize as number) ?? 14;
-  const successText = (config.successText as string) ?? "注册成功";
+  const successText = (config.successText as string) ?? i18n.t("editor:RegisterFormRenderer.s_11");
   const redirectUrl = (config.redirectUrl as string) ?? "/login";
   const buttonBgColor = (config.buttonBgColor as string) ?? "#1976d2";
   const buttonTextColor = (config.buttonTextColor as string) ?? "#ffffff";
@@ -78,7 +79,7 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
     if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_FIELDS;
     return raw.map((f, i) => ({
       name: String(f?.name || `field_${i}`),
-      label: String(f?.label || f?.name || `字段${i + 1}`),
+      label: String(f?.label || f?.name || i18n.t(`editor:RegisterFormRenderer.t_12`, { p0: i + 1 })),
       type: (["text", "password", "email", "number"].includes(String(f?.type)) ? String(f?.type) : "text") as RegisterField["type"],
       required: Boolean(f?.required ?? false),
       placeholder: String(f?.placeholder || ""),
@@ -114,18 +115,18 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
     for (const field of fields) {
       const val = fieldValues[field.name] ?? "";
       if (field.required && !val) {
-        setError(`请填写${field.label}`);
+        setError(i18n.t(`editor:RegisterFormRenderer.t_13`, { p0: field.label }));
         return;
       }
       const minLen = parseInt(field.minLength, 10);
       if (minLen > 0 && val && val.length < minLen) {
-        setError(`${field.label}至少 ${minLen} 个字符`);
+        setError(i18n.t(`editor:RegisterFormRenderer.t_14`, { p0: field.label, p1: minLen }));
         return;
       }
       if (field.type === "email" && val) {
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(val)) {
-          setError(`${field.label}格式不正确`);
+          setError(i18n.t(`editor:RegisterFormRenderer.t_15`, { p0: field.label }));
           return;
         }
       }
@@ -139,13 +140,13 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
       const v1 = fieldValues[first.name] ?? "";
       const v2 = fieldValues[second.name] ?? "";
       if (v1 && v2 && v1 !== v2) {
-        setError(`${first.label}与${second.label}不一致`);
+        setError(i18n.t(`editor:RegisterFormRenderer.t_16`, { p0: first.label, p1: second.label }));
         return;
       }
     }
 
     if (!apiUrl) {
-      setError("未配置注册 API 地址");
+      setError(i18n.t("editor:RegisterFormRenderer.s_17"));
       return;
     }
 
@@ -167,7 +168,7 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
 
       if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        setError(`注册失败 (${response.status}): ${errText}`);
+        setError(i18n.t(`editor:RegisterFormRenderer.t_18`, { p0: response.status, p1: errText }));
         setLoading(false);
         return;
       }
@@ -215,7 +216,7 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
         window.location.href = redirectUrl;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "注册请求异常");
+      setError(err instanceof Error ? err.message: i18n.t("editor:RegisterFormRenderer.message_19"));
       setLoading(false);
     }
   };
@@ -322,7 +323,7 @@ export function RegisterFormRenderer({ config, mode }: ComponentRendererProps) {
 
       {fields.length === 0 && (
         <Box sx={{ color: "text.disabled", fontStyle: "italic", fontSize: 13, textAlign: "center", py: 2 }}>
-          {isEdit ? "请在属性面板中添加表单字段" : ""}
+          {isEdit ? i18n.t("editor:RegisterFormRenderer.s_20") : ""}
         </Box>
       )}
 

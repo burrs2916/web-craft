@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -50,7 +51,7 @@ export function NavigateToSceneParamsEditor({ params, onChange }: NavigateToScen
       }
       setVariablesError("");
     } catch {
-      setVariablesError("JSON 格式错误");
+      setVariablesError(i18n.t("editor:NavigateToSceneParamsEditor.s_1"));
     }
     onChange(updated);
   }, [sceneId, viewId, openMode, variablesStr]);
@@ -61,7 +62,7 @@ export function NavigateToSceneParamsEditor({ params, onChange }: NavigateToScen
       <TextField
         select
         size="small"
-        label="目标场景"
+        label={i18n.t("editor:NavigateToSceneParamsEditor.s_2")}
         value={sceneId}
         onChange={(e) => {
           setSceneId(e.target.value);
@@ -77,7 +78,7 @@ export function NavigateToSceneParamsEditor({ params, onChange }: NavigateToScen
         ))}
         {scenes.length === 0 && (
           <MenuItem disabled value="">
-            {isLoading ? "场景加载中…" : initialized ? "暂无可用场景" : "场景加载中…"}
+            {isLoading ? i18n.t("editor:NavigateToSceneParamsEditor.s_3") : initialized ? i18n.t("editor:NavigateToSceneParamsEditor.s_4") : i18n.t("editor:NavigateToSceneParamsEditor.s_5")}
           </MenuItem>
         )}
       </TextField>
@@ -87,12 +88,12 @@ export function NavigateToSceneParamsEditor({ params, onChange }: NavigateToScen
         <TextField
           select
           size="small"
-          label="目标视图"
+          label={i18n.t("editor:NavigateToSceneParamsEditor.s_6")}
           value={viewId}
           onChange={(e) => setViewId(e.target.value)}
           fullWidth
         >
-          <MenuItem value="">主监控大屏</MenuItem>
+          <MenuItem value="">{i18n.t("editor:NavigateToSceneParamsEditor.s_7")}</MenuItem>
           {views.map((view) => (
             <MenuItem key={view.id} value={view.id}>
               {view.name}
@@ -105,20 +106,20 @@ export function NavigateToSceneParamsEditor({ params, onChange }: NavigateToScen
       <TextField
         select
         size="small"
-        label="打开方式"
+        label={i18n.t("editor:NavigateToSceneParamsEditor.s_8")}
         value={openMode}
         onChange={(e) => setOpenMode(e.target.value)}
         fullWidth
       >
-        <MenuItem value="replace">替换当前窗口</MenuItem>
-        <MenuItem value="newWindow">新窗口</MenuItem>
-        <MenuItem value="dialog">弹窗</MenuItem>
+        <MenuItem value="replace">{i18n.t("editor:NavigateToSceneParamsEditor.s_9")}</MenuItem>
+        <MenuItem value="newWindow">{i18n.t("editor:NavigateToSceneParamsEditor.s_10")}</MenuItem>
+        <MenuItem value="dialog">{i18n.t("editor:NavigateToSceneParamsEditor.s_11")}</MenuItem>
       </TextField>
 
       {/* 变量映射 */}
       <Box>
         <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: "block" }}>
-          传递变量 (JSON 格式)
+          {i18n.t(`editor:NavigateToSceneParamsEditor.t_12`)}
         </Typography>
         <TextField
           size="small"

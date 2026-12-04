@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -113,7 +114,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
   const addItem = useCallback(
     (parentKey: string | null) => {
       const parsed = parseCascaderStaticOptions(value);
-      const item: CascaderOption = { label: "新选项", value: "new" };
+      const item: CascaderOption = { label: i18n.t("editor:CascaderOptionsEditor.label_1"), value: "new" };
       if (parentKey === null) {
         parsed.push(item);
         commit(parsed);
@@ -185,7 +186,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
             }}
           >
             {hasKids ? (
-              <Tooltip title={isEditing ? "收起下级" : `${item.children?.length} 个下级`}>
+              <Tooltip title={isEditing ? i18n.t("editor:CascaderOptionsEditor.s_3") : i18n.t(`editor:CascaderOptionsEditor.t_2`, { p0: item.children?.length })}>
                 <Box sx={{ display: "flex", flexShrink: 0 }}>
                   <ChevronRightIcon
                     sx={{ fontSize: 13, color: "text.disabled", transform: isEditing ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}
@@ -196,7 +197,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
               <Box sx={{ width: 13, flexShrink: 0 }} />
             )}
             <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 12.5 }}>
-              {item.label || item.value || "未命名"}
+              {item.label || item.value || i18n.t("editor:CascaderOptionsEditor.s_4")}
             </Typography>
             <Typography noWrap sx={{ fontSize: 10.5, color: "text.disabled", flexShrink: 0, maxWidth: "45%" }}>
               {item.value || item.label}
@@ -225,20 +226,20 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
             }}
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>显示名</FormLabel>
+              <FormLabel>{i18n.t("editor:CascaderOptionsEditor.s_5")}</FormLabel>
               <TextField
                 size="small" fullWidth
-                placeholder="如 浙江"
+                placeholder={i18n.t("editor:CascaderOptionsEditor.s_6")}
                 value={item.label}
                 onChange={(e) => updateItem(key, { label: e.target.value })}
                 sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
               />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>提交值</FormLabel>
+              <FormLabel>{i18n.t("editor:CascaderOptionsEditor.s_7")}</FormLabel>
               <TextField
                 size="small" fullWidth
-                placeholder="留空跟随显示名"
+                placeholder={i18n.t("editor:CascaderOptionsEditor.s_8")}
                 value={item.value}
                 onChange={(e) => updateItem(key, { value: e.target.value })}
                 sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
@@ -249,7 +250,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
               sx={{ display: "flex", alignItems: "center", gap: 0.5, cursor: "pointer", pl: "50px", color: "primary.main", "&:hover": { opacity: 0.8 } }}
             >
               <AddIcon sx={{ fontSize: 14 }} />
-              <Typography sx={{ fontSize: 11.5 }}>添加下级选项</Typography>
+              <Typography sx={{ fontSize: 11.5 }}>{i18n.t("editor:CascaderOptionsEditor.s_9")}</Typography>
             </Box>
           </Box>
         </Collapse>
@@ -269,7 +270,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
       <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500, mb: 0.25 }}>
-        选项树（点击行展开编辑，可加下级）
+        {i18n.t(`editor:CascaderOptionsEditor.t_11`)}
       </Typography>
       {tree.map((item, i) => renderRow(item, String(i), 0, [], i === tree.length - 1))}
       <Box
@@ -282,7 +283,7 @@ export function CascaderOptionsEditor({ value, onChange }: CascaderOptionsEditor
         }}
       >
         <AddIcon sx={{ fontSize: 15 }} />
-        <Typography sx={{ fontSize: 12 }}>添加首级选项</Typography>
+        <Typography sx={{ fontSize: 12 }}>{i18n.t("editor:CascaderOptionsEditor.s_10")}</Typography>
       </Box>
     </Box>
   );

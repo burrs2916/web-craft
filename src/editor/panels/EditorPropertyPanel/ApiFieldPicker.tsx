@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -92,7 +93,7 @@ export function ApiFieldPickerField({
         fullUrl = base ? base.replace(/\/+$/, "") + (fullUrl.startsWith("/") ? fullUrl : "/" + fullUrl) : fullUrl;
       }
       if (!fullUrl) {
-        setError("请先填写 API 地址");
+        setError(i18n.t("editor:ApiFieldPicker.s_1"));
         return;
       }
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -137,27 +138,27 @@ export function ApiFieldPickerField({
 
   return (
     <Box>
-      <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>API 字段识别</Typography>
+      <Typography sx={{ fontSize: 10, color: 'text.secondary', mb: 0.25, fontWeight: 500 }}>{i18n.t("editor:ApiFieldPicker.s_2")}</Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5 }}>
         <Button size="small" variant="outlined" onClick={handleFetch} disabled={loading || !apiUrl} sx={{ fontSize: 10, minWidth: 0, px: 1 }}>
           {loading ? <CircularProgress size={10} sx={{ mr: 0.5 }} /> : null}
-          {loading ? '获取中…' : '获取字段'}
+          {loading ? i18n.t("editor:ApiFieldPicker.s_3") : i18n.t("editor:ApiFieldPicker.s_4")}
         </Button>
         {!apiUrl && (
-          <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>请先填写上方 API 地址</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>{i18n.t("editor:ApiFieldPicker.s_5")}</Typography>
         )}
       </Box>
 
       {error && (
         <Typography sx={{ fontSize: 9.5, color: 'error.main', mb: 0.5, wordBreak: 'break-all' }}>
-          获取失败：{error}（可改用下方手动填写字段路径）
+          {i18n.t(`editor:ApiFieldPicker.t_10`, { p0: error })}
         </Typography>
       )}
 
       {fields.length > 0 && (
         <Box sx={{ mb: 0.5 }}>
           <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>
-            共 {fields.length} 个字段 · 识别出 {imgCandCount} 个图片候选、{nameCandCount} 个名称候选（已自动勾选，点按钮可调整）
+            {i18n.t(`editor:ApiFieldPicker.t_11`, { p0: fields.length, p1: imgCandCount, p2: nameCandCount })}
           </Typography>
           <Box sx={{ maxHeight: 180, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 0.75 }}>
             {fields.slice(0, 80).map((f) => {
@@ -182,7 +183,7 @@ export function ApiFieldPickerField({
                     onClick={() => onChange('avatarField', f.path)}
                     sx={{ fontSize: 9, minWidth: 42, px: 0.5 }}
                   >
-                    图片
+                    {i18n.t(`editor:ApiFieldPicker.t_12`)}
                   </Button>
                   <Button
                     size="small"
@@ -191,7 +192,7 @@ export function ApiFieldPickerField({
                     onClick={() => onChange('nameField', f.path)}
                     sx={{ fontSize: 9, minWidth: 42, px: 0.5 }}
                   >
-                    名称
+                    {i18n.t(`editor:ApiFieldPicker.t_13`)}
                   </Button>
                 </Box>
               );
@@ -202,8 +203,8 @@ export function ApiFieldPickerField({
 
       {/* 手填兜底 */}
       <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }}>
-        <TextField size="small" label="图片字段" placeholder="如 avatar" value={avatarSel} onChange={(e) => onChange('avatarField', e.target.value)} sx={{ flex: 1, ...fieldSx }} slotProps={{ ...floatedLabelProps }} />
-        <TextField size="small" label="名称字段" placeholder="如 name" value={nameSel} onChange={(e) => onChange('nameField', e.target.value)} sx={{ flex: 1, ...fieldSx }} slotProps={{ ...floatedLabelProps }} />
+        <TextField size="small" label={i18n.t("editor:ApiFieldPicker.s_6")} placeholder={i18n.t("editor:ApiFieldPicker.s_7")} value={avatarSel} onChange={(e) => onChange('avatarField', e.target.value)} sx={{ flex: 1, ...fieldSx }} slotProps={{ ...floatedLabelProps }} />
+        <TextField size="small" label={i18n.t("editor:ApiFieldPicker.s_8")} placeholder={i18n.t("editor:ApiFieldPicker.s_9")} value={nameSel} onChange={(e) => onChange('nameField', e.target.value)} sx={{ flex: 1, ...fieldSx }} slotProps={{ ...floatedLabelProps }} />
       </Box>
     </Box>
   );

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -75,7 +76,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
   const setCachedValue = useWebsiteAuthStore((s) => s.setCachedValue);
   const setAuthConfig = useWebsiteAuthStore((s) => s.setConfig);
 
-  const text = (config.text as string) ?? "使用第三方登录";
+  const text = (config.text as string) ?? i18n.t("editor:OAuthButtonRenderer.s_1");
   const authUrl = (config.authUrl as string) ?? "";
   const clientId = (config.clientId as string) ?? "";
   const clientSecret = (config.clientSecret as string) ?? "";
@@ -119,21 +120,21 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
     try {
       // OAuth Provider 返回了错误
       if (errorParam) {
-        throw new Error(`OAuth Provider 错误: ${errorParam}`);
+        throw new Error(i18n.t(`editor:OAuthButtonRenderer.t_2`, { p0: errorParam }));
       }
 
       // P0-3: 校验 state 防 CSRF
       let savedState = "";
       try { savedState = sessionStorage.getItem("__webcraft_oauth_state") || ""; } catch {}
       if (!savedState || savedState !== state) {
-        throw new Error("State 校验失败，可能存在 CSRF 攻击");
+        throw new Error(i18n.t("editor:OAuthButtonRenderer.s_3"));
       }
       // 清除已使用的 state
       try { sessionStorage.removeItem("__webcraft_oauth_state"); } catch {}
 
       // P0-1: 用 code 换 token
       if (!tokenEndpoint) {
-        throw new Error("未配置 Token 端点，无法完成授权码交换");
+        throw new Error(i18n.t("editor:OAuthButtonRenderer.s_4"));
       }
 
       const tokenBody: Record<string, string> = {
@@ -146,7 +147,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
       if (usePKCE) {
         let verifier = "";
         try { verifier = sessionStorage.getItem("__webcraft_pkce_verifier") || ""; } catch {}
-        if (!verifier) throw new Error("PKCE verifier 丢失，无法完成 token 交换");
+        if (!verifier) throw new Error(i18n.t("editor:OAuthButtonRenderer.s_5"));
         tokenBody.code_verifier = verifier;
         try { sessionStorage.removeItem("__webcraft_pkce_verifier"); } catch {}
       } else if (clientSecret) {
@@ -161,7 +162,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
 
       if (!tokenRes.ok) {
         const errText = await tokenRes.text();
-        throw new Error(`Token 端点返回 ${tokenRes.status}: ${errText}`);
+        throw new Error(i18n.t(`editor:OAuthButtonRenderer.t_6`, { p0: tokenRes.status, p1: errText }));
       }
 
       const tokenData = await tokenRes.json();
@@ -171,7 +172,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
       const expiresAt = expiresInNum > 0 ? Date.now() + expiresInNum * 1000 : undefined;
 
       if (!accessToken) {
-        throw new Error("Token 端点未返回 access_token");
+        throw new Error(i18n.t("editor:OAuthButtonRenderer.s_7"));
       }
 
       // P0-1: 获取用户信息（如果配置了 userInfoEndpoint）
@@ -237,7 +238,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
   const handleClick = async () => {
     if (isEdit || loading) return;
     if (!authUrl || !clientId) {
-      setErrorMsg("请配置授权 URL 和 Client ID");
+      setErrorMsg(i18n.t("editor:OAuthButtonRenderer.s_8"));
       return;
     }
 
@@ -351,7 +352,7 @@ export function OAuthButtonRenderer({ config, mode }: ComponentRendererProps) {
             pointerEvents: "none",
           }}
         >
-          ⚠ 请配置授权 URL 和 Client ID
+          {i18n.t(`editor:OAuthButtonRenderer.t_9`)}
         </Typography>
       )}
     </Box>

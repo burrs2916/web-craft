@@ -9,6 +9,7 @@
  * 并在 `decor-options.test.ts` 里锁死「选项值集合 ⊇ 几何真正识别的集合」。
  */
 
+import i18n from "../../../core/i18n";
 import { num, str } from "../cssDecls";
 import type { DecorStroke } from "./types";
 
@@ -46,19 +47,19 @@ export function decorLineDash(lineStyle: string): string {
 
 /** 边框样式选项（描边类形状共用；`dash-dot` 由 `decorBorderDash` 消费） */
 export const DECOR_BORDER_STYLE_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "实线", value: "solid" },
-  { label: "虚线", value: "dashed" },
-  { label: "点线", value: "dotted" },
-  { label: "点划线", value: "dash-dot" },
-  { label: "无边框", value: "none" },
+  { label: i18n.t("editor:stroke.label_1"), value: "solid" },
+  { label: i18n.t("editor:stroke.label_2"), value: "dashed" },
+  { label: i18n.t("editor:stroke.label_3"), value: "dotted" },
+  { label: i18n.t("editor:stroke.label_4"), value: "dash-dot" },
+  { label: i18n.t("editor:stroke.label_5"), value: "none" },
 ];
 
 /** 线条样式选项（线条/箭头/分隔线/波浪/网格/斜线共用；由 `decorLineDash` 消费） */
 export const DECOR_LINE_STYLE_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "实线", value: "solid" },
-  { label: "虚线", value: "dashed" },
-  { label: "点线", value: "dotted" },
-  { label: "点划线", value: "dash-dot" },
+  { label: i18n.t("editor:stroke.label_6"), value: "solid" },
+  { label: i18n.t("editor:stroke.label_7"), value: "dashed" },
+  { label: i18n.t("editor:stroke.label_8"), value: "dotted" },
+  { label: i18n.t("editor:stroke.label_9"), value: "dash-dot" },
 ];
 
 /* ──────────────────────────────────────────────
@@ -81,16 +82,16 @@ export const DECOR_LINE_STYLE_OPTIONS: Array<{ label: string; value: string }> =
 
 /** 端点样式选项（面板 select 与取值白名单共用） */
 export const DECOR_LINECAP_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "平头", value: "butt" },
-  { label: "圆头", value: "round" },
-  { label: "方头", value: "square" },
+  { label: i18n.t("editor:stroke.label_10"), value: "butt" },
+  { label: i18n.t("editor:stroke.label_11"), value: "round" },
+  { label: i18n.t("editor:stroke.label_12"), value: "square" },
 ];
 
 /** 转折样式选项 */
 export const DECOR_LINEJOIN_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "尖角", value: "miter" },
-  { label: "圆角", value: "round" },
-  { label: "斜角", value: "bevel" },
+  { label: i18n.t("editor:stroke.label_13"), value: "miter" },
+  { label: i18n.t("editor:stroke.label_14"), value: "round" },
+  { label: i18n.t("editor:stroke.label_15"), value: "bevel" },
 ];
 
 /**

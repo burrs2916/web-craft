@@ -18,6 +18,7 @@
  *    `rateTextCore` / `rateSubmitValue` —— 以 `toString()` 内联进脚本，而不是在脚本里再抄一份规则。
  */
 
+import i18n from "../../core/i18n";
 import type { CssDecls } from "./cssDecls";
 import { SHAPE_RADIUS } from "./fieldStyle";
 import { STAGE_ALIGN_DEFAULT, STAGE_VALIGN_DEFAULT } from "./scaleFit";
@@ -33,9 +34,9 @@ export const RATE_ICON_PATHS: Record<string, string> = {
 
 /** 面板「图标」下拉的选项（与上面这张表同源，避免出现选得到却无路径的取值） */
 export const RATE_ICON_OPTIONS = [
-  { label: "星形", value: "star" },
-  { label: "心形", value: "heart" },
-  { label: "点赞", value: "like" },
+  { label: i18n.t("editor:rateStyle.label_1"), value: "star" },
+  { label: i18n.t("editor:rateStyle.label_2"), value: "heart" },
+  { label: i18n.t("editor:rateStyle.label_3"), value: "like" },
 ];
 
 /** 尺寸档位 → 图标边长（编辑区与发布端共用这一张表） */
@@ -43,18 +44,18 @@ export const RATE_SIZE_MAP: Record<string, number> = { small: 16, medium: 22, la
 
 /** 面板「尺寸」下拉的选项（同上，与尺寸表同源） */
 export const RATE_SIZE_OPTIONS = [
-  { label: "小", value: "small" },
-  { label: "中", value: "medium" },
-  { label: "大", value: "large" },
+  { label: i18n.t("editor:rateStyle.label_4"), value: "small" },
+  { label: i18n.t("editor:rateStyle.label_5"), value: "medium" },
+  { label: i18n.t("editor:rateStyle.label_6"), value: "large" },
 ];
 
 /** 分值 → 文案（编辑区与发布端共用这一张表） */
 export const RATE_TEXT_MAP: Record<number, string> = {
-  1: "很差",
-  2: "不满意",
-  3: "一般",
-  4: "满意",
-  5: "很满意",
+  1: i18n.t("editor:rateStyle.s_7"),
+  2: i18n.t("editor:rateStyle.s_8"),
+  3: i18n.t("editor:rateStyle.s_9"),
+  4: i18n.t("editor:rateStyle.s_10"),
+  5: i18n.t("editor:rateStyle.s_11"),
 };
 
 /**
@@ -67,6 +68,8 @@ export const RATE_TEXT_MAP: Record<number, string> = {
  * 自包含性由 `segmented-rate.test.ts` 用 `new Function` 脱离模块求值守护。
  */
 export function rateTextCore(textMap: Record<number, string>, allowHalf: boolean, displayValue: number): string {
+  // 自包含（toString 内联进发布端）：字面量后缀，发布端语言由 codegen 注入时按生成语言替换；
+  // 编辑区的实时语言版见 rateTextOf。
   if (allowHalf && displayValue % 1 !== 0) return String(displayValue) + " 分";
   return textMap[Math.ceil(displayValue)] || String(displayValue) + " 分";
 }
@@ -74,9 +77,12 @@ export function rateTextCore(textMap: Record<number, string>, allowHalf: boolean
 /**
  * 分值 → 显示文案（编辑区与发布端初始 HTML 共用）。
  * 半星且为非整数时优先给 `n 分`，否则按向上取整查文案表，查不到再用 `n 分` 兜底。
+ * 编辑区版：走 i18n（英文态后缀 pts）；与自包含的 rateTextCore 逐项一致（zh 口径由契约测试锁）。
  */
 export function rateTextOf(displayValue: number, allowHalf = false): string {
-  return rateTextCore(RATE_TEXT_MAP, allowHalf, displayValue);
+  const suffix = i18n.t("editor:rateStyle.s_12");
+  if (allowHalf && displayValue % 1 !== 0) return String(displayValue) + suffix;
+  return RATE_TEXT_MAP[Math.ceil(displayValue)] || String(displayValue) + i18n.t("editor:rateStyle.s_13");
 }
 
 /**

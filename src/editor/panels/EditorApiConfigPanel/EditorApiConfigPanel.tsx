@@ -8,6 +8,7 @@ import { ApiDefinitionSection } from "./ApiDefinitionSection";
 import { ComponentApiSection } from "./ComponentApiSection";
 import { useEditorStore } from "../../../store/editorStore";
 import { useEffectiveSiteMode } from "../apiPanelShared";
+import i18n from "../../../core/i18n";
 
 /**
  * EditorApiConfigPanel — 右侧面板「🔗 API」Tab 主容器
@@ -64,22 +65,28 @@ export function EditorApiConfigPanel({ componentId, onNavigateToEvent }: EditorA
           <TextField
             select
             size="small"
-            label="站点模式"
+            label={i18n.t("editor:EditorApiConfigPanel.s_1")}
             value={siteMode}
             onChange={(e) => setApiConfig({ siteMode: e.target.value as "static" | "dynamic" | "auto" })}
             sx={{ width: 190, '& .MuiInputBase-input': { fontSize: 11, py: 0.4 } }}
           >
-            <MenuItem value="auto">自动（当前判定：{effective === "static" ? "静态" : "动态"}）</MenuItem>
-            <MenuItem value="dynamic">动态（依赖 API）</MenuItem>
-            <MenuItem value="static">静态（离线内联数据）</MenuItem>
+            <MenuItem value="auto">
+              {i18n.t("editor:EditorApiConfigPanel.s_2", {
+                p0: effective === "static"
+                  ? i18n.t("editor:EditorApiConfigPanel.s_3")
+                  : i18n.t("editor:EditorApiConfigPanel.s_4"),
+              })}
+            </MenuItem>
+            <MenuItem value="dynamic">{i18n.t("editor:EditorApiConfigPanel.s_5")}</MenuItem>
+            <MenuItem value="static">{i18n.t("editor:EditorApiConfigPanel.s_6")}</MenuItem>
           </TextField>
           <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.5, flex: 1 }}>
             {source === "inferred"
-              ? "自动判定随内容更新；后端依赖组件只在动态站可用"
+              ? i18n.t("editor:EditorApiConfigPanel.s_7")
               : siteMode === "static"
-                ? "静态站：后端依赖组件已禁用，发布时降级渲染"
-                : "动态站：全部组件可用，装配后须配 baseUrl"}
-            根地址/认证/超时在「我的网站 → 全局配置」维护
+                ? i18n.t("editor:EditorApiConfigPanel.s_8")
+                : i18n.t("editor:EditorApiConfigPanel.s_9")}
+            {i18n.t("editor:EditorApiConfigPanel.s_10")}
           </Typography>
         </Box>
 

@@ -401,9 +401,9 @@ export function SceneEditor() {
           .then((scene) => {
             if (!scene?.apiConfig || useSceneStore.getState().activeSceneId !== payload.sceneId) return;
             useEditorStore.getState().setApiConfig(scene.apiConfig);
-            logger.info("SceneEditor", "Agent 写入全局配置，已重载 apiConfig", { sceneId: payload.sceneId });
+            logger.info("SceneEditor", i18n.t("editor:SceneEditor.s_1"), { sceneId: payload.sceneId });
           })
-          .catch((err) => logger.error("SceneEditor", "重载全局配置失败", { err: String(err) }));
+          .catch((err) => logger.error("SceneEditor", i18n.t("editor:SceneEditor.s_2"), { err: String(err) }));
       }),
     ).then((fn) => {
       if (alive) unlisten = fn;
@@ -862,7 +862,7 @@ export function SceneEditor() {
       </Box>
 
       {/* 刀 44（第四十四轮）：AI ↔ 画布执行端。挂在场景判断**之外**，
-          这样"编辑器开着但没选场景"时 AI 收到的是明确的 WC_CANVAS_NO_SCENE，而不是 25s 超时。 */}
+          这样i18n.t("editor:SceneEditor.s_3")时 AI 收到的是明确的 WC_CANVAS_NO_SCENE，而不是 25s 超时。 */}
       <CanvasOpsHost sceneId={activeSceneId} sceneName={activeScene?.name} />
 
       {/* 刀 53：AI 对话面板**必须在编辑器窗口内**，不能跳去 AI 助手页 —— 一跳路由，

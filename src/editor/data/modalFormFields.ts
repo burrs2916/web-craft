@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 弹出框 / 抽屉的「表单字段」配置口径 —— 三处共用（编辑区 ModalRenderer、发布端 modal.ts / drawer.ts）。
  *
@@ -23,18 +24,18 @@ export interface ModalFormField {
 
 /** 弹窗表单可用的控件类型（属性栏下拉候选 = 这份，两端口径同源） */
 export const MODAL_FORM_FIELD_TYPES: Array<{ label: string; value: string }> = [
-  { label: "单行文本", value: "text" },
-  { label: "多行文本", value: "textarea" },
-  { label: "密码", value: "password" },
-  { label: "邮箱", value: "email" },
-  { label: "数字", value: "number" },
-  { label: "下拉选择", value: "select" },
-  { label: "多选", value: "checkbox" },
-  { label: "开关", value: "switch" },
-  { label: "滑块", value: "slider" },
-  { label: "日期", value: "date" },
-  { label: "时间", value: "time" },
-  { label: "文件上传", value: "file" },
+  { label: i18n.t("editor:modalFormFields.label_1"), value: "text" },
+  { label: i18n.t("editor:modalFormFields.label_2"), value: "textarea" },
+  { label: i18n.t("editor:modalFormFields.label_3"), value: "password" },
+  { label: i18n.t("editor:modalFormFields.label_4"), value: "email" },
+  { label: i18n.t("editor:modalFormFields.label_5"), value: "number" },
+  { label: i18n.t("editor:modalFormFields.label_6"), value: "select" },
+  { label: i18n.t("editor:modalFormFields.label_7"), value: "checkbox" },
+  { label: i18n.t("editor:modalFormFields.label_8"), value: "switch" },
+  { label: i18n.t("editor:modalFormFields.label_9"), value: "slider" },
+  { label: i18n.t("editor:modalFormFields.label_10"), value: "date" },
+  { label: i18n.t("editor:modalFormFields.label_11"), value: "time" },
+  { label: i18n.t("editor:modalFormFields.label_12"), value: "file" },
 ];
 
 /** 下拉/多选才需要「候选值」，其余控件类型藏掉这个字段（面板别留用不上的输入框） */

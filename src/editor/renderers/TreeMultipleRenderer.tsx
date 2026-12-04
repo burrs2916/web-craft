@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -283,12 +284,12 @@ export function TreeMultipleRenderer(props: ComponentRendererProps) {
         </Box>
         {isLoading(key) && (
           <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.loadingColor }}>
-            加载中…
+            {i18n.t(`editor:TreeMultipleRenderer.t_1`)}
           </Box>
         )}
         {!isLoading(key) && isFailed(key) && (
           <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.errorColor }}>
-            加载失败
+            {i18n.t(`editor:TreeMultipleRenderer.t_2`)}
           </Box>
         )}
       </Box>
@@ -352,7 +353,7 @@ export function TreeMultipleRenderer(props: ComponentRendererProps) {
         opacity: 0.7,
       }}
     >
-      已选 {selected.size} 项
+      {i18n.t(`editor:TreeMultipleRenderer.t_3`, { p0: selected.size })}
     </Box>
   );
 

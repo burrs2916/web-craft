@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 /**
  * 数据集折线图「数据转换步骤」—— 编辑区唯一本体（2026-10-30 按柱状图规格去 JSON 化）。
  *
@@ -69,13 +70,13 @@ export const DATASET_FILTER_OP_KEYS: Record<DatasetFilterOp, string> = {
 
 /** 面板下拉顺序与文案（契约锁锁「面板档位 = 本表键集」） */
 export const DATASET_FILTER_OP_PRESETS: ReadonlyArray<{ label: string; value: DatasetFilterOp }> = [
-  { label: "等于", value: "eq" },
-  { label: "不等于", value: "ne" },
-  { label: "大于", value: "gt" },
-  { label: "大于等于", value: "gte" },
-  { label: "小于", value: "lt" },
-  { label: "小于等于", value: "lte" },
-  { label: "正则匹配", value: "reg" },
+  { label: i18n.t("editor:chartDatasetTransform.label_1"), value: "eq" },
+  { label: i18n.t("editor:chartDatasetTransform.label_2"), value: "ne" },
+  { label: i18n.t("editor:chartDatasetTransform.label_3"), value: "gt" },
+  { label: i18n.t("editor:chartDatasetTransform.label_4"), value: "gte" },
+  { label: i18n.t("editor:chartDatasetTransform.label_5"), value: "lt" },
+  { label: i18n.t("editor:chartDatasetTransform.label_6"), value: "lte" },
+  { label: i18n.t("editor:chartDatasetTransform.label_7"), value: "reg" },
 ];
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

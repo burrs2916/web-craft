@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -98,12 +99,12 @@ export function EditorContextMenu({ position, componentId, onClose }: ContextMen
     >
       <Box sx={{ px: 1.5, py: 0.5, mb: 0.5 }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase" }}>
-          操作
+          {i18n.t(`editor:EditorContextMenu.t_12`)}
         </Typography>
       </Box>
       <MenuItem onClick={() => handleAction(() => duplicateComponent(componentId))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}><ContentCopyIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>复制</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_1")}</ListItemText>
         <Typography sx={shortcutSx}>⌘C</Typography>
       </MenuItem>
       <MenuItem
@@ -112,53 +113,53 @@ export function EditorContextMenu({ position, componentId, onClose }: ContextMen
         sx={itemSx}
       >
         <ListItemIcon sx={{ minWidth: 28 }}><ContentPasteIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>粘贴</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_2")}</ListItemText>
         <Typography sx={shortcutSx}>⌘V</Typography>
       </MenuItem>
 
       <Box sx={{ px: 1.5, py: 0.5, mt: 1, mb: 0.5 }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase" }}>
-          排列
+          {i18n.t(`editor:EditorContextMenu.t_13`)}
         </Typography>
       </Box>
       <MenuItem onClick={() => handleAction(() => reorderComponent(componentId, comp.zIndex + 1))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}><ArrowUpwardIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>上移一层</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_3")}</ListItemText>
       </MenuItem>
       <MenuItem onClick={() => handleAction(() => reorderComponent(componentId, Math.max(0, comp.zIndex - 1)))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}><ArrowDownwardIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>下移一层</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_4")}</ListItemText>
       </MenuItem>
       <MenuItem onClick={() => handleAction(() => reorderComponent(componentId, 9999))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}><FlipToFrontIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>置顶</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_5")}</ListItemText>
       </MenuItem>
       <MenuItem onClick={() => handleAction(() => reorderComponent(componentId, 0))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}><FlipToBackIcon sx={{ fontSize: 16 }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>置底</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_6")}</ListItemText>
       </MenuItem>
 
       <Box sx={{ px: 1.5, py: 0.5, mt: 1, mb: 0.5 }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase" }}>
-          显示
+          {i18n.t(`editor:EditorContextMenu.t_14`)}
         </Typography>
       </Box>
       <MenuItem onClick={() => handleAction(() => updateComponent(componentId, { locked: !comp.locked }))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}>
           {comp.locked ? <LockOpenIcon sx={{ fontSize: 16 }} /> : <LockIcon sx={{ fontSize: 16 }} />}
         </ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{comp.locked ? "解锁" : "锁定"}</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{comp.locked ? i18n.t("editor:EditorContextMenu.s_7") : i18n.t("editor:EditorContextMenu.s_8")}</ListItemText>
       </MenuItem>
       <MenuItem onClick={() => handleAction(() => updateComponent(componentId, { visible: !comp.visible }))} sx={itemSx}>
         <ListItemIcon sx={{ minWidth: 28 }}>
           {comp.visible ? <VisibilityOffIcon sx={{ fontSize: 16 }} /> : <VisibilityIcon sx={{ fontSize: 16 }} />}
         </ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{comp.visible ? "隐藏" : "显示"}</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{comp.visible ? i18n.t("editor:EditorContextMenu.s_9") : i18n.t("editor:EditorContextMenu.s_10")}</ListItemText>
       </MenuItem>
 
       <Box sx={{ px: 1.5, py: 0.5, mt: 1, mb: 0.5 }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase" }}>
-          危险
+          {i18n.t(`editor:EditorContextMenu.t_15`)}
         </Typography>
       </Box>
       <MenuItem
@@ -166,7 +167,7 @@ export function EditorContextMenu({ position, componentId, onClose }: ContextMen
         sx={{ ...itemSx, color: "error.main", "&:hover": { backgroundColor: "error.light", color: "error.dark" } }}
       >
         <ListItemIcon sx={{ minWidth: 28 }}><DeleteIcon sx={{ fontSize: 16, color: "error.main" }} /></ListItemIcon>
-        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>删除</ListItemText>
+        <ListItemText sx={{ "& .MuiListItemText-primary": { fontSize: 13 } }}>{i18n.t("editor:EditorContextMenu.s_11")}</ListItemText>
       </MenuItem>
     </Menu>
   );

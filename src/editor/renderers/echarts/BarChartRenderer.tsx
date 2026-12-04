@@ -7,6 +7,7 @@ import type { ComponentRendererProps } from "../../../types/editor";
 import { useChartData } from "./useChartData";
 import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
 import { SERIES_PALETTE, resolveSeriesColor } from "../../chart/chartPalettes";
+import i18n from "../../../core/i18n";
 
 /**
  * 柱状图 — 对标 sprayv2 工业风格 + 响应式字体
@@ -35,7 +36,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
   const values = showApiEmpty
     ? []
     : (config.values as number[] | number[][]) || [120, 200, 150, 80, 70, 110, 130];
-  const seriesName = (config.seriesName as string | string[]) || "数据";
+  const seriesName = (config.seriesName as string | string[]) || i18n.t("editor:BarChartRenderer.s_1");
   // seriesColors 不在此处预处理：取色统一走 chartPalettes.resolveSeriesColor（见下方柱体颜色），
   // 它认 null / 洞 为「未写」，与属性面板色块、发布端孪生三处同一个判据。
   const borderRadius = (config.borderRadius as number) ?? 4;
@@ -146,7 +147,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
 
     // 数据条
     series.push({
-      name: seriesNames[0] || "数据",
+      name: seriesNames[0] || i18n.t("editor:BarChartRenderer.s_2"),
       type: "bar",
       yAxisIndex: 0,
       data,
@@ -166,7 +167,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
 
     // 外框条
     series.push({
-      name: "框",
+      name: i18n.t("editor:BarChartRenderer.name_框_4"),
       type: "bar",
       yAxisIndex: 1,
       barGap: "-100%",
@@ -192,7 +193,7 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
         : color;
 
       const mainBar: Record<string, unknown> = {
-        name: seriesNames[i] || `系列${i + 1}`,
+        name: seriesNames[i] || i18n.t("editor:BarChartRenderer.t_3", { p0: i + 1 }),
         type: "bar",
         data,
         barWidth: barWidthVal,
@@ -231,7 +232,9 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
       // 双层边框条
       if (showBorder) {
         const borderBar: Record<string, unknown> = {
-          name: `${seriesNames[i] || `系列${i + 1}`}框`,
+          name: i18n.t("editor:BarChartRenderer.t_5", {
+            p0: seriesNames[i] || i18n.t("editor:BarChartRenderer.t_3", { p0: i + 1 }),
+          }),
           type: "bar",
           barGap: "-100%",
           barWidth: `${borderWidth}px`,
@@ -365,12 +368,12 @@ export function BarChartRenderer({ config, width, height }: ComponentRendererPro
     : !isApi
       ? null
       : loading
-        ? { label: "数据加载中…", color: "rgba(33,150,243,0.92)" }
+        ? { label: i18n.t("editor:BarChartRenderer.label_数据加载中_1"), color: "rgba(33,150,243,0.92)" }
         : error
-          ? { label: `接口错误：${error}`, color: "rgba(211,47,47,0.92)" }
+          ? { label: i18n.t("editor:BarChartRenderer.t_7", { p0: error }), color: "rgba(211,47,47,0.92)" }
           : blocked
-            ? { label: "静态模式：接口已停用", color: "rgba(237,108,2,0.92)" }
-            : { label: "✓ 接口数据已接入", color: "rgba(46,160,67,0.92)" };
+            ? { label: i18n.t("editor:BarChartRenderer.label_静态模式_接口已停用_2"), color: "rgba(237,108,2,0.92)" }
+            : { label: i18n.t("editor:BarChartRenderer.label_接口数据已接入_3"), color: "rgba(46,160,67,0.92)" };
 
   return (
     <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>

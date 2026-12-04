@@ -13,6 +13,7 @@
  * - 今天：`showTodayHighlight` 关 → 边框圈与背景**都**不画，两个颜色一起不参与
  * - 选中：无开关（选中是日历的核心反馈，不该关），只有两种颜色
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
@@ -37,32 +38,32 @@ const GROUPS: Group[] = [
   {
     key: "weekend",
     icon: <StarIcon fontSize="small" />,
-    title: "周末",
+    title: i18n.t("editor:CalendarColorEditor.title_1"),
     toggleKey: "showWeekend",
-    colors: [{ key: "weekendColor", label: "文字色" }],
-    hint: "关掉后周末和普通日一样显示",
+    colors: [{ key: "weekendColor", label: i18n.t("editor:CalendarColorEditor.label_2") }],
+    hint: i18n.t("editor:CalendarColorEditor.hint_3"),
   },
   {
     key: "today",
     icon: <CalendarTodayIcon fontSize="small" />,
-    title: "今天",
+    title: i18n.t("editor:CalendarColorEditor.title_4"),
     toggleKey: "showTodayHighlight",
     colors: [
-      { key: "todayBorderColor", label: "边框色" },
-      { key: "todayBgColor", label: "背景色" },
+      { key: "todayBorderColor", label: i18n.t("editor:CalendarColorEditor.label_5") },
+      { key: "todayBgColor", label: i18n.t("editor:CalendarColorEditor.label_6") },
     ],
-    hint: "关掉后今天只显示一个加粗日号",
+    hint: i18n.t("editor:CalendarColorEditor.hint_7"),
   },
   {
     key: "selected",
     icon: <TouchAppIcon fontSize="small" />,
-    title: "选中",
+    title: i18n.t("editor:CalendarColorEditor.title_8"),
     toggleKey: null,
     colors: [
-      { key: "selectedBgColor", label: "背景色" },
-      { key: "selectedTextColor", label: "文字色" },
+      { key: "selectedBgColor", label: i18n.t("editor:CalendarColorEditor.label_9") },
+      { key: "selectedTextColor", label: i18n.t("editor:CalendarColorEditor.label_10") },
     ],
-    hint: "点某一天时那格的底色与文字色",
+    hint: i18n.t("editor:CalendarColorEditor.hint_11"),
   },
 ];
 
@@ -96,7 +97,7 @@ export function CalendarColorEditor({
                 <FormControlLabel
                   labelPlacement="start"
                   sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-                  label={on ? "已启用" : "已关闭"}
+                  label={on ? i18n.t("editor:CalendarColorEditor.s_12") : i18n.t("editor:CalendarColorEditor.s_13")}
                   control={
                     <Switch
                       size="small"
@@ -150,7 +151,7 @@ function ColorSlot({
   const isHex = /^#[0-9a-fA-F]{3,8}$/.test(value);
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-      <Tooltip title={value || "未设置"}>
+      <Tooltip title={value || i18n.t("editor:CalendarColorEditor.s_14")}>
         <Box
           sx={{
             position: "relative",
@@ -188,7 +189,7 @@ function ColorSlot({
         <Box
           component="input"
           value={value}
-          placeholder="默认"
+          placeholder={i18n.t("editor:CalendarColorEditor.s_15")}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
           sx={{
             width: "100%",

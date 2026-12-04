@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
@@ -58,7 +59,7 @@ export function CredentialSection({ cfg, st, actions, isEdit }: CredentialSectio
               <TextField
                 key={param.id}
                 label={param.label + (param.required ? " *" : "")}
-                placeholder={param.description || `请输入${param.label}`}
+                placeholder={param.description || i18n.t(`editor:CredentialSection.t_1`, { p0: param.label })}
                 type={param.isSecret ? (showPw ? "text" : "password") : "text"}
                 value={val}
                 onChange={(e) => st.setDynamicValues((prev) => ({ ...prev, [param.id]: e.target.value }))}
@@ -210,7 +211,7 @@ export function CredentialSection({ cfg, st, actions, isEdit }: CredentialSectio
                   fontSize: `${cfg.captchaFontSize - 2}px`,
                 }}
               >
-                {!cfg.captchaEndpoint && "验证码"}
+                {!cfg.captchaEndpoint && i18n.t("editor:CredentialSection.s_2")}
               </Box>
             </Box>
           )}
@@ -231,7 +232,7 @@ export function CredentialSection({ cfg, st, actions, isEdit }: CredentialSectio
                 flexShrink: 0,
               }}
             >
-              {cfg.captchaType === "slider" ? "滑块验证码（发布环境显示）" : "点选验证码（发布环境显示）"}
+              {cfg.captchaType === "slider" ? i18n.t("editor:CredentialSection.s_3") : i18n.t("editor:CredentialSection.s_4")}
             </Box>
           )}
         </>

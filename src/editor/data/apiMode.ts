@@ -20,6 +20,7 @@
  * 本文件把判定收成一份；编辑区渲染器、发布端 codegen 一律调它，禁止再各自抄字面量。
  */
 
+import i18n from "../../core/i18n";
 import { resolveEffectiveDataConfig, type EffectiveSourceShape } from "../../shared/resolveDataConfig";
 import { dataSourceIdOf } from "../../shared/dataSourceId";
 
@@ -131,21 +132,21 @@ export function describeDataMode(
     if (mode === "api" && (url || path)) {
       return {
         level: "ok",
-        text: "已绑定全局数据源",
-        detail: `取数来自该数据源（${url || path}），画布会随接口返回实时刷新`,
+        text: i18n.t("editor:apiMode.text_1"),
+        detail: i18n.t(`editor:apiMode.t_2`, { p0: url || path }),
       };
     }
     if (mode === "api") {
       return {
         level: "warn",
-        text: "已绑定的数据源未配置接口地址",
-        detail: "组件当前按静态数据渲染；到「数据源」里补好「API 地址」或「接口路径」后才会真正请求",
+        text: i18n.t("editor:apiMode.text_3"),
+        detail: i18n.t("editor:apiMode.detail_4"),
       };
     }
     return {
       level: "ok",
-      text: "已绑定全局数据源",
-      detail: "该数据源是静态型，本组件数据直接来自它；下方自带的接口配置暂不生效",
+      text: i18n.t("editor:apiMode.text_5"),
+      detail: i18n.t("editor:apiMode.detail_6"),
     };
   }
 
@@ -155,8 +156,8 @@ export function describeDataMode(
   if (str(o.dataSourceId)) {
     return {
       level: "ok",
-      text: "已绑定全局数据源",
-      detail: "本组件数据来自该数据源；下方自带静态/接口配置暂不生效",
+      text: i18n.t("editor:apiMode.text_7"),
+      detail: i18n.t("editor:apiMode.detail_8"),
     };
   }
 
@@ -168,14 +169,14 @@ export function describeDataMode(
   if (url || path) {
     return {
       level: "ok",
-      text: "接口模式已启用",
-      detail: `数据来自 ${url || path}，画布会随接口返回实时刷新`,
+      text: i18n.t("editor:apiMode.text_9"),
+      detail: i18n.t(`editor:apiMode.t_10`, { p0: url || path }),
     };
   }
   // 关键缺口：选了接口却没给地址 —— 旧行为是组件静默按静态渲染，用户以为接口生效
   return {
     level: "warn",
-    text: "接口模式已启用，但地址未配置",
-    detail: "组件当前按静态数据渲染；填好「API 地址」或「接口路径」后才会真正请求",
+    text: i18n.t("editor:apiMode.text_11"),
+    detail: i18n.t("editor:apiMode.detail_12"),
   };
 }

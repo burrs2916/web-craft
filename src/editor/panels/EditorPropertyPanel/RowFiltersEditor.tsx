@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -21,13 +22,13 @@ import {
 // 无列定义时字段名退化为文本输入。
 
 const OP_OPTIONS: Array<{ value: RowFilterOp; label: string; needsValue: boolean }> = [
-  { value: "contains", label: "包含", needsValue: true },
-  { value: "eq", label: "等于", needsValue: true },
-  { value: "ne", label: "不等于", needsValue: true },
-  { value: "gt", label: "大于", needsValue: true },
-  { value: "lt", label: "小于", needsValue: true },
-  { value: "empty", label: "为空", needsValue: false },
-  { value: "notEmpty", label: "非空", needsValue: false },
+  { value: "contains", label: i18n.t("editor:RowFiltersEditor.label_1"), needsValue: true },
+  { value: "eq", label: i18n.t("editor:RowFiltersEditor.label_2"), needsValue: true },
+  { value: "ne", label: i18n.t("editor:RowFiltersEditor.label_3"), needsValue: true },
+  { value: "gt", label: i18n.t("editor:RowFiltersEditor.label_4"), needsValue: true },
+  { value: "lt", label: i18n.t("editor:RowFiltersEditor.label_5"), needsValue: true },
+  { value: "empty", label: i18n.t("editor:RowFiltersEditor.label_6"), needsValue: false },
+  { value: "notEmpty", label: i18n.t("editor:RowFiltersEditor.label_7"), needsValue: false },
 ];
 
 const OP_LABEL = new Map(OP_OPTIONS.map((o) => [o.value, o.label]));
@@ -72,7 +73,7 @@ export function RowFiltersEditorField({
     <Box>
       {rules.length === 0 && (
         <Typography sx={{ fontSize: 9, color: "text.disabled", mb: 0.5 }}>
-          无规则 = 显示全部行。添加规则后仅显示满足全部条件的行
+          {i18n.t(`editor:RowFiltersEditor.t_11`)}
         </Typography>
       )}
 
@@ -99,7 +100,7 @@ export function RowFiltersEditorField({
             ) : (
               <TextField
                 size="small"
-                placeholder="字段名"
+                placeholder={i18n.t("editor:RowFiltersEditor.s_8")}
                 value={drafts[String(idx)] ?? rule.field}
                 onChange={(e) => setDrafts((d) => ({ ...d, [idx]: e.target.value }))}
                 onBlur={() => {
@@ -129,7 +130,7 @@ export function RowFiltersEditorField({
             {needsValue && (
               <TextField
                 size="small"
-                placeholder="值"
+                placeholder={i18n.t("editor:RowFiltersEditor.s_9")}
                 value={drafts[`v${idx}`] ?? rule.value ?? ""}
                 onChange={(e) => setDrafts((d) => ({ ...d, [`v${idx}` as unknown as number]: e.target.value }))}
                 onBlur={() => {
@@ -158,11 +159,11 @@ export function RowFiltersEditorField({
         onClick={addRule}
         sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "#0D9488" }}
       >
-        + 添加过滤规则
+        {i18n.t(`editor:RowFiltersEditor.t_12`)}
       </Button>
       {rules.length > 0 && (
         <Typography sx={{ fontSize: 9, color: "text.disabled", mt: 0.25 }}>
-          {rules.map((r) => `${r.field} ${OP_LABEL.get(r.op) ?? r.op}${OP_NEEDS_VALUE.get(r.op) !== false ? ` "${r.value ?? ""}"` : ""}`).join(" 且 ")}
+          {rules.map((r) => `${r.field} ${OP_LABEL.get(r.op) ?? r.op}${OP_NEEDS_VALUE.get(r.op) !== false ? ` "${r.value ?? ""}"` : ""}`).join(i18n.t("editor:RowFiltersEditor.s_10"))}
         </Typography>
       )}
     </Box>

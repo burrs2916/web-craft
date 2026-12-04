@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -325,12 +326,12 @@ export function TreeCheckboxRenderer(props: ComponentRendererProps) {
         {/* 懒加载行内提示（与 tree-multiple 同文案；发布端 -hint 早已存在，此处补编辑端观感） */}
         {isLoading(key) && (
           <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.loadingColor }}>
-            加载中…
+            {i18n.t(`editor:TreeCheckboxRenderer.t_1`)}
           </Box>
         )}
         {!isLoading(key) && isFailed(key) && (
           <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.errorColor }}>
-            加载失败
+            {i18n.t(`editor:TreeCheckboxRenderer.t_2`)}
           </Box>
         )}
       </Box>

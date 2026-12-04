@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent } from "react";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -94,7 +95,7 @@ function renderCellContent(row: TableRow, col: ColumnDef): React.ReactNode {
     ) : null;
   }
   if (col.type === "boolean") {
-    const on = value === "是";
+    const on = value === i18n.t("editor:TableRenderer.s_1");
     return (
       <Box
         component="span"
@@ -253,7 +254,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
 
   // ── 搜索状态 ──
   const showSearch = config.showSearch === true;
-  const searchPlaceholder = (config.searchPlaceholder as string) || "搜索…";
+  const searchPlaceholder = (config.searchPlaceholder as string) || i18n.t("editor:TableRenderer.s_2");
   const [searchText, setSearchText] = useState("");
 
   // ── 分页状态（page/pageSize 已在上面取数之前声明，这里只补派生的判据）──
@@ -424,7 +425,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
   } as const;
   const renderEditControl = (col: ColumnDef) => {
     if (col.type === "boolean" || col.type === "select") {
-      const base = col.type === "boolean" ? ["是", "否"] : Array.isArray(col.options) ? col.options.map(String) : [];
+      const base = col.type === "boolean" ? [i18n.t("editor:TableRenderer.s_3"), i18n.t("editor:TableRenderer.s_4")] : Array.isArray(col.options) ? col.options.map(String) : [];
       const list = col.type === "select" && editValue !== "" && !base.includes(editValue) ? [editValue, ...base] : base;
       return (
         <Box
@@ -592,7 +593,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
               cursor: "pointer",
             }}
           >
-            导出 CSV
+            {i18n.t(`editor:TableRenderer.t_9`)}
           </Box>
         </Box>
       )}
@@ -687,7 +688,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
                           component="span"
                           data-col-resizer={i}
                           onMouseDown={handleResizeStart(i, colWidthPx(i) || 100)}
-                          title="拖拽调整列宽"
+                          title={i18n.t("editor:TableRenderer.s_5")}
                           sx={{
                             position: "absolute",
                             top: 0,
@@ -836,7 +837,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
                               key={`${col.field}-${ci}`}
                               data-col-index={ci}
                               onDoubleClick={cellEditable ? () => startEdit(row, col) : undefined}
-                              title={cellEditable && !isEditingCell ? "双击编辑" : undefined}
+                              title={cellEditable && !isEditingCell ? i18n.t("editor:TableRenderer.s_6") : undefined}
                               sx={{
                                 ...tdDecl,
                                 ...(cellEditable ? { cursor: "cell" } : {}),
@@ -938,7 +939,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
             >
               {PAGE_SIZE_OPTIONS.map((n) => (
                 <Box component="option" key={n} value={n} sx={{ backgroundColor: "#1e1e2e" }}>
-                  {n} 条/页
+                  {i18n.t(`editor:TableRenderer.t_10`, { p0: n })}
                 </Box>
               ))}
             </Box>
@@ -983,7 +984,7 @@ export function TableRenderer({ config }: ComponentRendererProps) {
           {config.showQuickJumper === true && (
             <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: `${pg.gap}px`, ml: `${pg.gap}px` }}>
               {/* 跳页口径与发布端 bindPager 一致：回车 / 失焦都触发，越界夹取到 1~总页数，空值不动 */}
-              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>跳至</Box>
+              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>{i18n.t("editor:TableRenderer.s_7")}</Box>
               <Box
                 key={pageModel.current}
                 component="input"
@@ -998,10 +999,10 @@ export function TableRenderer({ config }: ComponentRendererProps) {
                 onBlur={(e: FocusEvent<HTMLInputElement>) => jumpToPage(e.target.value)}
                 sx={{ ...pagerFieldSx, width: 44, textAlign: "center" }}
               />
-              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>页</Box>
+              <Box component="span" sx={{ fontSize: pg.fontSize, color: pg.totalColor }}>{i18n.t("editor:TableRenderer.s_8")}</Box>
               {config.pagerGoButton === true && (
                 <Box component="button" sx={pagerSx} onClick={() => jumpInputRef.current && jumpToPage(jumpInputRef.current.value)}>
-                  跳
+                  {i18n.t(`editor:TableRenderer.t_11`)}
                 </Box>
               )}
             </Box>

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -51,7 +52,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
   const addPane = useCallback(() => {
     const newPane: PaneItem = {
       id: genPaneId(),
-      name: `面板 ${panes.length + 1}`,
+      name: i18n.t(`editor:PaneEditor.t_1`, { p0: panes.length + 1 }),
       content: "",
       bgColor: null,
     };
@@ -95,11 +96,11 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
       <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500, mb: 0.25 }}>
-        面板列表（点击行：展开编辑 + 画布切换到该面板）
+        {i18n.t(`editor:PaneEditor.t_12`)}
       </Typography>
       {panes.length === 0 && (
         <Typography sx={{ fontSize: 11.5, color: "text.disabled", fontStyle: "italic", py: 1, textAlign: "center" }}>
-          暂无面板，点击下方添加
+          {i18n.t(`editor:PaneEditor.t_13`)}
         </Typography>
       )}
       {panes.map((pane, i) => {
@@ -120,7 +121,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
           >
             {/* 行头：面板名称（hover 显示绑定用 ID） */}
             <Tooltip
-              title={`面板 ID（菜单绑定用）：${pane.id}`}
+              title={i18n.t(`editor:PaneEditor.t_2`, { p0: pane.id })}
               placement="top"
               disableInteractive
             >
@@ -159,7 +160,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {pane.name || "（未命名面板）"}
+                  {pane.name || i18n.t("editor:PaneEditor.s_3")}
                 </Typography>
               </Box>
             </Tooltip>
@@ -169,14 +170,14 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                 {/* 面板名称 */}
                 <TextField
                   size="small"
-                  label="面板名称"
+                  label={i18n.t("editor:PaneEditor.s_4")}
                   value={pane.name}
                   onChange={(e) => updatePane(pane.id, { name: e.target.value })}
                   sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
                 />
                 {/* 面板 ID（只读，供菜单项绑定时引用） */}
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <Typography sx={{ fontSize: 11, color: "text.disabled", flexShrink: 0 }}>面板 ID:</Typography>
+                  <Typography sx={{ fontSize: 11, color: "text.disabled", flexShrink: 0 }}>{i18n.t("editor:PaneEditor.s_5")}</Typography>
                   <Typography sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace" }}>
                     {pane.id}
                   </Typography>
@@ -184,12 +185,12 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                 {/* 面板内容 */}
                 <TextField
                   size="small"
-                  label="面板内容"
+                  label={i18n.t("editor:PaneEditor.s_6")}
                   value={pane.content}
                   onChange={(e) => updatePane(pane.id, { content: e.target.value })}
                   multiline
                   rows={4}
-                  placeholder="输入面板内容，API 模式下支持 {字段名} 插值"
+                  placeholder={i18n.t("editor:PaneEditor.s_7")}
                   sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
                 />
                 {/* 面板独立背景色 */}
@@ -200,7 +201,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                     onChange={(e) => updatePane(pane.id, { bgColor: e.target.checked ? "rgba(30,30,50,0.6)" : null })}
                   />
                   <Typography sx={{ fontSize: 11.5, color: "text.secondary", flexShrink: 0 }}>
-                    面板背景色
+                    {i18n.t(`editor:PaneEditor.t_14`)}
                   </Typography>
                   {pane.bgColor && (
                     <>
@@ -222,7 +223,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                 </Box>
                 {/* 操作栏（唯一的移动/删除入口） */}
                 <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
-                  <Tooltip title="上移">
+                  <Tooltip title={i18n.t("editor:PaneEditor.s_8")}>
                     <span>
                       <IconButton
                         size="small"
@@ -234,7 +235,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                       </IconButton>
                     </span>
                   </Tooltip>
-                  <Tooltip title="下移">
+                  <Tooltip title={i18n.t("editor:PaneEditor.s_9")}>
                     <span>
                       <IconButton
                         size="small"
@@ -246,7 +247,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
                       </IconButton>
                     </span>
                   </Tooltip>
-                  <Tooltip title="删除面板">
+                  <Tooltip title={i18n.t("editor:PaneEditor.s_10")}>
                     <IconButton
                       size="small"
                       onClick={() => removePane(pane.id)}
@@ -279,7 +280,7 @@ export function PaneEditor({ value, onChange, activePaneId, onActivePaneChange }
         }}
       >
         <AddIcon sx={{ fontSize: 15 }} />
-        <Typography sx={{ fontSize: 12 }}>添加面板</Typography>
+        <Typography sx={{ fontSize: 12 }}>{i18n.t("editor:PaneEditor.s_11")}</Typography>
       </Box>
     </Box>
   );

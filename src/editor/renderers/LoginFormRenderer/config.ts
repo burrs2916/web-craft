@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { AuthParam } from "../../../store/websiteAuthStore";
 
 /**
@@ -284,7 +285,7 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ─── 标题 ───
     showTitle: (config.showTitle as boolean) ?? true,
-    titleText: (config.titleText as string) || "登录",
+    titleText: (config.titleText as string) || i18n.t("editor:config.s_1"),
     titleFontSize: (config.titleFontSize as number) ?? 22,
     titleColor: (config.titleColor as string) || "#1a1a2e",
     titleFontWeight: (config.titleFontWeight as number) ?? 700,
@@ -293,15 +294,15 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ─── 副标题 ───
     showSubtitle: (config.showSubtitle as boolean) ?? false,
-    subtitleText: (config.subtitleText as string) || "请输入您的账号信息",
+    subtitleText: (config.subtitleText as string) || i18n.t("editor:config.s_2"),
     subtitleFontSize: (config.subtitleFontSize as number) ?? 13,
     subtitleColor: (config.subtitleColor as string) || "#999999",
     subtitleAlign: (config.subtitleAlign as string) || "center",
 
     // ─── 用户名输入框 ───
-    usernameLabel: (config.usernameLabel as string) || "用户名",
+    usernameLabel: (config.usernameLabel as string) || i18n.t("editor:config.s_3"),
     usernameLabelColor: (config.usernameLabelColor as string) || "#666666",
-    usernamePlaceholder: (config.usernamePlaceholder as string) || "请输入用户名",
+    usernamePlaceholder: (config.usernamePlaceholder as string) || i18n.t("editor:config.s_4"),
     usernameBgColor: (config.usernameBgColor as string) || "#f5f5f5",
     usernameTextColor: (config.usernameTextColor as string) || "#333333",
     usernameBorderColor: (config.usernameBorderColor as string) || "#d0d0d8",
@@ -311,9 +312,9 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
     usernameFontSize: (config.usernameFontSize as number) ?? 14,
 
     // ─── 密码输入框 ───
-    passwordLabel: (config.passwordLabel as string) || "密码",
+    passwordLabel: (config.passwordLabel as string) || i18n.t("editor:config.s_5"),
     passwordLabelColor: (config.passwordLabelColor as string) || "#666666",
-    passwordPlaceholder: (config.passwordPlaceholder as string) || "请输入密码",
+    passwordPlaceholder: (config.passwordPlaceholder as string) || i18n.t("editor:config.s_6"),
     passwordBgColor: (config.passwordBgColor as string) || "#f5f5f5",
     passwordTextColor: (config.passwordTextColor as string) || "#333333",
     passwordBorderColor: (config.passwordBorderColor as string) || "#d0d0d8",
@@ -324,7 +325,7 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
     passwordShowToggle: (config.passwordShowToggle as boolean) ?? true,
 
     // ─── 登录按钮 ───
-    buttonText: (config.buttonText as string) || "登录",
+    buttonText: (config.buttonText as string) || i18n.t("editor:config.s_7"),
     buttonBgColor: (config.buttonBgColor as string) || "#1976d2",
     buttonTextColor: (config.buttonTextColor as string) || "#ffffff",
     buttonHoverColor: (config.buttonHoverColor as string) || "#1565c0",
@@ -335,14 +336,14 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ─── 记住我 ───
     showRemember: (config.showRemember as boolean) ?? false,
-    rememberLabel: (config.rememberLabel as string) || "记住我",
+    rememberLabel: (config.rememberLabel as string) || i18n.t("editor:config.s_8"),
     rememberFontSize: (config.rememberFontSize as number) ?? 13,
     rememberColor: (config.rememberColor as string) || "#666666",
     rememberAccentColor: (config.rememberAccentColor as string) || "#1976d2",
 
     // ─── 忘记密码 ───
     showForgot: (config.showForgot as boolean) ?? false,
-    forgotText: (config.forgotText as string) || "忘记密码？",
+    forgotText: (config.forgotText as string) || i18n.t("editor:config.s_9"),
     forgotUrl: (config.forgotUrl as string) || "",
     forgotLinkColor: (config.forgotLinkColor as string) || "#1976d2",
     forgotFontSize: (config.forgotFontSize as number) ?? 13,
@@ -354,8 +355,8 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ═══ v5 多租户 ═══
     showTenantField: (config.showTenantField as boolean) ?? false,
-    tenantLabel: (config.tenantLabel as string) || "租户ID",
-    tenantPlaceholder: (config.tenantPlaceholder as string) || "请输入租户ID",
+    tenantLabel: (config.tenantLabel as string) || i18n.t("editor:config.s_10"),
+    tenantPlaceholder: (config.tenantPlaceholder as string) || i18n.t("editor:config.s_11"),
     tenantRequired: (config.tenantRequired as boolean) ?? false,
     tenantHeaderName: (config.tenantHeaderName as string) || "tenant-id",
     tenantDefaultValue: (config.tenantDefaultValue as string) || "",
@@ -371,8 +372,8 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
     // ═══ v5 验证码 ═══
     showCaptcha: (config.showCaptcha as boolean) ?? false,
     captchaType: (config.captchaType as string) || "image",
-    captchaLabel: (config.captchaLabel as string) || "图形验证码",
-    captchaPlaceholder: (config.captchaPlaceholder as string) || "请输入验证码",
+    captchaLabel: (config.captchaLabel as string) || i18n.t("editor:config.s_12"),
+    captchaPlaceholder: (config.captchaPlaceholder as string) || i18n.t("editor:config.s_13"),
     captchaEndpoint: (config.captchaEndpoint as string) || "",
     captchaWidth: (config.captchaWidth as number) ?? 120,
     captchaHeight: (config.captchaHeight as number) ?? 40,
@@ -385,12 +386,12 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ═══ v5 短信登录 ═══
     loginType: (config.loginType as string) || "password",
-    smsLabel: (config.smsLabel as string) || "手机号",
-    smsPlaceholder: (config.smsPlaceholder as string) || "请输入手机号",
-    smsCodeLabel: (config.smsCodeLabel as string) || "验证码",
-    smsCodePlaceholder: (config.smsCodePlaceholder as string) || "请输入验证码",
+    smsLabel: (config.smsLabel as string) || i18n.t("editor:config.s_14"),
+    smsPlaceholder: (config.smsPlaceholder as string) || i18n.t("editor:config.s_15"),
+    smsCodeLabel: (config.smsCodeLabel as string) || i18n.t("editor:config.s_16"),
+    smsCodePlaceholder: (config.smsCodePlaceholder as string) || i18n.t("editor:config.s_17"),
     smsCodeLength: (config.smsCodeLength as number) ?? 6,
-    smsButtonText: (config.smsButtonText as string) || "获取验证码",
+    smsButtonText: (config.smsButtonText as string) || i18n.t("editor:config.s_18"),
     smsEndpoint: (config.smsEndpoint as string) || "",
     smsCooldown: (config.smsCooldown as number) ?? 60,
     smsBgColor: (config.smsBgColor as string) || "#f5f5f5",
@@ -415,7 +416,7 @@ export function extractLoginFormConfig(config: Record<string, unknown>): LoginFo
 
     // ═══ v5 社交登录 ═══
     showSocialLogin: (config.showSocialLogin as boolean) ?? false,
-    socialLoginTitle: (config.socialLoginTitle as string) || "其他登录方式",
+    socialLoginTitle: (config.socialLoginTitle as string) || i18n.t("editor:config.s_19"),
     socialLoginTitleColor: (config.socialLoginTitleColor as string) || "#999999",
     socialLoginTitleFontSize: (config.socialLoginTitleFontSize as number) ?? 12,
     socialLoginGap: (config.socialLoginGap as number) ?? 12,

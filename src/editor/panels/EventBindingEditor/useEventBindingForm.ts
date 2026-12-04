@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import type { EventBinding, EventActionStep, SceneComponent } from "../../../types/editor";
 import type { SceneEventDefinition } from "../../../types/scene";
@@ -14,14 +15,14 @@ import {
 // 动作按类别分组，避免平铺难选。组件动作归「组件动作」一组（P1-10 甲）—
 // 它们只对特定组件类型成立，混进「交互」会让人以为任何组件都能绑。
 const ACTION_CATEGORY: Record<string, string> = {
-  navigateToScene: "导航", navigate: "导航",
-  highlight: "显示控制", hide: "显示控制", show: "显示控制", toggleVisible: "显示控制",
-  setData: "数据", toggleData: "数据", setVariable: "数据", callApi: "接口",
-  switchView: "视图", playSound: "交互", openDialog: "交互", closeDialog: "交互",
-  showToast: "交互", executeScript: "脚本",
-  openModal: "组件动作", closeModal: "组件动作",
-  openDrawer: "组件动作", closeDrawer: "组件动作",
-  switchTab: "组件动作",
+  navigateToScene: i18n.t("editor:useEventBindingForm.navigateToScene_1"), navigate: i18n.t("editor:useEventBindingForm.navigate_2"),
+  highlight: i18n.t("editor:useEventBindingForm.highlight_3"), hide: i18n.t("editor:useEventBindingForm.hide_4"), show: i18n.t("editor:useEventBindingForm.show_5"), toggleVisible: i18n.t("editor:useEventBindingForm.toggleVisible_6"),
+  setData: i18n.t("editor:useEventBindingForm.setData_7"), toggleData: i18n.t("editor:useEventBindingForm.toggleData_8"), setVariable: i18n.t("editor:useEventBindingForm.setVariable_9"), callApi: i18n.t("editor:useEventBindingForm.callApi_10"),
+  switchView: i18n.t("editor:useEventBindingForm.switchView_11"), playSound: i18n.t("editor:useEventBindingForm.playSound_12"), openDialog: i18n.t("editor:useEventBindingForm.openDialog_13"), closeDialog: i18n.t("editor:useEventBindingForm.closeDialog_14"),
+  showToast: i18n.t("editor:useEventBindingForm.showToast_15"), executeScript: i18n.t("editor:useEventBindingForm.executeScript_16"),
+  openModal: i18n.t("editor:useEventBindingForm.openModal_17"), closeModal: i18n.t("editor:useEventBindingForm.closeModal_18"),
+  openDrawer: i18n.t("editor:useEventBindingForm.openDrawer_19"), closeDrawer: i18n.t("editor:useEventBindingForm.closeDrawer_20"),
+  switchTab: i18n.t("editor:useEventBindingForm.switchTab_21"),
 };
 
 export interface EventBindingForm {
@@ -195,7 +196,7 @@ export function useEventBindingForm(
   const groupedActions = useMemo(() => {
     const map = new Map<string, ActionInfo[]>();
     actions.forEach((a) => {
-      const cat = ACTION_CATEGORY[a.name] ?? "其他";
+      const cat = ACTION_CATEGORY[a.name] ?? i18n.t("editor:useEventBindingForm.s_22");
       if (!map.has(cat)) map.set(cat, []);
       map.get(cat)!.push(a);
     });

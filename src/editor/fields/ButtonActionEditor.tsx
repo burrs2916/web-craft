@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useMemo, Fragment, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -99,7 +100,7 @@ function QuickParamInput({
       onChange={(e) => onChange(e.target.value)}
       placeholder={
         isScene
-          ? "目标 ID（也可到完整编辑器选下拉）"
+          ? i18n.t("editor:ButtonActionEditor.s_1")
           : (field.placeholder ?? "")
       }
       fullWidth
@@ -171,7 +172,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
           ))}
           {scenes.length === 0 && (
             <MenuItem value="" disabled>
-              {isScenesLoading ? "场景加载中…" : scenesInitialized ? "暂无可用场景" : "场景加载中…"}
+              {isScenesLoading ? i18n.t("editor:ButtonActionEditor.s_2") : scenesInitialized ? i18n.t("editor:ButtonActionEditor.s_3") : i18n.t("editor:ButtonActionEditor.s_4")}
             </MenuItem>
           )}
         </TextField>
@@ -195,7 +196,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
           fullWidth
           required={field.required}
         >
-          <MenuItem value="">默认视图</MenuItem>
+          <MenuItem value="">{i18n.t("editor:ButtonActionEditor.s_5")}</MenuItem>
           {views.map((v) => (
             <MenuItem key={v.id} value={v.id}>
               {v.name}
@@ -203,7 +204,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
           ))}
           {views.length === 0 && (
             <MenuItem value="" disabled>
-              该场景暂无视图
+              {i18n.t(`editor:ButtonActionEditor.t_8`)}
             </MenuItem>
           )}
         </TextField>
@@ -298,7 +299,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
       <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5 }}>
-        点击按钮后触发的行为：跳转、打开链接/弹窗、调用接口等。编辑即同步到「事件」面板。
+        {i18n.t(`editor:ButtonActionEditor.t_9`)}
       </Typography>
 
       {/* 已配置的点击行为 */}
@@ -318,7 +319,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
         >
           <BoltIcon sx={{ fontSize: 16, color: "text.disabled" }} />
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.7rem" }}>
-            暂未配置点击行为
+            {i18n.t(`editor:ButtonActionEditor.t_10`)}
           </Typography>
         </Box>
       ) : (
@@ -347,12 +348,12 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
         }}
       >
         <Typography variant="caption" sx={{ fontSize: 11, fontWeight: 600 }}>
-          一键添加行为
+          {i18n.t(`editor:ButtonActionEditor.t_11`)}
         </Typography>
         <TextField
           select
           size="small"
-          label="行为类型"
+          label={i18n.t("editor:ButtonActionEditor.s_6")}
           value={quickActionName}
           onChange={(e) => handleQuickChange(e.target.value)}
           fullWidth
@@ -380,7 +381,9 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
           disabled={!componentId || !quickValid}
           sx={{ textTransform: "none", fontSize: 11, alignSelf: "flex-start" }}
         >
-          添加{quickAction ? `：${quickAction.label}` : ""}
+          {i18n.t("editor:ButtonActionEditor.t_13", {
+            p0: quickAction ? quickAction.label : i18n.t("editor:ButtonActionEditor.t_14"),
+          })}
         </Button>
       </Box>
 
@@ -399,7 +402,7 @@ export function ButtonActionEditor({ componentId }: { componentId?: string }) {
           borderColor: "divider",
         }}
       >
-        完整编辑（目标组件动作等）
+        {i18n.t(`editor:ButtonActionEditor.t_12`)}
       </Button>
 
       {editing && (

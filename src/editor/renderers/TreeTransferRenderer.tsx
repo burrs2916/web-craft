@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState, useMemo, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -127,8 +128,8 @@ export function TreeTransferRenderer({ config }: ComponentRendererProps) {
   const disabled = s.disabled;
   // ⚠️ 键名沿用历史 showReverse（老配置不破坏）；语义已从「反选」改为「显示 »/« 全部移动按钮对」
   const showMoveAll = config.showReverse !== false;
-  const titleLeft = String(config.titleLeft ?? "可选");
-  const titleRight = String(config.titleRight ?? "已选");
+  const titleLeft = String(config.titleLeft ?? i18n.t("editor:TreeTransferRenderer.s_1"));
+  const titleRight = String(config.titleRight ?? i18n.t("editor:TreeTransferRenderer.s_2"));
 
   // 取数 / 展开 / 懒加载状态机下沉到共享 useTreeLazyLoad（15 个树变体共用，与发布端同口径）。
   // 穿梭框的双栏是「源树的快照」、各自独立 key，不适合逐栏懒加载（会破坏搬运状态），
@@ -433,15 +434,15 @@ export function TreeTransferRenderer({ config }: ComponentRendererProps) {
           <span>{title}</span>
           <Box sx={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
             <span>{checked.size || ""}</span>
-            {miniBtn("✓", "全选", () => selectAll(side), disabled)}
-            {miniBtn("✕", "清空", () => clearAll(side), disabled)}
+            {miniBtn("✓", i18n.t("editor:TreeTransferRenderer.s_3"), () => selectAll(side), disabled)}
+            {miniBtn("✕", i18n.t("editor:TreeTransferRenderer.s_4"), () => clearAll(side), disabled)}
           </Box>
         </Box>
         <Box
           component="input"
           value={filterText}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onFilterChange(e.target.value)}
-          placeholder="搜索"
+          placeholder={i18n.t("editor:TreeTransferRenderer.s_5")}
           disabled={disabled}
           sx={{
             width: "100%",
@@ -475,7 +476,7 @@ export function TreeTransferRenderer({ config }: ComponentRendererProps) {
             </Box>
           ) : noMatch ? (
             <Box sx={{ padding: "8px", textAlign: "center", fontSize: `${s.fontSize}px`, color: s.iconColor, opacity: 0.7 }}>
-              无匹配结果
+              {i18n.t(`editor:TreeTransferRenderer.t_13`)}
             </Box>
           ) : (
             list.map((node, i) => renderRow(node, `${i}`, 0))
@@ -553,10 +554,10 @@ export function TreeTransferRenderer({ config }: ComponentRendererProps) {
       {/* 中间按钮组：Ant 同款四钮（自上而下）› 选中右移 / » 全部右移 / « 全部左移 / ‹ 选中左移；
           »/« 成对出现，由 showMoveAll（历史键 showReverse）门控，老配置关掉时零按钮 */}
       <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: "6px", flexShrink: 0 }}>
-        {btn("›", "将勾选的节点移入右栏", moveToRight, disabled || !checkedLeft.size)}
-        {showMoveAll && btn("»", "将左栏全部移入右栏", moveAllRight, disabled || !left.length)}
-        {showMoveAll && btn("«", "将右栏全部移回左栏", moveAllLeft, disabled || !right.length)}
-        {btn("‹", "将勾选的节点移回左栏", moveToLeft, disabled || !checkedRight.size)}
+        {btn("›", i18n.t("editor:TreeTransferRenderer.s_6"), moveToRight, disabled || !checkedLeft.size)}
+        {showMoveAll && btn("»", i18n.t("editor:TreeTransferRenderer.s_7"), moveAllRight, disabled || !left.length)}
+        {showMoveAll && btn("«", i18n.t("editor:TreeTransferRenderer.s_8"), moveAllLeft, disabled || !right.length)}
+        {btn("‹", i18n.t("editor:TreeTransferRenderer.s_9"), moveToLeft, disabled || !checkedRight.size)}
       </Box>
       {virtualOn ? (
         <TransferPanelVirtual
@@ -826,15 +827,15 @@ function TransferPanelVirtual(props: {
         <span>{title}</span>
         <Box sx={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
           <span>{checked.size || ""}</span>
-          {miniBtn("✓", "全选", onSelectAll, disabled)}
-          {miniBtn("✕", "清空", onClear, disabled)}
+          {miniBtn("✓", i18n.t("editor:TreeTransferRenderer.s_10"), onSelectAll, disabled)}
+          {miniBtn("✕", i18n.t("editor:TreeTransferRenderer.s_11"), onClear, disabled)}
         </Box>
       </Box>
       <Box
         component="input"
         value={filterText}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onFilterChange(e.target.value)}
-        placeholder="搜索"
+        placeholder={i18n.t("editor:TreeTransferRenderer.s_12")}
         disabled={disabled}
         sx={{
           width: "100%",
@@ -869,7 +870,7 @@ function TransferPanelVirtual(props: {
           </Box>
         ) : noMatch ? (
           <Box sx={{ padding: "8px", textAlign: "center", fontSize: `${s.fontSize}px`, color: s.iconColor, opacity: 0.7 }}>
-            无匹配结果
+            {i18n.t(`editor:TreeTransferRenderer.t_14`)}
           </Box>
         ) : (
           <Box sx={{ height: `${win.slice.totalH}px`, position: "relative" }}>

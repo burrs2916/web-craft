@@ -552,7 +552,7 @@ describe("属性面板：list-editor 区块标题必须真的渲染（2026-10-06
       path.resolve(__dirname, "../components/ObjectListEditor.tsx"),
       "utf8",
     );
-    expect(SRC).toContain("field.label !== (field.addItemLabel ?? \"添加条目\")");
+    expect(SRC).toContain('field.label !== (field.addItemLabel ?? i18n.t("editor:ObjectListEditor.s_1"))');
   });
 });
 

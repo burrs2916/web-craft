@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 /**
  * 折线图预设类型配置
  *
@@ -18,11 +19,11 @@ export interface LineChartPresetOption {
 }
 
 export const LINE_CHART_PRESET_OPTIONS: LineChartPresetOption[] = [
-  { label: "基础折线图", value: "basic", description: "标准笛卡尔坐标系折线图" },
-  { label: "堆叠折线图", value: "stacked", description: "多系列堆叠展示" },
-  { label: "极坐标折线图", value: "polar", description: "极坐标系双数值轴" },
-  { label: "数据集折线图", value: "dataset", description: "Dataset + Transform 数据驱动" },
-  { label: "迷你图矩阵", value: "sparkline", description: "多图矩阵布局" },
+  { label: i18n.t("editor:lineChartPresets.label_1"), value: "basic", description: i18n.t("editor:lineChartPresets.description_2") },
+  { label: i18n.t("editor:lineChartPresets.label_3"), value: "stacked", description: i18n.t("editor:lineChartPresets.description_4") },
+  { label: i18n.t("editor:lineChartPresets.label_5"), value: "polar", description: i18n.t("editor:lineChartPresets.description_6") },
+  { label: i18n.t("editor:lineChartPresets.label_7"), value: "dataset", description: i18n.t("editor:lineChartPresets.description_8") },
+  { label: i18n.t("editor:lineChartPresets.label_9"), value: "sparkline", description: i18n.t("editor:lineChartPresets.description_10") },
 ];
 
 /**
@@ -61,7 +62,7 @@ export const LINE_CHART_PRESET_CONFIGS: Record<LineChartPresetType, Record<strin
     lineWidth: 2,
     xAxisType: "category",
     yAxisType: "value",
-    seriesNames: ["系列A", "系列B", "系列C"],
+    seriesNames: [i18n.t("editor:lineChartPresets.s_11"), i18n.t("editor:lineChartPresets.s_12"), i18n.t("editor:lineChartPresets.s_13")],
     seriesData: [
       [820, 932, 901, 934, 1290, 1330, 1320],
       [620, 732, 701, 734, 1090, 1130, 1120],
@@ -80,7 +81,7 @@ export const LINE_CHART_PRESET_CONFIGS: Record<LineChartPresetType, Record<strin
     lineWidth: 2,
     xAxisType: "category",
     yAxisType: "value",
-    seriesNames: ["邮件营销", "联盟广告", "视频广告", "直接访问", "搜索引擎"],
+    seriesNames: [i18n.t("editor:lineChartPresets.s_14"), i18n.t("editor:lineChartPresets.s_15"), i18n.t("editor:lineChartPresets.s_16"), i18n.t("editor:lineChartPresets.s_17"), i18n.t("editor:lineChartPresets.s_18")],
     seriesData: [
       [120, 132, 101, 134, 90, 230, 210],
       [220, 182, 191, 234, 290, 330, 310],
@@ -88,7 +89,7 @@ export const LINE_CHART_PRESET_CONFIGS: Record<LineChartPresetType, Record<strin
       [320, 332, 301, 334, 390, 330, 320],
       [820, 932, 901, 934, 1290, 1330, 1320],
     ],
-    xAxisData: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+    xAxisData: [i18n.t("editor:lineChartPresets.s_19"), i18n.t("editor:lineChartPresets.s_20"), i18n.t("editor:lineChartPresets.s_21"), i18n.t("editor:lineChartPresets.s_22"), i18n.t("editor:lineChartPresets.s_23"), i18n.t("editor:lineChartPresets.s_24"), i18n.t("editor:lineChartPresets.s_25")],
   },
 
   // ─── 极坐标折线图 ───
@@ -100,7 +101,7 @@ export const LINE_CHART_PRESET_CONFIGS: Record<LineChartPresetType, Record<strin
     lineWidth: 2,
     polarEnable: true,
     polarRadius: ["10%", "75%"],
-    seriesNames: ["极坐标数据"],
+    seriesNames: [i18n.t("editor:lineChartPresets.s_26")],
     seriesData: [generatePolarData(36)],
   },
 
@@ -124,7 +125,7 @@ export const LINE_CHART_PRESET_CONFIGS: Record<LineChartPresetType, Record<strin
       { left: "5%", top: "55%", width: "40%", height: "30%" },
       { left: "55%", top: "55%", width: "40%", height: "30%" },
     ],
-    seriesNames: ["温度", "湿度", "压力", "流量"],
+    seriesNames: [i18n.t("editor:lineChartPresets.s_27"), i18n.t("editor:lineChartPresets.s_28"), i18n.t("editor:lineChartPresets.s_29"), i18n.t("editor:lineChartPresets.s_30")],
     seriesData: [
       [22, 23, 24, 25, 26, 24, 23],
       [45, 50, 55, 60, 58, 52, 48],

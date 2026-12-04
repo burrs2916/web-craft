@@ -63,11 +63,11 @@ export function registerFlowCharts(): void {
       // 连线配色三项（2026-10-30 按柱状图「视觉样式组齐全」补齐）：此前流带颜色与透明度整个写死
       // （渐变 + 暗 0.4 / 亮 0.3），深色大屏上想把流带压暗一档只能去写「自定义配置」。
       // 不给「连线粗细」：桑基的流带宽度就是流量本身（由 links.value 决定），给了就是和数据抢方向盘。
-      ...chartLinkFields({ modes: CHART_LINK_COLOR_MODES.sankey, modeKey: "linkColorMode", modeLabel: "连线配色", opacity: true }),
+      ...chartLinkFields({ modes: CHART_LINK_COLOR_MODES.sankey, modeKey: "linkColorMode", modeLabel: i18n.t("editor:flowCharts.modeLabel_1"), opacity: true }),
       // 数值标签四项（2026-10-30）：原面板只有颜色一项，开关与字号都只能写 JSON；
       // 位置只给桑基真正存在的左/右两档。键名 labelColor 不变 → 老实例零变化。
       ...chartLabelFields({ positions: CHART_LABEL_POSITIONS.sankey, defaultOn: true,
-        toggleLabel: "显示节点名", colorLabel: "节点标签颜色", fontSizeLabel: "节点标签字号" }),
+        toggleLabel: i18n.t("editor:flowCharts.toggleLabel_2"), colorLabel: i18n.t("editor:flowCharts.colorLabel_3"), fontSizeLabel: i18n.t("editor:flowCharts.fontSizeLabel_4") }),
       { key: "draggable", label: i18n.t("editor:flowCharts.label_可拖拽节点_20"), type: "toggle", group: i18n.t("editor:flowCharts.group_交互_84") },
       ...chartCommonFields({ cartesian: false }),
     ],
@@ -144,11 +144,11 @@ export function registerFlowCharts(): void {
       // 档位只给 ECharts 关系图真认的 source/target（桑基的 gradient 档本图没有 → 不给假选项）。
       // 不给「节点颜色」：本图节点色由「分类」下标查色板决定（图例色与之同源），给一个全局色会把
       // 分类配色与图例拆成两套 = 面板承诺了、画面只改一半。
-      ...chartLinkFields({ modes: CHART_LINK_COLOR_MODES.graph, modeKey: "edgeColorMode", modeLabel: "连线取色", width: true, opacity: true }),
+      ...chartLinkFields({ modes: CHART_LINK_COLOR_MODES.graph, modeKey: "edgeColorMode", modeLabel: i18n.t("editor:flowCharts.modeLabel_5"), width: true, opacity: true }),
       // 数值标签四项（2026-10-30）：原面板有显隐 + 位置、颜色和字号只能写 JSON。
       // 位置沿用节点四向 + 点内（比原四档多一个「下」，ECharts 节点标签本就支持）。
       ...chartLabelFields({ positions: CHART_LABEL_POSITIONS.point, defaultOn: true,
-        toggleLabel: "显示节点名", colorLabel: "节点文字颜色", fontSizeLabel: "节点文字字号" }),
+        toggleLabel: i18n.t("editor:flowCharts.toggleLabel_6"), colorLabel: i18n.t("editor:flowCharts.colorLabel_7"), fontSizeLabel: i18n.t("editor:flowCharts.fontSizeLabel_8") }),
       { key: "roam", label: i18n.t("editor:flowCharts.label_可漫游_缩放平移_39"), type: "toggle", group: i18n.t("editor:flowCharts.group_交互_93") },
       ...chartCommonFields({ cartesian: false }),
     ],
@@ -195,7 +195,7 @@ export function registerFlowCharts(): void {
       { key: "data", label: i18n.t("editor:flowCharts.label_层级结构_40"), type: "tree-editor", group: i18n.t("editor:flowCharts.group_数据_94"),
         treeConfig: {
           labelKey: "name", childrenKey: "children", emitParsed: true, singleRoot: true,
-          addRootLabel: "添加根节点", addChildLabel: "添加子节点",
+          addRootLabel: i18n.t("editor:flowCharts.addRootLabel_9"), addChildLabel: i18n.t("editor:flowCharts.addChildLabel_10"),
           nodeFields: [{ key: "value", label: i18n.t("editor:flowCharts.label_数值_可选_41"), type: "number", help: i18n.t("editor:flowCharts.help_留空_节点只表示层级_不参与尺寸计算_150") }],
         },
         help: i18n.t("editor:flowCharts.help_本图只有一个根节点_从它往下加子节点_151") },
@@ -209,14 +209,14 @@ export function registerFlowCharts(): void {
       // 弯曲度只在「曲线」边形状下真的生效（折线档 ECharts 不吃 curveness）→ 按 edgeShape 收起。
       ...chartLinkFields({
         width: true, curveness: true, nodeColor: true,
-        colorLabel: "连线颜色", colorHelp: "填了 = 所有枝干一个色；留空 = 按主题（暗色半透青 / 亮色灰）",
-        nodeColorHelp: "留空 = 主题主色（同时作用于节点描边）",
+        colorLabel: i18n.t("editor:flowCharts.colorLabel_11"), colorHelp: i18n.t("editor:flowCharts.colorHelp_12"),
+        nodeColorHelp: i18n.t("editor:flowCharts.nodeColorHelp_13"),
         curvenessHidden: (c) => (c.edgeShape ?? "curve") !== "curve",
       }),
       // 数值标签（2026-10-30）：**不给位置档位** —— 树图节点标签的落点由生长方向（orient）决定，
       // 让用户手动改 position 会把叶子标签怼到连线里 = 假控件。这里给显隐 + 颜色 + 字号，
       // 且同时作用于叶子层（leaves.label），改一处全树一致。
-      ...chartLabelFields({ defaultOn: true, toggleLabel: "显示节点名", colorLabel: "节点文字颜色", fontSizeLabel: "节点文字字号" }),
+      ...chartLabelFields({ defaultOn: true, toggleLabel: i18n.t("editor:flowCharts.toggleLabel_14"), colorLabel: i18n.t("editor:flowCharts.colorLabel_15"), fontSizeLabel: i18n.t("editor:flowCharts.fontSizeLabel_16") }),
       { key: "expandAndCollapse", label: i18n.t("editor:flowCharts.label_可折叠_52"), type: "toggle", group: i18n.t("editor:flowCharts.group_交互_99") },
       { key: "initialTreeDepth", label: i18n.t("editor:flowCharts.label_初始展开深度_53"), type: "number", min: -1, group: i18n.t("editor:flowCharts.group_交互_100"), help: i18n.t("editor:flowCharts.help_1_全部展开_152") },
       { key: "roam", label: i18n.t("editor:flowCharts.label_可漫游_缩放平移_54"), type: "toggle", group: i18n.t("editor:flowCharts.group_交互_101") },
@@ -282,7 +282,7 @@ export function registerFlowCharts(): void {
       { key: "boundaryGap", label: i18n.t("editor:flowCharts.label_两端留白_63"), type: "toggle", group: i18n.t("editor:flowCharts.group_视觉样式_105") },
       // 数值标签四项（2026-10-30）：河流带上的主题名此前只有开关，颜色/字号只能写 JSON。
       // 位置由河流布局自己定 → 不给档位。
-      ...chartLabelFields({ toggleLabel: "显示主题标签", colorLabel: "主题名颜色", fontSizeLabel: "主题名字号" }),
+      ...chartLabelFields({ toggleLabel: i18n.t("editor:flowCharts.toggleLabel_17"), colorLabel: i18n.t("editor:flowCharts.colorLabel_18"), fontSizeLabel: i18n.t("editor:flowCharts.fontSizeLabel_19") }),
       ...chartCommonFields({ cartesian: false }),
     ],
   });
@@ -331,14 +331,14 @@ export function registerFlowCharts(): void {
           const arr = Array.isArray(raw) ? raw : [];
           return arr.map((r, i) => {
             const o = (r ?? {}) as Record<string, unknown>;
-            const out: Record<string, unknown> = { name: String(o.name ?? `维度${i + 1}`) };
+            const out: Record<string, unknown> = { name: String(o.name ?? i18n.t(`editor:flowCharts.t_20`, { p0: i + 1 })) };
             if (o.min != null && o.min !== "") out.min = Number(o.min);
             if (o.max != null && o.max !== "") out.max = Number(o.max);
             return out;
           });
         },
         itemSerialize: (items) => items.map((it, i) => {
-          const out: Record<string, unknown> = { dim: i, name: String(it.name ?? `维度${i + 1}`) };
+          const out: Record<string, unknown> = { dim: i, name: String(it.name ?? i18n.t(`editor:flowCharts.t_21`, { p0: i + 1 })) };
           if (it.min != null && String(it.min) !== "") out.min = Number(it.min);
           if (it.max != null && String(it.max) !== "") out.max = Number(it.max);
           return out;

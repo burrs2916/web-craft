@@ -1598,7 +1598,28 @@
     "addItemLabel_添加分类_5": "Add Category",
     "addItemLabel_添加数据点_6": "Add Data Point",
     "addItemLabel_添加维度_7": "Add Dimension",
-    "matrixLabelHeader_记录_8": "Record"
+    "matrixLabelHeader_记录_8": "Record",
+    "modeLabel_1": "Link Color Scheme",
+    "toggleLabel_2": "Show Node Names",
+    "colorLabel_3": "Node Label Color",
+    "fontSizeLabel_4": "Node Label Font Size",
+    "modeLabel_5": "Line Color Picking",
+    "toggleLabel_6": "Show Node Names",
+    "colorLabel_7": "Node Text Color",
+    "fontSizeLabel_8": "Node Text Font Size",
+    "addRootLabel_9": "Add root node",
+    "addChildLabel_10": "Add child node",
+    "colorLabel_11": "Connection Line Color",
+    "colorHelp_12": "Filled = all branches one color; empty = follow theme (semi-transparent teal in dark / gray in light)",
+    "nodeColorHelp_13": "Leave empty = theme primary color (also applied to node strokes)",
+    "toggleLabel_14": "Show Node Names",
+    "colorLabel_15": "Node Text Color",
+    "fontSizeLabel_16": "Node Text Font Size",
+    "toggleLabel_17": "Show Theme Tags",
+    "colorLabel_18": "Theme Name Color",
+    "fontSizeLabel_19": "Theme Name Font Size",
+    "t_20": "Dimension {{p0}}",
+    "t_21": "Dimension {{p0}}"
   },
   "geoCharts": {
     "label_区域数据_1": "Region Data",
@@ -5476,7 +5497,23 @@
     "help_留空随主题令牌_var_wc_tex_81": "Leave empty to follow the theme token var(--wc-text-muted)",
     "help_参考站_hero_常直接坐在页面级深_82": "Reference site heroes often sit directly on a page-level dark gradient background (handled by the theme background layer); the band itself has no background by default",
     "help_留空随主题令牌_var_wc_sur_83": "Leave empty to follow the theme token var(--wc-surface)",
-    "addItemLabel_添加按钮_84": "Add Button"
+    "addItemLabel_添加按钮_84": "Add Button",
+    "s_1": "Left to Right",
+    "s_2": "Right to Left",
+    "s_3": "Top to Bottom",
+    "s_4": "Bottom to Top",
+    "s_5": "Top-left to Bottom-right",
+    "s_6": "Top-right to Bottom-left",
+    "primary_7": "Solid Primary Color",
+    "secondary_8": "Light Background Accent",
+    "outline_9": "Stroke",
+    "ghost_10": "Ghost",
+    "none_11": "None",
+    "lift_12": "Lift Up",
+    "glow_13": "Glow",
+    "liftGlow_14": "Lift Up + Glow",
+    "subtitle_15": "Explain in one sentence what this product is",
+    "defaultValue_16": "Button"
   },
   "image": {
     "label_图片_1": "Image",
@@ -10199,7 +10236,9 @@
     "label_7": "Not Empty",
     "s_8": "Field Name",
     "s_9": "Value",
-    "s_10": "And"
+    "s_10": "And",
+    "t_11": "No rules = show all rows. After adding rules, only rows meeting all conditions are shown",
+    "t_12": "+ Add Filter Rule"
   },
   "TagMultiSelectField": {
     "label_设备名称_1": "Device Name",
@@ -10328,7 +10367,10 @@
     "s_13": "Hide All",
     "s_14": "Show All",
     "s_15": "Move Up",
-    "s_16": "Move Down"
+    "s_16": "Move Down",
+    "t_17": "{{p0}}/{{p1}} checked",
+    "t_18": "Click \"Fetch Fields\" to pull API data and auto-detect columns; check the box to toggle visibility, and use the dropdown to set the cell type",
+    "t_19": "Another {{p0}} panel columns (not present in the API response) remain unchanged"
   },
   "TreeApiColumnsPicker": {
     "label_文本_1": "Text",
@@ -10362,7 +10404,10 @@
     "s_13": "Hide All",
     "s_14": "Show All",
     "s_15": "Move Up",
-    "s_16": "Move Down"
+    "s_16": "Move Down",
+    "t_17": "{{p0}}/{{p1}} checked",
+    "t_18": "Click \"Fetch Fields\" to pull API data and auto-detect tree business field columns; check the box to toggle visibility, and use the dropdown to set the cell type",
+    "t_19": "Another {{p0}} panel columns (not present in the API response) remain unchanged"
   },
   "inputs": {
     "name_CAD_文件_1": "CAD File"
@@ -11153,7 +11198,10 @@
     "t_18": "<div style=\"color:{{p0}};font-size:{{p1}}px;line-height:{{p2}};overflow-y:auto;flex:1\">{{p3}}</div>",
     "s_19": "Submit",
     "s_20": "(Untitled)",
-    "t_21": "<div style=\"display:flex;align-items:center;justify-content:space-between;flex-shrink:0\"><span style=\"font-size:{{p0}}px;font-weight:600;color:{{p1}}\">{{p2}}</span>{{p3}}</div>"
+    "t_21": "<div style=\"display:flex;align-items:center;justify-content:space-between;flex-shrink:0\"><span style=\"font-size:{{p0}}px;font-weight:600;color:{{p1}}\">{{p2}}</span>{{p3}}</div>",
+    "t_22": "{{p0}} popups",
+    "t_23": "Double-click to preview · triggered as a popup by a link or button in preview/publish",
+    "t_24": "✕ Collapse"
   },
   "EmptyStateRenderer": {
     "title_暂无数据_1": "No data",
@@ -11362,7 +11410,7 @@
     "s_2": "Data",
     "t_3": "Series {{p0}}",
     "t_4": "Series {{p0}}",
-    "t_5": "}frame",
+    "t_5": "{{p0}} Frame",
     "name_3": "Frame",
     "label_6": "Loading data…",
     "t_7": "API Error: {{p0}}",
@@ -11561,7 +11609,12 @@
     "t_22": "<div style=\"color:{{p0}};font-size:{{p1}}px;line-height:{{p2}};overflow-y:auto;flex:1\">{{p3}}</div>",
     "s_23": "Submit",
     "s_24": "(Untitled)",
-    "t_25": "<div style=\"display:flex;align-items:center;justify-content:space-between;flex-shrink:0\"><span style=\"font-size:{{p0}}px;font-weight:600;color:{{p1}}\">{{p2}}</span>{{p3}}</div>"
+    "t_25": "<div style=\"display:flex;align-items:center;justify-content:space-between;flex-shrink:0\"><span style=\"font-size:{{p0}}px;font-weight:600;color:{{p1}}\">{{p2}}</span>{{p3}}</div>",
+    "t_26": "Drawer · {{p0}}",
+    "t_27": "{{p0}} drawers",
+    "t_28": "Double-click to preview · triggered as a slide by a link or button in preview/publish",
+    "t_29": "Drawer · {{p0}}",
+    "t_30": "✕ Collapse"
   },
   "CascaderOptionsEditor": {
     "label_新选项_1": "New Option",
@@ -11569,18 +11622,27 @@
     "s_2": "Collapse Children",
     "s_3": "Collapse Children",
     "s_4": "Untitled",
-    "s_5": "e.g. Zhejiang",
+    "s_5": "Display Name",
     "label_1": "New Option",
     "t_2": "{{p0}} subordinates",
-    "s_6": "Leave empty to follow the display name"
+    "s_6": "e.g. Zhejiang",
+    "s_7": "Submit Value",
+    "s_8": "Leave empty to follow the display name",
+    "s_9": "Add Child Option",
+    "s_10": "Add Top-Level Option",
+    "t_11": "Option Tree (click a row to expand and edit; child options can be added)"
   },
   "ObjectListEditor": {
     "label_手填路径_1": "(Manually Entered Path)",
     "s_1": "Add Item",
-    "s_2": "Add Item",
+    "s_2": "(Empty)",
     "t_3": "Item {{p0}}",
     "label_3": "(Manually Entered Path)",
-    "t_4": "Item {{p0}}"
+    "t_4": "Item {{p0}}",
+    "s_3": "Add Item",
+    "label_4": "(Manually Entered Path)",
+    "t_5": "Item {{p0}}",
+    "t_6": "No entries yet, click the button below to add"
   },
   "MenuItemsEditor": {
     "label_新菜单项_1": "New Menu Item",
@@ -11736,7 +11798,16 @@
   "CheckpointHistoryMenu": {
     "s_1": "Pooled reservation · no crowding out: 50 AI auto versions · 20 manual versions · 30 anchor versions",
     "s_2": "Anchor",
-    "s_3": "Before Restore"
+    "s_3": "Before Restore",
+    "t_4": "Restore",
+    "t_5": "Delete",
+    "t_6": "Scene Checkpoint",
+    "t_7": "Save Version",
+    "t_8": "Set Anchor",
+    "t_9": "{{p0}}. A version is saved automatically before restoring i18n.t(\"editor:CheckpointHistoryMenu.s_3\"), and the restore itself can be undone.",
+    "t_10": "No checkpoints yet. A version is saved automatically before the AI first modifies this scenario; a successful publish / explicit save anchors automatically; you can also click \"Save Version\" or \"Anchor\".",
+    "t_11": "Anchor (known good state)",
+    "t_12": "Other Versions (New → Old)"
   },
   "index": {
     "s_1": "Event Definition Reference (optional)",
@@ -11775,10 +11846,18 @@
   },
   "ApiFieldPicker": {
     "s_1": "Please enter the API address first",
-    "s_2": "Image Field",
-    "s_3": "e.g. avatar",
-    "s_4": "Name Field",
-    "s_5": "e.g. name"
+    "s_2": "API Field Recognition",
+    "s_3": "Fetching…",
+    "s_4": "Fetch Fields",
+    "s_5": "Please enter the API URL above first",
+    "s_6": "Image Field",
+    "s_7": "e.g. avatar",
+    "s_8": "Name Field",
+    "s_9": "e.g. name",
+    "t_10": "Fetch failed: {{p0}} (you can switch to manually entering the field path below)",
+    "t_11": "{{p0}} fields in total · {{p1}} image candidates and {{p2}} name candidates detected (auto-selected; click the button to adjust)",
+    "t_12": "Image",
+    "t_13": "Name"
   },
   "ComponentConfigPanel": {
     "s_1": "Data Source",
@@ -11850,11 +11929,20 @@
     "t_1": "Data Binding ({{p0}})",
     "t_2": "The output side will execute transform as JS: {{p0}}",
     "s_3": "Data source ID (pick from the dropdown or paste an ID directly)",
-    "s_4": "Built-in Component Configuration",
-    "s_5": "Field",
-    "s_6": "Target Property",
-    "s_7": "Type",
-    "s_8": "transform (optional · executed as JS on the output side, at your own risk)"
+    "s_4": "Data source ID (pick from the dropdown or paste an ID directly)",
+    "s_5": "Built-in Component Configuration",
+    "s_6": "Field",
+    "s_7": "Target Property",
+    "s_8": "Type",
+    "s_2": "(source not in list)",
+    "t_3": "The output side will execute transform as JS: {{p0}}",
+    "s_9": "transform (optional · executed as JS on the output side, at your own risk)",
+    "t_10": "The binding fetches data at runtime in the published/generated artifact; the Canvas does not send requests on its behalf (it is normal not to see data changes on the Canvas).",
+    "t_11": "No component-level bindings yet — ones written by AI via component_bind, or added by you, will appear here.",
+    "t_12": "+ Add Binding",
+    "t_13": "This sourceId is not in the scenario's Data Source list — the artifact side falls back to i18n.t(\"editor:ComponentBindingSection.s_5\"), which is probably not what you want.",
+    "t_14": "Save",
+    "t_15": "Cancel"
   },
   "DatasetTransformEditor": {
     "t_1": "\"{{p0}}\" column",
@@ -11939,7 +12027,11 @@
     "t_7": "No color selected = {{p0}}",
     "s_8": "Independent color for this series (takes priority over the global color / palette)",
     "t_9": "Delete series {{p0}}",
-    "t_10": "Category {{p0}}"
+    "t_10": "Category {{p0}}",
+    "t_11": "X-Axis Categories (Horizontal)",
+    "t_12": "Add Category",
+    "t_13": "Data Series ({{p0}}) · One series = one legend item (a group of same-colored bars)",
+    "t_14": "Add Series"
   },
   "MatrixValuesEditor": {
     "t_1": "Row {{p0}}",
@@ -11981,7 +12073,12 @@
     "s_4": "No available scenes",
     "s_5": "Scene loading…",
     "s_6": "Target View",
-    "s_7": "Open Mode"
+    "s_7": "Main Monitoring Dashboard",
+    "s_8": "Open Mode",
+    "s_9": "Replace Current Window",
+    "s_10": "New Window",
+    "s_11": "Modal",
+    "t_12": "Pass Variables (JSON Format)"
   },
   "ComponentApiSection": {
     "s_1": "Data Source",
@@ -12068,12 +12165,15 @@
   },
   "EditorApiConfigPanel": {
     "s_1": "Site Mode",
-    "s_2": ">Auto (current determination: {effective ===",
+    "s_2": "Auto (current determination: {{p0}})",
     "s_3": "Static",
     "s_4": "Dynamic",
-    "s_5": "Auto-determined and updated with the content; backend-dependent components are only available on dynamic sites",
-    "s_6": "Static site: backend-dependent components are disabled and downgraded at publish time",
-    "s_7": "Dynamic site: all components available; baseUrl must be configured after assembly"
+    "s_5": "Dynamic (depends on API)",
+    "s_6": "Static (offline inline data)",
+    "s_7": "Auto-determination updates with the content; backend-dependent components are only available on dynamic sites",
+    "s_8": "Static site: backend-dependent components are disabled and downgraded at publish time",
+    "s_9": "Dynamic site: all components available; baseUrl must be configured after assembly",
+    "s_10": "Base URL / authentication / timeout are maintained in \"My Websites → Global Configuration\""
   },
   "ApiDefinitionSection": {
     "t_1": "API {{p0}}",
@@ -12113,24 +12213,37 @@
     "t_29": "Cancel"
   },
   "DataSourceFields": {
-    "s_1": "Connected",
-    "s_2": "Connecting",
-    "s_3": "Connection Failed",
-    "s_4": "Not connected",
+    "s_1": "Data Source",
+    "s_2": "Connected",
+    "s_3": "Connecting",
+    "s_4": "Connection Failed",
     "postgresql_5": "PostgreSQL Protocol",
     "mysql_6": "MySQL Protocol",
     "s_7": "Default",
-    "s_8": "Anonymous",
-    "s_9": "● Connection normal",
-    "s_10": "● Connecting...",
-    "s_11": "● Connection failed",
+    "s_8": "Default",
+    "s_9": "Anonymous",
+    "s_10": "Database",
+    "s_11": "Connection URL",
     "t_12": "{{p0}} ({{p1}} items in array)",
-    "s_13": "Please select a data source first",
-    "s_14": "Connecting...",
-    "s_15": "Connection failed; please check the data source",
-    "s_16": "Waiting for connection...",
-    "s_17": "Connected, but there are no data fields (please check the response mapping configuration)",
-    "t_18": "A total of {{p0}} fields available"
+    "s_13": "User",
+    "s_14": "[DataSourceSelectField] Connection test failed:",
+    "s_15": "● Connection normal",
+    "s_16": "● Connecting...",
+    "s_17": "● Connection failed",
+    "t_18": "{{p0}} ({{p1}} items in array)",
+    "s_5": "Not connected",
+    "postgresql_6": "PostgreSQL Protocol",
+    "mysql_7": "MySQL Protocol",
+    "s_12": "Database",
+    "s_19": "Please select a data source first",
+    "s_20": "Connecting...",
+    "s_21": "Connection failed; please check the data source",
+    "s_22": "Waiting for connection...",
+    "s_23": "Connected, but there are no data fields (please check the response mapping configuration)",
+    "t_24": "A total of {{p0}} fields available",
+    "t_25": "{{p0}}: Not configured",
+    "t_26": "-- No Data Source --",
+    "t_27": "-- Select Field --"
   },
   "DatabaseFields": {
     "s_1": "Please select a database-type data source first",
@@ -12540,7 +12653,9 @@
   "TreeEditableRenderer": {
     "s_1": "New node",
     "s_2": "Add child node",
-    "s_3": "Delete Node"
+    "s_3": "Delete Node",
+    "t_4": "Loading…",
+    "t_5": "Loading Failed"
   },
   "flowingLightBand": {
     "s_1": ") + 18 sub-paths with opacity 0.5 (transform=",
@@ -12584,7 +12699,8 @@
     "s_5": "PKCE verifier missing, cannot complete the token exchange",
     "t_6": "Token endpoint returned {{p0}}: {{p1}}",
     "s_7": "The token endpoint did not return access_token",
-    "s_8": "Please configure the authorization URL and Client ID"
+    "s_8": "Please configure the authorization URL and Client ID",
+    "t_9": "⚠ Please configure the Authorization URL and Client ID"
   },
   "TableRenderer": {
     "s_1": "Yes",
@@ -12592,7 +12708,12 @@
     "s_3": "Yes",
     "s_4": "No",
     "s_5": "Drag to resize column width",
-    "s_6": "Double-click to Edit"
+    "s_6": "Double-click to Edit",
+    "s_7": "Jump To",
+    "s_8": "Page",
+    "t_9": "Export CSV",
+    "t_10": "{{p0}} items/page",
+    "t_11": "Skip"
   },
   "TreeSelectRenderer": {
     "s_1": "Select",
@@ -12631,7 +12752,9 @@
     "s_1": "This field is required"
   },
   "TreeSearchRenderer": {
-    "s_1": "No matching results"
+    "s_1": "No matching results",
+    "t_2": "Loading…",
+    "t_3": "Loading Failed"
   },
   "CADMapRenderer": {
     "t_1": "Abnormal container size ({{p0}}x{{p1}})",
@@ -12794,7 +12917,9 @@
     "s_9": "Move checked nodes back to the left panel",
     "s_10": "Select All",
     "s_11": "Clear",
-    "s_12": "Search"
+    "s_12": "Search",
+    "t_13": "No matching results",
+    "t_14": "No matching results"
   },
   "AlertRenderer": {
     "s_1": "Hint"
@@ -12830,26 +12955,47 @@
     "s_2": "(Unnamed Label)",
     "s_3": "Tag Name",
     "s_4": "Separate Content Area Background",
-    "s_5": "Move Up",
-    "s_6": "Move Down",
-    "s_7": "Delete Label"
+    "s_5": "Tag ID:",
+    "s_6": "Move Up",
+    "s_7": "Move Down",
+    "s_8": "Delete Label",
+    "s_9": "Add Tag",
+    "t_10": "Tag List (click a row to expand and edit, toggle Canvas display)",
+    "t_11": "No tags yet",
+    "t_12": "Tag Icon"
   },
   "PaneEditor": {
     "t_1": "Panel {{p0}}",
     "t_2": "Panel ID (for menu binding): {{p0}}",
     "s_3": "(Unnamed Panel)",
     "s_4": "Panel Name",
-    "s_5": "Panel Content",
-    "s_6": "Content entered in the panel; {field} interpolation is supported in API mode",
-    "s_7": "Move Up",
-    "s_8": "Move Down",
-    "s_9": "Delete Panel"
+    "s_5": "Panel ID:",
+    "s_6": "Panel Content",
+    "s_7": "Panel content entered here; {field} interpolation is supported in API mode",
+    "s_8": "Move Up",
+    "s_9": "Move Down",
+    "s_10": "Delete Panel",
+    "s_11": "Add Panel",
+    "t_12": "Panel List (click a row: expand to edit + switch the Canvas to that panel)",
+    "t_13": "No panels yet, click below to add",
+    "t_14": "Panel Background Color"
   },
   "EditorContextMenu": {
-    "s_1": "Unlock",
-    "s_2": "Locked",
-    "s_3": "Hidden",
-    "s_4": "Show"
+    "s_1": "Copy",
+    "s_2": "Paste",
+    "s_3": "Move Up One Layer",
+    "s_4": "Move Down One Layer",
+    "s_5": "Bring to Front",
+    "s_6": "Send to Back",
+    "s_7": "Unlock",
+    "s_8": "Locked",
+    "s_9": "Hidden",
+    "s_10": "Show",
+    "s_11": "Delete",
+    "t_12": "Actions",
+    "t_13": "Arrange",
+    "t_14": "Show",
+    "t_15": "Danger"
   },
   "StaticDataEditor": {
     "s_1": "Back to Visual Editor",
@@ -12860,7 +13006,10 @@
     "s_6": "(Empty column)",
     "s_7": "Delete Column",
     "s_8": "Add Column",
-    "s_9": "}}>No data yet, click below"
+    "s_9": "No data yet, click \"Add Row\" below to fill it in",
+    "t_10": "Existing data cannot be parsed and cannot be edited visually. Clear it and add entries one by one.",
+    "t_11": "Clear & Rebuild",
+    "t_12": "Add Row"
   },
   "TableDataEditor": {
     "t_1": "Column {{p0}}",
@@ -13856,5 +14005,264 @@
     "cancel": "Cancel",
     "save": "Save",
     "editEventBinding": "Edit Event Binding"
+  },
+  "entityEditing": {
+    "s_1": "The current document was not opened from the map library; text editing cannot be persisted",
+    "t_2": "Entity not found: {{p0}}",
+    "t_3": "Entity {{p0}} is not a text type (type={{p1}})",
+    "t_4": "Invalid entityId: {{p0}}",
+    "s_5": "Frontend failed to replace text mesh",
+    "s_6": "The current document was not opened from the map library; color editing cannot be persisted",
+    "t_7": "Entity not found: {{p0}}",
+    "s_8": "The current document was not opened from the map library; layer editing cannot be persisted",
+    "t_9": "Entity not found: {{p0}}",
+    "s_10": "The current document was not opened from the map library; moves cannot be persisted",
+    "t_11": "Entity not found: {{p0}}",
+    "s_12": "The current document was not opened from the map library; moves cannot be persisted",
+    "s_13": "The current document was not opened from the map library; property changes cannot be persisted",
+    "s_14": "The current document was not opened from the map library; additions cannot be persisted",
+    "s_15": "The current document was not opened from the map library; deletion cannot be persisted",
+    "s_16": "The current document was not opened from the map library; restore cannot be persisted",
+    "t_17": "Invalid entityId: {{p0}}",
+    "t_18": "Frontend failed to restore entity: {{p0}}",
+    "s_19": "The current document was not opened from the map library; additions cannot be persisted",
+    "s_20": "The current document was not opened from the map library; adding text cannot be persisted"
+  },
+  "intlDays": {
+    "s_1": "New Year's Day",
+    "s_2": "Valentine's Day",
+    "s_3": "April Fools' Day",
+    "s_4": "International Workers' Day",
+    "s_5": "Halloween Night",
+    "s_6": "Remembrance Day",
+    "s_7": "Christmas Eve",
+    "s_8": "Christmas",
+    "s_9": "Boxing Day",
+    "s_10": "New Year's Eve",
+    "name_11": "Mother's Day",
+    "name_12": "Father's Day",
+    "name_13": "Thanksgiving",
+    "name_14": "Canadian Thanksgiving",
+    "name_15": "Easter",
+    "name_16": "Ash Wednesday",
+    "name_17": "Ascension Day",
+    "name_18": "Pentecost"
+  },
+  "decorFields": {
+    "label_1": "Gradient Fill",
+    "group_2": "Fill",
+    "help_3": "On: use a gradient instead of a solid fill (start color → end color); Off: use the 「Fill Color」",
+    "label_4": "Gradient Start Color",
+    "group_5": "Fill",
+    "label_6": "Gradient End Color",
+    "group_7": "Fill",
+    "label_8": "Gradient Direction",
+    "group_9": "Fill",
+    "label_10": "Shadow",
+    "group_11": "Effect",
+    "help_12": "Cast by shape outline (drop-shadow; hollow shapes won't become box shadows)",
+    "label_13": "Endpoint Style",
+    "group_14": "Stroke",
+    "help_15": "How the line ends are capped; most noticeable with dashed/dotted lines (butt = short segment, round = dot)",
+    "label_16": "Turn Style",
+    "group_17": "Stroke",
+    "help_18": "How corners of polygons/stars etc. are joined"
+  },
+  "stroke": {
+    "label_1": "Solid",
+    "label_2": "Dashed",
+    "label_3": "Dotted",
+    "label_4": "Dash-Dot Line",
+    "label_5": "No Border",
+    "label_6": "Solid",
+    "label_7": "Dashed",
+    "label_8": "Dotted",
+    "label_9": "Dash-Dot Line",
+    "label_10": "Flat Cap",
+    "label_11": "Round Cap",
+    "label_12": "Square",
+    "label_13": "Miter",
+    "label_14": "Corner Radius",
+    "label_15": "Bevel"
+  },
+  "SceneEditor": {
+    "s_1": "Agent wrote global config, apiConfig reloaded",
+    "s_2": "Failed to reload global configuration",
+    "s_3": "The editor is open but no scenario is selected"
+  },
+  "FormFieldsEditor": {
+    "email_1": "Email Validation",
+    "phone_2": "Phone Number Validation",
+    "number_3": "Number Validation",
+    "regex_4": "Regex Validation",
+    "s_5": "Email Validation",
+    "s_6": "Number Validation",
+    "t_7": "Required · {{p0}}",
+    "s_8": "Required",
+    "s_9": "Move Up",
+    "s_10": "Move Down",
+    "s_11": "Delete",
+    "t_12": "Contains {{p0}} fields",
+    "t_13": "Add Field Control",
+    "t_14": "There are no fields yet. Click \"Add Field Control\" above, or drag a form control from the left into the container.",
+    "t_15": "Click a field to select it, then edit its field name, required flag, and validation rules in the configuration area below this panel."
+  },
+  "cardLink": {
+    "label_1": "Jump Link",
+    "placeholder_2": "e.g. view_projects, /projects or https://…",
+    "help_3": "Leave empty = the whole card is not clickable; when the link type is an on-site page, fill in the view id (e.g. view_home)",
+    "label_4": "Link Type",
+    "label_5": "In-site Page (switch view)",
+    "label_6": "External Link",
+    "label_7": "Anchor Scroll",
+    "help_8": "Uses the same vocabulary as container / link-button / navbar; in-site pages are resolved by the publish side into real view files",
+    "label_9": "Open Mode",
+    "label_10": "Current Page",
+    "label_11": "New Window",
+    "help_12": "New window must include rel=noopener noreferrer",
+    "label_13": "Origin URL",
+    "help_14": "Reverse-provenance field (always hidden in panel): publish falls back to this real URL when the target view is missing"
+  },
+  "TreeDraggableRenderer": {
+    "t_1": "Loading…",
+    "t_2": "Load failed, click to retry"
+  },
+  "TreeCheckboxRenderer": {
+    "t_1": "Loading…",
+    "t_2": "Loading Failed"
+  },
+  "ButtonActionEditor": {
+    "s_1": "Target ID (or pick it from the dropdown in the full editor)",
+    "s_2": "Loading scenes…",
+    "s_3": "No scenes available",
+    "s_4": "Loading scenes…",
+    "s_5": "Default View",
+    "s_6": "Action Type",
+    "t_8": "No views in this scene",
+    "t_9": "Actions triggered when the button is clicked: navigate, open a link/dialog, call an API, etc. Editing here syncs to the \"Events\" panel.",
+    "t_10": "No click action configured yet",
+    "t_11": "Quick Add Action",
+    "t_12": "Full edit (target component actions, etc.)",
+    "t_13": "Add {{p0}}",
+    "t_14": "Action"
+  },
+  "calendar": {
+    "s_1": "Sun",
+    "s_2": "Mon",
+    "s_3": "Tue",
+    "s_4": "Wed",
+    "s_5": "Thu",
+    "s_6": "Fri",
+    "s_7": "Sat",
+    "s_8": "January",
+    "s_9": "February",
+    "s_10": "March",
+    "s_11": "April",
+    "s_12": "May",
+    "s_13": "June",
+    "s_14": "July",
+    "s_15": "August",
+    "s_16": "September",
+    "s_17": "October",
+    "s_18": "November",
+    "s_19": "December",
+    "t_20": "JSON parse failed: {{p0}}",
+    "t_21": "{{p0}} has an unrecognized field '{{p1}}' that will take no effect",
+    "t_22": "The icon '{{p1}}' in {{p0}} is not included in the published output and will show as a placeholder dot (use an icon name that is included)",
+    "s_23": "The value is a string as a whole; a JSON array or object is required",
+    "t_24": "Entry {{p0}}",
+    "t_25": "{{p0}} is not an object and will be ignored",
+    "t_26": "{{p0}} is missing date (format 2026-12-25) and will be ignored",
+    "t_27": "The date '{{p1}}' in {{p0}} is not a valid date (YYYY-MM-DD)",
+    "t_28": "'{{p0}}' is not a valid date key (YYYY-MM-DD)",
+    "s_29": "A JSON array or object is required (e.g. [{\"date\":\"2026-12-25\",\"label\":\"Christmas\"}])"
+  },
+  "rateStyle": {
+    "label_1": "Star",
+    "label_2": "Heart",
+    "label_3": "Like",
+    "label_4": "Small",
+    "label_5": "Medium",
+    "label_6": "Large",
+    "s_7": "Very Poor",
+    "s_8": "Dissatisfied",
+    "s_9": "Average",
+    "s_10": "Satisfied",
+    "s_11": "Very Satisfied",
+    "s_12": " pts",
+    "s_13": " pts"
+  },
+  "apiMode": {
+    "text_1": "Global Data Source bound",
+    "t_2": "Data is fetched from this Data Source ({{p0}}); the Canvas refreshes in real time with API responses",
+    "text_3": "The bound Data Source has no API address configured",
+    "detail_4": "The Component currently renders with static data; fill in the \"API URL\" or \"API Path\" in the Data Source to make real requests",
+    "text_5": "Global Data Source bound",
+    "detail_6": "This Data Source is static, so this Component's data comes directly from it; the built-in API settings below are not in effect",
+    "text_7": "Global Data Source bound",
+    "detail_8": "This Component's data comes from this Data Source; the built-in static/API settings below are not in effect",
+    "text_9": "API mode enabled",
+    "t_10": "Data comes from {{p0}}; the Canvas refreshes in real time as the API responds",
+    "text_11": "API mode enabled, but the address is not configured",
+    "detail_12": "The Component currently renders with static data; it will only make real requests after the \"API URL\" or \"API Path\" is filled in"
+  },
+  "EditorCanvasComponent": {
+    "t_1": "Component type \"{{p0}}\" is not registered; check whether the Component plugin is installed/enabled, or reload"
+  },
+  "TreeMultipleRenderer": {
+    "t_1": "Loading…",
+    "t_2": "Loading Failed",
+    "t_3": "{{p0}} selected"
+  },
+  "nestingContract": {
+    "coordinateBase_1": "top-left of the parent component's content box",
+    "parentId_2": "<parent component id>",
+    "text_3": "Download from the Store",
+    "coordinateBase_4": "top-left of the parent component's content box",
+    "containerNote": "Child components attach to this one via the parentId passed to component_add; their transform x/y is relative to the top-left of the parent's content box, and both the editor (EditorCanvasComponent recursion) and the published output (codegen recursion driven by childrenByParent) render them. When the whole card also has a link, the published output switches to an empty overlay <a> that takes the card click, with child components stacked above it to avoid the illegal <a> inside <a>. The parent's children[] only orders siblings and does not need to be filled in by hand.",
+    "nonContainerNote": "This type does not render child components: passing parentId to component_add only stacks them in the editor — they will never appear in the preview/published output (the gate returns a warning). To nest, switch to a container type with embeddable=true (filterable via component_catalog's nestable or component_schema's nesting.canNestChildren). component_update explicitly rejects parentId, and there is currently no reparent action: you can only delete and recreate, or drag manually in the layers panel."
+  },
+  "modalFormFields": {
+    "label_1": "Single-Line Text",
+    "label_2": "Multi-line Text",
+    "label_3": "Password",
+    "label_4": "Email",
+    "label_5": "Number",
+    "label_6": "Dropdown Select",
+    "label_7": "Multi-select",
+    "label_8": "Switch",
+    "label_9": "Slider",
+    "label_10": "Date",
+    "label_11": "Time",
+    "label_12": "File Upload"
+  },
+  "chartApiState": {
+    "text_1": "The site is in static mode; dynamic APIs are disabled",
+    "text_2": "Loading data…",
+    "t_3": "API Error: {{p0}}",
+    "text_4": "Please configure an API to fetch dynamic data",
+    "text_5": "No data",
+    "text_6": "The site is in static mode; dynamic APIs are disabled",
+    "text_7": "Loading data…",
+    "text_8": "API Error: ",
+    "text_9": "Please configure an API to fetch dynamic data",
+    "text_10": "No data"
+  },
+  "fill": {
+    "label_1": "None",
+    "label_2": "Light",
+    "label_3": "Medium",
+    "label_4": "Dark",
+    "label_5": "Right",
+    "label_6": "Left",
+    "label_7": "Down",
+    "label_8": "Up",
+    "label_9": "Bottom-Right Diagonal",
+    "label_10": "Bottom-Left Diagonal",
+    "label_11": "Radial"
+  },
+  "TreeMenuRenderer": {
+    "t_1": "Loading…",
+    "t_2": "Loading Failed"
   }
 }

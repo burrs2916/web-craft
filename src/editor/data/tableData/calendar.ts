@@ -3,12 +3,31 @@
  * 从 tableData.ts 迁出，仅做代码搬迁。
  */
 import { MATERIAL_ICON_PATHS } from "../../../codegen/materialIcons";
+import i18n from "../../../core/i18n";
 
-export const WEEKDAY_LABELS = ["日", "一", "二", "三", "四", "五", "六"] as const;
+export const WEEKDAY_LABELS = [
+  i18n.t("editor:calendar.s_1"),
+  i18n.t("editor:calendar.s_2"),
+  i18n.t("editor:calendar.s_3"),
+  i18n.t("editor:calendar.s_4"),
+  i18n.t("editor:calendar.s_5"),
+  i18n.t("editor:calendar.s_6"),
+  i18n.t("editor:calendar.s_7"),
+] as const;
 
 export const MONTH_LABELS = [
-  "一月", "二月", "三月", "四月", "五月", "六月",
-  "七月", "八月", "九月", "十月", "十一月", "十二月",
+  i18n.t("editor:calendar.s_8"),
+  i18n.t("editor:calendar.s_9"),
+  i18n.t("editor:calendar.s_10"),
+  i18n.t("editor:calendar.s_11"),
+  i18n.t("editor:calendar.s_12"),
+  i18n.t("editor:calendar.s_13"),
+  i18n.t("editor:calendar.s_14"),
+  i18n.t("editor:calendar.s_15"),
+  i18n.t("editor:calendar.s_16"),
+  i18n.t("editor:calendar.s_17"),
+  i18n.t("editor:calendar.s_18"),
+  i18n.t("editor:calendar.s_19"),
 ] as const;
 
 export interface CalendarMark {
@@ -528,7 +547,7 @@ export function calendarOverrideDiagnose(data: unknown): string[] {
     try {
       parsed = JSON.parse(trimmed);
     } catch (e) {
-      return [`JSON 解析失败：${(e as Error).message}`];
+      return [i18n.t("editor:calendar.t_20", { p0: (e as Error).message })];
     }
   }
 
@@ -540,7 +559,7 @@ export function calendarOverrideDiagnose(data: unknown): string[] {
     for (const raw of Object.keys(rec)) {
       const field = unknownKey(raw);
       if (!field) {
-        out.push(`${where} 有未识别的字段「${raw}」，不会生效`);
+        out.push(i18n.t("editor:calendar.t_21", { p0: where, p1: raw }));
         continue;
       }
       if (field !== "icon") continue;
@@ -552,31 +571,31 @@ export function calendarOverrideDiagnose(data: unknown): string[] {
       if (rawIcon.startsWith("custom-") || /^(data:|https?:\/\/)/i.test(rawIcon) || /^\p{Emoji}/u.test(rawIcon)) continue;
       const icon = normalizeIconName(rawIcon);
       if (icon && !CALENDAR_ICON_NAMES.includes(icon)) {
-        out.push(`${where} 的图标「${icon}」发布端没有收录，会显示成占位圆点（请换一个已收录的图标名）`);
+        out.push(i18n.t("editor:calendar.t_22", { p0: where, p1: icon }));
       }
     }
   };
 
   if (typeof parsed === "string") {
-    out.push("整体是个字符串，需要 JSON 数组或对象");
+    out.push(i18n.t("editor:calendar.s_23"));
     return out;
   }
   if (Array.isArray(parsed)) {
     parsed.forEach((item, i) => {
-      const where = `第 ${i + 1} 条`;
+      const where = i18n.t("editor:calendar.t_24", { p0: i + 1 });
       if (!item || typeof item !== "object") {
-        out.push(`${where} 不是对象，会被忽略`);
+        out.push(i18n.t("editor:calendar.t_25", { p0: where }));
         return;
       }
       const rec = item as Record<string, unknown>;
       const rawDate = rec.date ?? rec.day ?? rec.value;
       const date = rawDate == null ? "" : String(rawDate).trim();
       if (!date) {
-        out.push(`${where} 缺少 date（形如 2026-12-25），会被忽略`);
+        out.push(i18n.t("editor:calendar.t_26", { p0: where }));
         return;
       }
       checkFields(rec, where);
-      if (!isValidDateKey(date)) out.push(`${where} 的 date「${date}」不是合法日期（YYYY-MM-DD）`);
+      if (!isValidDateKey(date)) out.push(i18n.t("editor:calendar.t_27", { p0: where, p1: date }));
     });
     return out;
   }
@@ -584,11 +603,11 @@ export function calendarOverrideDiagnose(data: unknown): string[] {
     for (const [date, v] of Object.entries(parsed as Record<string, unknown>)) {
       if (!date.trim()) continue;
       if (v != null && typeof v === "object") checkFields(v as Record<string, unknown>, date);
-      if (!isValidDateKey(date)) out.push(`「${date}」不是合法日期键（YYYY-MM-DD）`);
+      if (!isValidDateKey(date)) out.push(i18n.t("editor:calendar.t_28", { p0: date }));
     }
     return out;
   }
-  out.push("需要 JSON 数组或对象（如 [{\"date\":\"2026-12-25\",\"label\":\"圣诞\"}]）");
+  out.push(i18n.t("editor:calendar.s_29"));
   return out;
 }
 

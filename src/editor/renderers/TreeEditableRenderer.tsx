@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -33,7 +34,7 @@ export function TreeEditableRenderer({ config, componentId }: ComponentRendererP
   const allowRename = config.allowRename !== false;
   const allowAdd = config.allowAdd !== false;
   const allowDelete = config.allowDelete !== false;
-  const newNodeLabel = String(config.newNodeLabel ?? "新节点");
+  const newNodeLabel = String(config.newNodeLabel ?? i18n.t("editor:TreeEditableRenderer.s_1"));
 
   const expandLevel = Number(config.defaultExpandLevel ?? 99);
   // 取数 / 展开 / 懒加载状态机下沉到共享 useTreeLazyLoad（15 个树变体共用，与发布端同口径）。
@@ -392,12 +393,12 @@ export function TreeEditableRenderer({ config, componentId }: ComponentRendererP
           {/* 加载中 / 失败 状态提示（行内，不另起块） */}
           {isLoadingThis && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.loadingColor }}>
-              加载中…
+              {i18n.t(`editor:TreeEditableRenderer.t_4`)}
             </Box>
           )}
           {!isLoadingThis && isFailedThis && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.errorColor }}>
-              加载失败
+              {i18n.t(`editor:TreeEditableRenderer.t_5`)}
             </Box>
           )}
 
@@ -418,7 +419,7 @@ export function TreeEditableRenderer({ config, componentId }: ComponentRendererP
                 <Box
                   component="span"
                   onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleAdd(key); }}
-                  title="添加子节点"
+                  title={i18n.t("editor:TreeEditableRenderer.s_2")}
                   sx={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -441,7 +442,7 @@ export function TreeEditableRenderer({ config, componentId }: ComponentRendererP
                 <Box
                   component="span"
                   onClick={(e: React.MouseEvent) => { e.stopPropagation(); handleDelete(key); }}
-                  title="删除节点"
+                  title={i18n.t("editor:TreeEditableRenderer.s_3")}
                   sx={{
                     display: "inline-flex",
                     alignItems: "center",

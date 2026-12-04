@@ -12,6 +12,7 @@
  * 面板读到的是规范化后的对象数组，写回时再序列化成该组件消费端认的形态
  * （字符串 / 数组 / 对象映射都可以），避免「面板读不出来 → 显示空列表 → 一存就覆盖老数据」。
  */
+import i18n from "../../core/i18n";
 import { useState, useCallback } from "react";
 import {
   Autocomplete,
@@ -124,7 +125,7 @@ export function ObjectListEditor({ value, onChange, field, config }: ObjectListE
             「添加标记」「自定义一格」两个按钮，用户看不出哪个是哪个。
             判据：标题与「添加」按钮的文案必然不同（同为 label 时下面才不重复渲染），
             所以用 label !== addItemLabel 判无意义时跳过，避免出现两行一样的字。 */}
-        {field.label && field.label !== (field.addItemLabel ?? "添加条目") && (
+        {field.label && field.label !== (field.addItemLabel ?? i18n.t("editor:ObjectListEditor.s_1")) && (
           <Typography
             variant="caption"
             sx={{ fontSize: 10, fontWeight: 600, color: "text.secondary", letterSpacing: 0.2 }}
@@ -165,7 +166,7 @@ export function ObjectListEditor({ value, onChange, field, config }: ObjectListE
                   variant="body2"
                   sx={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13 }}
                 >
-                  {summary || <span style={{ opacity: 0.5 }}>(空)</span>}
+                  {summary || <span style={{ opacity: 0.5 }}>{i18n.t("editor:ObjectListEditor.s_2")}</span>}
                 </Typography>
                 <IconButton
                   size="small"
@@ -239,7 +240,7 @@ export function ObjectListEditor({ value, onChange, field, config }: ObjectListE
 
         {items.length === 0 && (
           <Typography variant="body2" sx={{ color: "text.disabled", fontStyle: "italic", fontSize: 12, py: 1 }}>
-            暂无条目，点击下方按钮添加
+            {i18n.t(`editor:ObjectListEditor.t_6`)}
           </Typography>
         )}
 
@@ -251,7 +252,7 @@ export function ObjectListEditor({ value, onChange, field, config }: ObjectListE
             variant="outlined"
             sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 12 }}
           >
-            {field.addItemLabel ?? "添加条目"}
+            {field.addItemLabel ?? i18n.t("editor:ObjectListEditor.s_3")}
           </Button>
         )}
       </Stack>
@@ -481,7 +482,7 @@ export function ItemFieldControl({
   if (f.type === "select") {
     // optionsSource=apiDataSources：选项来自本站「接口定义」（首项 = 不引用，手填路径兜底）
     const options = f.optionsSource === "apiDataSources"
-      ? [{ label: "（手填路径）", value: "" }, ...apiDataSourceOptions(apiDataSources)]
+      ? [{ label: i18n.t("editor:ObjectListEditor.label_4"), value: "" }, ...apiDataSourceOptions(apiDataSources)]
       : f.options;
     return (
       <FormControl size="small" sx={{ minWidth: 0 }}>
@@ -586,7 +587,7 @@ function buildSummary(
   };
   push(labelKey);
   summaryKeys.forEach(push);
-  return parts.length > 0 ? parts.join(" · ") : `条目 ${idx + 1}`;
+  return parts.length > 0 ? parts.join(" · ") : i18n.t(`editor:ObjectListEditor.t_5`, { p0: idx + 1 });
 }
 
 /** 按子字段的 group 切段；没有 group 的归到首段（无标题） */

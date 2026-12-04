@@ -34,7 +34,7 @@ export interface CheckpointHistoryMenuProps {
   onDelete: (cp: CheckpointMeta) => void;
 }
 
-const POOL_NOTE = "分池保留 · 互不挤占：AI 自动 50 版 · 手动 20 版 · 锚点 30 版";
+const POOL_NOTE = i18n.t("editor:CheckpointHistoryMenu.s_1");
 
 function cpTime(ts: number): string {
   return new Date(ts).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -61,7 +61,7 @@ export function CheckpointHistoryMenu({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             {isAnchor && (
-              <Chip label="锚点" size="small" color="success" variant="outlined" sx={{ height: 16, fontSize: 10 }} />
+              <Chip label={i18n.t("editor:CheckpointHistoryMenu.s_2")} size="small" color="success" variant="outlined" sx={{ height: 16, fontSize: 10 }} />
             )}
             <Typography variant="body2" noWrap sx={{ fontSize: 12.5 }}>
               {cp.label}
@@ -72,7 +72,7 @@ export function CheckpointHistoryMenu({
           </Typography>
         </Box>
         <Button size="small" color="warning" disabled={busy} onClick={() => onRestore(cp)}>
-          恢复
+          {i18n.t(`editor:CheckpointHistoryMenu.t_4`)}
         </Button>
         {isAnchor && (
           <Button
@@ -84,7 +84,7 @@ export function CheckpointHistoryMenu({
               if (window.confirm(i18n.t("common.dialog.checkpoint_delete_confirm", { label: cp.label }))) onDelete(cp);
             }}
           >
-            删除
+            {i18n.t(`editor:CheckpointHistoryMenu.t_5`)}
           </Button>
         )}
       </Box>
@@ -100,32 +100,32 @@ export function CheckpointHistoryMenu({
     >
       <Box sx={{ px: 1.5, py: 1, display: "flex", alignItems: "center", gap: 1, borderBottom: "1px solid", borderColor: "divider" }}>
         <Typography variant="caption" sx={{ flex: 1, fontWeight: 600 }}>
-          场景检查点
+          {i18n.t(`editor:CheckpointHistoryMenu.t_6`)}
         </Typography>
         <Button size="small" disabled={busy} onClick={onSave}>
-          存一版
+          {i18n.t(`editor:CheckpointHistoryMenu.t_7`)}
         </Button>
         <Button size="small" color="success" disabled={busy} onClick={onAnchor}>
-          打锚
+          {i18n.t(`editor:CheckpointHistoryMenu.t_8`)}
         </Button>
       </Box>
       <Typography variant="caption" sx={{ display: "block", px: 1.5, pt: 0.75, color: "text.secondary", fontSize: 11 }}>
-        {POOL_NOTE}。恢复前会自动再存一版"恢复前"，恢复本身可撤销。
+        {i18n.t(`editor:CheckpointHistoryMenu.t_9`, { p0: POOL_NOTE })}
       </Typography>
       {rows.length === 0 && (
         <Typography variant="caption" sx={{ display: "block", px: 1.5, py: 1.5, color: "text.secondary" }}>
-          还没有检查点。AI 首次改动本场景前会自动存一版；发布成功 / 显式保存会自动打锚；你也可以点「存一版」或「打锚」。
+          {i18n.t(`editor:CheckpointHistoryMenu.t_10`)}
         </Typography>
       )}
       {anchors.length > 0 && (
         <Typography variant="caption" sx={{ display: "block", px: 1.5, pt: 1, color: "success.main", fontSize: 11, fontWeight: 600 }}>
-          锚点（已知良好状态）
+          {i18n.t(`editor:CheckpointHistoryMenu.t_11`)}
         </Typography>
       )}
       {anchors.map((cp) => renderRow(cp, true))}
       {anchors.length > 0 && others.length > 0 && (
         <Typography variant="caption" sx={{ display: "block", px: 1.5, pt: 1, color: "text.secondary", fontSize: 11, fontWeight: 600 }}>
-          其他版本（新 → 旧）
+          {i18n.t(`editor:CheckpointHistoryMenu.t_12`)}
         </Typography>
       )}
       {others.map((cp) => renderRow(cp, false))}

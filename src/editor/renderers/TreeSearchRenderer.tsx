@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -329,12 +330,12 @@ export function TreeSearchRenderer(props: ComponentRendererProps) {
           </Box>
           {isLoading(key) && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.loadingColor }}>
-              加载中…
+              {i18n.t(`editor:TreeSearchRenderer.t_2`)}
             </Box>
           )}
           {!isLoading(key) && isFailed(key) && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.errorColor }}>
-              加载失败
+              {i18n.t(`editor:TreeSearchRenderer.t_3`)}
             </Box>
           )}
         </Box>
@@ -379,7 +380,7 @@ export function TreeSearchRenderer(props: ComponentRendererProps) {
       />
       {filtered.length === 0 ? (
         <Box sx={{ color: s.textColor, fontSize: `${s.fontSize}px`, padding: "8px", textAlign: "center", opacity: 0.6 }}>
-          {kw ? (config.noMatchText ? String(config.noMatchText) : "无匹配结果") : s.emptyText}
+          {kw ? (config.noMatchText ? String(config.noMatchText) : i18n.t("editor:TreeSearchRenderer.s_1")) : s.emptyText}
         </Box>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: `${s.gap}px` }}>

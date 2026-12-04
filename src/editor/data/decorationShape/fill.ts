@@ -6,6 +6,7 @@
  * 所以这里把取值口径收成纯函数，两端（编辑区渲染器 / 发布端 codegen）与本文件各形状共用。
  */
 
+import i18n from "../../../core/i18n";
 import { str } from "../cssDecls";
 import type { DecorFillResult } from "./types";
 
@@ -24,10 +25,10 @@ export function decorShadowFilter(value: unknown): string {
 
 /** 阴影档位的面板选项（装饰组与形状组共用，避免两处写两份 label） */
 export const DECOR_SHADOW_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "无", value: "none" },
-  { label: "浅", value: "soft" },
-  { label: "中", value: "medium" },
-  { label: "深", value: "strong" },
+  { label: i18n.t("editor:fill.label_1"), value: "none" },
+  { label: i18n.t("editor:fill.label_2"), value: "soft" },
+  { label: i18n.t("editor:fill.label_3"), value: "medium" },
+  { label: i18n.t("editor:fill.label_4"), value: "strong" },
 ];
 
 /** 渐变方向 → linearGradient 坐标（与 `decoration-gradient` 静态档同一映射） */
@@ -44,13 +45,13 @@ export function decorGradientAttrs(direction: string): Record<string, string | n
 
 /** 渐变方向的面板选项（与上面的坐标映射一一对应） */
 export const DECOR_GRADIENT_DIRECTIONS: Array<{ label: string; value: string }> = [
-  { label: "向右", value: "to-right" },
-  { label: "向左", value: "to-left" },
-  { label: "向下", value: "to-bottom" },
-  { label: "向上", value: "to-top" },
-  { label: "右下对角", value: "to-right-bottom" },
-  { label: "左下对角", value: "to-left-bottom" },
-  { label: "径向", value: "radial" },
+  { label: i18n.t("editor:fill.label_5"), value: "to-right" },
+  { label: i18n.t("editor:fill.label_6"), value: "to-left" },
+  { label: i18n.t("editor:fill.label_7"), value: "to-bottom" },
+  { label: i18n.t("editor:fill.label_8"), value: "to-top" },
+  { label: i18n.t("editor:fill.label_9"), value: "to-right-bottom" },
+  { label: i18n.t("editor:fill.label_10"), value: "to-left-bottom" },
+  { label: i18n.t("editor:fill.label_11"), value: "radial" },
 ];
 
 export function decorFillOf(

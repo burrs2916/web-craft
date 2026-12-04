@@ -8,12 +8,12 @@ import {
 
 /** 渐变方向：值表来自 sectionBandShared（单一真源），此处只贴中文标签 */
 const DIRECTION_LABELS: Record<string, string> = {
-  "to-right": "从左到右",
-  "to-left": "从右到左",
-  "to-bottom": "从上到下",
-  "to-top": "从下到上",
-  "to-right-bottom": "左上到右下",
-  "to-left-bottom": "右上到左下",
+  "to-right": i18n.t("editor:heroBand.s_1"),
+  "to-left": i18n.t("editor:heroBand.s_2"),
+  "to-bottom": i18n.t("editor:heroBand.s_3"),
+  "to-top": i18n.t("editor:heroBand.s_4"),
+  "to-right-bottom": i18n.t("editor:heroBand.s_5"),
+  "to-left-bottom": i18n.t("editor:heroBand.s_6"),
 };
 const GRADIENT_DIRECTION_OPTIONS = BAND_GRADIENT_DIRECTION_VALUES.map((v) => ({
   label: DIRECTION_LABELS[v] ?? v,
@@ -22,20 +22,20 @@ const GRADIENT_DIRECTION_OPTIONS = BAND_GRADIENT_DIRECTION_VALUES.map((v) => ({
 
 /** CTA 风格词表 = link-button 先例逐字同名（值取 shared 真源，四风格同预设） */
 const CTA_VARIANT_LABELS: Record<string, string> = {
-  primary: "实心主色",
-  secondary: "浅底强调",
-  outline: "描边",
-  ghost: "幽灵",
+  primary: i18n.t("editor:heroBand.primary_7"),
+  secondary: i18n.t("editor:heroBand.secondary_8"),
+  outline: i18n.t("editor:heroBand.outline_9"),
+  ghost: i18n.t("editor:heroBand.ghost_10"),
 };
 const CTA_VARIANT_OPTIONS = BAND_CTA_VARIANTS.map((v) => ({
   label: CTA_VARIANT_LABELS[v] ?? v,
   value: v,
 }));
 const CTA_HOVER_LABELS: Record<string, string> = {
-  none: "无",
-  lift: "上浮",
-  glow: "辉光",
-  liftGlow: "上浮+辉光",
+  none: i18n.t("editor:heroBand.none_11"),
+  lift: i18n.t("editor:heroBand.lift_12"),
+  glow: i18n.t("editor:heroBand.glow_13"),
+  liftGlow: i18n.t("editor:heroBand.liftGlow_14"),
 };
 const CTA_HOVER_OPTIONS = BAND_CTA_HOVERS.map((v) => ({
   label: CTA_HOVER_LABELS[v] ?? v,
@@ -73,7 +73,7 @@ export function registerHeroBand(): void {
       title: i18n.t("editor:heroBand.title_把创意做成产品_65"),
       titleFontSize: 48,
       subtitleFontSize: 20,
-      subtitle: "一句话讲清这个产品是什么",
+      subtitle: i18n.t("editor:heroBand.subtitle_15"),
       description: i18n.t("editor:heroBand.description_两到三行描述_给谁用_解决什么_凭什_67"),
       descriptionFontSize: 15,
       gradientEnabled: false,
@@ -121,7 +121,7 @@ export function registerHeroBand(): void {
       { key: "ctaItems", label: i18n.t("editor:heroBand.label_CTA_按钮组_12"), type: "list-editor", group: i18n.t("editor:heroBand.group_链接_52"),
         itemLabelKey: "text", addItemLabel: i18n.t("editor:heroBand.addItemLabel_添加按钮_84"), maxItems: 4,
         itemFields: [
-          { key: "text", label: i18n.t("editor:heroBand.label_按钮文字_13"), type: "text", defaultValue: "按钮" },
+          { key: "text", label: i18n.t("editor:heroBand.label_按钮文字_13"), type: "text", defaultValue: i18n.t("editor:heroBand.defaultValue_16") },
           { key: "link", label: i18n.t("editor:heroBand.label_跳转链接_14"), type: "text", defaultValue: "",
             help: i18n.t("editor:heroBand.help_站内页填路径_如_projects_75") },
           { key: "linkTarget", label: i18n.t("editor:heroBand.label_打开方式_15"), type: "select", defaultValue: "_self",

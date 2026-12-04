@@ -15,6 +15,7 @@
  * （AI 侧写的就是 id 文本），人也要能直接粘 id；对不在清单里的旧值保留可编辑、
  * 并在行上点名"源不在清单"（AI 门直接拒写陌生 sourceId，人手可保留但要看得见风险）。
  */
+import i18n from "../../../core/i18n";
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import Box from '@mui/material/Box';
@@ -134,13 +135,13 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
   };
 
   return (
-    <CollapsibleSection title={`数据绑定 (${rows.length})`} defaultExpanded={false}>
+    <CollapsibleSection title={i18n.t(`editor:ComponentBindingSection.t_1`, { p0: rows.length })} defaultExpanded={false}>
       <Typography sx={{ fontSize: 9.5, color: 'text.disabled', mb: 0.5 }}>
-        绑定由发布/生成代码后的产物运行时取数；画布不会为它发请求（画布上看不见数据变化是正常的）。
+        {i18n.t(`editor:ComponentBindingSection.t_10`)}
       </Typography>
       {rows.length === 0 && !form && (
         <Typography sx={{ fontSize: 10, color: 'text.disabled', py: 0.5 }}>
-          暂无件级绑定 —— AI 用 component_bind 写的、或你自己加的，都会出现在这里。
+          {i18n.t(`editor:ComponentBindingSection.t_11`)}
         </Typography>
       )}
       {rows.map((b, i) => {
@@ -158,11 +159,11 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
               <Typography sx={{ fontSize: 10, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {String(b.targetProperty)} ← {name ?? String(b.sourceId)}
                 {b.field ? `.${b.field}` : ''}
-                {unknown ? '（源不在清单）' : ''}
+                {unknown ? i18n.t("editor:ComponentBindingSection.s_2") : ''}
               </Typography>
             </Tooltip>
             {typeof b.transform === 'string' && b.transform !== '' && (
-              <Tooltip title={`产物端会按 JS 执行 transform：${b.transform}`} arrow enterDelay={300}>
+              <Tooltip title={i18n.t(`editor:ComponentBindingSection.t_3`, { p0: b.transform })} arrow enterDelay={300}>
                 <Chip label="JS" size="small" color="warning" variant="outlined" sx={{ height: 16, fontSize: 9, '& .MuiChip-label': { px: 0.5 } }} />
               </Tooltip>
             )}
@@ -178,7 +179,7 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
 
       {!form && (
         <Button size="small" data-testid="binding-add-open" onClick={() => { setForm({ ...EMPTY_FORM }); setError(''); }} sx={{ mt: 0.5, fontSize: 10.5 }}>
-          + 添加绑定
+          {i18n.t(`editor:ComponentBindingSection.t_12`)}
         </Button>
       )}
 
@@ -186,7 +187,7 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 0.75, p: 0.75, border: 1, borderColor: 'divider', borderRadius: 1 }}>
           <TextField
             size="small"
-            label="数据源 id（可从下拉选，也可直接粘 id）"
+            label={i18n.t("editor:ComponentBindingSection.s_4")}
             slotProps={htmlInputSlot('binding-source', { list: SOURCE_DATALIST_ID })}
             value={form.sourceId}
             onChange={(e) => setForm({ ...form, sourceId: e.target.value })}
@@ -201,17 +202,17 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
           </datalist>
           {form.sourceId !== '' && !knownIds.has(form.sourceId) && (
             <Typography sx={{ fontSize: 9.5, color: 'warning.main' }}>
-              该 sourceId 不在场景数据源清单里 —— 产物端会兜底成"组件自带配置"，多半不是你想要的。
+              {i18n.t(`editor:ComponentBindingSection.t_13`)}
             </Typography>
           )}
           <Box sx={{ display: 'flex', gap: 0.5 }}>
-            <TextField size="small" label="字段" slotProps={htmlInputSlot('binding-field')} value={form.field} onChange={(e) => setForm({ ...form, field: e.target.value })} sx={{ ...inputSx, flex: 1 }} />
-            <TextField size="small" label="目标属性" slotProps={htmlInputSlot('binding-target')} value={form.targetProperty} onChange={(e) => setForm({ ...form, targetProperty: e.target.value })} sx={{ ...inputSx, flex: 1 }} />
+            <TextField size="small" label={i18n.t("editor:ComponentBindingSection.s_6")} slotProps={htmlInputSlot('binding-field')} value={form.field} onChange={(e) => setForm({ ...form, field: e.target.value })} sx={{ ...inputSx, flex: 1 }} />
+            <TextField size="small" label={i18n.t("editor:ComponentBindingSection.s_7")} slotProps={htmlInputSlot('binding-target')} value={form.targetProperty} onChange={(e) => setForm({ ...form, targetProperty: e.target.value })} sx={{ ...inputSx, flex: 1 }} />
           </Box>
           <TextField
             select
             size="small"
-            label="类型"
+            label={i18n.t("editor:ComponentBindingSection.s_8")}
             value={form.type}
             onChange={(e) => setForm({ ...form, type: String(e.target.value) })}
             sx={{ ...inputSx, '& .MuiInputBase-input': { ...fieldSx['& .MuiInputBase-input'], fontSize: 10.5 } }}
@@ -224,7 +225,7 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
           </TextField>
           <TextField
             size="small"
-            label="transform（可选 · 产物端按 JS 执行，风险自担）"
+            label={i18n.t("editor:ComponentBindingSection.s_9")}
             slotProps={htmlInputSlot('binding-transform', { onKeyDown: (e) => { if (e.key === 'Enter') save(); } })}
             value={form.transform}
             onChange={(e) => setForm({ ...form, transform: e.target.value })}
@@ -232,10 +233,10 @@ export function ComponentBindingSection({ component }: { component: SceneCompone
           />
           <Box sx={{ display: 'flex', gap: 0.5 } as never}>
             <Button size="small" variant="contained" data-testid="binding-save" onClick={save} sx={{ fontSize: 10.5, py: 0.1 }}>
-              保存
+              {i18n.t(`editor:ComponentBindingSection.t_14`)}
             </Button>
             <Button size="small" data-testid="binding-cancel" onClick={() => { setForm(null); setError(''); }} sx={{ fontSize: 10.5, py: 0.1 }}>
-              取消
+              {i18n.t(`editor:ComponentBindingSection.t_15`)}
             </Button>
           </Box>
         </Box>

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import { useCallback, useRef, useState, useEffect, memo, useMemo } from "react";
 import Moveable from "react-moveable";
@@ -300,7 +301,7 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
       setLoadError(
         currentDefinition
           ? null
-          : `组件类型 "${component.type}" 未注册，请检查该组件插件是否已安装/启用或重新加载`,
+          : i18n.t(`editor:EditorCanvasComponent.t_1`, { p0: component.type }),
       );
     };
 

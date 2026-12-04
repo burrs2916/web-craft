@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -58,7 +59,7 @@ export function TabEditor({
   const addTab = useCallback(() => {
     const newTab: TabItem = {
       id: genTabId(),
-      label: `标签 ${tabs.length + 1}`,
+      label: i18n.t(`editor:TabEditor.t_1`, { p0: tabs.length + 1 }),
     };
     const next = [...tabs, newTab];
     commit(next);
@@ -117,11 +118,11 @@ export function TabEditor({
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
       <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500, mb: 0.25 }}>
-        标签列表（点击行展开编辑，切换画布显示）
+        {i18n.t(`editor:TabEditor.t_10`)}
       </Typography>
       {tabs.length === 0 && (
         <Typography sx={{ fontSize: 11.5, color: "text.disabled", fontStyle: "italic", py: 1, textAlign: "center" }}>
-          暂无标签
+          {i18n.t(`editor:TabEditor.t_11`)}
         </Typography>
       )}
       {tabs.map((tab, i) => {
@@ -174,7 +175,7 @@ export function TabEditor({
                   whiteSpace: "nowrap",
                 }}
               >
-                {tab.label || "（未命名标签）"}
+                {tab.label || i18n.t("editor:TabEditor.s_2")}
               </Typography>
               {!isExpanded && (
                 <Box sx={{ display: "flex", gap: 0.25 }}>
@@ -209,7 +210,7 @@ export function TabEditor({
                 {/* 标签名称 */}
                 <TextField
                   size="small"
-                  label="标签名称"
+                  label={i18n.t("editor:TabEditor.s_3")}
                   value={tab.label}
                   onChange={(e) => updateTab(i, { label: e.target.value })}
                   sx={{
@@ -223,7 +224,7 @@ export function TabEditor({
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                     {tab.icon && resolveIcon(tab.icon, "widgets", 16)}
                     <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500 }}>
-                      标签图标
+                      {i18n.t(`editor:TabEditor.t_12`)}
                     </Typography>
                   </Box>
                   <IconPicker
@@ -235,7 +236,7 @@ export function TabEditor({
                 </Box>
                 {/* 内容区独立背景 */}
                 <FormControlLabel
-                  label="内容区独立背景"
+                  label={i18n.t("editor:TabEditor.s_4")}
                   labelPlacement="start"
                   control={
                     <Switch
@@ -292,14 +293,14 @@ export function TabEditor({
                 )}
                 {/* 标签 ID（只读） */}
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                  <Typography sx={{ fontSize: 11, color: "text.disabled", flexShrink: 0 }}>标签 ID:</Typography>
+                  <Typography sx={{ fontSize: 11, color: "text.disabled", flexShrink: 0 }}>{i18n.t("editor:TabEditor.s_5")}</Typography>
                   <Typography sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace" }}>
                     {tab.id}
                   </Typography>
                 </Box>
                 {/* 操作栏 */}
                 <Box sx={{ display: "flex", gap: 0.5, justifyContent: "flex-end" }}>
-                  <Tooltip title="上移">
+                  <Tooltip title={i18n.t("editor:TabEditor.s_6")}>
                     <IconButton
                       size="small"
                       disabled={i === 0}
@@ -309,7 +310,7 @@ export function TabEditor({
                       <ArrowUpwardIcon sx={{ fontSize: 14 }} />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="下移">
+                  <Tooltip title={i18n.t("editor:TabEditor.s_7")}>
                     <IconButton
                       size="small"
                       disabled={isLast}
@@ -319,7 +320,7 @@ export function TabEditor({
                       <ArrowDownwardIcon sx={{ fontSize: 14 }} />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="删除标签">
+                  <Tooltip title={i18n.t("editor:TabEditor.s_8")}>
                     <IconButton
                       size="small"
                       onClick={() => removeTab(i)}
@@ -352,7 +353,7 @@ export function TabEditor({
         }}
       >
         <AddIcon sx={{ fontSize: 15 }} />
-        <Typography sx={{ fontSize: 12 }}>添加标签</Typography>
+        <Typography sx={{ fontSize: 12 }}>{i18n.t("editor:TabEditor.s_9")}</Typography>
       </Box>
     </Box>
   );

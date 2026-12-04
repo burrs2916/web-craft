@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -70,7 +71,7 @@ export function StaticDataEditor({
           sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "text.secondary" }}
           startIcon={<EditIcon sx={{ fontSize: 13 }} />}
         >
-          {advanced ? "返回可视化编辑" : "高级模式（JSON）"}
+          {advanced ? i18n.t("editor:StaticDataEditor.s_1") : i18n.t("editor:StaticDataEditor.s_2")}
         </Button>
       </Box>
 
@@ -128,10 +129,10 @@ function FormatError({ onChange }: { onChange: () => void }) {
     >
       <WarningAmberIcon sx={{ fontSize: 16, color: "error.main", flexShrink: 0 }} />
       <Typography variant="caption" sx={{ flex: 1, color: "text.secondary" }}>
-        已有数据无法解析，无法可视化编辑。清空后重新逐条添加。
+        {i18n.t(`editor:StaticDataEditor.t_10`)}
       </Typography>
       <Button size="small" onClick={onChange} sx={{ textTransform: "none", minWidth: 0, p: 0.5, color: "error.main", fontSize: 11 }}>
-        清空重建
+        {i18n.t(`editor:StaticDataEditor.t_11`)}
       </Button>
     </Box>
   );
@@ -144,7 +145,7 @@ function ScalarEditor({ v, onChange }: { v: string | number | boolean; onChange:
       fullWidth
       value={String(v ?? "")}
       onChange={(e) => onChange(e.target.value)}
-      placeholder="输入数值 / 文本"
+      placeholder={i18n.t("editor:StaticDataEditor.s_3")}
     />
   );
 }
@@ -186,7 +187,7 @@ function TableEditor({
   };
   const removeRow = (i: number) => onChange(rows.filter((_, r) => r !== i));
   const addCol = () => {
-    const name = window.prompt("新列名", `字段${allCols.length + 1}`);
+    const name = window.prompt(i18n.t("editor:StaticDataEditor.s_5"), i18n.t(`editor:StaticDataEditor.t_4`, { p0: allCols.length + 1 }));
     if (!name) return;
     onChange(rows.map((row) => ({ ...struct(row), [name]: "" })));
   };
@@ -209,8 +210,8 @@ function TableEditor({
               {allCols.map((c) => (
                 <TableCell key={c} sx={{ p: 0.25, borderBottom: "1px solid rgba(128,128,128,0.25)", minWidth: 90, backgroundColor: "rgba(128,128,128,0.08)" }}>
                   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <Typography noWrap sx={{ fontSize: 10.5, color: "text.secondary", fontWeight: 600 }}>{c || "(空列)"}</Typography>
-                    <Tooltip title="删除列">
+                    <Typography noWrap sx={{ fontSize: 10.5, color: "text.secondary", fontWeight: 600 }}>{c || i18n.t("editor:StaticDataEditor.s_6")}</Typography>
+                    <Tooltip title={i18n.t("editor:StaticDataEditor.s_7")}>
                       <IconButton size="small" onClick={() => removeCol(c)} sx={{ p: 0.1, color: "text.disabled", "&:hover": { color: "error.main" } }}>
                         <RemoveIcon sx={{ fontSize: 11 }} />
                       </IconButton>
@@ -219,7 +220,7 @@ function TableEditor({
                 </TableCell>
               ))}
               <TableCell sx={{ p: 0.25, width: 36, borderBottom: "1px solid rgba(128,128,128,0.25)", backgroundColor: "rgba(128,128,128,0.08)" }}>
-                <Tooltip title="新增列">
+                <Tooltip title={i18n.t("editor:StaticDataEditor.s_8")}>
                   <IconButton size="small" onClick={addCol} sx={{ p: 0.2 }}><AddIcon sx={{ fontSize: 13 }} /></IconButton>
                 </Tooltip>
               </TableCell>
@@ -229,7 +230,7 @@ function TableEditor({
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={allCols.length + 1} sx={{ p: 1, textAlign: "center", borderBottom: "none" }}>
-                  <Typography variant="caption" sx={{ color: "text.disabled" }}>暂无数据，点击下方"添加行"填充</Typography>
+                  <Typography variant="caption" sx={{ color: "text.disabled" }}>{i18n.t("editor:StaticDataEditor.s_9")}</Typography>
                 </TableCell>
               </TableRow>
             )}
@@ -255,7 +256,7 @@ function TableEditor({
       </TableContainer>
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
         <Button size="small" variant="text" onClick={addRow} sx={{ textTransform: "none", minWidth: 0, p: 0.25, fontSize: 11, color: "#0D9488" }} startIcon={<AddIcon sx={{ fontSize: 13 }} />}>
-          添加行
+          {i18n.t(`editor:StaticDataEditor.t_12`)}
         </Button>
         <Box sx={{ flex: 1 }} />
         <Typography variant="caption" sx={{ color: "text.disabled" }}>{rows.length} 行 / {allCols.length} 列</Typography>

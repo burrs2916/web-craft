@@ -15,6 +15,7 @@
  *   - 纯函数化（normalize* / *Edit / *Append / *RemoveAt / sync*）抽成模块级，契约测试直测，杜绝假控件。
  *   - 数值一律存 number（中间态 -/./空 → 0），保证渲染层 Math.max/map 不踩 NaN（渲染层把 values 当 number[][]）。
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -87,7 +88,7 @@ export function normalizeSeriesNames(raw: unknown, seriesCount: number): string[
       ? [String(raw)]
       : [];
   const out: string[] = [];
-  for (let i = 0; i < seriesCount; i++) out.push(arr[i] != null && arr[i] !== "" ? arr[i] : `系列${i + 1}`);
+  for (let i = 0; i < seriesCount; i++) out.push(arr[i] != null && arr[i] !== "" ? arr[i] : i18n.t(`editor:SeriesValuesEditor.t_1`, { p0: i + 1 }));
   return out;
 }
 
@@ -220,8 +221,8 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
   // 未声明的两项按柱状图口径兜底：工业五色 + 无全局色 → 与 2026-10-30 之前的显示完全一致。
   const palette = field.colorFallbacks && field.colorFallbacks.length ? field.colorFallbacks : SERIES_PALETTE;
   const globalColor = field.colorGlobalKey ? String(config[field.colorGlobalKey] ?? "") : "";
-  const catLabel = field.labelsLabel ?? "分类";
-  const valLabel = field.valuesLabel ?? "数值";
+  const catLabel = field.labelsLabel ?? i18n.t("editor:SeriesValuesEditor.s_2");
+  const valLabel = field.valuesLabel ?? i18n.t("editor:SeriesValuesEditor.s_3");
 
   /** 三/四 key 写回：写前把每个系列同步到当前类目长度（保证等长）；colors 仅在声明时写回 */
   const write = (nextCats: string[], nextSeries: number[][], nextNames: string[], nextColors?: string[] | null) => {
@@ -241,7 +242,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
     <Box>
       {/* ── 分类（共享 X 轴类目）── */}
       <Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 600, mb: 0.25, mt: 0.25 }}>
-        X 轴类目（横）
+        {i18n.t(`editor:SeriesValuesEditor.t_11`)}
       </Typography>
       {cats.map((cat, ci) => (
         <Box key={`cat-${ci}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
@@ -258,7 +259,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
             size="small"
             onClick={() => { const nx = categoryRemoveParallel(cats, series, ci); write(nx.cats, nx.series, names, colors); }}
             sx={{ width: 26, height: 26, flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
-            aria-label={`删除第 ${ci + 1} 个分类`}
+            aria-label={i18n.t(`editor:SeriesValuesEditor.t_4`, { p0: ci + 1 })}
           >
             <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
           </IconButton>
@@ -275,12 +276,12 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
           "&:hover": { borderColor: "primary.main", color: "primary.main" },
         }}
       >
-        添加分类
+        {i18n.t(`editor:SeriesValuesEditor.t_12`)}
       </Button>
 
       {/* ── 系列 ── */}
       <Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 600, mb: 0.25 }}>
-        数据系列（{series.length}）· 一个系列 = 图例里的一项（一组同色柱子）
+        {i18n.t(`editor:SeriesValuesEditor.t_13`, { p0: series.length })}
       </Typography>
       {series.map((data, si) => (
         <Box
@@ -296,7 +297,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
               value={names[si] != null ? String(names[si]) : ""}
               size="small"
               fullWidth
-              placeholder="系列名（图例里显示）"
+              placeholder={i18n.t("editor:SeriesValuesEditor.s_5")}
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ ...fieldSx, flex: 1, "& .MuiInputBase-input": { fontSize: 10.5 } }}
               onChange={(e) => write(cats, series, seriesEditName(names, si, e.target.value), colors ?? [])}
@@ -315,8 +316,8 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
                   }}
                   title={
                     own && shown.lossy
-                      ? `系列颜色：${own}（非 #rrggbb 写法，色块无法回显；改动即覆盖）`
-                      : (own ? "该系列独立颜色（优先于全局色 / 调色板）" : `不选色 = ${effective}`)
+                      ? i18n.t(`editor:SeriesValuesEditor.t_6`, { p0: own })
+                      : (own ? i18n.t("editor:SeriesValuesEditor.s_8") : i18n.t(`editor:SeriesValuesEditor.t_7`, { p0: effective }))
                   }
                 >
                   <input
@@ -333,7 +334,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
               size="small"
               onClick={() => { const nx = seriesRemoveParallel(series, names, hasColors ? colors : null, si); write(cats, nx.series, nx.names, nx.colors); }}
               sx={{ width: 26, height: 26, flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
-              aria-label={`删除第 ${si + 1} 个系列`}
+              aria-label={i18n.t(`editor:SeriesValuesEditor.t_9`, { p0: si + 1 })}
             >
               <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
             </IconButton>
@@ -360,7 +361,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
                 }}
                 title={cat}
               >
-                {cat || `类目${ci + 1}`}
+                {cat || i18n.t(`editor:SeriesValuesEditor.t_10`, { p0: ci + 1 })}
               </Typography>
               <TextField
                 value={data[ci] != null ? String(data[ci]) : ""}
@@ -390,7 +391,7 @@ export function SeriesValuesEditor({ field, config, onChange }: SeriesValuesEdit
           "&:hover": { borderColor: "primary.main", color: "primary.main" },
         }}
       >
-        添加系列
+        {i18n.t(`editor:SeriesValuesEditor.t_14`)}
       </Button>
     </Box>
   );

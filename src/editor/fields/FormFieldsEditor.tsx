@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -24,14 +25,14 @@ function validateLabel(c: Record<string, unknown>): string | null {
   const req = c.required === true;
   const vt = String(c.validateType ?? "none");
   const map: Record<string, string> = {
-    email: "邮箱校验",
-    phone: "手机号校验",
-    number: "数字校验",
-    regex: "正则校验",
+    email: i18n.t("editor:FormFieldsEditor.email_1"),
+    phone: i18n.t("editor:FormFieldsEditor.phone_2"),
+    number: i18n.t("editor:FormFieldsEditor.number_3"),
+    regex: i18n.t("editor:FormFieldsEditor.regex_4"),
   };
-  const extra = map[vt] ?? (String(c.inputType ?? "") === "email" ? "邮箱校验" : String(c.inputType ?? "") === "number" ? "数字校验" : null);
-  if (req && extra) return `必填 · ${extra}`;
-  if (req) return "必填";
+  const extra = map[vt] ?? (String(c.inputType ?? "") === "email" ? i18n.t("editor:FormFieldsEditor.s_5") : String(c.inputType ?? "") === "number" ? i18n.t("editor:FormFieldsEditor.s_6") : null);
+  if (req && extra) return i18n.t(`editor:FormFieldsEditor.t_7`, { p0: extra });
+  if (req) return i18n.t("editor:FormFieldsEditor.s_8");
   return extra;
 }
 
@@ -94,7 +95,7 @@ export function FormFieldsEditor() {
     <Box>
       <Stack direction="row" sx={{ mb: 1, alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="caption" color="text.secondary" data-testid="form-fields-count">
-          已含 {children.length} 个字段
+          {i18n.t(`editor:FormFieldsEditor.t_12`, { p0: children.length })}
         </Typography>
         <Button
           size="small"
@@ -103,7 +104,7 @@ export function FormFieldsEditor() {
           onClick={(e) => setAnchorEl(e.currentTarget)}
           data-testid="form-fields-add"
         >
-          添加字段控件
+          {i18n.t(`editor:FormFieldsEditor.t_13`)}
         </Button>
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
           {leafTypes.map((t) => (
@@ -116,7 +117,7 @@ export function FormFieldsEditor() {
 
       {children.length === 0 ? (
         <Typography variant="caption" color="text.secondary" sx={{ display: "block", border: "1px dashed #c3cad6", borderRadius: 1, p: 1.5, textAlign: "center" }}>
-          还没有字段。点击上方「添加字段控件」，或将左侧表单控件拖入容器。
+          {i18n.t(`editor:FormFieldsEditor.t_14`)}
         </Typography>
       ) : (
         <List dense disablePadding sx={{ border: "1px solid #e3e7ee", borderRadius: 1 }}>
@@ -147,9 +148,9 @@ export function FormFieldsEditor() {
                   </Typography>
                   {vl && <Chip size="small" label={vl} color={child.config.required === true ? "error" : "default"} variant="outlined" />}
                   <Stack direction="row" className="fc-field-ops" sx={{ visibility: "hidden", flexShrink: 0 }}>
-                    <Tooltip title="上移"><IconButton size="small" disabled={i === 0} onClick={(e) => { e.stopPropagation(); move(i, -1); }}><ArrowUpwardIcon fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="下移"><IconButton size="small" disabled={i === children.length - 1} onClick={(e) => { e.stopPropagation(); move(i, 1); }}><ArrowDownwardIcon fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="删除"><IconButton size="small" onClick={(e) => { e.stopPropagation(); removeComponent(child.id); }}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
+                    <Tooltip title={i18n.t("editor:FormFieldsEditor.s_9")}><IconButton size="small" disabled={i === 0} onClick={(e) => { e.stopPropagation(); move(i, -1); }}><ArrowUpwardIcon fontSize="small" /></IconButton></Tooltip>
+                    <Tooltip title={i18n.t("editor:FormFieldsEditor.s_10")}><IconButton size="small" disabled={i === children.length - 1} onClick={(e) => { e.stopPropagation(); move(i, 1); }}><ArrowDownwardIcon fontSize="small" /></IconButton></Tooltip>
+                    <Tooltip title={i18n.t("editor:FormFieldsEditor.s_11")}><IconButton size="small" onClick={(e) => { e.stopPropagation(); removeComponent(child.id); }}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
                   </Stack>
                 </Stack>
               </ListItemButton>
@@ -162,7 +163,7 @@ export function FormFieldsEditor() {
         <>
           <Divider sx={{ my: 1 }} />
           <Typography variant="caption" color="text.secondary">
-            点击某个字段可选中它，并在本面板下方的配置区编辑其字段名、必填与校验规则。
+            {i18n.t(`editor:FormFieldsEditor.t_15`)}
           </Typography>
         </>
       )}

@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -39,14 +40,14 @@ import {
 // 删了会被 mergeColumnDefs 的「API 有、面板没有 → 保留推断」分支复活。
 
 const CELL_TYPE_OPTIONS: Array<{ value: ColumnDef["type"]; label: string }> = [
-  { value: "text", label: "文本" },
-  { value: "number", label: "数字" },
-  { value: "date", label: "日期" },
-  { value: "boolean", label: "布尔" },
-  { value: "status", label: "状态" },
-  { value: "link", label: "链接" },
-  { value: "image", label: "图片" },
-  { value: "select", label: "下拉" },
+  { value: "text", label: i18n.t("editor:TreeApiColumnsPicker.label_1") },
+  { value: "number", label: i18n.t("editor:TreeApiColumnsPicker.label_2") },
+  { value: "date", label: i18n.t("editor:TreeApiColumnsPicker.label_3") },
+  { value: "boolean", label: i18n.t("editor:TreeApiColumnsPicker.label_4") },
+  { value: "status", label: i18n.t("editor:TreeApiColumnsPicker.label_5") },
+  { value: "link", label: i18n.t("editor:TreeApiColumnsPicker.label_6") },
+  { value: "image", label: i18n.t("editor:TreeApiColumnsPicker.label_7") },
+  { value: "select", label: i18n.t("editor:TreeApiColumnsPicker.label_8") },
 ];
 
 interface ColumnItem {
@@ -137,12 +138,12 @@ export function TreeApiColumnsPickerField({
       const map = buildTreeFieldMap(config);
       const tree = normalizeTreePayload(data, map);
       if (!tree.length) {
-        setError("返回数据未归一化为树节点（树列识别需要 [{...}, {...}] 形树，或字段映射后为空）");
+        setError(i18n.t("editor:TreeApiColumnsPicker.s_9"));
         return;
       }
       const inferred = inferTreeColumnDefs(tree, map);
       if (inferred.length === 0) {
-        setError("未识别出业务字段列（接口数据可能只有树结构/元字段）");
+        setError(i18n.t("editor:TreeApiColumnsPicker.s_10"));
         return;
       }
       // mergeColumnDefs「panel 优先」：API 列用面板属性覆盖、面板有 API 没有保留
@@ -218,7 +219,7 @@ export function TreeApiColumnsPickerField({
           sx={{ fontSize: 10, minWidth: 0, px: 1 }}
         >
           {loading ? <CircularProgress size={10} sx={{ mr: 0.5 }} /> : null}
-          {loading ? "获取中…" : "获取字段"}
+          {loading ? i18n.t("editor:TreeApiColumnsPicker.s_11") : i18n.t("editor:TreeApiColumnsPicker.s_12")}
         </Button>
         {items != null && display.length > 0 && (
           <>
@@ -232,17 +233,17 @@ export function TreeApiColumnsPickerField({
                 commitItems(next);
               }}
             >
-              {allChecked ? "全不显示" : "全显示"}
+              {allChecked ? i18n.t("editor:TreeApiColumnsPicker.s_13") : i18n.t("editor:TreeApiColumnsPicker.s_14")}
             </Button>
             <Typography sx={{ fontSize: 9, color: "text.disabled" }}>
-              已勾选 {checkedCount}/{display.length}
+              {i18n.t(`editor:TreeApiColumnsPicker.t_17`, { p0: checkedCount, p1: display.length })}
             </Typography>
           </>
         )}
       </Box>
       {items == null && (
         <Typography sx={{ fontSize: 9, color: "text.disabled", mb: 0.5 }}>
-          点击「获取字段」拉取接口数据自动识别树业务字段列；勾选控制显隐，下拉决定单元格形态
+          {i18n.t(`editor:TreeApiColumnsPicker.t_18`)}
         </Typography>
       )}
 
@@ -285,7 +286,7 @@ export function TreeApiColumnsPickerField({
                   onClick={() => moveItem(idx, -1)}
                   disabled={idx === 0}
                   sx={{ p: 0.1, color: "text.disabled", "&:hover": { color: "text.primary" } }}
-                  title="上移"
+                  title={i18n.t("editor:TreeApiColumnsPicker.s_15")}
                 >
                   <ArrowUpwardIcon sx={{ fontSize: 11 }} />
                 </IconButton>
@@ -294,7 +295,7 @@ export function TreeApiColumnsPickerField({
                   onClick={() => moveItem(idx, 1)}
                   disabled={idx === display.length - 1}
                   sx={{ p: 0.1, color: "text.disabled", "&:hover": { color: "text.primary" } }}
-                  title="下移"
+                  title={i18n.t("editor:TreeApiColumnsPicker.s_16")}
                 >
                   <ArrowDownwardIcon sx={{ fontSize: 11 }} />
                 </IconButton>
@@ -323,7 +324,7 @@ export function TreeApiColumnsPickerField({
 
       {items != null && extraFields.length > 0 && (
         <Typography sx={{ fontSize: 9, color: "text.disabled", mt: 0.5 }}>
-          另有 {extraFields.length} 个面板列（API 返回中未出现）保留不变
+          {i18n.t(`editor:TreeApiColumnsPicker.t_19`, { p0: extraFields.length })}
         </Typography>
       )}
     </Box>

@@ -2,6 +2,7 @@
  * 数据源相关字段：数据源信息、数据源选择、数据字段选择。
  * 从 legacyIotWidgets.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../../../core/i18n";
 import { useCallback, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -26,7 +27,7 @@ export function DataSourceInfoField({ field }: { field: ConfigField }) {
     return (
       <Box sx={{ p: 1, borderRadius: 1, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider' }}>
         <Typography sx={{ fontSize: 10, color: 'text.disabled' }}>
-          {field.label || '数据源'}：未配置
+          {i18n.t(`editor:DataSourceFields.t_25`, { p0: field.label || i18n.t("editor:DataSourceFields.s_1") })}
         </Typography>
         <Typography sx={{ fontSize: 9, color: 'text.disabled', mt: 0.25 }}>
          请在系统设置 &gt; 数据源管理中添加并启用数据源
@@ -37,7 +38,7 @@ export function DataSourceInfoField({ field }: { field: ConfigField }) {
 
   const status = connectionStatuses[ds.id]?.status;
   const statusColor = status === "connected" ? "#4caf50" : status === "connecting" ? "#ff9800" : status === "failed" ? "#f44336" : "#999";
-  const statusText = status === "connected" ? "已连接" : status === "connecting" ? "连接中" : status === "failed" ? "连接失败" : "未连接";
+  const statusText = status === "connected" ? i18n.t("editor:DataSourceFields.s_2") : status === "connecting" ? i18n.t("editor:DataSourceFields.s_3") : status === "failed" ? i18n.t("editor:DataSourceFields.s_4") : i18n.t("editor:DataSourceFields.s_5");
 
   // 构建数据库连接信息
   const db = ds.connection.database;
@@ -52,7 +53,7 @@ export function DataSourceInfoField({ field }: { field: ConfigField }) {
       mongodb: "MongoDB", redis: "Redis", influxdb: "InfluxDB", clickhouse: "ClickHouse",
     };
     const modes: Record<string, string> = {
-      postgresql: "PostgreSQL协议", mysql: "MySQL协议",
+      postgresql: i18n.t("editor:DataSourceFields.postgresql_6"), mysql: i18n.t("editor:DataSourceFields.mysql_7"),
       "http-sql": "HTTP SQL API", "http-promql": "HTTP PromQL API",
     };
     dbTypeLabel = labels[db.dbType] ?? db.dbType;
@@ -60,8 +61,8 @@ export function DataSourceInfoField({ field }: { field: ConfigField }) {
       dbTypeLabel += ` (${modes[db.connectionMode] ?? db.connectionMode})`;
     }
     connectionStr = `${db.host}:${db.port}`;
-    dbName = db.database || "默认";
-    dbUser = db.username || "匿名";
+    dbName = db.database || i18n.t("editor:DataSourceFields.s_8");
+    dbUser = db.username || i18n.t("editor:DataSourceFields.s_9");
   } else if (ds.connection.url) {
     dbTypeLabel = "HTTP API";
     connectionStr = ds.connection.url;
@@ -80,25 +81,25 @@ export function DataSourceInfoField({ field }: { field: ConfigField }) {
       </Box>
       {dbTypeLabel && (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.15 }}>
-          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>数据库</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{i18n.t("editor:DataSourceFields.s_10")}</Typography>
           <Typography sx={{ fontSize: 9, color: 'text.primary', fontWeight: 500 }}>{dbTypeLabel}</Typography>
         </Box>
       )}
       {connectionStr && (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.15 }}>
-          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>连接地址</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{i18n.t("editor:DataSourceFields.s_11")}</Typography>
           <Typography sx={{ fontSize: 9, color: 'text.primary', fontFamily: 'monospace' }}>{connectionStr}</Typography>
         </Box>
       )}
       {dbName && (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.15 }}>
-          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>数据库</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{i18n.t("editor:DataSourceFields.s_12")}</Typography>
           <Typography sx={{ fontSize: 9, color: 'text.primary', fontFamily: 'monospace' }}>{dbName}</Typography>
         </Box>
       )}
       {dbUser && (
         <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.15 }}>
-          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>用户</Typography>
+          <Typography sx={{ fontSize: 9, color: 'text.secondary' }}>{i18n.t("editor:DataSourceFields.s_13")}</Typography>
           <Typography sx={{ fontSize: 9, color: 'text.primary', fontFamily: 'monospace' }}>{dbUser}</Typography>
         </Box>
       )}
@@ -147,7 +148,7 @@ export function DataSourceSelectField({
       // 测试成功后主动拉取一次数据，填充 dataCache 以便列举字段
       await fetchViaScheduler(dsId);
     } catch (err) {
-      console.warn('[DataSourceSelectField] 测试连接失败:', err);
+      console.warn(i18n.t("editor:DataSourceFields.s_14"), err);
     }
   }, [field.key, onChange, testConnection, fetchViaScheduler]);
 
@@ -170,7 +171,7 @@ export function DataSourceSelectField({
         sx={fieldSx}
       >
         <MenuItem value="" sx={{ fontSize: 11 }}>
-          -- 无数据源 --
+          {i18n.t(`editor:DataSourceFields.t_26`)}
         </MenuItem>
         {filteredSources.map((ds) => {
           const dsStatus = connectionStatuses[ds.id]?.status;
@@ -188,7 +189,7 @@ export function DataSourceSelectField({
       </TextField>
       {status && (
         <Typography variant="caption" sx={{ fontSize: 9, color: statusColor, display: "block", mt: 0.25, ml: 0.5 }}>
-          {status === "connected" ? "● 连接正常" : status === "connecting" ? "● 连接中..." : status === "failed" ? "● 连接失败" : `● ${status}`}
+          {status === "connected" ? i18n.t("editor:DataSourceFields.s_15") : status === "connecting" ? i18n.t("editor:DataSourceFields.s_16") : status === "failed" ? i18n.t("editor:DataSourceFields.s_17") : `● ${status}`}
         </Typography>
       )}
     </Box>
@@ -220,7 +221,7 @@ export function DataFieldSelectField({
       for (const [k, v] of Object.entries(obj)) {
         const path = prefix ? `${prefix}.${k}` : k;
         if (Array.isArray(v)) {
-          result.push({ key: path, label: `${path} (数组${v.length}项)`, isArray: true });
+          result.push({ key: path, label: i18n.t(`editor:DataSourceFields.t_18`, { p0: path, p1: v.length }), isArray: true });
           // 如果数组元素是对象，递归提取
           if (v.length > 0 && typeof v[0] === "object" && v[0] !== null) {
             extract(v[0] as Record<string, unknown>, `${path}[0]`);
@@ -244,7 +245,7 @@ export function DataFieldSelectField({
         value={value ?? ''}
         size="small"
         fullWidth
-        placeholder="请先选择数据源"
+        placeholder={i18n.t("editor:DataSourceFields.s_19")}
         slotProps={{ ...floatedLabelProps }}
         onChange={(e) => onChange(field.key, e.target.value)}
         sx={fieldSx}
@@ -260,7 +261,7 @@ export function DataFieldSelectField({
         value={value ?? ''}
         size="small"
         fullWidth
-        placeholder={status === "connecting" ? "连接中..." : status === "failed" ? "连接失败，请检查数据源" : "等待连接..."}
+        placeholder={status === "connecting" ? i18n.t("editor:DataSourceFields.s_20") : status === "failed" ? i18n.t("editor:DataSourceFields.s_21") : i18n.t("editor:DataSourceFields.s_22")}
         slotProps={{ ...floatedLabelProps }}
         onChange={(e) => onChange(field.key, e.target.value)}
         sx={fieldSx}
@@ -276,7 +277,7 @@ export function DataFieldSelectField({
         value={value ?? ''}
         size="small"
         fullWidth
-        placeholder="连接成功，暂无数据字段（请检查响应映射配置）"
+        placeholder={i18n.t("editor:DataSourceFields.s_23")}
         slotProps={{ ...floatedLabelProps }}
         onChange={(e) => onChange(field.key, e.target.value)}
         sx={fieldSx}
@@ -294,10 +295,10 @@ export function DataFieldSelectField({
       slotProps={{ ...floatedLabelProps }}
       onChange={(e) => onChange(field.key, e.target.value)}
       sx={fieldSx}
-      helperText={`共 ${fields.length} 个字段可用`}
+      helperText={i18n.t(`editor:DataSourceFields.t_24`, { p0: fields.length })}
     >
       <MenuItem value="" sx={{ fontSize: 11 }}>
-        -- 选择字段 --
+        {i18n.t(`editor:DataSourceFields.t_27`)}
       </MenuItem>
       {fields.map((f) => (
         <MenuItem key={f.key} value={f.key} sx={{ fontSize: 11 }}>

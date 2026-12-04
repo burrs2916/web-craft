@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 图表 API 模式状态判定 —— 编辑区 / 发布端**唯一同源口径**
  *
@@ -54,13 +55,13 @@ export interface ChartApiStateInput {
  */
 export function resolveChartApiState(input: ChartApiStateInput): ChartApiState | null {
   if (input.dataMode !== "api") return null; // 静态模式：永不覆盖
-  if (input.blocked) return { type: "warn", text: "站点为静态模式，动态接口已停用" };
-  if (input.loading) return { type: "loading", text: "数据加载中…" };
-  if (input.error) return { type: "error", text: `接口错误：${input.error}` };
+  if (input.blocked) return { type: "warn", text: i18n.t("editor:chartApiState.text_1") };
+  if (input.loading) return { type: "loading", text: i18n.t("editor:chartApiState.text_2") };
+  if (input.error) return { type: "error", text: i18n.t("editor:chartApiState.t_3", { p0: input.error }) };
   // 意图是接口，但地址没配齐（isApi=false）→ 引导去配地址
-  if (!input.isApi) return { type: "info", text: "请配置接口获取动态数据" };
+  if (!input.isApi) return { type: "info", text: i18n.t("editor:chartApiState.text_4") };
   // 地址齐了、拉取完成、却没数据回来
-  if (input.apiData == null && !input.hasStaticData) return { type: "info", text: "暂无数据" };
+  if (input.apiData == null && !input.hasStaticData) return { type: "info", text: i18n.t("editor:chartApiState.text_5") };
   return null; // 有真实数据，正常渲染图表
 }
 

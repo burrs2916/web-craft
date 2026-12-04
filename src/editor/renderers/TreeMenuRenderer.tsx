@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -313,12 +314,12 @@ export function TreeMenuRenderer(props: ComponentRendererProps) {
           {/* 加载中 / 失败 状态提示（行内，不另起块） */}
           {isLoadingThis && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.loadingColor }}>
-              加载中…
+              {i18n.t(`editor:TreeMenuRenderer.t_1`)}
             </Box>
           )}
           {!isLoadingThis && isFailedThis && (
             <Box component="span" sx={{ marginLeft: "6px", fontSize: `${Math.max(10, s.fontSize - 3)}px`, color: s.errorColor }}>
-              加载失败
+              {i18n.t(`editor:TreeMenuRenderer.t_2`)}
             </Box>
           )}
           {/* 徽标：菜单项右侧计数（flex:1 的标签把徽标推到行尾；无计数不渲染） */}
