@@ -21,6 +21,7 @@
  *  ② 色块显示的是「这一项实际会拿到的颜色」（逐项色 > 全局色 > 调色板回落），面板不许撒谎；
  *  ③ 任何写回三个数组都同步等长，删一行三个数组一起删，杜绝错位。
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -132,8 +133,8 @@ export function CategoryValuesEditor({ field, config, onChange }: CategoryValues
   const values = toArr(config[valuesKey]);
   const colors = colorsKey ? toArr(config[colorsKey]) : null;
   const rows = Math.max(labels.length, values.length);
-  const labelsLabel = field.labelsLabel ?? "分类";
-  const valuesLabel = field.valuesLabel ?? "数值";
+  const labelsLabel = field.labelsLabel ?? i18n.t("editor:CategoryValuesEditor.s_1");
+  const valuesLabel = field.valuesLabel ?? i18n.t("editor:CategoryValuesEditor.s_2");
   const fallbacks = field.colorFallbacks && field.colorFallbacks.length ? field.colorFallbacks : null;
   const globalColor = field.colorGlobalKey ? String(config[field.colorGlobalKey] ?? "") : "";
   const lastFallback = fallbacks && fallbacks.length ? fallbacks[0]! : "#1089E7";
@@ -201,8 +202,8 @@ export function CategoryValuesEditor({ field, config, onChange }: CategoryValues
                 }}
                 title={
                   shown.lossy
-                    ? `该项颜色：${String(colors?.[i])}（非 #rrggbb 写法，色块无法回显；改动即覆盖）`
-                    : (colors && colors[i] ? "该项独立颜色（优先于全局色 / 调色板）" : `留色 = ${effectiveColorAt(i)}`)
+                    ? i18n.t(`editor:CategoryValuesEditor.t_3`, { p0: String(colors?.[i]) })
+                    : (colors && colors[i] ? i18n.t("editor:CategoryValuesEditor.s_5") : i18n.t(`editor:CategoryValuesEditor.t_4`, { p0: effectiveColorAt(i) }))
                 }
               >
                 <input
@@ -218,7 +219,7 @@ export function CategoryValuesEditor({ field, config, onChange }: CategoryValues
               size="small"
               onClick={() => writePair(pairRemoveAt(labels, values, i, colors))}
               sx={{ width: 26, height: 26, flexShrink: 0, color: "text.disabled", "&:hover": { color: "error.main" } }}
-              aria-label={`删除第 ${i + 1} 行`}
+              aria-label={i18n.t(`editor:CategoryValuesEditor.t_6`, { p0: i + 1 })}
             >
               <DeleteOutlineOutlinedIcon sx={{ fontSize: 15 }} />
             </IconButton>
@@ -242,7 +243,7 @@ export function CategoryValuesEditor({ field, config, onChange }: CategoryValues
           "&:hover": { borderColor: "primary.main", color: "primary.main" },
         }}
       >
-        添加数据
+        {i18n.t(`editor:CategoryValuesEditor.t_7`)}
       </Button>
     </Box>
   );

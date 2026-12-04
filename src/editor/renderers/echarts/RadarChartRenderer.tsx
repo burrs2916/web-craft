@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ReactEChartsCore from "echarts-for-react/lib/core";
@@ -30,7 +31,7 @@ const RADAR_SAMPLE_VALUES: number[][] = [
   [80, 70, 90, 60, 85, 75],
   [60, 80, 65, 90, 70, 85],
 ];
-const RADAR_SAMPLE_NAMES = ["预算", "实际"];
+const RADAR_SAMPLE_NAMES = [i18n.t("editor:RadarChartRenderer.s_1"), i18n.t("editor:RadarChartRenderer.s_2")];
 
 /**
  * 归一雷达数据集（两端同源规则）：
@@ -159,7 +160,7 @@ export function RadarChartRenderer({ config, width, height }: ComponentRendererP
     const color = resolveSeriesColor(config.seriesColors, i, "", THEME_COLORS);
     const item: Record<string, unknown> = {
       value,
-      name: ds.seriesNames[i] != null ? ds.seriesNames[i] : `系列${i + 1}`,
+      name: ds.seriesNames[i] != null ? ds.seriesNames[i] : i18n.t(`editor:RadarChartRenderer.t_3`, { p0: i + 1 }),
       symbol: showSymbol ? ((config.symbolType as string) || "circle") : "none",
       symbolSize: symbolSize != null ? symbolSize : Math.max(3, Math.round(5 * scale)),
       lineStyle: {
@@ -221,12 +222,12 @@ export function RadarChartRenderer({ config, width, height }: ComponentRendererP
     : !isApi
       ? null
       : loading
-        ? { label: "数据加载中…", color: "rgba(33,150,243,0.92)" }
+        ? { label: i18n.t("editor:RadarChartRenderer.label_4"), color: "rgba(33,150,243,0.92)" }
         : error
-          ? { label: `接口错误：${error}`, color: "rgba(211,47,47,0.92)" }
+          ? { label: i18n.t(`editor:RadarChartRenderer.t_5`, { p0: error }), color: "rgba(211,47,47,0.92)" }
           : blocked
-            ? { label: "静态模式：接口已停用", color: "rgba(237,108,2,0.92)" }
-            : { label: "✓ 接口数据已接入", color: "rgba(46,160,67,0.92)" };
+            ? { label: i18n.t("editor:RadarChartRenderer.label_6"), color: "rgba(237,108,2,0.92)" }
+            : { label: i18n.t("editor:RadarChartRenderer.label_7"), color: "rgba(46,160,67,0.92)" };
 
   return (
     <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>

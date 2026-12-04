@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -15,23 +16,23 @@ function validateInput(cfg: Record<string, unknown>, rawValue: string): string {
   const vtype = String(cfg.validateType ?? "none");
   const regex = String(cfg.validateRegex ?? "").trim();
   const msg = String(cfg.validateMessage ?? "").trim();
-  if (required && value === "") return msg || "此项为必填项";
+  if (required && value === "") return msg || i18n.t("editor:FormTextareaRenderer.s_1");
   if (value === "") return "";
-  if (vtype === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return msg || "请输入有效的邮箱地址";
-  if (vtype === "phone" && !/^1[3-9]\d{9}$/.test(value)) return msg || "请输入有效的手机号码";
+  if (vtype === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return msg || i18n.t("editor:FormTextareaRenderer.s_2");
+  if (vtype === "phone" && !/^1[3-9]\d{9}$/.test(value)) return msg || i18n.t("editor:FormTextareaRenderer.s_3");
   if (vtype === "number") {
-    if (!/^-?\d+(\.\d+)?$/.test(value)) return msg || "请输入有效数字";
+    if (!/^-?\d+(\.\d+)?$/.test(value)) return msg || i18n.t("editor:FormTextareaRenderer.s_4");
     if (/^-?\d+(\.\d+)?$/.test(value)) {
       const n = parseFloat(value);
       const toNum = (v: unknown): number | null =>
         v === undefined || v === null || v === "" ? null : Number(v);
       const min = toNum(cfg.validateMin);
       const max = toNum(cfg.validateMax);
-      if (min !== null && n < min) return msg || `数值不能小于 ${min}`;
-      if (max !== null && n > max) return msg || `数值不能大于 ${max}`;
+      if (min !== null && n < min) return msg || i18n.t(`editor:FormTextareaRenderer.t_5`, { p0: min });
+      if (max !== null && n > max) return msg || i18n.t(`editor:FormTextareaRenderer.t_6`, { p0: max });
     }
   }
-  if (vtype === "regex" && regex && !new RegExp(regex).test(value)) return msg || "输入格式不正确";
+  if (vtype === "regex" && regex && !new RegExp(regex).test(value)) return msg || i18n.t("editor:FormTextareaRenderer.s_7");
   return "";
 }
 

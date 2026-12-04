@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
@@ -58,7 +59,7 @@ export function CanvasFloatingHud({
             userSelect: 'none',
           }}
         >
-          平移模式 · 按住拖动
+          {i18n.t(`editor:CanvasFloatingHud.t_5`)}
         </Box>
       )}
 
@@ -83,12 +84,12 @@ export function CanvasFloatingHud({
             zIndex: 100,
           }}
         >
-          <Tooltip title="缩小 (Ctrl+-)">
+          <Tooltip title={i18n.t("editor:CanvasFloatingHud.s_1")}>
             <IconButton size="small" onClick={onZoomOut} disabled={zoom <= MIN_ZOOM}>
               <ZoomOutIcon sx={{ fontSize: 16 }} />
             </IconButton>
           </Tooltip>
-          <Tooltip title="点击重置 100%">
+          <Tooltip title={i18n.t("editor:CanvasFloatingHud.s_2")}>
             <Box
               onClick={onResetZoom}
               sx={{
@@ -105,13 +106,13 @@ export function CanvasFloatingHud({
               </Typography>
             </Box>
           </Tooltip>
-          <Tooltip title="放大 (Ctrl+=)">
+          <Tooltip title={i18n.t("editor:CanvasFloatingHud.s_3")}>
             <IconButton size="small" onClick={onZoomIn} disabled={zoom >= MAX_ZOOM}>
               <ZoomInIcon sx={{ fontSize: 16 }} />
             </IconButton>
           </Tooltip>
           <Divider orientation="vertical" flexItem sx={{ mx: 0.25 }} />
-          <Tooltip title="宽度自适应（缩放铺满浏览器宽度）">
+          <Tooltip title={i18n.t("editor:CanvasFloatingHud.s_4")}>
             <IconButton size="small" onClick={onZoomToFit}>
               <FitScreenIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -145,7 +146,7 @@ export function CanvasFloatingHud({
           }}
         >
           <Box component="span" sx={{ fontWeight: 700, color: "primary.main" }}>Alt</Box>
-          + 点击组件 / 树节点 = 试跑事件
+          {i18n.t(`editor:CanvasFloatingHud.t_6`)}
         </Box>
       )}
 

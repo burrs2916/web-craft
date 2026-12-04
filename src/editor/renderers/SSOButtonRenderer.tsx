@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -52,7 +53,7 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
   const setCachedValue = useWebsiteAuthStore((s) => s.setCachedValue);
   const setAuthConfig = useWebsiteAuthStore((s) => s.setConfig);
 
-  const text = (config.text as string) || "SSO 登录";
+  const text = (config.text as string) || i18n.t("editor:SSOButtonRenderer.s_1");
   const ssoUrl = (config.ssoUrl as string) || "";
   const protocol = (config.protocol as "oidc" | "cas" | "saml") || "oidc";
   const tokenEndpoint = (config.tokenEndpoint as string) || "";
@@ -96,20 +97,20 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
 
     try {
       if (errorParam) {
-        throw new Error(`SSO Provider 错误: ${errorParam}`);
+        throw new Error(i18n.t(`editor:SSOButtonRenderer.t_2`, { p0: errorParam }));
       }
 
       // P0-2: 校验 state 防 CSRF
       let savedState = "";
       try { savedState = sessionStorage.getItem("__webcraft_sso_state") || ""; } catch {}
       if (!savedState || savedState !== state) {
-        throw new Error("State 校验失败，可能存在 CSRF 攻击");
+        throw new Error(i18n.t("editor:SSOButtonRenderer.s_3"));
       }
       try { sessionStorage.removeItem("__webcraft_sso_state"); } catch {}
 
       // P0-1: 用授权凭证换 token
       if (!tokenEndpoint) {
-        throw new Error("未配置 Token 端点，无法完成 SSO 回调");
+        throw new Error(i18n.t("editor:SSOButtonRenderer.s_4"));
       }
 
       const tokenBody: Record<string, string> = {
@@ -127,7 +128,7 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
 
       if (!tokenRes.ok) {
         const errText = await tokenRes.text();
-        throw new Error(`Token 端点返回 ${tokenRes.status}: ${errText}`);
+        throw new Error(i18n.t(`editor:SSOButtonRenderer.t_5`, { p0: tokenRes.status, p1: errText }));
       }
 
       const tokenData = await tokenRes.json();
@@ -137,7 +138,7 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
       const expiresAt = expiresInNum > 0 ? Date.now() + expiresInNum * 1000 : undefined;
 
       if (!accessToken) {
-        throw new Error("Token 端点未返回 access_token");
+        throw new Error(i18n.t("editor:SSOButtonRenderer.s_6"));
       }
 
       // P0-1: 获取用户信息（如果配置了 userInfoEndpoint）
@@ -209,7 +210,7 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
   const handleClick = async () => {
     if (isEdit || loading) return;
     if (!ssoUrl) {
-      setErrorMsg("请配置 SSO 授权地址");
+      setErrorMsg(i18n.t("editor:SSOButtonRenderer.s_7"));
       return;
     }
 
@@ -326,7 +327,7 @@ export function SSOButtonRenderer({ config, mode }: ComponentRendererProps) {
             pointerEvents: "none",
           }}
         >
-          请配置 SSO 授权地址
+          {i18n.t(`editor:SSOButtonRenderer.t_8`)}
         </Typography>
       )}
     </Box>

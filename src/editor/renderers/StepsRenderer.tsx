@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import CheckIcon from "@mui/icons-material/Check";
@@ -12,15 +13,15 @@ interface StepItem {
 }
 
 const DEFAULT_STEPS: StepItem[] = [
-  { title: "步骤一", description: "填写信息" },
-  { title: "步骤二", description: "确认信息" },
-  { title: "步骤三", description: "完成提交" },
+  { title: i18n.t("editor:StepsRenderer.title_1"), description: i18n.t("editor:StepsRenderer.description_2") },
+  { title: i18n.t("editor:StepsRenderer.title_3"), description: i18n.t("editor:StepsRenderer.description_4") },
+  { title: i18n.t("editor:StepsRenderer.title_5"), description: i18n.t("editor:StepsRenderer.description_6") },
 ];
 
 function parseSteps(input: unknown): StepItem[] {
   if (Array.isArray(input) && input.length > 0) {
     return input.map((item, i) => ({
-      title: String((item as Record<string, unknown>)?.title ?? `步骤 ${i + 1}`),
+      title: String((item as Record<string, unknown>)?.title ?? i18n.t(`editor:StepsRenderer.t_7`, { p0: i + 1 })),
       description: String((item as Record<string, unknown>)?.description ?? (item as Record<string, unknown>)?.desc ?? ""),
     }));
   }
@@ -31,12 +32,12 @@ function parseSteps(input: unknown): StepItem[] {
         const parsed = JSON.parse(trimmed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((item: Record<string, unknown>, i: number) => ({
-            title: String(item?.title ?? `步骤 ${i + 1}`),
+            title: String(item?.title ?? i18n.t(`editor:StepsRenderer.t_8`, { p0: i + 1 })),
             description: String(item?.description ?? item?.desc ?? ""),
           }));
         }
         if (Array.isArray(parsed) && parsed.length === 0) {
-          return [{ title: "步骤 1", description: "" }];
+          return [{ title: i18n.t("editor:StepsRenderer.title_9"), description: "" }];
         }
       } catch {
         // fall through

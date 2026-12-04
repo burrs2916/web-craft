@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -13,9 +14,9 @@ interface AccordionItem {
 }
 
 const DEFAULT_ITEMS: AccordionItem[] = [
-  { title: "面板一", content: "这是面板一的内容。", icon: "widgets" },
-  { title: "面板二", content: "这是面板二的内容。", icon: "settings" },
-  { title: "面板三", content: "这是面板三的内容。", icon: "info" },
+  { title: i18n.t("editor:AccordionRenderer.title_1"), content: i18n.t("editor:AccordionRenderer.content_2"), icon: "widgets" },
+  { title: i18n.t("editor:AccordionRenderer.title_3"), content: i18n.t("editor:AccordionRenderer.content_4"), icon: "settings" },
+  { title: i18n.t("editor:AccordionRenderer.title_5"), content: i18n.t("editor:AccordionRenderer.content_6"), icon: "info" },
 ];
 
 const FONT_WEIGHT_MAP: Record<string, number> = { normal: 400, medium: 500, bold: 700 };
@@ -27,7 +28,7 @@ const FONT_WEIGHT_MAP: Record<string, number> = { normal: 400, medium: 500, bold
 function parseItems(input: unknown): AccordionItem[] {
   if (Array.isArray(input) && input.length > 0) {
     return input.map((item, i) => ({
-      title: String((item as Record<string, unknown>)?.title ?? `面板 ${i + 1}`),
+      title: String((item as Record<string, unknown>)?.title ?? i18n.t(`editor:AccordionRenderer.t_7`, { p0: i + 1 })),
       content: String((item as Record<string, unknown>)?.content ?? ""),
       icon: String((item as Record<string, unknown>)?.icon ?? "") || undefined,
       iconColor: String((item as Record<string, unknown>)?.iconColor ?? "") || undefined,
@@ -40,14 +41,14 @@ function parseItems(input: unknown): AccordionItem[] {
         const parsed = JSON.parse(trimmed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((item: Record<string, unknown>, i: number) => ({
-            title: String(item?.title ?? `面板 ${i + 1}`),
+            title: String(item?.title ?? i18n.t(`editor:AccordionRenderer.t_8`, { p0: i + 1 })),
             content: String(item?.content ?? ""),
             icon: String(item?.icon ?? "") || undefined,
             iconColor: String(item?.iconColor ?? "") || undefined,
           }));
         }
         if (Array.isArray(parsed) && parsed.length === 0) {
-          return [{ title: "面板 1", content: "" }];
+          return [{ title: i18n.t("editor:AccordionRenderer.title_9"), content: "" }];
         }
       } catch {
         // fall through

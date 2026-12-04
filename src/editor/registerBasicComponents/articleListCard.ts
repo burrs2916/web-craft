@@ -9,18 +9,18 @@ import { CARD_LINK_FIELDS } from "../data/cardLink";
 
 /** 悬停词表 = BAND_CTA_HOVERS 真源（link-button 四值），此处只贴中文标签（feature-cards 同款） */
 const HOVER_LABELS: Record<string, string> = {
-  none: "无",
-  lift: "上浮",
-  glow: "辉光",
-  liftGlow: "上浮+辉光",
+  none: i18n.t("editor:articleListCard.none_1"),
+  lift: i18n.t("editor:articleListCard.lift_2"),
+  glow: i18n.t("editor:articleListCard.glow_3"),
+  liftGlow: i18n.t("editor:articleListCard.liftGlow_4"),
 };
 const HOVER_OPTIONS = BAND_CTA_HOVERS.map((v) => ({
   label: HOVER_LABELS[v] ?? v,
   value: v,
 }));
 const COLUMN_MODE_LABELS: Record<string, string> = {
-  auto: "自动适配（响应网格）",
-  fixed: "固定列数",
+  auto: i18n.t("editor:articleListCard.auto_5"),
+  fixed: i18n.t("editor:articleListCard.fixed_6"),
 };
 const COLUMN_MODE_OPTIONS = FEATURE_COLUMN_MODES.map((v) => ({
   label: COLUMN_MODE_LABELS[v] ?? v,
@@ -59,7 +59,7 @@ export function registerArticleListCard(): void {
     defaultConfig: {
       title: i18n.t("editor:articleListCard.title_最新文章_49"),
       titleFontSize: 30,
-      lead: "资讯、教程与案例。",
+      lead: i18n.t("editor:articleListCard.lead_7"),
       leadFontSize: 15,
       titleColor: "",
       leadColor: "",
@@ -78,9 +78,9 @@ export function registerArticleListCard(): void {
       cardBorderWidth: 1,
       cardHoverEffect: "liftGlow",
       items: [
-        { title: i18n.t("editor:articleListCard.title_把网站复现成可编辑组件_50"), excerpt: "从 DOM 终态到组件词表的映射思路与取舍。", date: "2026-11-01", tag: "产品", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
-        { title: i18n.t("editor:articleListCard.title_双轨推进的节奏_51"), excerpt: "一次一刀：反推工作站与网站编辑如何互相供词。", date: "2026-10-28", tag: "工程", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
-        { title: i18n.t("editor:articleListCard.title_三处同构纪律_52"), excerpt: "注册、画布、导出码共用一份外观裁决的实践记录。", date: "2026-10-20", tag: "工程", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { title: i18n.t("editor:articleListCard.title_把网站复现成可编辑组件_50"), excerpt: i18n.t("editor:articleListCard.excerpt_8"), date: "2026-11-01", tag: i18n.t("editor:articleListCard.tag_9"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { title: i18n.t("editor:articleListCard.title_双轨推进的节奏_51"), excerpt: i18n.t("editor:articleListCard.excerpt_10"), date: "2026-10-28", tag: i18n.t("editor:articleListCard.tag_11"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { title: i18n.t("editor:articleListCard.title_三处同构纪律_52"), excerpt: i18n.t("editor:articleListCard.excerpt_12"), date: "2026-10-20", tag: i18n.t("editor:articleListCard.tag_13"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
       ],
     },
     capabilities: {
@@ -100,7 +100,7 @@ export function registerArticleListCard(): void {
       { key: "items", label: i18n.t("editor:articleListCard.label_文章条目_7"), type: "list-editor", group: i18n.t("editor:articleListCard.group_内容_34"),
         itemLabelKey: "title", addItemLabel: i18n.t("editor:articleListCard.addItemLabel_添加文章_72"), maxItems: FEATURE_CARD_ITEM_LIMIT,
         itemFields: [
-          { key: "title", label: i18n.t("editor:articleListCard.label_文章标题_8"), type: "text", defaultValue: "文章标题",
+          { key: "title", label: i18n.t("editor:articleListCard.label_文章标题_8"), type: "text", defaultValue: i18n.t("editor:articleListCard.defaultValue_14"),
             help: i18n.t("editor:articleListCard.help_留空_该条整张卡不渲染_幽灵卡_假入_59") },
           { key: "excerpt", label: i18n.t("editor:articleListCard.label_摘要_9"), type: "textarea", defaultValue: "",
             help: i18n.t("editor:articleListCard.help_留空_不渲染摘要段_换行按原样呈现_60") },

@@ -12,6 +12,7 @@
  * 否则 100 多个字段每行挂一条「正常」，面板会被噪音淹没（比不给诊断更糟）。
  */
 
+import i18n from "../../core/i18n";
 import { parseColor } from "./colorValue";
 
 export interface FieldDiag {
@@ -37,7 +38,7 @@ function num(v: number): string {
  * - alpha < 1 → info（面板取色器只认 #rrggbb，改色会丢透明度；实测默认值里 180 处命中，必须说出来）
  * - 空值 / 命名色 / 渐变 / transparent 等 → 静默（未设置由 defaultValue 兜底，其余无法可靠判定）
  */
-export function diagnoseColorValue(input: unknown, label = "颜色"): FieldDiag | null {
+export function diagnoseColorValue(input: unknown, label = i18n.t("editor:fieldDiagnose.s_1")): FieldDiag | null {
   const raw = String(input ?? "").trim();
   if (!raw) return null;
   const c = parseColor(raw);
@@ -45,7 +46,7 @@ export function diagnoseColorValue(input: unknown, label = "颜色"): FieldDiag 
     if (c.a < 1) {
       return {
         level: "info",
-        text: `${label}含透明度（alpha ${num(c.a)}）；左侧取色器只认 #rrggbb，用取色器改色会丢掉透明度`,
+        text: i18n.t(`editor:fieldDiagnose.t_2`, { p0: label, p1: num(c.a) }),
       };
     }
     return null;
@@ -53,8 +54,8 @@ export function diagnoseColorValue(input: unknown, label = "颜色"): FieldDiag 
   if (!/^(#|rgba?\()/i.test(raw)) return null;
   return {
     level: "error",
-    text: `${label}的值「${raw}」不是合法颜色，预览里这条颜色声明会失效`,
-    detail: "支持 #rgb / #rrggbb / #rrggbbaa / rgb() / rgba()。",
+    text: i18n.t(`editor:fieldDiagnose.t_3`, { p0: label, p1: raw }),
+    detail: i18n.t("editor:fieldDiagnose.detail_4"),
   };
 }
 
@@ -73,16 +74,16 @@ export function diagnoseNumberValue(
   input: unknown,
   min?: number,
   max?: number,
-  label = "数值",
+  label = i18n.t("editor:fieldDiagnose.s_5"),
 ): FieldDiag | null {
   if (input === "" || input == null) return null;
   const v = typeof input === "number" ? input : Number(input);
   if (!Number.isFinite(v)) return null;
   if (typeof max === "number" && v > max) {
-    return { level: "warn", text: `${label}当前为 ${num(v)}，超出上限 ${num(max)}；离开输入框会被夹取为 ${num(max)}` };
+    return { level: "warn", text: i18n.t(`editor:fieldDiagnose.t_6`, { p0: label, p1: num(v), p2: num(max), p3: num(max) }) };
   }
   if (typeof min === "number" && v < min) {
-    return { level: "warn", text: `${label}当前为 ${num(v)}，低于下限 ${num(min)}；离开输入框会被夹取为 ${num(min)}` };
+    return { level: "warn", text: i18n.t(`editor:fieldDiagnose.t_7`, { p0: label, p1: num(v), p2: num(min), p3: num(min) }) };
   }
   return null;
 }
@@ -97,13 +98,13 @@ export function diagnoseNumberValue(
  */
 export function diagnoseDynamicOptionsEmpty(
   value: unknown,
-  label = "该字段",
+  label = i18n.t("editor:fieldDiagnose.s_8"),
   hasValueHint = true,
 ): FieldDiag | null {
   const v = value == null ? "" : String(value).trim();
   if (!hasValueHint || !v) return null;
   return {
     level: "info",
-    text: `「${label}」当前没有可用候选项，但它已有值「${v}」—— 候选由组件自身配置推导（数据源 / 内容设置），在面板里无法修改`,
+    text: i18n.t(`editor:fieldDiagnose.t_9`, { p0: label, p1: v }),
   };
 }

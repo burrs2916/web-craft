@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -40,8 +41,8 @@ export function AuthGuardRenderer({ config, componentId, mode }: ComponentRender
     return () => window.removeEventListener("auth-state-change", handler);
   }, [dialogOpen]);
 
-  const fallbackText = (config.fallbackText as string) || "请先登录后查看内容";
-  const fallbackButtonText = (config.fallbackButtonText as string) || "去登录";
+  const fallbackText = (config.fallbackText as string) || i18n.t("editor:AuthGuardRenderer.s_1");
+  const fallbackButtonText = (config.fallbackButtonText as string) || i18n.t("editor:AuthGuardRenderer.s_2");
   const loginRedirectUrl = (config.loginRedirectUrl as string) || "/login";
   // Explicit false is the only opt-out; missing/null follow the registered default.
   const showLoginButton = (config.showLoginButton as boolean) !== false;
@@ -144,7 +145,7 @@ export function AuthGuardRenderer({ config, componentId, mode }: ComponentRender
           }}
         >
           <ShieldIcon sx={{ fontSize: 12 }} />
-          已认证
+          {i18n.t(`editor:AuthGuardRenderer.t_3`)}
         </Box>
       )}
 

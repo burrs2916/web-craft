@@ -6,22 +6,23 @@
  * 不会出现"形状组一套字面量、装饰组另一套"的分叉。
  */
 
+import i18n from "../../../core/i18n";
 import { num, str } from "../cssDecls";
 import type { DecorShapeOptions, DecorShapeSpec } from "./types";
 import { decorationShape } from "./geometry";
 
 /** `shape` 组件可选的形状种类（面板选项与实现共用同一份清单） */
 export const SHAPE_KIND_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "矩形", value: "rect" },
-  { label: "圆形", value: "circle" },
-  { label: "椭圆", value: "ellipse" },
-  { label: "线条", value: "line" },
-  { label: "三角形", value: "triangle" },
-  { label: "菱形", value: "diamond" },
-  { label: "五角星", value: "star" },
-  { label: "正多边形", value: "polygon" },
-  { label: "十字", value: "cross" },
-  { label: "虚线框", value: "dashed-box" },
+  { label: i18n.t("editor:shapeSpec.label_1"), value: "rect" },
+  { label: i18n.t("editor:shapeSpec.label_2"), value: "circle" },
+  { label: i18n.t("editor:shapeSpec.label_3"), value: "ellipse" },
+  { label: i18n.t("editor:shapeSpec.label_4"), value: "line" },
+  { label: i18n.t("editor:shapeSpec.label_5"), value: "triangle" },
+  { label: i18n.t("editor:shapeSpec.label_6"), value: "diamond" },
+  { label: i18n.t("editor:shapeSpec.label_7"), value: "star" },
+  { label: i18n.t("editor:shapeSpec.label_8"), value: "polygon" },
+  { label: i18n.t("editor:shapeSpec.label_9"), value: "cross" },
+  { label: i18n.t("editor:shapeSpec.label_10"), value: "dashed-box" },
 ];
 
 /** `shape` 面板配置 → 装饰组图元声明（几何单一来源） */

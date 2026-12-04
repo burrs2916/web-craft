@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -11,13 +12,13 @@ import { useBindVisibility } from "../hooks/useBindVisibility";
  * 图标名需存在于 IconResolver 映射中，避免兜底错位。
  */
 export const EMPTY_STATE_PRESETS: Record<string, { icon: string; title: string; description: string; buttonText?: string }> = {
-  "no-data": { icon: "material:inbox", title: "暂无数据", description: "这里空空如也，暂无内容" },
-  "search-empty": { icon: "material:search", title: "未找到结果", description: "换个关键词再试试，或许会有新发现" },
-  "load-error": { icon: "material:error", title: "加载失败", description: "数据加载出现问题，请稍后重试", buttonText: "重试" },
-  "no-network": { icon: "material:warning", title: "网络异常", description: "网络似乎开小差了，请检查连接后重试", buttonText: "重试" },
-  "no-notifications": { icon: "material:notifications_active", title: "暂无通知", description: "新的消息与提醒会显示在这里" },
-  "no-favorites": { icon: "material:star", title: "收藏为空", description: "点击 ⋆ 将内容加入收藏" },
-  "no-permission": { icon: "material:lock", title: "无访问权限", description: "你没有查看此内容的权限" },
+  "no-data": { icon: "material:inbox", title: i18n.t("editor:EmptyStateRenderer.title_1"), description: i18n.t("editor:EmptyStateRenderer.description_2") },
+  "search-empty": { icon: "material:search", title: i18n.t("editor:EmptyStateRenderer.title_3"), description: i18n.t("editor:EmptyStateRenderer.description_4") },
+  "load-error": { icon: "material:error", title: i18n.t("editor:EmptyStateRenderer.title_5"), description: i18n.t("editor:EmptyStateRenderer.description_6"), buttonText: i18n.t("editor:EmptyStateRenderer.buttonText_7") },
+  "no-network": { icon: "material:warning", title: i18n.t("editor:EmptyStateRenderer.title_8"), description: i18n.t("editor:EmptyStateRenderer.description_9"), buttonText: i18n.t("editor:EmptyStateRenderer.buttonText_10") },
+  "no-notifications": { icon: "material:notifications_active", title: i18n.t("editor:EmptyStateRenderer.title_11"), description: i18n.t("editor:EmptyStateRenderer.description_12") },
+  "no-favorites": { icon: "material:star", title: i18n.t("editor:EmptyStateRenderer.title_13"), description: i18n.t("editor:EmptyStateRenderer.description_14") },
+  "no-permission": { icon: "material:lock", title: i18n.t("editor:EmptyStateRenderer.title_15"), description: i18n.t("editor:EmptyStateRenderer.description_16") },
 };
 
 /** 集合元素图标动画（入场 / 循环） */
@@ -76,13 +77,13 @@ export function EmptyStateRenderer({ config, mode, onConfigChange }: ComponentRe
 
   // ─── 内容 ───
   const icon = (config.icon as string) || "material:inbox";
-  const title = (config.title as string) || "暂无数据";
+  const title = (config.title as string) || i18n.t("editor:EmptyStateRenderer.s_17");
   const description = (config.description as string) || "";
 
   // ─── 按钮 ───
   const showButton = (config.showButton as boolean) ?? false;
   const buttonAction = (config.buttonAction as string) || "link";
-  const buttonText = (config.buttonText as string) || "刷新";
+  const buttonText = (config.buttonText as string) || i18n.t("editor:EmptyStateRenderer.s_18");
   const buttonHref = (config.buttonHref as string) || "";
   const buttonTarget = (config.buttonTarget as string) || "_self";
 

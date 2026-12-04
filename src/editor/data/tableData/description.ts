@@ -2,6 +2,7 @@
  * 描述列表：默认项、解析、归一与补齐。
  * 从 tableData.ts 迁出，仅做代码搬迁。
  */
+import i18n from "../../../core/i18n";
 import { posInt } from './util';
 
 export interface DescriptionItem {
@@ -27,10 +28,10 @@ export interface DescriptionItem {
 /** 未配置时的占位内容（两端同一份，勿在渲染器/codegen 里再写一份） */
 
 export const DEFAULT_DESCRIPTION_ITEMS: DescriptionItem[] = [
-  { label: "产品名称", value: "WebCraft 编辑器" },
-  { label: "版本", value: "v0.7.0" },
-  { label: "技术栈", value: "React + Tauri" },
-  { label: "许可", value: "MIT" },
+  { label: i18n.t("editor:description.label_1"), value: i18n.t("editor:description.value_2") },
+  { label: i18n.t("editor:description.label_3"), value: "v0.7.0" },
+  { label: i18n.t("editor:description.label_4"), value: "React + Tauri" },
+  { label: i18n.t("editor:description.label_5"), value: "MIT" },
 ];
 
 /**
@@ -43,7 +44,7 @@ export const DEFAULT_DESCRIPTION_ITEMS: DescriptionItem[] = [
 
 export function parseDescriptionItems(input: unknown): DescriptionItem[] {
   if (Array.isArray(input)) {
-    return normalizeDescriptionPayload(input, (i) => `字段 ${i + 1}`);
+    return normalizeDescriptionPayload(input, (i) => i18n.t(`editor:description.t_6`, { p0: i + 1 }));
   }
   if (typeof input !== "string") return [];
 
@@ -53,7 +54,7 @@ export function parseDescriptionItems(input: unknown): DescriptionItem[] {
   if (trimmed.startsWith("[")) {
     try {
       const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed)) return normalizeDescriptionPayload(parsed, (i) => `字段 ${i + 1}`);
+      if (Array.isArray(parsed)) return normalizeDescriptionPayload(parsed, (i) => i18n.t(`editor:description.t_7`, { p0: i + 1 }));
     } catch {
       /* 落到按行解析 */
     }

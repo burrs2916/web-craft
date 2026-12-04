@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useRef, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -20,7 +21,7 @@ interface StatusRule {
 
 export function MetricRenderer({ config, componentId }: ComponentRendererProps) {
   // ── 基础配置 ──
-  const title = (config.title as string) || "指标名称";
+  const title = (config.title as string) || i18n.t("editor:MetricRenderer.s_1");
   const subtitle = (config.subtitle as string) || "";
   const unit = (config.unit as string) || "";
   const prefix = (config.prefix as string) || "";
@@ -285,7 +286,7 @@ export function MetricRenderer({ config, componentId }: ComponentRendererProps) 
       {/* 加载中提示 */}
       {isApi && fetchedData == null && !apiError && (
         <Typography sx={{ color: "rgba(255,255,255,0.3)", fontSize: 9, mt: 0.25 }}>
-          加载中...
+          {i18n.t(`editor:MetricRenderer.t_2`)}
         </Typography>
       )}
     </Box>

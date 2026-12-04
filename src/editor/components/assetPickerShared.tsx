@@ -1,4 +1,5 @@
 // AssetPicker 拆分：资产缩略图 + 预览对话框 + 工具函数（内部组件，仅主文件消费）。
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
@@ -92,7 +93,7 @@ export function AssetThumbnail({
           }}
         >
           <Typography variant="caption" sx={{ color: "text.disabled", fontSize: 9 }}>
-            加载中...
+            {i18n.t(`editor:assetPickerShared.t_1`)}
           </Typography>
         </Box>
       )}
@@ -234,7 +235,7 @@ export function AssetPreviewDialog({
         }}
       >
         <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
-          预览 - {asset.name}
+          {i18n.t(`editor:assetPickerShared.t_2`, { p0: asset.name })}
         </Typography>
         <IconButton size="small" onClick={onClose}>
           <CloseIcon sx={{ fontSize: 16 }} />
@@ -273,22 +274,22 @@ export function AssetPreviewDialog({
             )
           ) : (
             <Typography variant="caption" sx={{ color: "text.disabled" }}>
-              加载中...
+              {i18n.t(`editor:assetPickerShared.t_3`)}
             </Typography>
           )}
         </Box>
         <Box sx={{ mt: 1.5, display: "flex", gap: 2, flexWrap: "wrap" }}>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11 }}>
-            文件名: {asset.name}
+            {i18n.t(`editor:assetPickerShared.t_4`, { p0: asset.name })}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11 }}>
-            大小: {formatFileSize(asset.size)}
+            {i18n.t(`editor:assetPickerShared.t_5`, { p0: formatFileSize(asset.size) })}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11 }}>
-            类型: {asset.mime_type}
+            {i18n.t(`editor:assetPickerShared.t_6`, { p0: asset.mime_type })}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11 }}>
-            修改: {asset.modified}
+            {i18n.t(`editor:assetPickerShared.t_7`, { p0: asset.modified })}
           </Typography>
         </Box>
       </DialogContent>

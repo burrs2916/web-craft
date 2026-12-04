@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useCallback } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -64,7 +65,7 @@ export function TopGlowTitleFrameRenderer({ config, width: propW, height: propH 
   const H = propH && propH > 0 ? propH : dims.h;
 
   // ─── 排版 ───
-  const text = (config.text as string) ?? "标题";
+  const text = (config.text as string) ?? i18n.t("editor:TopGlowTitleFrameRenderer.s_1");
   const textColor = (config.color as string) || "#ffffff";
   const baseFontSize = (config.fontSize as number) ?? 24;
   const fontSize = Math.max(14, Math.min(baseFontSize, H * 0.5));
@@ -175,7 +176,7 @@ export function TopGlowTitleFrameRenderer({ config, width: propW, height: propH 
         `}</style>
         <svg width="100%" height="100%" style={{ overflow: "visible" }}>
           <defs>
-            {/* 上主线渐变（左透明 → 中亮 → 右透明，这就是"颜色动画"的科技感来源） */}
+            {/* 上主线渐变（左透明 → 中亮 → 右透明，这就是i18n.t("editor:TopGlowTitleFrameRenderer.s_2")的科技感来源） */}
             <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor={fc.stroke} stopOpacity="0" />
               <stop offset="15%" stopColor={fc.stroke} stopOpacity="0.5" />

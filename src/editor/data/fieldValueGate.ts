@@ -19,6 +19,7 @@
  * - `undefined`：清空 = 未设置语义，放行（消费端 `?? 默认值` 回退）。
  */
 
+import i18n from "../../core/i18n";
 import { parseColor } from "./colorValue";
 
 /** 值级校验所需的字段最小视图（宿主按此结构透传，不带函数） */
@@ -51,7 +52,7 @@ export function judgeFieldValue(field: FieldValueRuleInput | undefined, value: u
   // 无字段声明（复合配对键 / chartMap* / 展开键表里没有 schema 对应项）→ 不猜，放行
   if (!field) return { action: "accept" };
   if (field.virtual) {
-    return { action: "drop", reason: "virtual-field：该键是面板虚拟键，没有任何消费点，写它无效（用字段面板名对应的真实 config 键）" };
+    return { action: "drop", reason: i18n.t("editor:fieldValueGate.reason_1") };
   }
 
   if (field.type === "number") {
@@ -64,7 +65,7 @@ export function judgeFieldValue(field: FieldValueRuleInput | undefined, value: u
       fromString = true;
     }
     if (n === null) {
-      return { action: "drop", reason: `number 字段要求数值，收到 ${JSON.stringify(value) ?? String(value)}` };
+      return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_2`, { p0: JSON.stringify(value) ?? String(value) }) };
     }
     const min = typeof field.min === "number" ? field.min : -Infinity;
     const max = typeof field.max === "number" ? field.max : Infinity;
@@ -73,33 +74,33 @@ export function judgeFieldValue(field: FieldValueRuleInput | undefined, value: u
         action: "coerce",
         value: Math.min(max, Math.max(min, n)),
         clamped: true,
-        reason: `越界值已夹取进 [${field.min ?? "-∞"}, ${field.max ?? "+∞"}]（与属性面板失焦行为一致）`,
+        reason: i18n.t(`editor:fieldValueGate.t_3`, { p0: field.min ?? "-∞", p1: field.max ?? "+∞" }),
       };
     }
     // 数值串在范围内也归一成数值（面板提交 Number() 后落库，Agent 写路径保持同一形状）
     if (fromString) {
-      return { action: "coerce", value: n, reason: "数值串已归一为数值（与属性面板提交行为一致）" };
+      return { action: "coerce", value: n, reason: i18n.t("editor:fieldValueGate.reason_4") };
     }
     return { action: "accept" };
   }
 
   if (field.type === "toggle") {
     if (typeof value !== "boolean") {
-      return { action: "drop", reason: `toggle 字段要求布尔值，收到 ${JSON.stringify(value) ?? String(value)}` };
+      return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_5`, { p0: JSON.stringify(value) ?? String(value) }) };
     }
     return { action: "accept" };
   }
 
   if (field.type === "color") {
     if (typeof value !== "string") {
-      return { action: "drop", reason: `color 字段要求字符串，收到 ${JSON.stringify(value) ?? String(value)}` };
+      return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_6`, { p0: JSON.stringify(value) ?? String(value) }) };
     }
     const v = value.trim();
     if (v.startsWith("#") && !HEX_COLOR_RE.test(v)) {
-      return { action: "drop", reason: `非法十六进制色值 "${v}"（合法形态 #rgb / #rrggbb / #rrggbbaa）` };
+      return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_7`, { p0: v }) };
     }
     if ((v.startsWith("rgb") || v.startsWith("rgba")) && parseColor(v) === null) {
-      return { action: "drop", reason: `非法 rgb()/rgba() 色值 "${v}"` };
+      return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_8`, { p0: v }) };
     }
     // 命名色 / 渐变 / transparent / none：合法形态，放行（宁漏报不误报）
     return { action: "accept" };
@@ -114,10 +115,10 @@ export function judgeFieldValue(field: FieldValueRuleInput | undefined, value: u
     // 值等价不同型（16 vs "16"）→ 归一成选项原值，与面板写入行为逐字一致
     const loose = opts.find((o) => String(o.value) === String(value));
     if (loose) {
-      return { action: "coerce", value: loose.value, reason: "值与候选等值不同型，已归一为选项原值" };
+      return { action: "coerce", value: loose.value, reason: i18n.t("editor:fieldValueGate.reason_9") };
     }
     const shown = opts.map((o) => String(o.value)).slice(0, 8).join(" / ");
-    return { action: "drop", reason: `select 字段只接受 ${shown}${opts.length > 8 ? " …" : ""} 之一，收到 ${JSON.stringify(value) ?? String(value)}` };
+    return { action: "drop", reason: i18n.t(`editor:fieldValueGate.t_10`, { p0: shown, p1: opts.length > 8 ? " …" : "", p2: JSON.stringify(value) ?? String(value) }) };
   }
 
   // 其余类型：无可靠静态声明，不猜

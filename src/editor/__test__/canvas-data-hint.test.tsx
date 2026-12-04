@@ -77,7 +77,7 @@ describe("契约锁：编辑态事件试跑（P0-2）", () => {
   });
 
   test("HUD 有试跑提示（有事件绑定时才出现）", () => {
-    expect(hud).toContain("试跑事件");
+    expect(hud).toContain("editor:CanvasFloatingHud.t_6");
     expect(hud).toContain("hasEventBindings");
     expect(index).toContain("hasEventBindings={eventBindings.length > 0}");
   });

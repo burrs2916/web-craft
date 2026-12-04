@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
@@ -28,7 +29,7 @@ function useRegisteredMap(mapName: string): boolean {
     }
     let promise = mapRegistry.get(mapName) as Promise<boolean> | undefined;
     if (!promise) {
-      const code = mapName === "china" || mapName === "中国" ? "100000" : mapName;
+      const code = mapName === "china" || mapName === i18n.t("editor:MapChartRenderer.s_1") ? "100000" : mapName;
       promise = fetch(`https://geo.datav.aliyun.com/areas_v3/bound/${code}_full.json`)
         .then((r) => {
           if (!r.ok) throw new Error("map fetch fail");
@@ -70,9 +71,9 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
   // categories+values（区域名/数值成对编辑器 / 接口映射）> 历史 data [{name,value}] > 内置示例。
   // 空态时 useChartApiView 已按 CHART_API_DATA_KEYS 把三键清空 → 不再回落示例。
   const MAP_SAMPLE = [
-    { name: "北京", value: 200 }, { name: "上海", value: 180 },
-    { name: "广东", value: 150 }, { name: "四川", value: 120 },
-    { name: "浙江", value: 100 },
+    { name: i18n.t("editor:MapChartRenderer.name_2"), value: 200 }, { name: i18n.t("editor:MapChartRenderer.name_3"), value: 180 },
+    { name: i18n.t("editor:MapChartRenderer.name_4"), value: 150 }, { name: i18n.t("editor:MapChartRenderer.name_5"), value: 120 },
+    { name: i18n.t("editor:MapChartRenderer.name_6"), value: 100 },
   ];
   const cats = Array.isArray(config.categories) ? (config.categories as unknown[]) : [];
   const vals = Array.isArray(config.values) ? (config.values as unknown[]) : [];
@@ -100,7 +101,7 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
   const baseOption: Record<string, unknown> = {
     visualMap: {
       min: visualMapMin, max: visualMapMax,
-      left: 10, bottom: 20, text: ["高", "低"],
+      left: 10, bottom: 20, text: [i18n.t("editor:MapChartRenderer.s_7"), i18n.t("editor:MapChartRenderer.s_8")],
       calculable: (config.visualMapCalculable as boolean) ?? true,
       inRange: { color: visualMapColors.length ? visualMapColors : ["#50a3ba", "#eac736", "#d94e5d"] },
       textStyle: { color: isDark ? "rgba(255,255,255,0.6)" : "#666", fontSize: fs.subtitle },
@@ -137,7 +138,7 @@ export function MapChartRenderer({ config, width, height }: ComponentRendererPro
   if (!mapReady) {
     return (
       <Box sx={{ ...CHART_BOX_SX, color: isDark ? "rgba(255,255,255,0.5)" : "#888", fontSize: 13 }}>
-        {mapRegistry.get(mapName) === false ? "地图数据加载失败" : "地图加载中…"}
+        {mapRegistry.get(mapName) === false ? i18n.t("editor:MapChartRenderer.s_9") : i18n.t("editor:MapChartRenderer.s_10")}
       </Box>
     );
   }

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
@@ -79,12 +80,12 @@ export function ComponentLinksSection({ componentId, onNavigateToEvent, onNaviga
           onClick={() => onNavigateToEvent(null)}
           sx={{ minHeight: 0, fontSize: 10, textTransform: "none", px: 0.75, py: 0.1 }}
         >
-          添加
+          {i18n.t(`editor:ComponentLinksSection.t_8`)}
         </Button>
       </Box>
       {bindings.length === 0 ? (
         <Typography sx={{ fontSize: 10, color: "text.disabled", pl: 2.5, lineHeight: 1.6 }}>
-          尚未绑定事件 — 点「添加」到事件面板为该组件创建（跳转/显示隐藏/调 API…）
+          {i18n.t(`editor:ComponentLinksSection.t_9`)}
         </Typography>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25 }}>
@@ -120,23 +121,23 @@ export function ComponentLinksSection({ componentId, onNavigateToEvent, onNaviga
         <>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.5 }}>
             <ApiIcon sx={{ fontSize: 13, color: "primary.main" }} />
-            <Typography sx={{ fontSize: 11.5, fontWeight: 700, flex: 1 }}>API 数据</Typography>
+            <Typography sx={{ fontSize: 11.5, fontWeight: 700, flex: 1 }}>{i18n.t("editor:ComponentLinksSection.s_1")}</Typography>
             {supportsDataFetch && (
               <Button
                 size="small"
                 onClick={onNavigateToApi}
                 sx={{ minHeight: 0, fontSize: 10, textTransform: "none", px: 0.75, py: 0.1 }}
               >
-                {apiLinked ? "配置" : "绑定"}
+                {apiLinked ? i18n.t("editor:ComponentLinksSection.s_2") : i18n.t("editor:ComponentLinksSection.s_3")}
               </Button>
             )}
           </Box>
           <Typography sx={{ fontSize: 10, color: apiLinked ? "text.secondary" : "text.disabled", pl: 2.5, lineHeight: 1.6 }}>
             {apiLinked
-              ? `已绑定：${apiLabel}${dataSourceId ? "（全局数据源）" : ""}`
+              ? i18n.t(`editor:ComponentLinksSection.t_5`, { p0: apiLabel, p1: dataSourceId ? i18n.t("editor:ComponentLinksSection.s_4") : "" })
               : supportsDataFetch
-                ? "未绑定 API — 点「绑定」到 API 面板配置取数（全局数据源或直连 URL）"
-                : "该组件不支持接口取数 — 可在上方「数据绑定」分组绑定场景变量，变量有值时覆盖内容。"}
+                ? i18n.t("editor:ComponentLinksSection.s_6")
+                : i18n.t("editor:ComponentLinksSection.s_7")}
           </Typography>
         </>
       )}

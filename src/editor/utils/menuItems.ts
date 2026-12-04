@@ -8,6 +8,7 @@
  * 向后兼容旧格式：纯文本行（每行一个菜单项，2 空格缩进表示子级）与旧 JSON（含 href/disabled）。
  */
 
+import i18n from "../../core/i18n";
 import { parsePanes } from "./panes";
 import { viewPageHref, type ViewFileRef } from "../../shared/viewFile";
 
@@ -66,7 +67,7 @@ function normalizeItem(raw: unknown): MenuItem {
     : obj.href ? (String(obj.href).startsWith("#") ? "anchor" : "url")
     : "none";
   return {
-    label: String(obj.label ?? "").trim() || "未命名",
+    label: String(obj.label ?? "").trim() || i18n.t("editor:menuItems.s_1"),
     icon: obj.icon ? String(obj.icon) : undefined,
     linkType,
     href: obj.href != null ? String(obj.href) : undefined,
@@ -167,13 +168,13 @@ export function resolveHref(item: MenuItem, pages?: PageRef[]): string | null {
 
 /** 链接类型显示名 */
 export const LINK_TYPE_LABELS: Record<MenuLinkType, string> = {
-  none: "无链接",
-  page: "站内页面",
-  url: "外部链接",
-  pane: "内容面板",
-  anchor: "锚点滚动",
-  modal: "弹出框",
-  drawer: "抽屉",
+  none: i18n.t("editor:menuItems.none_2"),
+  page: i18n.t("editor:menuItems.page_3"),
+  url: i18n.t("editor:menuItems.url_4"),
+  pane: i18n.t("editor:menuItems.pane_5"),
+  anchor: i18n.t("editor:menuItems.anchor_6"),
+  modal: i18n.t("editor:menuItems.modal_7"),
+  drawer: i18n.t("editor:menuItems.drawer_8"),
 };
 
 /** 链接区可选目标（pane/modal/drawer 三类需要从画布组件解析） */

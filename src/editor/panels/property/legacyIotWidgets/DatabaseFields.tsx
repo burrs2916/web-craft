@@ -2,6 +2,7 @@
  * 数据库相关字段：数据表选择、数据列选择。
  * 从 legacyIotWidgets.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../../../core/i18n";
 import { useEffect, useMemo, useState } from 'react';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
@@ -52,7 +53,7 @@ export function DbTableSelectField({
         value={value ?? ''}
         size="small"
         fullWidth
-        placeholder="请先选择数据库类型数据源"
+        placeholder={i18n.t("editor:DatabaseFields.s_1")}
         slotProps={{ ...floatedLabelProps }}
         sx={fieldSx}
         disabled
@@ -70,10 +71,10 @@ export function DbTableSelectField({
       slotProps={{ ...floatedLabelProps }}
       onChange={(e) => onChange(field.key, e.target.value || undefined)}
       sx={fieldSx}
-      helperText={loading ? "加载中..." : error ? `错误: ${error}` : tables.length > 0 ? `共 ${tables.length} 张表` : "无可用表"}
+      helperText={loading ? i18n.t("editor:DatabaseFields.s_4") : error ? i18n.t(`editor:DatabaseFields.t_2`, { p0: error }) : tables.length > 0 ? i18n.t(`editor:DatabaseFields.t_3`, { p0: tables.length }) : i18n.t("editor:DatabaseFields.s_5")}
     >
       <MenuItem value="" sx={{ fontSize: 11 }}>
-        -- 选择表 --
+        {i18n.t(`editor:DatabaseFields.t_16`)}
       </MenuItem>
       {tables.map((t) => (
         <MenuItem key={t} value={t} sx={{ fontSize: 11 }}>
@@ -151,7 +152,7 @@ export function DbColumnSelectField({
         value={value ?? ''}
         size="small"
         fullWidth
-        placeholder="请先选择表"
+        placeholder={i18n.t("editor:DatabaseFields.s_6")}
         slotProps={{ ...floatedLabelProps }}
         sx={fieldSx}
         disabled
@@ -169,10 +170,10 @@ export function DbColumnSelectField({
       slotProps={{ ...floatedLabelProps }}
       onChange={(e) => onChange(field.key, e.target.value || undefined)}
       sx={fieldSx}
-      helperText={loading ? "加载中..." : error ? `错误: ${error}` : filteredColumns.length > 0 ? `共 ${filteredColumns.length} 个${field.columnFilter === "time" ? "时间" : field.columnFilter === "numeric" ? "数值" : ""}字段` : field.columnFilter ? `无${field.columnFilter === "time" ? "时间" : "数值"}字段（共${columns.length}个字段）` : "无可用字段"}
+      helperText={loading ? i18n.t("editor:DatabaseFields.s_14") : error ? i18n.t(`editor:DatabaseFields.t_7`, { p0: error }) : filteredColumns.length > 0 ? i18n.t(`editor:DatabaseFields.t_10`, { p0: filteredColumns.length, p1: field.columnFilter === "time" ? i18n.t("editor:DatabaseFields.s_8") : field.columnFilter === "numeric" ? i18n.t("editor:DatabaseFields.s_9") : "" }) : field.columnFilter ? i18n.t(`editor:DatabaseFields.t_13`, { p0: field.columnFilter === "time" ? i18n.t("editor:DatabaseFields.s_11") : i18n.t("editor:DatabaseFields.s_12"), p1: columns.length }) : i18n.t("editor:DatabaseFields.s_15")}
     >
       <MenuItem value="" sx={{ fontSize: 11 }}>
-        -- 选择字段 --
+        {i18n.t(`editor:DatabaseFields.t_17`)}
       </MenuItem>
       {filteredColumns.map((c) => (
         <MenuItem key={c.name} value={c.name} sx={{ fontSize: 11 }}>

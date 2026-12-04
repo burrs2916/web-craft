@@ -4,12 +4,12 @@ import { BAND_GRADIENT_DIRECTION_VALUES } from "../renderers/sectionBandShared";
 
 /** 渐变方向：值表来自 sectionBandShared（单一真源），此处只贴中文标签 */
 const DIRECTION_LABELS: Record<string, string> = {
-  "to-right": "从左到右",
-  "to-left": "从右到左",
-  "to-bottom": "从上到下",
-  "to-top": "从下到上",
-  "to-right-bottom": "左上到右下",
-  "to-left-bottom": "右上到左下",
+  "to-right": i18n.t("editor:sectionBand.s_1"),
+  "to-left": i18n.t("editor:sectionBand.s_2"),
+  "to-bottom": i18n.t("editor:sectionBand.s_3"),
+  "to-top": i18n.t("editor:sectionBand.s_4"),
+  "to-right-bottom": i18n.t("editor:sectionBand.s_5"),
+  "to-left-bottom": i18n.t("editor:sectionBand.s_6"),
 };
 const GRADIENT_DIRECTION_OPTIONS = BAND_GRADIENT_DIRECTION_VALUES.map((v) => ({
   label: DIRECTION_LABELS[v] ?? v,
@@ -43,7 +43,7 @@ export function registerSectionBand(): void {
     minSize: { width: 640, height: 120 },
     defaultConfig: {
       title: i18n.t("editor:sectionBand.title_版块标题_43"),
-      lead: "一段引导语，说明这个版块讲什么。",
+      lead: i18n.t("editor:sectionBand.lead_7"),
       titleFontSize: 30,
       leadFontSize: 15,
       gradientEnabled: false,

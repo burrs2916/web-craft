@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ReactEChartsCore from "echarts-for-react/lib/core";
@@ -230,12 +231,12 @@ export function PieChartRenderer({ config, width, height }: ComponentRendererPro
     : !isApi
       ? null
       : loading
-        ? { label: "数据加载中…", color: "rgba(33,150,243,0.92)" }
+        ? { label: i18n.t("editor:PieChartRenderer.label_1"), color: "rgba(33,150,243,0.92)" }
         : error
-          ? { label: `接口错误：${error}`, color: "rgba(211,47,47,0.92)" }
+          ? { label: i18n.t(`editor:PieChartRenderer.t_2`, { p0: error }), color: "rgba(211,47,47,0.92)" }
           : blocked
-            ? { label: "静态模式：接口已停用", color: "rgba(237,108,2,0.92)" }
-            : { label: "✓ 接口数据已接入", color: "rgba(46,160,67,0.92)" };
+            ? { label: i18n.t("editor:PieChartRenderer.label_3"), color: "rgba(237,108,2,0.92)" }
+            : { label: i18n.t("editor:PieChartRenderer.label_4"), color: "rgba(46,160,67,0.92)" };
 
   return (
     <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>

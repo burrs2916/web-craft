@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { Fragment } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -32,7 +33,7 @@ export function ActionSequenceEditor({
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {steps.length === 0 && (
         <Typography variant="caption" color="text.secondary">
-          暂无步骤，点击下方按钮添加（也可由单动作迁移而来）
+          {i18n.t(`editor:ActionSequenceEditor.t_6`)}
         </Typography>
       )}
       {steps.map((step, idx) => {
@@ -55,12 +56,12 @@ export function ActionSequenceEditor({
           >
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Typography variant="caption" sx={{ fontWeight: 700, fontSize: 11, color: "text.primary" }}>
-                步骤 {idx + 1}
+                {i18n.t(`editor:ActionSequenceEditor.t_7`, { p0: idx + 1 })}
               </Typography>
               <IconButton
                 size="small"
                 onClick={() => onChange(steps.filter((_, i) => i !== idx))}
-                aria-label="删除步骤"
+                aria-label={i18n.t("editor:ActionSequenceEditor.s_1")}
               >
                 <CloseIcon sx={{ fontSize: 14 }} />
               </IconButton>
@@ -74,15 +75,15 @@ export function ActionSequenceEditor({
                 updateStep({ targetComponentId: newValue?.id ?? "", targetAction: "", params: {} })
               }
               renderInput={(inputProps) => (
-                <TextField {...inputProps} label="目标组件" placeholder="搜索组件..." />
+                <TextField {...inputProps} label={i18n.t("editor:ActionSequenceEditor.s_2")} placeholder={i18n.t("editor:ActionSequenceEditor.s_3")} />
               )}
-              noOptionsText="无匹配组件"
+              noOptionsText={i18n.t("editor:ActionSequenceEditor.s_4")}
               slotProps={{ paper: { sx: { zIndex: 1500 } } }}
             />
             <TextField
               select
               size="small"
-              label="执行动作"
+              label={i18n.t("editor:ActionSequenceEditor.s_5")}
               value={step.targetAction}
               onChange={(e) => updateStep({ targetAction: e.target.value, params: {} })}
               fullWidth
@@ -119,10 +120,10 @@ export function ActionSequenceEditor({
         onClick={() => onChange([...steps, { targetComponentId: "", targetAction: "" }])}
         sx={{ textTransform: "none", alignSelf: "flex-start" }}
       >
-        + 添加步骤
+        {i18n.t(`editor:ActionSequenceEditor.t_8`)}
       </Button>
       <Typography variant="caption" color="text.secondary">
-        触发后按顺序依次执行各步骤；条件/节流/防抖作用于整条序列，各步骤参数中可用 {"{{value}}"} 接收事件值。
+        {i18n.t("editor:ActionSequenceEditor.t_9")} {"{{value}}"} {i18n.t("editor:ActionSequenceEditor.t_10")}
       </Typography>
     </Box>
   );

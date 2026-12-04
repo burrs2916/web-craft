@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -18,15 +19,15 @@ interface CarouselSlide {
 }
 
 const DEFAULT_SLIDES: CarouselSlide[] = [
-  { title: "轮播一", description: "这是第一张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(255,152,0,0.15)", icon: "auto_awesome" },
-  { title: "轮播二", description: "这是第二张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(33,150,243,0.15)", icon: "speed" },
-  { title: "轮播三", description: "这是第三张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(76,175,80,0.15)", icon: "whatshot" },
+  { title: i18n.t("editor:CarouselRenderer.title_1"), description: i18n.t("editor:CarouselRenderer.description_2"), imageUrl: "", bgColor: "rgba(255,152,0,0.15)", icon: "auto_awesome" },
+  { title: i18n.t("editor:CarouselRenderer.title_3"), description: i18n.t("editor:CarouselRenderer.description_4"), imageUrl: "", bgColor: "rgba(33,150,243,0.15)", icon: "speed" },
+  { title: i18n.t("editor:CarouselRenderer.title_5"), description: i18n.t("editor:CarouselRenderer.description_6"), imageUrl: "", bgColor: "rgba(76,175,80,0.15)", icon: "whatshot" },
 ];
 
 function parseSlides(input: unknown): CarouselSlide[] {
   if (Array.isArray(input) && input.length > 0) {
     return input.map((item, i) => ({
-      title: String((item as Record<string, unknown>)?.title ?? `轮播 ${i + 1}`),
+      title: String((item as Record<string, unknown>)?.title ?? i18n.t(`editor:CarouselRenderer.t_7`, { p0: i + 1 })),
       description: String((item as Record<string, unknown>)?.description ?? ""),
       imageUrl: String((item as Record<string, unknown>)?.imageUrl ?? (item as Record<string, unknown>)?.image ?? ""),
       bgColor: String((item as Record<string, unknown>)?.bgColor ?? (item as Record<string, unknown>)?.bg ?? ""),
@@ -40,7 +41,7 @@ function parseSlides(input: unknown): CarouselSlide[] {
         const parsed = JSON.parse(trimmed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((item: Record<string, unknown>, i: number) => ({
-            title: String(item?.title ?? `轮播 ${i + 1}`),
+            title: String(item?.title ?? i18n.t(`editor:CarouselRenderer.t_8`, { p0: i + 1 })),
             description: String(item?.description ?? ""),
             imageUrl: String(item?.imageUrl ?? item?.image ?? ""),
             bgColor: String(item?.bgColor ?? item?.bg ?? ""),
@@ -48,7 +49,7 @@ function parseSlides(input: unknown): CarouselSlide[] {
           }));
         }
         if (Array.isArray(parsed) && parsed.length === 0) {
-          return [{ title: "轮播 1", description: "", imageUrl: "", bgColor: "" }];
+          return [{ title: i18n.t("editor:CarouselRenderer.title_9"), description: "", imageUrl: "", bgColor: "" }];
         }
       } catch {
         // fall through
@@ -80,7 +81,7 @@ function normalizeSlidesFromData(data: unknown): CarouselSlide[] {
       imageUrl: String((item as Record<string, unknown>)?.imageUrl ?? (item as Record<string, unknown>)?.image ?? ""),
       bgColor: String((item as Record<string, unknown>)?.bgColor ?? (item as Record<string, unknown>)?.bg ?? ""),
       icon: String((item as Record<string, unknown>)?.icon ?? "") || undefined,
-      ...((item as Record<string, unknown>)?.title == null && { title: `轮播 ${i + 1}` }),
+      ...((item as Record<string, unknown>)?.title == null && { title: i18n.t(`editor:CarouselRenderer.t_10`, { p0: i + 1 }) }),
     }));
 }
 

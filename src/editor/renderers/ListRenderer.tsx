@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -15,15 +16,15 @@ interface ListItem {
 }
 
 const DEFAULT_ITEMS: ListItem[] = [
-  { text: "列表项一", subtext: "", icon: "star", avatarUrl: "", badge: "" },
-  { text: "列表项二", subtext: "", icon: "info", avatarUrl: "", badge: "" },
-  { text: "列表项三", subtext: "", icon: "check_circle", avatarUrl: "", badge: "" },
+  { text: i18n.t("editor:ListRenderer.text_1"), subtext: "", icon: "star", avatarUrl: "", badge: "" },
+  { text: i18n.t("editor:ListRenderer.text_2"), subtext: "", icon: "info", avatarUrl: "", badge: "" },
+  { text: i18n.t("editor:ListRenderer.text_3"), subtext: "", icon: "check_circle", avatarUrl: "", badge: "" },
 ];
 
 function parseItems(input: unknown): ListItem[] {
   if (Array.isArray(input) && input.length > 0) {
     return input.map((item, i) => ({
-      text: String((item as Record<string, unknown>)?.text ?? (item as Record<string, unknown>)?.title ?? `列表项 ${i + 1}`),
+      text: String((item as Record<string, unknown>)?.text ?? (item as Record<string, unknown>)?.title ?? i18n.t(`editor:ListRenderer.t_4`, { p0: i + 1 })),
       subtext: String((item as Record<string, unknown>)?.subtext ?? (item as Record<string, unknown>)?.desc ?? ""),
       icon: String((item as Record<string, unknown>)?.icon ?? ""),
       avatarUrl: String((item as Record<string, unknown>)?.avatarUrl ?? (item as Record<string, unknown>)?.avatar ?? ""),
@@ -37,7 +38,7 @@ function parseItems(input: unknown): ListItem[] {
         const parsed = JSON.parse(trimmed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((item: Record<string, unknown>, i: number) => ({
-            text: String(item?.text ?? item?.title ?? `列表项 ${i + 1}`),
+            text: String(item?.text ?? item?.title ?? i18n.t(`editor:ListRenderer.t_5`, { p0: i + 1 })),
             subtext: String(item?.subtext ?? item?.desc ?? ""),
             icon: String(item?.icon ?? ""),
             avatarUrl: String(item?.avatarUrl ?? item?.avatar ?? ""),
@@ -45,7 +46,7 @@ function parseItems(input: unknown): ListItem[] {
           }));
         }
         if (Array.isArray(parsed) && parsed.length === 0) {
-          return [{ text: "列表项 1", subtext: "", icon: "", avatarUrl: "", badge: "" }];
+          return [{ text: i18n.t("editor:ListRenderer.text_6"), subtext: "", icon: "", avatarUrl: "", badge: "" }];
         }
       } catch {
         // fall through
@@ -261,7 +262,7 @@ export function ListRenderer({ config }: ComponentRendererProps) {
       )}
       {isApi && !apiError && items.length === 0 && (
         <Box sx={{ color: "rgba(255,255,255,0.3)", fontSize: 11, p: 1, textAlign: "center" }}>
-          加载中...
+          {i18n.t(`editor:ListRenderer.t_7`)}
         </Box>
       )}
     </Box>

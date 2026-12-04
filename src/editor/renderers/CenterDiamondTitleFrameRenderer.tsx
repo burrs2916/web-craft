@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useCallback } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -591,7 +592,7 @@ export function CenterDiamondTitleFrameRenderer({ config, width: propW, height: 
             />
           )}
           {(() => {
-            const text = (config.text as string) ?? "标题";
+            const text = (config.text as string) ?? i18n.t("editor:CenterDiamondTitleFrameRenderer.s_1");
             const color = (config.color as string) || "#ffffff";
             const fontSize = (config.fontSize as number) ?? 20;
             // 文字居中显示在菱形之间（垂直居中在上下菱形中间）

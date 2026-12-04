@@ -1180,7 +1180,31 @@
     "addItemLabel_添加异常值_1": "Add Outlier",
     "matrixLabelHeader_Y_类目_X_轴_2": "Y Category ＼ X Axis",
     "matrixLabelHeader_分类_3": "Categories",
-    "matrixLabelHeader_日期_4": "Date"
+    "matrixLabelHeader_日期_4": "Date",
+    "addRootLabel_1": "Add Category",
+    "addChildLabel_2": "Add Child",
+    "toggleLabel_3": "Show Block Labels",
+    "colorLabel_4": "Block Label Color",
+    "fontSizeLabel_5": "Block Label Font Size",
+    "addRootLabel_6": "Add Inner Ring Item",
+    "addChildLabel_7": "Add Outer Ring Item",
+    "widthLabel_8": "Inter-Layer Stroke Width",
+    "colorLabel_9": "Inter-Layer Stroke Color",
+    "toggleLabel_10": "Show Layer Name",
+    "colorLabel_11": "Layer Name Color",
+    "fontSizeLabel_12": "Layer Name Font Size",
+    "toggleLabel_13": "Show Value Marks",
+    "dimLabel_14": "Which Value to Mark",
+    "toggleLabel_15": "Show Value Marks",
+    "dimLabel_16": "Which Price to Label",
+    "s_17": "Reveal",
+    "s_18": "Click",
+    "s_19": "Visit",
+    "s_20": "Consult",
+    "s_21": "Deal",
+    "widthLabel_22": "Stage Stroke Width",
+    "colorLabel_23": "Stage Stroke Color",
+    "toggleLabel_24": "Show Stage Labels"
   },
   "gaugeCharts": {
     "label_当前值_1": "Current Value",
@@ -1427,7 +1451,12 @@
     "help_与全局_baseUrl_拼接_填写完_242": "Joined with the global baseUrl; leave empty when a full API URL is given",
     "help_0_仅首次拉取_243": "0 = fetch only once on load",
     "help_从_JSON_响应取值的路径_244": "Path to extract the value from the JSON response",
-    "help_选中后量程_单位_色段按工业现场参数_245": "When selected, range/unit/color segments override manual values with industrial field parameters"
+    "help_选中后量程_单位_色段按工业现场参数_245": "When selected, range/unit/color segments override manual values with industrial field parameters",
+    "s_1": "Unit",
+    "s_2": "e.g.: °C, %, m/s",
+    "s_3": "Visual Style",
+    "gaugeName_4": "Completion Rate",
+    "unitLabel_5": "Unit Suffix"
   },
   "flowCharts": {
     "label_节点_1": "Node",
@@ -4797,7 +4826,21 @@
     "help_留空随主题令牌_var_wc_bor_69": "Empty = theme token var(--wc-border)",
     "help_0_不画描边_70": "0 = no stroke",
     "help_发布产物带_CSS_类规则_同_fe_71": "The published output carries CSS class rules (same vocabulary and code-generation conventions as feature-cards); does not respond inside the edit canvas",
-    "addItemLabel_添加文章_72": "Add Article"
+    "addItemLabel_添加文章_72": "Add Article",
+    "none_1": "None",
+    "lift_2": "Lift Up",
+    "glow_3": "Glow",
+    "liftGlow_4": "Lift Up + Glow",
+    "auto_5": "Auto Fit (Responsive Grid)",
+    "fixed_6": "Fixed Column Count",
+    "lead_7": "News, tutorials, and case studies.",
+    "excerpt_8": "The mapping approach and trade-offs from the final DOM state to the Component vocabulary.",
+    "tag_9": "Products",
+    "excerpt_10": "One cut at a time: how the reverse-engineering workstation and the website editor feed each other evidence.",
+    "tag_11": "Engineering",
+    "excerpt_12": "A practical record of registration, canvas, and export code sharing one set of appearance decisions.",
+    "tag_13": "Engineering",
+    "defaultValue_14": "Article Title"
   },
   "audio": {
     "label_音频源_1": "Audio Source",
@@ -5284,7 +5327,18 @@
     "help_留空随主题令牌_var_wc_bor_67": "Empty = theme token var(--wc-border)",
     "help_0_不画描边_68": "0 = no stroke",
     "help_发布产物带_CSS_类规则_同_li_69": "The published output carries CSS class rules (same vocabulary and code-generation conventions as link-button); does not respond inside the edit canvas",
-    "addItemLabel_添加卡片_70": "Add Card"
+    "addItemLabel_添加卡片_70": "Add Card",
+    "none_1": "None",
+    "lift_2": "Lift Up",
+    "glow_3": "Glow",
+    "liftGlow_4": "Lift Up + Glow",
+    "auto_5": "Auto Fit (Responsive Grid)",
+    "fixed_6": "Fixed Column Count",
+    "lead_7": "A one-sentence description of what this group of cards is about.",
+    "desc_8": "Templates and the asset library turn ideas into pages in minutes.",
+    "desc_9": "Sections are building blocks: each block can be independently edited, reused, and published.",
+    "desc_10": "Generate a static build that can be deployed to any hosting environment.",
+    "defaultValue_11": "Features"
   },
   "floatButton": {
     "label_按钮内容_1": "Button Content",
@@ -6003,7 +6057,14 @@
     "help_留空随主题令牌_var_wc_sur_51": "Empty = theme token var(--wc-surface); fill rgba(…,0.5) for a translucent panel feel",
     "help_留空随主题令牌_var_wc_bor_52": "Empty = theme token var(--wc-border)",
     "help_band_通栏_内容居中限宽_参考站_53": "band full-width, content centered with a max width (reference site convention of 860~1000px)",
-    "help_0_直角通栏_0_半透明面板感_54": "0 = square full-width; >0 = translucent panel look"
+    "help_0_直角通栏_0_半透明面板感_54": "0 = square full-width; >0 = translucent panel look",
+    "s_1": "Left to Right",
+    "s_2": "Right to Left",
+    "s_3": "Top to Bottom",
+    "s_4": "Bottom to Top",
+    "s_5": "Top-left to Bottom-right",
+    "s_6": "Top-right to Bottom-left",
+    "lead_7": "An intro sentence explaining what this section is about."
   },
   "shape": {
     "label_形状类型_1": "Shape Type",
@@ -11275,7 +11336,8 @@
     "text_3": "List Item Three",
     "t_4": "List Item {{p0}}",
     "t_5": "List Item {{p0}}",
-    "text_6": "List Item 1"
+    "text_6": "List Item 1",
+    "t_7": "Loading..."
   },
   "StepsRenderer": {
     "title_步骤一_1": "Step One",
@@ -12015,7 +12077,8 @@
     "t_3": "Item Color: {{p0}} (not in #rrggbb format, the swatch cannot be rendered; changes override it)",
     "t_4": "Preserved color = {{p0}}",
     "s_5": "Independent color for this item (takes priority over the global color / palette)",
-    "t_6": "Delete row {{p0}}"
+    "t_6": "Delete row {{p0}}",
+    "t_7": "Add Data"
   },
   "SeriesValuesEditor": {
     "t_1": "Series {{p0}}",
@@ -12263,7 +12326,9 @@
     "s_12": "Value",
     "t_13": "No {{p0}} field ({{p1}} fields total)",
     "s_14": "Loading...",
-    "s_15": "No available fields"
+    "s_15": "No available fields",
+    "t_16": "-- Select Table --",
+    "t_17": "-- Select Field --"
   },
   "LayerInspector": {
     "s_1": "Duplicate Layer",
@@ -12294,21 +12359,30 @@
     "t_2": "{{p0}} Copy"
   },
   "ComponentLinksSection": {
-    "s_1": "Configuration",
-    "s_2": "Bind",
+    "s_1": "API Data",
+    "s_2": "Configuration",
     "t_3": "Bound: {{p0}}{{p1}}",
-    "s_4": "API not bound — click \"Bind\"to configure data fetching in the API panel (global data source or direct URL)",
-    "s_5": "API not bound — click \"Bind\"to configure data fetching in the API panel (global data source or direct URL)",
-    "s_3": "(Global Data Source)",
+    "s_4": "(Global Data Source)",
+    "s_5": "Not bound to an API — click \"Bind\" to go to the API panel and configure data fetching (global Data Source or direct URL)",
+    "s_3": "Bind",
     "t_4": "Bound: {{p0}}{{p1}}",
-    "s_6": "This component does not support fetching from an API — you can bind scenario variables in the \"Data Binding\" group above; when a variable has a value, it overrides the content."
+    "s_6": "Not bound to an API — click \"Bind\" to go to the API panel and configure data fetching (global Data Source or direct URL)",
+    "t_5": "Bound: {{p0}}{{p1}}",
+    "s_7": "This component does not support fetching from an API — you can bind scenario variables in the \"Data Binding\" group above; when a variable has a value, it overrides the content.",
+    "t_8": "Add",
+    "t_9": "No Event bound yet — click \"Add\" in the Event Panel to create one for this Component (navigate / show-hide / call API…)"
   },
   "ActionSequenceEditor": {
-    "s_1": "Delete Step",
-    "s_2": "Target Component",
+    "s_1": "Delete step",
+    "s_2": "Target component",
     "s_3": "Search components...",
     "s_4": "No matching components",
-    "s_5": "Perform Action"
+    "s_5": "Perform action",
+    "t_6": "No steps yet, click the button below to add one (can also be migrated from a single action)",
+    "t_7": "Step {{p0}}",
+    "t_8": "+ Add step",
+    "t_9": "After triggering, steps are executed in order; condition/throttle/debounce apply to the entire sequence. In each step's parameters, use",
+    "t_10": "to receive the event value."
   },
   "TargetActionFields": {
     "s_1": "Target Component",
@@ -12578,7 +12652,8 @@
     "s_4": "Token endpoint not configured; SSO callback cannot complete",
     "t_5": "Token endpoint returned {{p0}}: {{p1}}",
     "s_6": "The token endpoint did not return access_token",
-    "s_7": "Please configure the SSO authorization address"
+    "s_7": "Please configure the SSO authorization address",
+    "t_8": "Please configure the SSO authorization address"
   },
   "FormNumberRenderer": {
     "s_1": "Decrease",
@@ -12590,7 +12665,8 @@
     "s_1": "Select",
     "s_2": "Cascading Selection",
     "s_3": "Clear",
-    "s_4": "Cascading Options"
+    "s_4": "Cascading Options",
+    "t_5": "No data"
   },
   "PanelDecorationRenderer": {
     "s_1": "Panel"
@@ -12604,7 +12680,8 @@
     "s_2": "Color Animation"
   },
   "MetricRenderer": {
-    "s_1": "Indicator Name"
+    "s_1": "Indicator Name",
+    "t_2": "Loading..."
   },
   "FormContainerRenderer": {
     "none_1": "No Action",
@@ -12758,11 +12835,16 @@
   },
   "CADMapRenderer": {
     "t_1": "Abnormal container size ({{p0}}x{{p1}})",
-    "s_2": "Unable to load CAD drawing",
-    "s_3": "Read-only",
+    "s_2": "Please import and publish a CAD drawing in Gallery Management",
+    "s_3": "Or select a published map in the Properties Panel",
     "s_4": "Adjusting",
-    "s_5": "Custom",
-    "s_6": "Editing"
+    "s_5": "Unable to load CAD drawing",
+    "s_6": "Read-only",
+    "s_1": "Map not found or not published",
+    "t_4": "Abnormal container size ({{p0}}x{{p1}})",
+    "s_7": "Adjusting",
+    "s_8": "Custom",
+    "s_9": "Editing"
   },
   "FormTextareaRenderer": {
     "s_1": "This field is required",
@@ -12834,7 +12916,8 @@
   },
   "AuthGuardRenderer": {
     "s_1": "Please log in first to view the content",
-    "s_2": "Go to Login"
+    "s_2": "Go to Login",
+    "t_3": "Authenticated"
   },
   "CalendarRenderer": {
     "s_1": "Day",
@@ -12879,7 +12962,8 @@
     "s_3": "✗ Off",
     "s_4": "No file selected",
     "s_5": "Custom Component",
-    "s_6": "Configuration"
+    "s_6": "Configuration",
+    "t_7": "No Configuration Items"
   },
   "useEchartOptions": {
     "candlestick_1": "K-Line",
@@ -12942,7 +13026,10 @@
     "s_2": "Name already exists",
     "s_3": "Add View",
     "s_4": "Name already exists",
-    "s_5": "Add View"
+    "s_5": "Add View",
+    "s_6": "Delete View",
+    "s_7": "Cancel",
+    "s_8": "Delete"
   },
   "IconTriggerRow": {
     "s_1": "Not set; click to choose an icon",
@@ -14264,5 +14351,152 @@
   "TreeMenuRenderer": {
     "t_1": "Loading…",
     "t_2": "Loading Failed"
+  },
+  "tableStyle": {
+    "s_1": "No data",
+    "s_2": "Total {n} items",
+    "t_3": "Total {{p0}} items",
+    "t_4": "{{p0}} items/page",
+    "s_5": "No data",
+    "s_6": "Search",
+    "s_7": "Loading…",
+    "s_8": "Load failed, click to retry",
+    "s_9": "Search nodes"
+  },
+  "fieldValueGate": {
+    "reason_1": "virtual-field: this key is a panel virtual key with no consumers; writing it has no effect (use the real config key corresponding to the field panel name)",
+    "t_2": "The number field requires a numeric value, received {{p0}}",
+    "t_3": "Out-of-range value has been clamped to [{{p0}}, {{p1}}] (consistent with the property panel's blur behavior)",
+    "reason_4": "The numeric string has been normalized to a number (consistent with the Properties Panel's submit behavior)",
+    "t_5": "The toggle field requires a boolean, received {{p0}}",
+    "t_6": "The color field requires a string, received {{p0}}",
+    "t_7": "Invalid hex color value \"{{p0}}\" (valid forms: #rgb / #rrggbb / #rrggbbaa)",
+    "t_8": "Invalid rgb()/rgba() color value \"{{p0}}\"",
+    "reason_9": "The value equals a candidate but is of a different type; it has been normalized to the original option value",
+    "t_10": "The select field accepts only one of {{p0}}{{p1}}, received {{p2}}"
+  },
+  "shapeSpec": {
+    "label_1": "Rectangle",
+    "label_2": "Circle",
+    "label_3": "Ellipse",
+    "label_4": "Line",
+    "label_5": "Triangle",
+    "label_6": "Diamond",
+    "label_7": "Five-Pointed Star",
+    "label_8": "Regular Polygon",
+    "label_9": "Cross",
+    "label_10": "Dashed Frame"
+  },
+  "CanvasFloatingHud": {
+    "s_1": "Zoom Out (Ctrl+-)",
+    "s_2": "Click to Reset to 100%",
+    "s_3": "Zoom In (Ctrl+=)",
+    "s_4": "Auto Width (scale to fill the browser width)",
+    "t_5": "Pan Mode · Hold and Drag",
+    "t_6": "+ Click a Component / tree node = test-run the Event"
+  },
+  "menuItems": {
+    "s_1": "Untitled",
+    "none_2": "No Link",
+    "page_3": "Site Pages",
+    "url_4": "External Link",
+    "pane_5": "Content Panel",
+    "anchor_6": "Anchor Scroll",
+    "modal_7": "Popover",
+    "drawer_8": "Drawer"
+  },
+  "fieldDiagnose": {
+    "s_1": "Color",
+    "t_2": "{{p0}} contains transparency (alpha {{p1}}); the color picker on the left only accepts #rrggbb — changing the color with it will drop the transparency",
+    "t_3": "The value \"{{p1}}\" of {{p0}} is not a valid color; this color declaration will be invalid in preview",
+    "detail_4": "Supports #rgb / #rrggbb / #rrggbbaa / rgb() / rgba().",
+    "s_5": "Value",
+    "t_6": "{{p0}} is currently {{p1}}, above the maximum {{p2}}; it will be clamped to {{p3}} when you leave the input",
+    "t_7": "{{p0}} is currently {{p1}}, below the minimum {{p2}}; it will be clamped to {{p3}} when you leave the input",
+    "s_8": "This Field",
+    "t_9": "\"{{p0}}\" currently has no available options, but it already has the value \"{{p1}}\" — options are derived from the Component's own configuration (Data Source / content settings) and cannot be changed in the panel"
+  },
+  "tree": {
+    "s_1": "Yes",
+    "s_2": "No"
+  },
+  "fieldValidate": {
+    "s_1": "This field is required",
+    "s_2": "Please enter a valid email address",
+    "s_3": "Please enter a valid phone number",
+    "s_4": "Please enter a valid number",
+    "t_5": "Value cannot be less than {{p0}}",
+    "t_6": "Value cannot be greater than {{p0}}",
+    "s_7": "Invalid input format",
+    "s_8": "This field is required"
+  },
+  "layoutModel": {
+    "s_1": "layout must be an object or null",
+    "t_2": "layout.mode must be {{p0}}",
+    "t_3": "{{p0}} must be a number between {{p1}}-{{p2}}",
+    "t_4": "align must be {{p0}}",
+    "t_5": "layout does not accept {{p0}}",
+    "t_6": "Horizontal layout overflow: the rightmost child reaches {{p0}}px, the container is {{p1}}px wide, overflowing by {{p2}}px ({{p3}} children). Consider switching to grid and specifying columns, or reduce itemWidth / increase the container width; otherwise these children will end up outside the canvas in the published output.",
+    "t_7": "Vertical layout overflow: the bottommost child reaches {{p0}}px, the container is {{p1}}px tall, overflowing by {{p2}}px ({{p3}} children). Consider switching to grid and specifying columns/rowGap, or reduce itemHeight / increase the container height; otherwise these children will end up outside the canvas in the published output."
+  },
+  "assetPickerShared": {
+    "t_1": "Loading...",
+    "t_2": "Preview - {{p0}}",
+    "t_3": "Loading...",
+    "t_4": "Filename: {{p0}}",
+    "t_5": "Size: {{p0}}",
+    "t_6": "Type: {{p0}}",
+    "t_7": "Modified: {{p0}}"
+  },
+  "SnapManager": {
+    "t_1": "Endpoint: ({{p0}}, {{p1}})",
+    "t_2": "Midpoint: ({{p0}}, {{p1}})",
+    "t_3": "Center: ({{p0}}, {{p1}})",
+    "t_4": "Intersection: ({{p0}}, {{p1}})",
+    "t_5": "Intersection: ({{p0}}, {{p1}})",
+    "t_6": "Intersection: ({{p0}}, {{p1}})",
+    "t_7": "Intersection: ({{p0}}, {{p1}})"
+  },
+  "tabsConfig": {
+    "label_1": "Label 1",
+    "label_2": "Label 2",
+    "label_3": "Label 3",
+    "t_4": "Label {{p0}}",
+    "label_5": "Label 1",
+    "t_6": "Label {{p0}}"
+  },
+  "TreeVirtualRenderer": {
+    "t_1": "Loading…",
+    "t_2": "Loading Failed"
+  },
+  "useApiDataFetch": {
+    "s_1": "The site is in static mode and dynamic APIs are disabled. Switch to \"Dynamic\" or change back to a static Data Source.",
+    "s_2": "API URL not configured",
+    "t_3": "Request Timeout (no response after {{p0}}ms)",
+    "error_4": "API URL not configured",
+    "error_5": "The API address must be a full URL, or configure baseUrl in Site Settings first",
+    "error_6": "Request Timeout"
+  },
+  "description": {
+    "label_1": "Product Name",
+    "value_2": "WebCraft Editor",
+    "label_3": "Version",
+    "label_4": "Tech Stack",
+    "label_5": "License",
+    "t_6": "Field {{p0}}",
+    "t_7": "Field {{p0}}"
+  },
+  "fileField": {
+    "type_1": "Type Mismatch",
+    "size_2": "Size Limit Exceeded",
+    "count_3": "Quantity Limit Exceeded"
+  },
+  "authMode": {
+    "label_1": "Follow Site Global",
+    "label_2": "Force Inject Token",
+    "label_3": "Do Not Inject Token",
+    "s_4": "Follow Site Global: include the Token when site authentication is enabled, otherwise omit it; Force Inject: include it even if site-wide auth is off; Do Not Inject: public API, explicitly omit it",
+    "s_5": "Authentication Injection",
+    "s_6": "Data Source"
   }
 }

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * Tabs 组件配置共享工具
  *
@@ -21,9 +22,9 @@ export interface TabItem {
 }
 
 const DEFAULT_TABS: TabItem[] = [
-  { id: "tab-0", label: "标签 1" },
-  { id: "tab-1", label: "标签 2" },
-  { id: "tab-2", label: "标签 3" },
+  { id: "tab-0", label: i18n.t("editor:tabsConfig.label_1") },
+  { id: "tab-1", label: i18n.t("editor:tabsConfig.label_2") },
+  { id: "tab-2", label: i18n.t("editor:tabsConfig.label_3") },
 ];
 
 /**
@@ -46,12 +47,12 @@ export function parseTabs(config: Record<string, unknown>): TabItem[] {
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((t, i) => ({
             id: String(t?.id ?? `tab-${i}`),
-            label: String(t?.label ?? `标签 ${i + 1}`),
+            label: String(t?.label ?? i18n.t(`editor:tabsConfig.t_4`, { p0: i + 1 })),
             icon: t?.icon != null ? String(t.icon) : undefined,
             contentBg: t?.contentBg != null ? String(t.contentBg) : undefined,
           }));
         }
-        if (Array.isArray(parsed) && parsed.length === 0) return [{ id: "tab-0", label: "标签 1" }];
+        if (Array.isArray(parsed) && parsed.length === 0) return [{ id: "tab-0", label: i18n.t("editor:tabsConfig.label_5") }];
       } catch {
         // JSON 解析失败，回退到换行格式
       }
@@ -70,7 +71,7 @@ export function parseTabs(config: Record<string, unknown>): TabItem[] {
   if (Array.isArray(raw) && raw.length > 0) {
     return raw.map((t, i) => ({
       id: String((t as Record<string, unknown>)?.id ?? `tab-${i}`),
-      label: String((t as Record<string, unknown>)?.label ?? `标签 ${i + 1}`),
+      label: String((t as Record<string, unknown>)?.label ?? i18n.t(`editor:tabsConfig.t_6`, { p0: i + 1 })),
       icon: (t as Record<string, unknown>)?.icon != null ? String((t as Record<string, unknown>).icon) : undefined,
       contentBg: (t as Record<string, unknown>)?.contentBg != null ? String((t as Record<string, unknown>).contentBg) : undefined,
     }));

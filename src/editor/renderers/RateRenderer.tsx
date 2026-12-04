@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -51,7 +52,7 @@ export function RateRenderer({ config, mode, width, height }: ComponentRendererP
   const vAlign = stageVAlignOf(config);
   // 无障碍名称：标签优先，回退字段名，最后兜「评分」（与发布端 `ariaLabel` 同口径）
   const ariaLabel =
-    String(config.label ?? "").trim() || String(config.fieldName ?? "").trim() || "评分";
+    String(config.label ?? "").trim() || String(config.fieldName ?? "").trim() || i18n.t("editor:RateRenderer.s_1");
 
   // 实测字段层尺寸 → 等比缩放（发布端脚本读的也是这一层，两端同源）
   const box = useBoxSize({

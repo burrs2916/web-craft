@@ -156,7 +156,7 @@ describe("编辑区 ↔ 发布端：同一套机制", () => {
 
   test("编辑区同样有对勾占位、空态、细滚动条、同名动画", () => {
     expect(src).toContain('className="cas-chk"');
-    expect(src).toContain("暂无数据");
+    expect(src).toContain("editor:CascaderRenderer.t_5");
     expect(src).toContain("scrollbarWidth");
     expect(src).toContain('"@keyframes casIn"');
     expect(src).toContain("animation: `casIn .12s ${EASE}`");

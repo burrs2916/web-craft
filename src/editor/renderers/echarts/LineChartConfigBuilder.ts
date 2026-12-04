@@ -3,6 +3,7 @@
  * 根据 LineChartConfig 生成 ECharts option，3种模式独立处理
  */
 
+import i18n from "../../../core/i18n";
 import type { EChartsOption } from "echarts";
 import type { AuxiliaryConfig, LineChartConfig } from "./LineChartConfig";
 import { classifyDatasetTransforms, applyDatasetSteps } from "./chartDatasetTransform";
@@ -79,7 +80,7 @@ export function inferSeriesFromDataset(source: (string | number)[][], seriesStyl
   
   // 生成系列配置（配色下标 = 系列在图上的次序，不是数据集列号）
   return numericColIndices.map((col, si) => paintSeries({
-    name: headers[col] || `系列${col}`,
+    name: headers[col] || i18n.t(`editor:LineChartConfigBuilder.t_1`, { p0: col }),
     type: "line",
     datasetIndex: 0,
     seriesLayoutBy: "column",
@@ -423,7 +424,7 @@ export function buildNormalModeConfig(
       const areaVal = !baseArea || passthrough ? false
         : { ...(typeof baseArea === "object" ? baseArea : { opacity: 0.25 }), color: sc };
       return {
-      name: data.seriesNames?.[i] ?? `系列${i + 1}`,
+      name: data.seriesNames?.[i] ?? i18n.t(`editor:LineChartConfigBuilder.t_2`, { p0: i + 1 }),
       type: "line" as const,
       data: seriesData,
       smooth: seriesStyle.smooth ?? false,
@@ -514,7 +515,7 @@ export function buildPolarModeConfig(
     // 逐系列显式配色（2026-10-30 家族化）：判据与基础/堆叠折线同一套（线色 = 点色 = 面积色），
     // 极坐标画数据点 → 与 normal 模式一样要写 itemStyle，否则「线是用户选的色、点是色板另一色」。
     series: (data.seriesData ?? []).map((seriesData, i) => paintSeries({
-      name: data.seriesNames?.[i] ?? `系列${i + 1}`,
+      name: data.seriesNames?.[i] ?? i18n.t(`editor:LineChartConfigBuilder.t_3`, { p0: i + 1 }),
       type: "line",
       coordinateSystem: "polar",
       data: seriesData,
@@ -566,7 +567,7 @@ export function buildSparklineModeConfig(
     // 逐系列显式配色（2026-10-30 家族化）：一个子图 = 一条系列 = 色板一格。
     // 不写 itemStyle —— 本图 symbol 恒 "none"（迷你图刻意不画拐点），写了就是一辈子画不出东西的死键。
     series: seriesData.map((oneSeries, i) => paintSeries({
-      name: data.seriesNames?.[i] ?? `系列${i + 1}`,
+      name: data.seriesNames?.[i] ?? i18n.t(`editor:LineChartConfigBuilder.t_4`, { p0: i + 1 }),
       type: "line",
       data: oneSeries,
       smooth: seriesStyle.smooth ?? false,

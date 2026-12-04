@@ -1,10 +1,11 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps, ConfigField } from "../../types/editor";
 
 function renderFieldValue(value: unknown, field: ConfigField): React.ReactNode {
   if (value === undefined || value === null) {
-    return <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)", fontStyle: "italic" }}>{field.placeholder || "未设置"}</Typography>;
+    return <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)", fontStyle: "italic" }}>{field.placeholder || i18n.t("editor:SchemaDrivenRenderer.s_1")}</Typography>;
   }
 
   switch (field.type) {
@@ -20,7 +21,7 @@ function renderFieldValue(value: unknown, field: ConfigField): React.ReactNode {
     case "toggle":
       return (
         <Typography variant="caption" sx={{ color: value ? "#4CAF50" : "rgba(255,255,255,0.4)", fontSize: 10 }}>
-          {value ? "✓ 开启" : "✗ 关闭"}
+          {value ? i18n.t("editor:SchemaDrivenRenderer.s_2") : i18n.t("editor:SchemaDrivenRenderer.s_3")}
         </Typography>
       );
     case "select": {
@@ -67,7 +68,7 @@ function renderFieldValue(value: unknown, field: ConfigField): React.ReactNode {
     case "file":
       return (
         <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)", fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          📎 {String(value) || "未选择文件"}
+          📎 {String(value) || i18n.t("editor:SchemaDrivenRenderer.s_4")}
         </Typography>
       );
     default:
@@ -81,7 +82,7 @@ function renderFieldValue(value: unknown, field: ConfigField): React.ReactNode {
 
 export function SchemaDrivenRenderer({ config }: ComponentRendererProps) {
   const schemaFields = (config.__configSchema as ConfigField[] | undefined) || [];
-  const displayName = (config.__componentName as string) || "自定义组件";
+  const displayName = (config.__componentName as string) || i18n.t("editor:SchemaDrivenRenderer.s_5");
 
   const visibleFields = schemaFields.filter((f) => {
     if (f.hidden && f.hidden(config)) return false;
@@ -90,7 +91,7 @@ export function SchemaDrivenRenderer({ config }: ComponentRendererProps) {
 
   const grouped = new Map<string, ConfigField[]>();
   for (const field of visibleFields) {
-    const group = field.group || "配置";
+    const group = field.group || i18n.t("editor:SchemaDrivenRenderer.s_6");
     if (!grouped.has(group)) grouped.set(group, []);
     grouped.get(group)!.push(field);
   }
@@ -126,7 +127,7 @@ export function SchemaDrivenRenderer({ config }: ComponentRendererProps) {
         {grouped.size === 0 || visibleFields.length === 0 ? (
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
             <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)" }}>
-              暂无配置项
+              {i18n.t(`editor:SchemaDrivenRenderer.t_7`)}
             </Typography>
           </Box>
         ) : (

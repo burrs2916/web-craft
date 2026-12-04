@@ -34,8 +34,8 @@ function gaugeValueFields(opts: { unitLabel?: string; unitPlaceholder?: string }
     { key: "min", label: i18n.t("editor:gaugeCharts.label_最小值_2"), type: "number", group: i18n.t("editor:gaugeCharts.group_数据_125") },
     { key: "max", label: i18n.t("editor:gaugeCharts.label_最大值_3"), type: "number", group: i18n.t("editor:gaugeCharts.group_数据_126") },
     {
-      key: "unit", label: opts.unitLabel ?? "单位", type: "text", group: i18n.t("editor:gaugeCharts.group_数据_127"),
-      placeholder: opts.unitPlaceholder ?? "如: °C, %, m/s",
+      key: "unit", label: opts.unitLabel ?? i18n.t("editor:gaugeCharts.s_1"), type: "text", group: i18n.t("editor:gaugeCharts.group_数据_127"),
+      placeholder: opts.unitPlaceholder ?? i18n.t("editor:gaugeCharts.s_2"),
       help: i18n.t("editor:gaugeCharts.help_跟在读数后面的单位文字_选了_传感器_212"),
     },
     { key: "gaugeName", label: i18n.t("editor:gaugeCharts.label_仪表名称_4"), type: "text", group: i18n.t("editor:gaugeCharts.group_数据_128"), help: i18n.t("editor:gaugeCharts.help_写在读数下方的名称_留空不显示_213") },
@@ -63,7 +63,7 @@ function gaugeValueFields(opts: { unitLabel?: string; unitPlaceholder?: string }
  *  · 组名「视觉样式」已在面板 PRIORITY_GROUPS 白名单内 → 默认可见。
  */
 function gaugeTextFields(): ConfigField[] {
-  const G = "视觉样式";
+  const G = i18n.t("editor:gaugeCharts.s_3");
   const detailOff = (c: Record<string, unknown>) => c.showDetail === false;
   const nameOff = (c: Record<string, unknown>) => c.showGaugeName === false;
   return [
@@ -240,7 +240,7 @@ export function registerGaugeCharts(): void {
       min: 0,
       max: 100,
       unit: "%",
-      gaugeName: "完成率",
+      gaugeName: i18n.t("editor:gaugeCharts.gaugeName_4"),
       showPointer: false,
       showProgress: true,
       progressWidth: 20,
@@ -387,7 +387,7 @@ export function registerGaugeCharts(): void {
       authEnabledField({ hidden: (c) => c.dataMode !== "api" }),
       // 接口数据映射（形状 scalar）：百分比仪表盘：同上，单值读数写回 value
       { ...CHART_API_MAPPER_FIELD, mapShape: "scalar" },
-      ...gaugeValueFields({ unitLabel: "单位后缀", unitPlaceholder: "%" }),
+      ...gaugeValueFields({ unitLabel: i18n.t("editor:gaugeCharts.unitLabel_5"), unitPlaceholder: "%" }),
       { key: "progressWidth", label: i18n.t("editor:gaugeCharts.label_进度条宽度_104"), type: "number", min: 4, max: 40, group: i18n.t("editor:gaugeCharts.group_视觉样式_186") },
       { key: "showPointer", label: i18n.t("editor:gaugeCharts.label_显示指针_105"), type: "toggle", group: i18n.t("editor:gaugeCharts.group_视觉样式_187") },
       { key: "pointerWidth", label: i18n.t("editor:gaugeCharts.label_指针宽度_106"), type: "number", min: 1, max: 10, group: i18n.t("editor:gaugeCharts.group_视觉样式_188") },

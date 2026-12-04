@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState, Fragment, type KeyboardEvent } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -73,10 +74,10 @@ export function CalendarRenderer({ config, mode, componentId }: ComponentRendere
   const showTodayDate = config.showTodayDate === true;
   const todayDateLabel = (() => {
     const t = new Date();
-    const weekShortZh = ["日", "一", "二", "三", "四", "五", "六"];
+    const weekShortZh = [i18n.t("editor:CalendarRenderer.s_1"), i18n.t("editor:CalendarRenderer.s_2"), i18n.t("editor:CalendarRenderer.s_3"), i18n.t("editor:CalendarRenderer.s_4"), i18n.t("editor:CalendarRenderer.s_5"), i18n.t("editor:CalendarRenderer.s_6"), i18n.t("editor:CalendarRenderer.s_7")];
     const monthShortEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     if ((config.locale ?? "zh") === "en") return `Today, ${monthShortEn[t.getMonth()]} ${t.getDate()}`;
-    return `今天 ${t.getMonth() + 1}月${t.getDate()}日 周${weekShortZh[t.getDay()]}`;
+    return i18n.t(`editor:CalendarRenderer.t_8`, { p0: t.getMonth() + 1, p1: t.getDate(), p2: weekShortZh[t.getDay()] });
   })();
   // 国际重点日标注（元旦/圣诞/母亲节…）：严格判 === true，老配置零回归，新组件 defaultConfig 预置 true
   const showIntlDays = config.showIntlDays === true;

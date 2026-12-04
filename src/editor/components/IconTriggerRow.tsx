@@ -21,6 +21,7 @@
  * help prop 保留（调用方不用改），但不再渲染小 ⓘ；它原先排在描述文字与清除按钮之间，
  * 与右上角绝对定位版本同属「只有 hover 提示、没实际操作价值」的一类，一并清除。
  */
+import i18n from "../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Collapse from "@mui/material/Collapse";
@@ -39,11 +40,11 @@ export function describeIconValue(
   options?: Array<{ label: string; value: unknown }>,
   customNames?: Record<string, string>,
 ): string {
-  if (!icon) return "未设置，点击选择图标";
-  if (icon.startsWith("custom-")) return customNames?.[icon.slice(7)] ?? "自定义图标";
+  if (!icon) return i18n.t("editor:IconTriggerRow.s_1");
+  if (icon.startsWith("custom-")) return customNames?.[icon.slice(7)] ?? i18n.t("editor:IconTriggerRow.s_2");
   const raw = icon.startsWith("material:") ? icon.slice(9) : icon;
   if (/^\p{Emoji}/u.test(icon) && icon.length <= 2) return icon;
-  if (/^(data:|https?:\/\/)/i.test(icon)) return "网络图标";
+  if (/^(data:|https?:\/\/)/i.test(icon)) return i18n.t("editor:IconTriggerRow.s_3");
   const fromList = options?.find((o) => String(o.value) === icon || String(o.value) === `material:${raw}`);
   if (fromList) return fromList.label;
   return raw;
@@ -120,7 +121,7 @@ export function IconTriggerRow({
           {text}
         </Typography>
         {value && (
-          <Tooltip title="清除图标">
+          <Tooltip title={i18n.t("editor:IconTriggerRow.s_4")}>
             <IconButton
               size="small"
               onClick={(e) => {

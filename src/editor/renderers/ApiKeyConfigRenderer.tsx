@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -37,8 +38,8 @@ export function ApiKeyConfigRenderer({ config, mode }: ComponentRendererProps) {
 
   const headerName = (config.headerName as string) || "X-API-Key";
   const position = (config.position as "header" | "query") || "header";
-  const placeholder = (config.placeholder as string) || "输入 API Key";
-  const buttonText = (config.buttonText as string) || "保存";
+  const placeholder = (config.placeholder as string) || i18n.t("editor:ApiKeyConfigRenderer.s_1");
+  const buttonText = (config.buttonText as string) || i18n.t("editor:ApiKeyConfigRenderer.s_2");
   const tokenKey = (config.tokenKey as string) || "auth_token";
   const tokenStorage = (config.tokenStorage as string) || "localStorage";
   const redirectOnSuccess = (config.redirectOnSuccess as string) || "";
@@ -68,7 +69,7 @@ export function ApiKeyConfigRenderer({ config, mode }: ComponentRendererProps) {
   const handleSave = async () => {
     if (isEdit || loading) return;
     if (!apiKey) {
-      setErrorMsg("请输入 API Key");
+      setErrorMsg(i18n.t("editor:ApiKeyConfigRenderer.s_3"));
       return;
     }
 
@@ -95,7 +96,7 @@ export function ApiKeyConfigRenderer({ config, mode }: ComponentRendererProps) {
 
       // P0-2: auth-state-change 事件由 store.setLogin 内部 dispatch，无需重复
 
-      setSuccessMsg("API Key 保存成功");
+      setSuccessMsg(i18n.t("editor:ApiKeyConfigRenderer.s_4"));
 
       // P1-8: 登录后跳转
       if (redirectOnSuccess) {

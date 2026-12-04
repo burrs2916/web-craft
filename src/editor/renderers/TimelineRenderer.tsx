@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -13,15 +14,15 @@ interface TimelineItem {
 }
 
 const DEFAULT_ITEMS: TimelineItem[] = [
-  { title: "事件一", content: "这是事件一的内容描述。", timestamp: "2024-01-01", color: "" },
-  { title: "事件二", content: "这是事件二的内容描述。", timestamp: "2024-03-15", color: "" },
-  { title: "事件三", content: "这是事件三的内容描述。", timestamp: "2024-06-30", color: "" },
+  { title: i18n.t("editor:TimelineRenderer.title_1"), content: i18n.t("editor:TimelineRenderer.content_2"), timestamp: "2024-01-01", color: "" },
+  { title: i18n.t("editor:TimelineRenderer.title_3"), content: i18n.t("editor:TimelineRenderer.content_4"), timestamp: "2024-03-15", color: "" },
+  { title: i18n.t("editor:TimelineRenderer.title_5"), content: i18n.t("editor:TimelineRenderer.content_6"), timestamp: "2024-06-30", color: "" },
 ];
 
 function parseItems(input: unknown): TimelineItem[] {
   if (Array.isArray(input) && input.length > 0) {
     return input.map((item, i) => ({
-      title: String((item as Record<string, unknown>)?.title ?? (item as Record<string, unknown>)?.label ?? `事件 ${i + 1}`),
+      title: String((item as Record<string, unknown>)?.title ?? (item as Record<string, unknown>)?.label ?? i18n.t(`editor:TimelineRenderer.t_7`, { p0: i + 1 })),
       content: String((item as Record<string, unknown>)?.content ?? (item as Record<string, unknown>)?.desc ?? ""),
       timestamp: String((item as Record<string, unknown>)?.timestamp ?? (item as Record<string, unknown>)?.time ?? (item as Record<string, unknown>)?.date ?? ""),
       color: String((item as Record<string, unknown>)?.color ?? ""),
@@ -34,14 +35,14 @@ function parseItems(input: unknown): TimelineItem[] {
         const parsed = JSON.parse(trimmed);
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.map((item: Record<string, unknown>, i: number) => ({
-            title: String(item?.title ?? item?.label ?? `事件 ${i + 1}`),
+            title: String(item?.title ?? item?.label ?? i18n.t(`editor:TimelineRenderer.t_8`, { p0: i + 1 })),
             content: String(item?.content ?? item?.desc ?? ""),
             timestamp: String(item?.timestamp ?? item?.time ?? item?.date ?? ""),
             color: String(item?.color ?? ""),
           }));
         }
         if (Array.isArray(parsed) && parsed.length === 0) {
-          return [{ title: "事件 1", content: "", timestamp: "", color: "" }];
+          return [{ title: i18n.t("editor:TimelineRenderer.title_9"), content: "", timestamp: "", color: "" }];
         }
       } catch {
         // fall through

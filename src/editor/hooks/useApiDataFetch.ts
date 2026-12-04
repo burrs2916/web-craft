@@ -17,6 +17,7 @@
  *   - apiUrl 与 apiPath 均为空 → 返回 baseUrl 本身（未配置则为空串）
  */
 
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useWebsiteAuthStore } from "../../store/websiteAuthStore";
 import { useEditorStore } from "../../store/editorStore";
@@ -236,7 +237,7 @@ export function useApiDataFetch<T = unknown>(
   const doFetch = useCallback(async (opts?: { force?: boolean }) => {
     // 静态模式下禁止动态接口请求（孤儿 API 数据不拉取）
     if (isStaticBlocked) {
-      setError("站点为静态模式，动态接口已停用。请切换为「动态」或改回静态数据源。");
+      setError(i18n.t("editor:useApiDataFetch.s_1"));
       setLoading(false);
       setData(null);
       return;
@@ -255,7 +256,7 @@ export function useApiDataFetch<T = unknown>(
     const finalUrl = appendPagingQuery(buildApiUrl(apiUrl, apiPath, globalConfig.baseUrl), page, pageSize, { page: pageParam, size: pageSizeParam });
     if (!finalUrl) {
       // 地址是从面板刚清掉的：必须复位 loading，否则表格会一直停在「加载中…」
-      setError("未配置 API 地址");
+      setError(i18n.t("editor:useApiDataFetch.s_2"));
       setLoading(false);
       return;
     }
@@ -346,7 +347,7 @@ export function useApiDataFetch<T = unknown>(
       if (err instanceof DOMException && err.name === "AbortError" && abortRef.current !== controller) {
         return;
       }
-      setError(isAbortError(err) ? `请求超时（${timeout}ms 未响应）` : err instanceof Error ? err.message : String(err));
+      setError(isAbortError(err) ? i18n.t(`editor:useApiDataFetch.t_3`, { p0: timeout }) : err instanceof Error ? err.message : String(err));
       setLoading(false);
     } finally {
       clearTimeout(timeoutId);
@@ -448,10 +449,10 @@ export async function probeApiData(
 
   const finalUrl = buildApiUrl(apiUrl, apiPath, ctx.globalConfig.baseUrl);
   if (!finalUrl) {
-    return { data: null, error: "未配置 API 地址" };
+    return { data: null, error: i18n.t("editor:useApiDataFetch.error_4") };
   }
   if (!/^https?:\/\//i.test(finalUrl)) {
-    return { data: null, error: "API 地址需为完整 URL，或先在站点设置中配置 baseUrl" };
+    return { data: null, error: i18n.t("editor:useApiDataFetch.error_5") };
   }
 
   const useAuth = authEnabled === null ? ctx.globalConfig.authEnabled : authEnabled;
@@ -491,7 +492,7 @@ export async function probeApiData(
     return { data: applyResponseMapping(extracted, normalizeResponseMapping(effective.responseMapping)), error: null };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      return { data: null, error: "请求超时" };
+      return { data: null, error: i18n.t("editor:useApiDataFetch.error_6") };
     }
     return { data: null, error: err instanceof Error ? err.message : String(err) };
   } finally {

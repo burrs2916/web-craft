@@ -159,7 +159,7 @@ export function registerRelationCharts(): void {
       { key: "data", label: i18n.t("editor:relationCharts.label_层级数据_17"), type: "tree-editor", group: i18n.t("editor:relationCharts.group_数据_108"),
         treeConfig: {
           labelKey: "name", childrenKey: "children", emitParsed: true,
-          addRootLabel: "添加分类", addChildLabel: "添加下级",
+          addRootLabel: i18n.t("editor:relationCharts.addRootLabel_1"), addChildLabel: i18n.t("editor:relationCharts.addChildLabel_2"),
           nodeFields: [{ key: "value", label: i18n.t("editor:relationCharts.label_数值_决定块面积_18"), type: "number", min: 0, help: i18n.t("editor:relationCharts.help_有下级时留空_由下级求和_175") }],
         },
         help: i18n.t("editor:relationCharts.help_块面积按_数值_分配_父块的数值留空_176") },
@@ -172,7 +172,7 @@ export function registerRelationCharts(): void {
       // 数值标签四项（2026-10-30 按柱状图规格基座化）：原面板只有「显隐 + 颜色」，字号只能写 JSON。
       // 键名沿用 showLabel/labelColor，新增 labelPosition/labelFontSize；本图标签默认显示 → defaultOn。
       ...chartLabelFields({ positions: CHART_LABEL_POSITIONS.point, defaultOn: true,
-        toggleLabel: "显示块标签", colorLabel: "块标签颜色", fontSizeLabel: "块标签字号" }),
+        toggleLabel: i18n.t("editor:relationCharts.toggleLabel_3"), colorLabel: i18n.t("editor:relationCharts.colorLabel_4"), fontSizeLabel: i18n.t("editor:relationCharts.fontSizeLabel_5") }),
       { key: "roam", label: i18n.t("editor:relationCharts.label_允许缩放平移_24"), type: "toggle", group: i18n.t("editor:relationCharts.group_交互_114") },
       { key: "nodeClick", label: i18n.t("editor:relationCharts.label_点击下钻_25"), type: "toggle", group: i18n.t("editor:relationCharts.group_交互_115") },
       ...chartCommonFields({ cartesian: false })
@@ -225,7 +225,7 @@ export function registerRelationCharts(): void {
       { key: "data", label: i18n.t("editor:relationCharts.label_层级数据_26"), type: "tree-editor", group: i18n.t("editor:relationCharts.group_数据_116"),
         treeConfig: {
           labelKey: "name", childrenKey: "children", emitParsed: true,
-          addRootLabel: "添加内环项", addChildLabel: "添加外环项",
+          addRootLabel: i18n.t("editor:relationCharts.addRootLabel_6"), addChildLabel: i18n.t("editor:relationCharts.addChildLabel_7"),
           nodeFields: [{ key: "value", label: i18n.t("editor:relationCharts.label_数值_决定扇形大小_27"), type: "number", min: 0, help: i18n.t("editor:relationCharts.help_有下级时留空_由下级求和_178") }],
         },
         help: i18n.t("editor:relationCharts.help_每一层子节点_往外一圈_旭日图按层数_179") },
@@ -241,11 +241,11 @@ export function registerRelationCharts(): void {
       // 层间描边两键（2026-10-30 按柱状图规格补齐，键名沿用饼图定稿口径）：旭日图出厂在内外两圈
       // 各写死一套描边（内圈 2×缩放 / 外圈 1×缩放，颜色还不一样），同层相邻扇形粘成一片时没法分开。
       // 一项管两圈（与热力图「一色管两轴」同一处置口径）：写了才覆盖，且只覆盖真有 itemStyle 的层。
-      ...chartBorderFields({ widthLabel: "层间描边宽度", colorLabel: "层间描边颜色", help: i18n.t("editor:relationCharts.help_留空_出厂观感_填了_内外两圈同一套_182") }),
+      ...chartBorderFields({ widthLabel: i18n.t("editor:relationCharts.widthLabel_8"), colorLabel: i18n.t("editor:relationCharts.colorLabel_9"), help: i18n.t("editor:relationCharts.help_留空_出厂观感_填了_内外两圈同一套_182") }),
       // 数值标签（2026-10-30 按柱状图规格基座化）：旭日图此前**完全没有**标签项 —— 扇形里的
       // 层名想改个颜色/字号只能去写 JSON。本图文字沿扇形排布，位置档位不适用（不给假控件），
       // 改为给「文字走向」（径向 / 切向）这一形态专属项。
-      ...chartLabelFields({ defaultOn: true, withRotate: true, toggleLabel: "显示层名", colorLabel: "层名颜色", fontSizeLabel: "层名字号" }),
+      ...chartLabelFields({ defaultOn: true, withRotate: true, toggleLabel: i18n.t("editor:relationCharts.toggleLabel_10"), colorLabel: i18n.t("editor:relationCharts.colorLabel_11"), fontSizeLabel: i18n.t("editor:relationCharts.fontSizeLabel_12") }),
       { key: "nodeClick", label: i18n.t("editor:relationCharts.label_点击下钻_36"), type: "toggle", group: i18n.t("editor:relationCharts.group_交互_123") },
       ...chartCommonFields({ cartesian: false })
     ],
@@ -338,7 +338,7 @@ export function registerRelationCharts(): void {
       // 同一轮结案给出的唯一可行路径 —— markPoint 标注体系 —— 已在当天落地：下面五项。
       // 标注 ≠ 标签：series.label 一个键都不碰，缺省关 = 画面与产物字节零变化。
       // ─── 数值标注（五数概括读数：不悬停也能读出箱体上的数）───
-      ...chartAnnotationFields({ dims: CHART_ANNOTATION_DIMS.box, toggleLabel: "显示数值标注", dimLabel: "标注哪个数" }),
+      ...chartAnnotationFields({ dims: CHART_ANNOTATION_DIMS.box, toggleLabel: i18n.t("editor:relationCharts.toggleLabel_13"), dimLabel: i18n.t("editor:relationCharts.dimLabel_14") }),
       // 本图想读五个数也可以继续用提示框（tooltip 走 ECharts 原生，触发方式在通用组可配）。
       // ─── 坐标系（2026-10-29 柱状图规格基座化）：类目轴 X + 数值轴 Y，与柱状图同十个键 ───
       ...chartAxisFields("cat-value"),
@@ -408,7 +408,7 @@ export function registerRelationCharts(): void {
       // ─── 数值标注（markPoint 体系，与箱线图同款五项）───
       // K 线没有原生 series.label（SSR 实测锁 echart-label-ssr C 条），逐根标读数只能走标注；
       // 第一档 = 收盘价 = 只开开关的画面（行情图最常读的那个数）。缺省关 = 老实例零变化。
-      ...chartAnnotationFields({ dims: CHART_ANNOTATION_DIMS.candle, toggleLabel: "显示数值标注", dimLabel: "标注哪一价" }),
+      ...chartAnnotationFields({ dims: CHART_ANNOTATION_DIMS.candle, toggleLabel: i18n.t("editor:relationCharts.toggleLabel_15"), dimLabel: i18n.t("editor:relationCharts.dimLabel_16") }),
       // ─── 坐标系（2026-10-29 柱状图规格基座化）：类目轴 X + 数值轴 Y，与柱状图同十个键 ───
       ...chartAxisFields("cat-value"),
       // 数据缩放/触发方式由通用组统一产出（此前本组件在「交互」组自带一个同名 showDataZoom
@@ -438,7 +438,7 @@ export function registerRelationCharts(): void {
       ...CHART_COMMON_DEFAULTS,
       // 2026-10-29 数据契约收敛：阶段数据改由「阶段名/数值」成对编辑器承接（categories/values），
       // 与饼图同一份图表契约；历史 data [{name,value}] 渲染层仍优先回落，老实例零变化。
-      categories: ["展现", "点击", "访问", "咨询", "成交"],
+      categories: [i18n.t("editor:relationCharts.s_17"), i18n.t("editor:relationCharts.s_18"), i18n.t("editor:relationCharts.s_19"), i18n.t("editor:relationCharts.s_20"), i18n.t("editor:relationCharts.s_21")],
       values: [100, 80, 60, 40, 20],
       sort: "descending",
       orient: "vertical",
@@ -465,10 +465,10 @@ export function registerRelationCharts(): void {
       { key: "maxSize", label: i18n.t("editor:relationCharts.label_最宽边尺寸_85"), type: "text", group: i18n.t("editor:relationCharts.group_视觉样式_148"), placeholder: "100%" },
       // 阶段描边两键（2026-10-30 按柱状图规格补齐，键名沿用饼图定稿口径）：阶段之间的分隔此前只能靠
       // 「阶段间距」拉开，描边颜色与宽度写死（暗色半透黑 2px / 亮色白）—— 深色底上想把分隔线调亮一档没入口。
-      ...chartBorderFields({ widthLabel: "阶段描边宽度", colorLabel: "阶段描边颜色", help: i18n.t("editor:relationCharts.help_留空_出厂观感_暗色半透黑_亮色白_192") }),
+      ...chartBorderFields({ widthLabel: i18n.t("editor:relationCharts.widthLabel_22"), colorLabel: i18n.t("editor:relationCharts.colorLabel_23"), help: i18n.t("editor:relationCharts.help_留空_出厂观感_暗色半透黑_亮色白_192") }),
       // 数值标签四项（2026-10-30）：原面板有「显隐/位置/颜色」三项、字号只能写 JSON。
       // 位置档位沿用漏斗自己的六档（leftRight 是本图专属值），一项不减、只补字号。
-      ...chartLabelFields({ defaultOn: true, toggleLabel: "显示阶段标签",
+      ...chartLabelFields({ defaultOn: true, toggleLabel: i18n.t("editor:relationCharts.toggleLabel_24"),
         positions: [{ label: i18n.t("editor:relationCharts.label_内部_86"), value: "inside" }, { label: i18n.t("editor:relationCharts.label_左_87"), value: "left" }, { label: i18n.t("editor:relationCharts.label_右_88"), value: "right" }, { label: i18n.t("editor:relationCharts.label_上_89"), value: "top" }, { label: i18n.t("editor:relationCharts.label_下_90"), value: "bottom" }, { label: i18n.t("editor:relationCharts.label_左右两侧_91"), value: "leftRight" }] }),
       ...chartCommonFields({ cartesian: false })
     ],

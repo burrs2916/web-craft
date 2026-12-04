@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 表单字段型控件的**编辑区校验口径**——与发布端 `codegen/components/form.ts` 的
  * `__WCVALIDATE` 同一套规则，保证「画布所见 = 发布所得」。
@@ -29,22 +30,22 @@ export function validateFieldValue(cfg: FieldValidationConfig, rawValue: string)
   const regex = String(cfg.validateRegex ?? "").trim();
   const msg = String(cfg.validateMessage ?? "").trim();
 
-  if (required && value === "") return msg || "此项为必填项";
+  if (required && value === "") return msg || i18n.t("editor:fieldValidate.s_1");
   if (value === "") return "";
-  if (vtype === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return msg || "请输入有效的邮箱地址";
-  if (vtype === "phone" && !/^1[3-9]\d{9}$/.test(value)) return msg || "请输入有效的手机号码";
+  if (vtype === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return msg || i18n.t("editor:fieldValidate.s_2");
+  if (vtype === "phone" && !/^1[3-9]\d{9}$/.test(value)) return msg || i18n.t("editor:fieldValidate.s_3");
   if (vtype === "number") {
-    if (!/^-?\d+(\.\d+)?$/.test(value)) return msg || "请输入有效数字";
+    if (!/^-?\d+(\.\d+)?$/.test(value)) return msg || i18n.t("editor:fieldValidate.s_4");
     const n = parseFloat(value);
     const bound = (v: unknown): number | null => (v === undefined || v === null || v === "" ? null : Number(v));
     const min = bound(cfg.validateMin);
     const max = bound(cfg.validateMax);
-    if (min !== null && n < min) return msg || `数值不能小于 ${min}`;
-    if (max !== null && n > max) return msg || `数值不能大于 ${max}`;
+    if (min !== null && n < min) return msg || i18n.t(`editor:fieldValidate.t_5`, { p0: min });
+    if (max !== null && n > max) return msg || i18n.t(`editor:fieldValidate.t_6`, { p0: max });
   }
   if (vtype === "regex" && regex) {
     try {
-      if (!new RegExp(regex).test(value)) return msg || "输入格式不正确";
+      if (!new RegExp(regex).test(value)) return msg || i18n.t("editor:fieldValidate.s_7");
     } catch {
       // 非法正则视为未配置（发布端 `new RegExp` 抛错会被外层静默吞掉，行为一致）
       return "";
@@ -58,6 +59,6 @@ export function validateFieldValue(cfg: FieldValidationConfig, rawValue: string)
  * 故仅做必填判定——与面板 `choiceValidationSchema` 只暴露提示与配色保持同一口径。
  */
 export function validateChoiceField(cfg: FieldValidationConfig, isOn: boolean): string {
-  if (cfg.required === true && !isOn) return String(cfg.validateMessage ?? "").trim() || "此项为必填项";
+  if (cfg.required === true && !isOn) return String(cfg.validateMessage ?? "").trim() || i18n.t("editor:fieldValidate.s_8");
   return "";
 }

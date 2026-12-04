@@ -723,7 +723,7 @@ describe("日历：标题今天完整日期 + 星期", () => {
 
   test("两端同源算法：编辑区 CalendarRenderer 用同一套中文「今天 … 周」/ 英文「Today, …」口径", () => {
     expect(SRC.renderer).toContain("const showTodayDate = config.showTodayDate === true;");
-    expect(SRC.renderer).toContain("今天 ${t.getMonth() + 1}月${t.getDate()}日 周${weekShortZh");
+    expect(SRC.renderer).toContain("editor:CalendarRenderer.t_8");
     expect(SRC.renderer).toContain("Today, ${monthShortEn");
   });
 

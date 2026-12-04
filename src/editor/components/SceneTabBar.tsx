@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback, useEffect, startTransition } from "react";
 import Box from "@mui/material/Box";
 import Tabs from "@mui/material/Tabs";
@@ -40,7 +41,7 @@ export function SceneTabBar() {
 
   const handleAdd = useCallback(() => {
     const idx = views.length + 1;
-    addView(`视图 ${idx}`);
+    addView(i18n.t(`editor:SceneTabBar.t_1`, { p0: idx }));
   }, [addView, views.length]);
 
   const handleRemove = useCallback(
@@ -212,7 +213,7 @@ export function SceneTabBar() {
                 }}
                 autoFocus
                 error={isDuplicateName}
-                helperText={isDuplicateName ? "名称已存在" : undefined}
+                helperText={isDuplicateName ? i18n.t("editor:SceneTabBar.s_2") : undefined}
                 sx={{
                   "& .MuiInputBase-input": { fontSize: 12, py: 0, px: 0.5, height: 20 },
                   "& .MuiOutlinedInput-root": { py: 0 },
@@ -239,7 +240,7 @@ export function SceneTabBar() {
             )}
           </Box>
           <Box sx={{ flex: 1 }} />
-          <Tooltip title="添加视图">
+          <Tooltip title={i18n.t("editor:SceneTabBar.s_3")}>
             <IconButton size="small" onClick={handleAdd} sx={{ mx: 0.5 }}>
               <AddIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -286,7 +287,7 @@ export function SceneTabBar() {
                         }}
                         autoFocus
                         error={isDuplicateName}
-                        helperText={isDuplicateName ? "名称已存在" : undefined}
+                        helperText={isDuplicateName ? i18n.t("editor:SceneTabBar.s_4") : undefined}
                         sx={{
                           "& .MuiInputBase-input": { fontSize: 12, py: 0, px: 0.5, height: 20 },
                           "& .MuiOutlinedInput-root": { py: 0 },
@@ -332,7 +333,7 @@ export function SceneTabBar() {
               />
             ))}
           </Tabs>
-          <Tooltip title="添加视图">
+          <Tooltip title={i18n.t("editor:SceneTabBar.s_5")}>
             <IconButton size="small" onClick={handleAdd} sx={{ mx: 0.5 }}>
               <AddIcon sx={{ fontSize: 16 }} />
             </IconButton>
@@ -341,15 +342,15 @@ export function SceneTabBar() {
       )}
 
       <Dialog open={deleteTarget !== null} onClose={() => setDeleteTarget(null)}>
-        <DialogTitle>删除视图</DialogTitle>
+        <DialogTitle>{i18n.t("editor:SceneTabBar.s_6")}</DialogTitle>
         <DialogContent>
           <DialogContentText>
             确定要删除视图"{views.find((v) => v.id === deleteTarget)?.name}"吗？该视图中的所有组件将被删除，此操作不可撤销。
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteTarget(null)} size="small">取消</Button>
-          <Button onClick={confirmDelete} color="error" size="small" variant="contained">删除</Button>
+          <Button onClick={() => setDeleteTarget(null)} size="small">{i18n.t("editor:SceneTabBar.s_7")}</Button>
+          <Button onClick={confirmDelete} color="error" size="small" variant="contained">{i18n.t("editor:SceneTabBar.s_8")}</Button>
         </DialogActions>
       </Dialog>
     </Box>

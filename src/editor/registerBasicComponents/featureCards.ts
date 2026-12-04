@@ -9,18 +9,18 @@ import { CARD_LINK_FIELDS } from "../data/cardLink";
 
 /** 悬停词表 = BAND_CTA_HOVERS 真源（link-button 四值），此处只贴中文标签 */
 const HOVER_LABELS: Record<string, string> = {
-  none: "无",
-  lift: "上浮",
-  glow: "辉光",
-  liftGlow: "上浮+辉光",
+  none: i18n.t("editor:featureCards.none_1"),
+  lift: i18n.t("editor:featureCards.lift_2"),
+  glow: i18n.t("editor:featureCards.glow_3"),
+  liftGlow: i18n.t("editor:featureCards.liftGlow_4"),
 };
 const HOVER_OPTIONS = BAND_CTA_HOVERS.map((v) => ({
   label: HOVER_LABELS[v] ?? v,
   value: v,
 }));
 const COLUMN_MODE_LABELS: Record<string, string> = {
-  auto: "自动适配（响应网格）",
-  fixed: "固定列数",
+  auto: i18n.t("editor:featureCards.auto_5"),
+  fixed: i18n.t("editor:featureCards.fixed_6"),
 };
 const COLUMN_MODE_OPTIONS = FEATURE_COLUMN_MODES.map((v) => ({
   label: COLUMN_MODE_LABELS[v] ?? v,
@@ -59,7 +59,7 @@ export function registerFeatureCards(): void {
     defaultConfig: {
       title: i18n.t("editor:featureCards.title_我们能做什么_48"),
       titleFontSize: 30,
-      lead: "一句话说明这组卡片讲什么。",
+      lead: i18n.t("editor:featureCards.lead_7"),
       leadFontSize: 15,
       titleColor: "",
       leadColor: "",
@@ -78,9 +78,9 @@ export function registerFeatureCards(): void {
       cardBorderWidth: 1,
       cardHoverEffect: "liftGlow",
       items: [
-        { icon: "⚡", title: i18n.t("editor:featureCards.title_快速起步_49"), desc: "模板与素材库让想法在几分钟内变成页面。", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
-        { icon: "🧩", title: i18n.t("editor:featureCards.title_模块化区块_50"), desc: "区块即积木：每块可独立编辑、复用与发布。", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
-        { icon: "🚀", title: i18n.t("editor:featureCards.title_一键发布_51"), desc: "生成静态产物，可部署到任意托管环境。", link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { icon: "⚡", title: i18n.t("editor:featureCards.title_快速起步_49"), desc: i18n.t("editor:featureCards.desc_8"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { icon: "🧩", title: i18n.t("editor:featureCards.title_模块化区块_50"), desc: i18n.t("editor:featureCards.desc_9"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
+        { icon: "🚀", title: i18n.t("editor:featureCards.title_一键发布_51"), desc: i18n.t("editor:featureCards.desc_10"), link: "", linkTarget: "_self", linkType: "url", sourceUrl: "" },
       ],
     },
     capabilities: {
@@ -102,7 +102,7 @@ export function registerFeatureCards(): void {
         itemFields: [
           { key: "icon", label: i18n.t("editor:featureCards.label_图标_emoji_8"), type: "text", defaultValue: "",
             help: i18n.t("editor:featureCards.help_emoji_或单字符直接填入_如_留_58") },
-          { key: "title", label: i18n.t("editor:featureCards.label_卡片标题_9"), type: "text", defaultValue: "特性",
+          { key: "title", label: i18n.t("editor:featureCards.label_卡片标题_9"), type: "text", defaultValue: i18n.t("editor:featureCards.defaultValue_11"),
             help: i18n.t("editor:featureCards.help_留空_该条整张卡不渲染_幽灵卡_假占_59") },
           { key: "desc", label: i18n.t("editor:featureCards.label_描述_10"), type: "textarea", defaultValue: "",
             help: i18n.t("editor:featureCards.help_留空_不渲染描述槽_换行按原样呈现_60") },

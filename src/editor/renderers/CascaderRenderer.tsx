@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -67,7 +68,7 @@ export function CascaderRenderer({ config, mode, width, height, componentId }: C
   const optionId = (level: number, index: number) => `${panelId}-o-${level}-${index}`;
 
   const accentColor = String(config.accentColor ?? "#1976d2");
-  const placeholder = String(config.placeholder ?? "请选择").trim();
+  const placeholder = String(config.placeholder ?? i18n.t("editor:CascaderRenderer.s_1")).trim();
   const showPath = config.showPath !== false;
   const separator = String(config.separator ?? " / ");
   const submitModeRaw = String(config.submitMode ?? "leaf");
@@ -274,7 +275,7 @@ export function CascaderRenderer({ config, mode, width, height, componentId }: C
           aria-expanded={open}
           aria-disabled={disabled}
           // combobox 的可读名称：标签 → 字段名 → 组件名（发布端同口径）
-          aria-label={String(config.label ?? "").trim() || String(config.fieldName ?? "").trim() || "级联选择"}
+          aria-label={String(config.label ?? "").trim() || String(config.fieldName ?? "").trim() || i18n.t("editor:CascaderRenderer.s_2")}
           // 仅在展开时指向面板 / 光标项（发布端 build() 置、close() 移除，保持一致）
           aria-controls={open ? panelId : undefined}
           aria-activedescendant={open ? optionId(cursor[0], cursor[1]) : undefined}
@@ -330,7 +331,7 @@ export function CascaderRenderer({ config, mode, width, height, componentId }: C
             <Box
               component="span"
               role="button"
-              aria-label="清空"
+              aria-label={i18n.t("editor:CascaderRenderer.s_3")}
               onClick={(e) => {
                 e.stopPropagation();
                 setSelected([]);
@@ -373,7 +374,7 @@ export function CascaderRenderer({ config, mode, width, height, componentId }: C
           <Box
             id={panelId}
             role="listbox"
-            aria-label={String(config.label ?? "").trim() || "级联选项"}
+            aria-label={String(config.label ?? "").trim() || i18n.t("editor:CascaderRenderer.s_4")}
             onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
             sx={{
               position: "absolute",
@@ -409,7 +410,7 @@ export function CascaderRenderer({ config, mode, width, height, componentId }: C
                   userSelect: "none",
                 }}
               >
-                暂无数据
+                {i18n.t(`editor:CascaderRenderer.t_5`)}
               </Box>
             ) : (
               levels.map((levelOptions, level) => (

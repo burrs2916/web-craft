@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ConfigField } from "../../types/editor";
 import { readTriState } from "./fieldSelect";
 
@@ -19,13 +20,13 @@ import { readTriState } from "./fieldSelect";
 
 /** 三态选项：值必须是 boolean / null，**不能是字符串** */
 export const AUTH_ENABLED_OPTIONS: Array<{ label: string; value: boolean | null }> = [
-  { label: "跟随站点全局", value: null },
-  { label: "强制注入 Token", value: true },
-  { label: "不注入 Token", value: false },
+  { label: i18n.t("editor:authMode.label_1"), value: null },
+  { label: i18n.t("editor:authMode.label_2"), value: true },
+  { label: i18n.t("editor:authMode.label_3"), value: false },
 ];
 
 export const AUTH_ENABLED_HELP =
-  "跟随站点全局：站点开启认证就带 Token，否则不带；强制注入：即使站点全局关闭也带上；不注入：公开接口，明确不带";
+  i18n.t("editor:authMode.s_4");
 
 /**
  * 三态字段工厂：各组件只需给出自己的显隐条件（个别组件用不同的 label/分组）。
@@ -43,9 +44,9 @@ export function authEnabledField(opts: {
 } = {}): ConfigField {
   return {
     key: opts.key ?? "authEnabled",
-    label: opts.label ?? "认证注入",
+    label: opts.label ?? i18n.t("editor:authMode.s_5"),
     type: "select",
-    group: opts.group ?? "数据源",
+    group: opts.group ?? i18n.t("editor:authMode.s_6"),
     options: AUTH_ENABLED_OPTIONS,
     // 关键：显式声明默认值，面板才能把「未设置」如实显示成「跟随站点全局」
     defaultValue: null,

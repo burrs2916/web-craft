@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * Layout model for the absolute-coordinate canvas (architecture Phase 5).
  *
@@ -76,13 +77,13 @@ export function normalizeLayout(input: unknown): {
       value: null,
       config: {},
       droppedKeys,
-      errors: ["layout 必须是对象或 null"],
+      errors: [i18n.t("editor:layoutModel.s_1")],
     };
   }
   const raw = input as Record<string, unknown>;
   const mode = raw.mode;
   if (typeof mode !== "string" || !MODES.includes(mode as LayoutMode)) {
-    errors.push(`layout.mode 必须是 ${MODES.join("/")}`);
+    errors.push(i18n.t(`editor:layoutModel.t_2`, { p0: MODES.join("/") }));
   }
   const spec: LayoutSpec = { mode: (mode as LayoutMode) || "grid" };
   const config: Record<string, unknown> = { layoutMode: spec.mode };
@@ -99,7 +100,7 @@ export function normalizeLayout(input: unknown): {
     if (!(key in raw)) continue;
     const n = finite(raw[key]);
     if (n === null || n < min || n > max) {
-      droppedKeys.push({ key, reason: `${key} 必须是 ${min}-${max} 的数值` });
+      droppedKeys.push({ key, reason: i18n.t(`editor:layoutModel.t_3`, { p0: key, p1: min, p2: max }) });
       continue;
     }
     const v = key === "columns" ? Math.round(n) : n;
@@ -112,12 +113,12 @@ export function normalizeLayout(input: unknown): {
       spec.align = a as LayoutSpec["align"];
       config.layoutAlign = a;
     } else {
-      droppedKeys.push({ key: "align", reason: `align 必须是 ${ALIGNS.join("/")}` });
+      droppedKeys.push({ key: "align", reason: i18n.t(`editor:layoutModel.t_4`, { p0: ALIGNS.join("/") }) });
     }
   }
   for (const k of Object.keys(raw)) {
     if (!["mode", "align", ...numeric.map((n) => n[0])].includes(k)) {
-      droppedKeys.push({ key: k, reason: `layout 不认 ${k}` });
+      droppedKeys.push({ key: k, reason: i18n.t(`editor:layoutModel.t_5`, { p0: k }) });
     }
   }
   if (errors.length > 0) return { value: null, config: {}, droppedKeys, errors };
@@ -306,7 +307,7 @@ export function detectLayoutOverflow(
     });
     report.warnings.push({
       code: "layout-overflow-x",
-      detail: `布局横向溢出：最右子件到 ${round2(edge)}px，容器宽 ${box.width}px，超出 ${overBy}px（${overX.length} 个子件）。建议改用 grid 并指定 columns，或减小 itemWidth / 增大容器宽度；否则这些子件在发布产物里会跑到画布外。`,
+      detail: i18n.t(`editor:layoutModel.t_6`, { p0: round2(edge), p1: box.width, p2: overBy, p3: overX.length }),
     });
   }
   if (overY.length > 0) {
@@ -318,7 +319,7 @@ export function detectLayoutOverflow(
     });
     report.warnings.push({
       code: "layout-overflow-y",
-      detail: `布局纵向溢出：最下子件到 ${round2(edge)}px，容器高 ${box.height}px，超出 ${overBy}px（${overY.length} 个子件）。建议改用 grid 并指定 columns/rowGap，或减小 itemHeight / 增大容器高度；否则这些子件在发布产物里会跑到画布外。`,
+      detail: i18n.t(`editor:layoutModel.t_7`, { p0: round2(edge), p1: box.height, p2: overBy, p3: overY.length }),
     });
   }
   return report;

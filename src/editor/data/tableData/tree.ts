@@ -3,6 +3,7 @@
  * 从 tableData.ts 迁出，仅做代码搬迁。
  */
 
+import i18n from "../../../core/i18n";
 import type { MenuLinkType } from "../../utils/menuItems";
 import { type ColumnDef, inferColumnDefs } from "./columns";
 import { getCompareFn } from "./rows";
@@ -868,7 +869,7 @@ export function treeCellText(node: TreeNodeModel, field: string, col?: ColumnDef
   if (raw == null) return "";
   if (col) {
     if (col.type === "boolean") {
-      return raw === true || raw === "true" || raw === 1 ? "是" : "否";
+      return raw === true || raw === "true" || raw === 1 ? i18n.t("editor:tree.s_1") : i18n.t("editor:tree.s_2");
     }
     const fmt = col.format != null ? String(col.format).trim() : "";
     if (fmt && col.type === "date" && typeof raw === "string") {

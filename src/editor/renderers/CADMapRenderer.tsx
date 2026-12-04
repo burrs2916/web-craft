@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -222,15 +223,15 @@ export function CADMapRenderer({ config, componentId, width, height, mode, onCon
     }
     return (
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", flexDirection: "column", gap: 0.5, backgroundColor: hexToRgba(backgroundColor, backgroundOpacity) }}>
-        <Typography sx={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>地图未找到或未发布</Typography>
+        <Typography sx={{ fontSize: 11, color: "rgba(255,255,255,0.5)" }}>{i18n.t("editor:CADMapRenderer.s_1")}</Typography>
       </Box>
     );
   }
 
   return (
     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", flexDirection: "column", gap: 0.5, backgroundColor: hexToRgba(backgroundColor, backgroundOpacity) }}>
-      <Typography sx={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>请在图库管理中导入并发布CAD图纸</Typography>
-      <Typography sx={{ fontSize: 9, color: "rgba(255,255,255,0.25)" }}>或在属性面板中选择已发布的地图</Typography>
+      <Typography sx={{ fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{i18n.t("editor:CADMapRenderer.s_2")}</Typography>
+      <Typography sx={{ fontSize: 9, color: "rgba(255,255,255,0.25)" }}>{i18n.t("editor:CADMapRenderer.s_3")}</Typography>
     </Box>
   );
 }
@@ -516,7 +517,7 @@ function CadViewer({
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           const newRect = { width: el.clientWidth, height: el.clientHeight };
           if (newRect.width < 10 || newRect.height < 10) {
-            setError(`容器尺寸异常 (${Math.round(newRect.width)}x${Math.round(newRect.height)})`);
+            setError(i18n.t(`editor:CADMapRenderer.t_4`, { p0: Math.round(newRect.width), p1: Math.round(newRect.height) }));
             setLoading(false);
             return;
           }
@@ -551,7 +552,7 @@ function CadViewer({
         const success = await engine.openFromMapLibrary(mapLibraryId, fileName);
 
         if (!success && !destroyed) {
-          setError("无法加载CAD图纸");
+          setError(i18n.t("editor:CADMapRenderer.s_5"));
         }
         if (!destroyed && success) {
           if (fitMode === "custom" && cameraState) {
@@ -764,7 +765,7 @@ function CadViewer({
           }}
         >
           <Typography sx={{ fontSize: 8, color: "rgba(255,255,255,0.4)", letterSpacing: 0.5 }}>
-            {!isEditMode ? "只读" : isCadViewActive ? "调整中" : fitMode === "custom" ? "自定义" : "编辑"}
+            {!isEditMode ? i18n.t("editor:CADMapRenderer.s_6") : isCadViewActive ? i18n.t("editor:CADMapRenderer.s_7") : fitMode === "custom" ? i18n.t("editor:CADMapRenderer.s_8") : i18n.t("editor:CADMapRenderer.s_9")}
           </Typography>
         </Box>
       )}

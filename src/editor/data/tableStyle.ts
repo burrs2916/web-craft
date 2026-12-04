@@ -11,6 +11,7 @@
  * 两端一律输出 `${n}px`。历史实现里两端都是像素，保持一致，避免无谓的视觉回归。
  */
 
+import i18n from "../../core/i18n";
 import type { PaginationModel, TableModel } from "./tableData";
 import { resolveTableData, getColumnDefs } from "./tableData";
 import {
@@ -243,7 +244,7 @@ export function resolveTableStyle(c: Record<string, unknown>): TableStyle {
     overflowY: "hidden",
     stickyHeader: bool(c.stickyHeader, false),
     showHeader: bool(c.showHeader, true),
-    emptyText: str(c.emptyText, "暂无数据"),
+    emptyText: str(c.emptyText, i18n.t("editor:tableStyle.s_1")),
     emptyColor: str(c.emptyColor, "rgba(255,255,255,0.35)"),
     emptyBg: str(c.emptyBg, "transparent"),
     padY,
@@ -480,7 +481,7 @@ export function resolveTablePagerStyle(c: Record<string, unknown> | null | undef
     padX: clampNum(c?.pagerPadX, 8, 0, 40),
     borderTop: `1px solid ${str(c?.pagerBorderColor, "rgba(255,255,255,0.12)")}`,
     goButton: bool(c?.pagerGoButton, false),
-    totalText: str(c?.pagerTotalText, "共 {n} 条"),
+    totalText: str(c?.pagerTotalText, i18n.t("editor:tableStyle.s_2")),
   };
 }
 
@@ -490,8 +491,8 @@ export const PAGINATION_FIT = { refW: 400, refH: 40, min: 0.5, max: 3 };
 /** 分页展示文案（两端同一份，避免"共 N 条"措辞漂移） */
 export function paginationTexts(m: PaginationModel, showTotal: boolean, showPageSize: boolean) {
   return {
-    totalLabel: showTotal ? `共 ${m.total} 条` : "",
-    pageSizeLabel: showPageSize ? `${m.pageSize} 条/页` : "",
+    totalLabel: showTotal ? i18n.t(`editor:tableStyle.t_3`, { p0: m.total }) : "",
+    pageSizeLabel: showPageSize ? i18n.t(`editor:tableStyle.t_4`, { p0: m.pageSize }) : "",
   };
 }
 
@@ -865,7 +866,7 @@ export function resolveTreeStyle(c: Record<string, unknown>): TreeStyle {
     lineColor: str(c.lineColor, "rgba(255,255,255,0.12)"),
     treeLineColor: str(c.treeLineColor, "rgba(255,255,255,0.18)"),
     showIcon: bool(c.showIcon, true),
-    emptyText: str(c.emptyText, "暂无数据"),
+    emptyText: str(c.emptyText, i18n.t("editor:tableStyle.s_5")),
     disabled: bool(c.disabled, false),
     // —— 视觉增强类 ——
     nodeIconSize: clampNum(c.nodeIconSize, 16, 10, 48),
@@ -888,7 +889,7 @@ export function resolveTreeStyle(c: Record<string, unknown>): TreeStyle {
     panelBg: str(c.panelBg, "#1a1a2e"),
     panelBorder: str(c.panelBorder, "rgba(255,255,255,0.12)"),
     panelMaxH: clampNum(c.panelMaxH, 280, 120, 720),
-    selectSearchPlaceholder: str(c.selectSearchPlaceholder, "搜索"),
+    selectSearchPlaceholder: str(c.selectSearchPlaceholder, i18n.t("editor:tableStyle.s_6")),
     // —— 虚拟滚动类 ——
     // 老实例无 virtual 键 → false → 全量渲染（编辑区与产物端均逐字节保持迁移前行为）；
     // 新实例由各组件 defaultConfig 决定（tree-table 预置 true，其余 false 按需开）
@@ -904,15 +905,15 @@ export function resolveTreeStyle(c: Record<string, unknown>): TreeStyle {
     errorColor: str(c.errorColor, "#FF5252"),
     // 懒加载行内文案（2026-10-16 暴露到面板）：缺省 = treeRuntime/编辑区迁移前硬编码值，
     // 老实例无此键 → 产物与编辑区显示均逐字节不变
-    loadingText: str(c.loadingText, "加载中…"),
-    errorText: str(c.errorText, "加载失败，点击重试"),
+    loadingText: str(c.loadingText, i18n.t("editor:tableStyle.s_7")),
+    errorText: str(c.errorText, i18n.t("editor:tableStyle.s_8")),
     // —— 编辑类（默认 = 老观感）——
     editBg: str(c.editBg, "rgba(255,255,255,0.1)"),
     editBorder: str(c.editBorder, activeColor),
     dangerColor: str(c.dangerColor, "#FF5252"),
     actionGap: clampNum(c.actionGap, 4, 0, 16),
     // —— 搜索类（默认 = 老观感，不影响不读这些键的组件）——
-    searchPlaceholder: str(c.searchPlaceholder, "搜索节点"),
+    searchPlaceholder: str(c.searchPlaceholder, i18n.t("editor:tableStyle.s_9")),
     searchBg: str(c.searchBg, "rgba(255,255,255,0.06)"),
     searchBorder: str(c.searchBorder, "rgba(255,255,255,0.12)"),
     hitBg: str(c.hitBg, `${activeColor}33`),

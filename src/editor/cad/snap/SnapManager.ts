@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import * as THREE from 'three';
 import type { SceneNode } from '../cad_runtime/scene_node';
 import type { SnapPoint, SnapSettings } from './types';
@@ -131,7 +132,7 @@ export class SnapManager {
             y: p.y,
             type: 'endpoint',
             entityId: id,
-            description: `端点: (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`,
+            description: i18n.t(`editor:SnapManager.t_1`, { p0: p.x.toFixed(2), p1: p.y.toFixed(2) }),
             distance: dist,
           } as SnapPoint & { distance: number };
         }
@@ -158,7 +159,7 @@ export class SnapManager {
             y: p.y,
             type: 'midpoint',
             entityId: id,
-            description: `中点: (${p.x.toFixed(2)}, ${p.y.toFixed(2)})`,
+            description: i18n.t(`editor:SnapManager.t_2`, { p0: p.x.toFixed(2), p1: p.y.toFixed(2) }),
             distance: dist,
           } as SnapPoint & { distance: number };
         }
@@ -185,7 +186,7 @@ export class SnapManager {
             y: center.y,
             type: 'center',
             entityId: id,
-            description: `圆心: (${center.x.toFixed(2)}, ${center.y.toFixed(2)})`,
+            description: i18n.t(`editor:SnapManager.t_3`, { p0: center.x.toFixed(2), p1: center.y.toFixed(2) }),
             distance: dist,
           } as SnapPoint & { distance: number };
         }
@@ -239,7 +240,7 @@ export class SnapManager {
               y: pt.y,
               type: 'intersection',
               entityId: lineEntities[i].id,
-              description: `交点: (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`,
+              description: i18n.t(`editor:SnapManager.t_4`, { p0: pt.x.toFixed(2), p1: pt.y.toFixed(2) }),
               distance: dist,
             } as SnapPoint & { distance: number };
           }
@@ -259,7 +260,7 @@ export class SnapManager {
               y: pt.y,
               type: 'intersection',
               entityId: line.id,
-              description: `交点: (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`,
+              description: i18n.t(`editor:SnapManager.t_5`, { p0: pt.x.toFixed(2), p1: pt.y.toFixed(2) }),
               distance: dist,
             } as SnapPoint & { distance: number };
           }
@@ -282,7 +283,7 @@ export class SnapManager {
               y: pt.y,
               type: 'intersection',
               entityId: circleEntities[i].id,
-              description: `交点: (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`,
+              description: i18n.t(`editor:SnapManager.t_6`, { p0: pt.x.toFixed(2), p1: pt.y.toFixed(2) }),
               distance: dist,
             } as SnapPoint & { distance: number };
           }
@@ -304,7 +305,7 @@ export class SnapManager {
                 y: pt.y,
                 type: 'intersection',
                 entityId: line.id,
-                description: `交点: (${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`,
+                description: i18n.t(`editor:SnapManager.t_7`, { p0: pt.x.toFixed(2), p1: pt.y.toFixed(2) }),
                 distance: dist,
               } as SnapPoint & { distance: number };
             }
