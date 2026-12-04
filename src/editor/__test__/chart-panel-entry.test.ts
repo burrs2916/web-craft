@@ -156,7 +156,7 @@ describe("A. 图表族入口可达性：两端要读的键，必须至少有一�
 
   test("③ 面板真过滤「数据源」组（锁的是本锁判据的地基，面板放宽了这里先红）", () => {
     const panelSrc = fs.readFileSync(PANEL_SRC_PATH, "utf8");
-    expect(panelSrc).toContain("field.group === '数据源' && field.type !== 'list-editor'");
+    expect(panelSrc).toContain("DATA_SOURCE_GROUP_NAMES.has(field.group ?? '') && field.type !== 'list-editor'");
     // 反证：图表族仍有一批字段确实落在被过滤的组（说明本锁不是空跑）
     const filtered = chartTypes().flatMap((t) =>
       (registryRef.get(t)?.configSchema ?? []).filter((f) => hiddenInPropertyPanel(f)).map((f) => `${t}.${String(f.key)}`),

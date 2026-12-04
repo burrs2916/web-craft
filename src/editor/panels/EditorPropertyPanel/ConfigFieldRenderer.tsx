@@ -8,6 +8,7 @@ import Switch from '@mui/material/Switch';
 import IconButton from '@mui/material/IconButton';
 
 import type { ConfigField } from '../../../types/editor';
+import i18n from '../../../core/i18n';
 import { useEditorStore } from '../../../store/editorStore';
 import { apiDataSourceOptions } from '../../data/endpointRef';
 import { FormFieldsEditor } from '../../fields/FormFieldsEditor';
@@ -105,7 +106,7 @@ function PlainSelectConfigField({
   const dataSources = useEditorStore((s) => s.dataSources);
   const staticOpts = field.options ?? [];
   const opts = field.optionsSource === "apiDataSources"
-    ? [{ label: '不引用（手填地址）', value: '' }, ...apiDataSourceOptions(dataSources)]
+    ? [{ label: i18n.t('editor:fieldRenderer.noRef'), value: '' }, ...apiDataSourceOptions(dataSources)]
     : staticOpts;
   return (
     <TextField
@@ -269,7 +270,7 @@ export function ConfigFieldRenderer({
             }}
             blurOnSelect
             renderInput={(params) => (
-              <TextField {...params} label={field.label} size="small" sx={fieldSx} placeholder={field.placeholder ?? '选择登录表单组件或输入 ID'} slotProps={autocompleteSlotProps(params)} />
+              <TextField {...params} label={field.label} size="small" sx={fieldSx} placeholder={field.placeholder ?? i18n.t('editor:fieldRenderer.loginFormPlaceholder')} slotProps={autocompleteSlotProps(params)} />
             )}
             sx={fieldSx}
           />
@@ -519,7 +520,7 @@ export function ConfigFieldRenderer({
           value={value}
           onChange={(v) => onChange(field.key, v)}
           label={field.label}
-          keyPlaceholder={field.placeholder || "字段名"}
+          keyPlaceholder={field.placeholder || i18n.t('editor:fieldRenderer.fieldKeyPlaceholder')}
         />
       );
 
@@ -532,7 +533,7 @@ export function ConfigFieldRenderer({
           fullWidth
           multiline
           rows={4}
-          placeholder={field.placeholder || 'JSON 格式'}
+          placeholder={field.placeholder || i18n.t('editor:fieldRenderer.jsonPlaceholder')}
           slotProps={{ ...floatedLabelProps }}
           onChange={(e) => {
             try {
@@ -713,7 +714,7 @@ export function ConfigFieldRenderer({
     case 'keyValueMapping':
       return (
         <Box sx={{ p: 1, fontSize: 11, color: "text.disabled", fontStyle: "italic" }}>
-          此字段类型 ({field.type}) 在网站编辑器中不可用
+          {i18n.t('editor:fieldRenderer.typeUnavailable', { type: field.type })}
         </Box>
       );
 
@@ -764,7 +765,7 @@ export function ConfigFieldRenderer({
           <Typography
             sx={{ fontSize: 9, lineHeight: 1.5, color: 'error.main', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
           >
-            {`✕ 未支持的字段类型「${String(field.type ?? '（缺失）')}」\nkey: ${field.key}`}
+            {i18n.t('editor:fieldRenderer.unsupportedType', { type: String(field.type ?? i18n.t('editor:fieldRenderer.missing')), key: field.key })}
           </Typography>
         </Box>
       );

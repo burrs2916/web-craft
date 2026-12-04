@@ -12,6 +12,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 
 import type { ConfigField } from '../../../types/editor';
+import i18n from '../../../core/i18n';
 import type { MapLibrary } from '../../../types/mapLibrary';
 import { diagnoseNumberValue } from '../../data/fieldDiagnose';
 import { commitNumberDraft, useClearableNumber } from '../../data/numberDraft';
@@ -337,7 +338,7 @@ export function MapLibrarySelectField({
       sx={fieldSx}
     >
       <MenuItem value="" disabled sx={{ fontSize: 11 }}>
-        {loading ? '加载中...' : '-- 选择已发布的地图 --'}
+        {loading ? i18n.t('editor:mapPicker.loading') : i18n.t('editor:mapPicker.selectPublished')}
       </MenuItem>
       {maps.map((m) => (
         <MenuItem key={m.id} value={m.id} sx={{ fontSize: 11 }}>
@@ -365,7 +366,7 @@ export function FileField({
       const { open } = await import('@tauri-apps/plugin-dialog');
       const selected = await open({
         multiple: false,
-        filters: field.key === 'source' ? [{ name: 'CAD 文件', extensions: ['dxf', 'dwg'] }] : undefined,
+        filters: field.key === 'source' ? [{ name: i18n.t('editor:mapPicker.cadFiles'), extensions: ['dxf', 'dwg'] }] : undefined,
       });
       if (selected) {
         const filePath = typeof selected === 'string' ? selected : (selected as { path: string }).path;
@@ -407,7 +408,7 @@ export function FileField({
             whiteSpace: 'nowrap',
           }}
         >
-          {value ? fileName : field.placeholder || '点击选择文件'}
+          {value ? fileName : field.placeholder || i18n.t('editor:mapPicker.clickToSelectFile')}
         </Typography>
         <IconButton size="small" onClick={handlePick} disabled={picking} sx={{ p: 0.25 }}>
           {picking ? <CircularProgress size={12} /> : <FolderOpenIcon sx={{ fontSize: 13 }} />}

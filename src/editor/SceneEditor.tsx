@@ -179,7 +179,7 @@ export function SceneEditor() {
       // 显式保存成功 = 已知良好状态 → 打"手动保存锚点"（60s 节流在 service 内）。
       // 1s 去抖自动保存不打锚 —— 锚点只记用户的明确意图，不是每次输入的痕迹。
       if (explicit) {
-        const label = "锚点 · 手动保存";
+        const label = i18n.t("editor:sceneEditor.anchorManualSave");
         void saveAnchorCheckpoint(activeSceneId, label, captureSnapshot(label));
       }
     } catch (err) {
@@ -255,8 +255,8 @@ export function SceneEditor() {
         )
         : [];
       if (degradedComps.length > 0) {
-        const names = [...new Set(degradedComps.map((c) => c.name || c.type))].slice(0, 6).join("、");
-        setCpNotice({ msg: `发布完成，但站点为静态站（siteMode=static）：${degradedComps.length} 个组件有降级（${names}${degradedComps.length > 6 ? " 等" : ""}）—— 认证联动不生效、callApi 不发请求、表单提交降级为告警（收集/校验/GET 跳转仍可用），改判动态站后重新发布可恢复` });
+        const names = [...new Set(degradedComps.map((c) => c.name || c.type))].slice(0, 6).join(i18n.language.startsWith("zh") ? "、" : ", ");
+        setCpNotice({ msg: i18n.t("editor:sceneEditor.publishDegraded", { count: degradedComps.length, names, etc: degradedComps.length > 6 ? i18n.t("editor:sceneEditor.etcSuffix") : "" }) });
       }
     } catch (err) {
       if (isPublishCancelledError(err)) {
@@ -345,7 +345,7 @@ export function SceneEditor() {
       logger.info("SceneEditor", "Migrating legacy scene to views", { sceneId: activeSceneId, components: currentScene.editorComponents?.length || 0, layers: currentScene.editorLayers?.length || 0 });
       const defaultLayer = hasLayers ? currentScene.editorLayers! : [createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true)];
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
-      const views = [{ id: "default", name: currentScene.name || "未命名页面", components: currentScene.editorComponents || [], layers: defaultLayer, canvasConfig }];
+      const views = [{ id: "default", name: currentScene.name || i18n.t("editor:sceneEditor.untitledPage"), components: currentScene.editorComponents || [], layers: defaultLayer, canvasConfig }];
       state.loadSceneWithViews(views, [], "default");
       // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
@@ -366,7 +366,7 @@ export function SceneEditor() {
       logger.info("SceneEditor", "Creating default scene", { sceneId: activeSceneId });
       const defaultLayer = createDefaultLayer(i18n.t("editor:createDefaultLayer.s_3"), "layer", null, true);
       const canvasConfig = currentScene.canvasConfig ? { ...currentScene.canvasConfig } : undefined;
-      const views = [{ id: "default", name: currentScene.name || "未命名页面", components: [], layers: [defaultLayer], canvasConfig }];
+      const views = [{ id: "default", name: currentScene.name || i18n.t("editor:sceneEditor.untitledPage"), components: [], layers: [defaultLayer], canvasConfig }];
       state.loadSceneWithViews(views, [], "default");
       // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
@@ -438,7 +438,7 @@ export function SceneEditor() {
       // 50：agent 池本身就有 50 版（分池保留），20 会把列表截成"只有几版"的假象
       setCpRows(await listCheckpoints(activeSceneId, 50));
     } catch (err) {
-      cpSay(`检查点读取失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+      cpSay(i18n.t("editor:sceneEditor.cpReadFail", { error: err instanceof Error ? err.message : String(err) }), "error");
     }
   }, [activeSceneId, cpSay]);
 
@@ -446,12 +446,12 @@ export function SceneEditor() {
     if (!activeSceneId) return;
     setCpBusy(true);
     try {
-      const label = "手动存版";
+      const label = i18n.t("editor:sceneEditor.manualCheckpoint");
       await saveCheckpoint({ sceneId: activeSceneId, label, source: "user", payload: captureSnapshot(label) });
-      cpSay("已存一版检查点（可随时回到这里）");
+      cpSay(i18n.t("editor:sceneEditor.cpSaved"));
       await refreshCheckpoints();
     } catch (err) {
-      cpSay(`存版失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+      cpSay(i18n.t("editor:sceneEditor.cpSaveFail", { error: err instanceof Error ? err.message : String(err) }), "error");
     } finally {
       setCpBusy(false);
     }
@@ -462,12 +462,12 @@ export function SceneEditor() {
     if (!activeSceneId) return;
     setCpBusy(true);
     try {
-      const label = "锚点 · 手动";
+      const label = i18n.t("editor:sceneEditor.anchorManual");
       const saved = await saveAnchorCheckpoint(activeSceneId, label, captureSnapshot(label));
-      cpSay(saved ? "已创建锚点：该版本不会被自动裁剪" : "60 秒内已创建过锚点，本次跳过（避免占用保留额度）");
+      cpSay(saved ? i18n.t("editor:sceneEditor.anchorCreated") : i18n.t("editor:sceneEditor.anchorSkipped"));
       await refreshCheckpoints();
     } catch (err) {
-      cpSay(`打锚失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+      cpSay(i18n.t("editor:sceneEditor.anchorFail", { error: err instanceof Error ? err.message : String(err) }), "error");
     } finally {
       setCpBusy(false);
     }
@@ -479,10 +479,10 @@ export function SceneEditor() {
     setCpBusy(true);
     try {
       await deleteCheckpoint(cp.id);
-      cpSay(`已删除「${cp.label}」`);
+      cpSay(i18n.t("editor:sceneEditor.cpDeleted", { label: cp.label }));
       await refreshCheckpoints();
     } catch (err) {
-      cpSay(`删除失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+      cpSay(i18n.t("editor:sceneEditor.cpDeleteFail", { error: err instanceof Error ? err.message : String(err) }), "error");
     } finally {
       setCpBusy(false);
     }
@@ -494,23 +494,23 @@ export function SceneEditor() {
     try {
       const full = await getCheckpoint(cp.id);
       if (!full) {
-        cpSay("这一版已不存在（可能超出保留份数被裁剪）", "error");
+        cpSay(i18n.t("editor:sceneEditor.cpGone"), "error");
         await refreshCheckpoints();
         return;
       }
       const v = validateSnapshot(full.payload);
       if (!v.ok) {
         // 恢复是破坏性动作：读不出来就一个字节都不动
-        cpSay(`这一版读不出来，未做任何改动：${v.error}`, "error");
+        cpSay(i18n.t("editor:sceneEditor.cpReadErr", { error: v.error }), "error");
         return;
       }
-      const guardLabel = `恢复前自动存版 · ${cp.label}`;
+      const guardLabel = i18n.t("editor:sceneEditor.preRestoreCheckpoint", { label: cp.label });
       await saveCheckpoint({ sceneId: activeSceneId, label: guardLabel, source: "user", payload: captureSnapshot(guardLabel) }).catch(() => null);
       const notes = applySnapshotToStore(v.snapshot);
       setCpAnchor(null);
-      cpSay(`已回到「${cp.label}」：${notes.join(" · ")}${v.notes.length > 0 ? `（${v.notes.join("；")}）` : ""}`);
+      cpSay(i18n.t("editor:sceneEditor.cpRestored", { label: cp.label, notes: notes.join(" · "), extra: v.notes.length > 0 ? i18n.t("editor:sceneEditor.cpRestoredExtra", { notes: v.notes.join(i18n.language.startsWith("zh") ? "；" : "; ") }) : "" }));
     } catch (err) {
-      cpSay(`恢复失败: ${err instanceof Error ? err.message : String(err)}`, "error");
+      cpSay(i18n.t("editor:sceneEditor.cpRestoreFail", { error: err instanceof Error ? err.message : String(err) }), "error");
     } finally {
       setCpBusy(false);
     }
@@ -548,11 +548,11 @@ export function SceneEditor() {
         sourceDir: (activeScene?.metadata?.localWorkDir as string | undefined) ?? null,
       }),
       {
-        title: `搭建 ${activeScene?.name ?? "网站"}`,
+        title: i18n.t("editor:sceneEditor.aiBuildTitle", { name: activeScene?.name ?? i18n.t("editor:sceneEditor.website") }),
         newConversation: true,
         stay: true,
         // 刀 78：构建简报整本给 AI，对话流只留一句人话。
-        display: `请在编辑器里继续搭建场景「${activeScene?.name ?? activeSceneId}」（${views.length} 个视图）。`,
+        display: i18n.t("editor:sceneEditor.aiBuildDisplay", { name: activeScene?.name ?? activeSceneId, views: views.length }),
       },
     );
   }, [activeScene, activeSceneId]);
@@ -587,28 +587,28 @@ export function SceneEditor() {
         }}
       >
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
-          <Tooltip title="撤销 (Ctrl+Z)">
+          <Tooltip title={i18n.t("editor:sceneEditor.undo")}>
             <span>
               <IconButton size="small" onClick={undo} disabled={!canUndo()}>
                 <UndoIcon sx={{ fontSize: 15 }} />
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title="重做 (Ctrl+Y)">
+          <Tooltip title={i18n.t("editor:sceneEditor.redo")}>
             <span>
               <IconButton size="small" onClick={redo} disabled={!canRedo()}>
                 <RedoIcon sx={{ fontSize: 15 }} />
               </IconButton>
             </span>
           </Tooltip>
-          <Tooltip title="保存">
+          <Tooltip title={i18n.t("editor:sceneEditor.save")}>
             <IconButton size="small" onClick={() => void handleSave(true)} color={isDirty ? "primary" : "default"}>
               <SaveIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
           {/* 刀 46：检查点入口 —— 只新增按钮与菜单，不改动撤销/重做/保存任何既有行为。
               菜单本体抽成 panels/CheckpointHistoryMenu（分池呈现 + 打锚/删锚）。 */}
-          <Tooltip title="检查点（历史版本 · 回到任意一版）">
+          <Tooltip title={i18n.t("editor:sceneEditor.checkpoint")}>
             <IconButton size="small" onClick={(e) => { setCpAnchor(e.currentTarget); void refreshCheckpoints(); }}>
               <HistoryIcon sx={{ fontSize: 15 }} />
             </IconButton>
@@ -649,20 +649,20 @@ export function SceneEditor() {
               noWrap
               sx={{ fontSize: 12, fontWeight: 500, color: "text.primary" }}
             >
-              {activeScene?.name || "未选择场景"}
+              {activeScene?.name || i18n.t("editor:sceneEditor.noSceneSelected")}
             </Typography>
             {/* 站点性质徽章：静态/动态一目了然（auto 显示推断结果与来源）；点击直达 API Tab 全局配置改判 */}
             <Tooltip
               title={
                 siteModeInfo.source === "explicit"
-                  ? "站点性质（用户声明）：点击到 API 全局配置修改"
-                  : `站点性质（按内容自动推断）：点击到 API 全局配置显式声明`
+                  ? i18n.t("editor:sceneEditor.siteModeDeclared")
+                  : i18n.t("editor:sceneEditor.siteModeInferred")
               }
             >
               <Chip
                 label={
-                  (siteModeInfo.effective === "static" ? "静态站" : "动态站") +
-                  (siteModeInfo.source === "inferred" ? " · 推断" : "")
+                  (siteModeInfo.effective === "static" ? i18n.t("editor:sceneEditor.staticSite") : i18n.t("editor:sceneEditor.dynamicSite")) +
+                  (siteModeInfo.source === "inferred" ? i18n.t("editor:sceneEditor.inferredSuffix") : "")
                 }
                 size="small"
                 onClick={() => { setRightPanelOpen(true); setRightPanelTab("api"); }}
@@ -678,7 +678,7 @@ export function SceneEditor() {
               />
             </Tooltip>
             {activeScene?.status === "published" && (
-              <Chip label="已发布" size="small" sx={{ height: 16, fontSize: "0.6rem", fontWeight: 600 }} color="success" variant="outlined" />
+              <Chip label={i18n.t("editor:sceneEditor.published")} size="small" sx={{ height: 16, fontSize: "0.6rem", fontWeight: 600 }} color="success" variant="outlined" />
             )}
             <ArrowDropDownIcon sx={{ fontSize: 16, color: "text.secondary" }} />
           </Box>
@@ -703,18 +703,18 @@ export function SceneEditor() {
                     {scene.name}
                   </Typography>
                   <Typography variant="caption" noWrap sx={{ display: "block", fontSize: 11, color: "text.secondary" }}>
-                    {scene.status === "published" ? "已发布" : "草稿"}
+                    {scene.status === "published" ? i18n.t("editor:sceneEditor.published") : i18n.t("editor:sceneEditor.draft")}
                   </Typography>
                 </Box>
                 {scene.id === activeSceneId && (
-                  <Chip label="当前" size="small" color="primary" sx={{ height: 18, fontSize: "0.6rem" }} />
+                  <Chip label={i18n.t("editor:sceneEditor.current")} size="small" color="primary" sx={{ height: 18, fontSize: "0.6rem" }} />
                 )}
               </MenuItem>
             ))}
             <Divider />
             <MenuItem onClick={() => { setSceneMenuAnchor(null); navigate("/websites"); }}>
               <ListItemIcon><AppsIcon fontSize="small" /></ListItemIcon>
-              <ListItemText primary="我的网站" />
+              <ListItemText primary={i18n.t("editor:sceneEditor.mySites")} />
             </MenuItem>
           </Menu>
         </Box>
@@ -789,7 +789,7 @@ export function SceneEditor() {
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
           {/* 刀 53：「让 AI 来搭」——只新增按钮与面板，撤销/重做/保存/预览/发布链路一字未动 */}
-          <Tooltip title="让 AI 来搭：自己读目录、自己操作画布、对话改稿">
+          <Tooltip title={i18n.t("editor:sceneEditor.aiBuild")}>
             <IconButton
               size="small"
               color={aiOpen ? "primary" : "default"}
@@ -800,7 +800,7 @@ export function SceneEditor() {
               <SmartToyIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
-          <Tooltip title={leftPanelOpen ? "收起组件中心" : "展开组件中心"}>
+          <Tooltip title={leftPanelOpen ? i18n.t("editor:sceneEditor.collapseComponents") : i18n.t("editor:sceneEditor.expandComponents")}>
             <IconButton
               size="small"
               onClick={() => setLeftPanelOpen(!leftPanelOpen)}
@@ -811,7 +811,7 @@ export function SceneEditor() {
               <WidgetsIcon sx={{ fontSize: 15 }} />
             </IconButton>
           </Tooltip>
-          <Tooltip title="预览">
+          <Tooltip title={i18n.t("editor:sceneEditor.preview")}>
             <IconButton
               size="small"
               disabled={previewing}
@@ -832,7 +832,7 @@ export function SceneEditor() {
             </IconButton>
           </Tooltip>
           {activeScene && (
-            <Tooltip title={activeScene.status === "published" ? "取消发布" : "发布网站"}>
+            <Tooltip title={activeScene.status === "published" ? i18n.t("editor:sceneEditor.unpublish") : i18n.t("editor:sceneEditor.publish")}>
               <IconButton
                 size="small"
                 onClick={async () => {
@@ -888,9 +888,9 @@ export function SceneEditor() {
             }}
           >
             <Typography variant="caption" sx={{ flex: 1, color: "text.secondary" }}>
-              AI 正在直接修改此场景：改动约 1 秒内自动存库；需回退到其修改前的状态时，使用工具栏「检查点」。
+              {i18n.t("editor:sceneEditor.aiEditing")}
             </Typography>
-            <Tooltip title="收起面板（不会打断 AI 干活）">
+            <Tooltip title={i18n.t("editor:sceneEditor.collapseAiPanel")}>
               <IconButton size="small" onClick={() => setAiOpen(false)}>
                 <ChevronRightIcon sx={{ fontSize: 15 }} />
               </IconButton>
@@ -916,13 +916,13 @@ export function SceneEditor() {
           <Box sx={{ textAlign: "center" }}>
             <LayersIcon sx={{ fontSize: 48, color: "text.disabled", mb: 2 }} />
             <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
-              暂无选中场景
+              {i18n.t("editor:sceneEditor.noSceneTitle")}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              前往「我的网站」创建一个新网站
+              {i18n.t("editor:sceneEditor.noSceneHint")}
             </Typography>
             <Button variant="contained" onClick={() => navigate("/websites")}>
-              我的网站
+              {i18n.t("editor:sceneEditor.mySites")}
             </Button>
           </Box>
         </Box>
@@ -1006,10 +1006,10 @@ export function SceneEditor() {
                 <Chip
                   label={
                     activeScene.status === "draft"
-                      ? "草稿"
+                      ? i18n.t("editor:sceneEditor.draft")
                       : activeScene.status === "published"
-                        ? "已发布"
-                        : "已归档"
+                        ? i18n.t("editor:sceneEditor.published")
+                        : i18n.t("editor:sceneEditor.archived")
                   }
                   size="small"
                   color={
@@ -1056,7 +1056,7 @@ export function SceneEditor() {
                 }}
               >
                 <SettingsIcon sx={{ fontSize: 14 }} />
-                属性
+                {i18n.t("editor:sceneTabs.property")}
               </Box>
               <Box
                 onClick={() => setRightPanelTab("layer")}
@@ -1084,7 +1084,7 @@ export function SceneEditor() {
                 }}
               >
                 <LayersIcon sx={{ fontSize: 14 }} />
-                图层
+                {i18n.t("editor:sceneTabs.layer")}
               </Box>
               <Box
                 onClick={() => setRightPanelTab("canvas")}
@@ -1111,7 +1111,7 @@ export function SceneEditor() {
                   },
                 }}
               >
-                画布
+                {i18n.t("editor:sceneTabs.canvas")}
               </Box>
               {/* 事件 Tab — 始终显示，无选中时展示全局事件图谱 */}
               <Box
@@ -1140,7 +1140,7 @@ export function SceneEditor() {
                   }}
                 >
                   <BoltIcon sx={{ fontSize: 14 }} />
-                  事件
+                  {i18n.t("editor:sceneTabs.events")}
                 </Box>
               <Box
                 onClick={() => setRightPanelTab("api")}

@@ -28,8 +28,9 @@ import { formatCSSValue } from '../../../shared/cssValue';
 import type { SceneComponent } from '../../../types/editor';
 import { CollapsibleSection } from '../property/CollapsibleSection';
 import { fieldSx } from '../property/sharedStyles';
+import { useTranslation } from 'react-i18next';
 
-const BP_LABEL: Record<StyleBreakpoint, string> = { desktop: '桌面基线', tablet: '平板覆盖', mobile: '手机覆盖' };
+const BP_KEY: Record<StyleBreakpoint, string> = { desktop: 'bpDesktop', tablet: 'bpTablet', mobile: 'bpMobile' };
 
 /** MUI 9：html 属性走 slotProps.htmlInput；data-testid 只为测试定位，不参与渲染语义 */
 function htmlInputSlot(testId: string, extra?: { list?: string; onKeyDown?: (e: ReactKeyboardEvent) => void }) {
@@ -37,6 +38,7 @@ function htmlInputSlot(testId: string, extra?: { list?: string; onKeyDown?: (e: 
 }
 
 export function ComponentStyleSection({ component }: { component: SceneComponent }) {
+  const { t } = useTranslation();
   const activeBreakpoint = useEditorStore((s) => s.activeBreakpoint);
   const updateComponent = useEditorStore((s) => s.updateComponent);
 
@@ -75,7 +77,7 @@ export function ComponentStyleSection({ component }: { component: SceneComponent
     if (bp === 'desktop') return false;
     const baseVal = component.style?.[key];
     if (baseVal !== undefined && formatCSSValue(key, baseVal) === value) {
-      setError('与桌面基线同值 ⇒ 不构成覆盖。要真覆盖请给不同的值；想取消这条覆盖，删掉这一行即可');
+      setError(t('editor:styleSection.errSameBaseline'));
       return true;
     }
     return false;
@@ -111,7 +113,7 @@ export function ComponentStyleSection({ component }: { component: SceneComponent
   const addKey = () => {
     const rawKey = newKey.trim();
     if (!rawKey) {
-      setError('先给 CSS 属性名（camelCase 或 kebab-case 都认，入库统一 camelCase）');
+      setError(t('editor:styleSection.errNoKey'));
       return;
     }
     const g = gateStyleWrite({ [rawKey]: newVal });
@@ -130,14 +132,14 @@ export function ComponentStyleSection({ component }: { component: SceneComponent
   const baselineCount = Object.keys(component.style ?? {}).length;
 
   return (
-    <CollapsibleSection title={`实例样式 (${keys.length})`} defaultExpanded={false}>
+    <CollapsibleSection title={t('editor:styleSection.title', { count: keys.length })} defaultExpanded={false}>
       <Typography sx={{ fontSize: 9.5, color: 'text.disabled', mb: 0.5 }}>
-        正在编辑：{BP_LABEL[bp]}
-        {bp !== 'desktop' && baselineCount > 0 ? `（桌面基线另有 ${baselineCount} 键，删覆盖 = 回到基线值）` : ''}
+        {t('editor:styleSection.editing', { bp: t(`editor:styleSection.${BP_KEY[bp]}`) })}
+        {bp !== 'desktop' && baselineCount > 0 ? t('editor:styleSection.baselineNote', { count: baselineCount }) : ''}
       </Typography>
       {keys.length === 0 && (
         <Typography sx={{ fontSize: 10, color: 'text.disabled', py: 0.5 }}>
-          暂无实例样式 —— AI 用 component_style_set 写的、或你自己加的，都会出现在这里（样式只作用于当前这一个组件实例）。
+          {t('editor:styleSection.empty')}
         </Typography>
       )}
       {keys.map((key) => (
@@ -168,7 +170,7 @@ export function ComponentStyleSection({ component }: { component: SceneComponent
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
         <TextField
           size="small"
-          placeholder="属性名"
+          placeholder={t('editor:styleSection.keyPlaceholder')}
           slotProps={htmlInputSlot('style-new-key')}
           value={newKey}
           onChange={(e) => setNewKey(e.target.value)}
@@ -176,7 +178,7 @@ export function ComponentStyleSection({ component }: { component: SceneComponent
         />
         <TextField
           size="small"
-          placeholder="值"
+          placeholder={t('editor:styleSection.valPlaceholder')}
           slotProps={htmlInputSlot('style-new-val', { onKeyDown: (e) => { if (e.key === 'Enter') addKey(); } })}
           value={newVal}
           onChange={(e) => setNewVal(e.target.value)}

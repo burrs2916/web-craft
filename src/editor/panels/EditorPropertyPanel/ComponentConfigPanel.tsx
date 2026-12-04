@@ -12,6 +12,7 @@ import { SensorSprayConfigSection } from '../property/SensorSprayConfigSection';
 import { SchemaFieldRow } from './ConfigFieldRenderer';
 import { resolveConfigFieldValue } from './shared';
 import { resolveComponentConfigForDefinition } from '../../data/resolveComponentConfig';
+import i18n from '../../../core/i18n';
 
 /**
  * 属性栏要不要渲染这个字段 —— 数据源类的字段一律不给，结构内容编辑器例外。
@@ -44,9 +45,13 @@ const WEBSITE_UNAVAILABLE_FIELD_TYPES = new Set([
 ]);
 
 
+// 分组名已词条化（随语言变化），判断必须中英双语覆盖，否则英文态分支失效
+const DATA_SOURCE_GROUP_NAMES = new Set(['数据源', 'Data Source']);
+const COORD_SYSTEM_GROUP_NAMES = new Set(['坐标系', 'Coordinate System']);
+
 export function shouldHidePropertyField(field: ConfigField): boolean {
   if (field.type && WEBSITE_UNAVAILABLE_FIELD_TYPES.has(field.type)) return true;
-  return field.group === '数据源' && field.type !== 'list-editor';
+  return DATA_SOURCE_GROUP_NAMES.has(field.group ?? '') && field.type !== 'list-editor';
 }
 
 
@@ -107,10 +112,10 @@ function CoordinateSystemPreview({ config, form = 'cat-value' }: { config: Recor
   const BAR = '#378ADD';
   const SPLIT = '#B4B2A9';
 
-  const xFallback = horizontal ? 'X · 数值（横向）'
-    : form === 'dual-value' ? 'X · 数值轴' : form === 'dual-cat' ? 'X · 类目轴' : 'X · 类目（纵向）';
-  const yFallback = horizontal ? 'Y · 类目（横向）'
-    : form === 'dual-value' ? 'Y · 数值轴' : form === 'dual-cat' ? 'Y · 类目轴' : 'Y · 数值（纵向）';
+  const xFallback = horizontal ? i18n.t('editor:configPanel.xValH')
+    : form === 'dual-value' ? i18n.t('editor:configPanel.xValAxis') : form === 'dual-cat' ? i18n.t('editor:configPanel.xCatAxis') : i18n.t('editor:configPanel.xCatV');
+  const yFallback = horizontal ? i18n.t('editor:configPanel.yCatH')
+    : form === 'dual-value' ? i18n.t('editor:configPanel.yValAxis') : form === 'dual-cat' ? i18n.t('editor:configPanel.yCatAxis') : i18n.t('editor:configPanel.yValV');
   const xLabel = xName ? `X · ${xName}` : xFallback;
   const yLabel = yName ? `Y · ${yName}` : yFallback;
 
@@ -133,7 +138,7 @@ function CoordinateSystemPreview({ config, form = 'cat-value' }: { config: Recor
 
   return (
     <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 1, p: 0.75, bgcolor: 'action.hover' }}>
-      <svg width="100%" height="150" viewBox="0 0 300 150" role="img" aria-label="坐标系示意（随配置实时变化）">
+      <svg width="100%" height="150" viewBox="0 0 300 150" role="img" aria-label={i18n.t('editor:configPanel.axisPreviewAria')}>
         {showSplit && splitLines}
         {bars}
         {horizontal ? (
@@ -152,7 +157,7 @@ function CoordinateSystemPreview({ config, form = 'cat-value' }: { config: Recor
           </>
         )}
         {!showX && !showY && (
-          <text x={150} y={70} fontSize={11} fill="#A32D2D" textAnchor="middle">两轴均已隐藏：图表只剩柱子，无坐标系</text>
+          <text x={150} y={70} fontSize={11} fill="#A32D2D" textAnchor="middle">{i18n.t('editor:configPanel.bothAxesHidden')}</text>
         )}
       </svg>
     </Box>
@@ -185,9 +190,9 @@ function CoordinateAxisSection({ config, fields, renderField }: {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pt: 0.5, px: 0.25 }}>
       <CoordinateSystemPreview config={config} form={form} />
-      <AxisSectionHead color="#185FA5" text={`X 轴（底部横轴 · 当前：${form === 'dual-value' ? '数值' : form === 'dual-cat' ? '类目' : horizontal ? '数值' : '类目'}）`} />
+      <AxisSectionHead color="#185FA5" text={i18n.t('editor:configPanel.xAxisHead', { kind: i18n.t(form === 'dual-value' || horizontal ? 'editor:configPanel.kindValue' : 'editor:configPanel.kindCategory') })} />
       {renderKeys(xKeys)}
-      <AxisSectionHead color="#3B6D11" text={`Y 轴（左侧纵轴 · 当前：${form === 'dual-value' ? '数值' : form === 'dual-cat' ? '类目' : horizontal ? '类目' : '数值'}）`} />
+      <AxisSectionHead color="#3B6D11" text={i18n.t('editor:configPanel.yAxisHead', { kind: i18n.t(form === 'dual-cat' || horizontal ? 'editor:configPanel.kindCategory' : 'editor:configPanel.kindValue') })} />
       {renderKeys(yKeys)}
       {leftover.map(renderField)}
     </Box>
@@ -258,7 +263,7 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     // 「数据源」组整组过滤，但**结构内容编辑器例外**（见上方注释）——
     // 它是内容不是数据源配置，被一起滤掉等于组件没法填数据。
     if (shouldHidePropertyField(field)) return; // 判据唯一真源：文件顶部的纯函数
-    const group = field.group || '通用';
+    const group = field.group || i18n.t('editor:configPanel.generalGroup');
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group)!.push(field);
   });
@@ -291,6 +296,21 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
     // 内容/网格/日期配色是低频调整项，折叠起来面板才看得完（2026-10-06）
     '单元格',
   ]);
+  // 分组名已词条化（group 随语言返回译文），白名单必须同时覆盖英文值，否则英文态全部默认折叠
+  const PRIORITY_GROUPS_EN = new Set([
+    'Content', 'Typography', 'Color', 'Animation', 'Panel', 'Data Source', 'Panel Style',
+    'Type Selection', 'Basic', 'Line Style', 'Data Points', 'Axis Config', 'Interaction', 'Theme',
+    'Data', 'Coordinate System', 'Axes', 'Series & Comparison', 'Visual Style', 'Auxiliary Elements',
+    'Theme & Motion', 'Style', 'Shape', 'Symbol', 'Grid & Axis Names', 'Series Style', 'Polar',
+    'Dataset', 'Sparkline', 'API Configuration', 'Form Fields', 'UI Style', 'Post-Registration Behavior',
+    'SSO Configuration', 'Token Exchange', 'Authentication Linkage', 'Post-Login Behavior',
+    'OAuth Configuration', 'API Key Configuration', 'Basic Settings', 'Behavior',
+    'Not Logged In Content', 'Gate Behavior', 'Authentication Verification', 'Linkage Configuration',
+    'Advanced Configuration', 'Endpoint Config', 'Response Field Mapping', 'Token Storage Config',
+    'Token Refresh Config', 'Custom headers (multi-tenant etc.)', 'Dynamic Form Params',
+    'Quick Start', 'Form Configuration', 'Advanced Options', 'Show Options',
+    'Dynamic display configuration (mapped from a cache key)', 'Pagination', 'Cells',
+  ]);
 
   const renderField = (field: ConfigField) => (
     <SchemaFieldRow
@@ -307,8 +327,8 @@ export const ComponentConfigPanel = memo(function ComponentConfigPanel({ compone
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
       {Array.from(groups.entries()).map(([group, fields]) => (
-        <CollapsibleSection key={group} title={group} defaultExpanded={groups.size <= 3 || PRIORITY_GROUPS.has(group)}>
-          {group === '坐标系' ? (
+        <CollapsibleSection key={group} title={group} defaultExpanded={groups.size <= 3 || PRIORITY_GROUPS.has(group) || PRIORITY_GROUPS_EN.has(group)}>
+          {COORD_SYSTEM_GROUP_NAMES.has(group) ? (
             <CoordinateAxisSection
               config={component.config}
               fields={fields}

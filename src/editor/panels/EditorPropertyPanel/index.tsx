@@ -21,6 +21,7 @@ import { useEditorStore } from '../../../store/editorStore';
 import { componentRegistry } from '../../registry';
 import { isComponentBlockedBySiteMode, SITE_MODE_STATIC_BLOCK_TEXT } from '../../data/backendRequirement';
 import { useEffectiveSiteMode } from '../apiPanelShared';
+import { useTranslation } from 'react-i18next';
 import { getEffectiveTransform } from '../../../types/editor';
 import { PanelWrapper } from '../../components/PanelWrapper';
 import { CollapsibleSection } from '../property/CollapsibleSection';
@@ -47,6 +48,7 @@ export function EditorPropertyPanelContent({
   onNavigateToApi?: (compId: string) => void;
 }) {
   const selectedIds = useEditorStore((s) => s.selection.selectedIds);
+  const { t } = useTranslation();
   const components = useEditorStore((s) => s.components);
   const updateComponent = useEditorStore((s) => s.updateComponent);
   const updateComponentTransform = useEditorStore((s) => s.updateComponentTransform);
@@ -66,7 +68,7 @@ export function EditorPropertyPanelContent({
     return (
       <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
         <Box sx={{ p: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 12 }}>属性</Typography>
+          <Typography sx={{ fontWeight: 600, fontSize: 12 }}>{t('editor:propertyPanel.title')}</Typography>
         </Box>
         <Box
           sx={{
@@ -80,8 +82,8 @@ export function EditorPropertyPanelContent({
           }}
         >
           <WidgetsIcon sx={{ fontSize: 28, color: 'text.disabled', opacity: 0.4 }} />
-          <Typography sx={{ textAlign: 'center', fontSize: 11, color: 'text.secondary' }}>选择画布中的组件</Typography>
-          <Typography sx={{ textAlign: 'center', fontSize: 9.5, color: 'text.disabled' }}>以编辑其属性</Typography>
+          <Typography sx={{ textAlign: 'center', fontSize: 11, color: 'text.secondary' }}>{t('editor:propertyPanel.emptyHint')}</Typography>
+          <Typography sx={{ textAlign: 'center', fontSize: 9.5, color: 'text.disabled' }}>{t('editor:propertyPanel.emptyHintSub')}</Typography>
         </Box>
       </Box>
     );
@@ -118,7 +120,7 @@ export function EditorPropertyPanelContent({
             sx={{ height: 16, fontSize: 9, '& .MuiChip-label': { px: 0.5 } }}
           />
           <Box sx={{ display: 'flex', gap: 0 }}>
-            <Tooltip title={comp.visible ? '隐藏' : '显示'} arrow enterDelay={400}>
+            <Tooltip title={comp.visible ? t('editor:propertyPanel.hide') : t('editor:propertyPanel.show')} arrow enterDelay={400}>
               <IconButton
                 size="small"
                 onClick={() => updateComponent(comp.id, { visible: !comp.visible })}
@@ -127,7 +129,7 @@ export function EditorPropertyPanelContent({
                 {comp.visible ? <VisibilityIcon sx={{ fontSize: 13 }} /> : <VisibilityOffIcon sx={{ fontSize: 13 }} />}
               </IconButton>
             </Tooltip>
-            <Tooltip title={comp.locked ? '解锁' : '锁定'} arrow enterDelay={400}>
+            <Tooltip title={comp.locked ? t('editor:propertyPanel.unlock') : t('editor:propertyPanel.lock')} arrow enterDelay={400}>
               <IconButton
                 size="small"
                 onClick={() => updateComponent(comp.id, { locked: !comp.locked })}
@@ -136,12 +138,12 @@ export function EditorPropertyPanelContent({
                 {comp.locked ? <LockIcon sx={{ fontSize: 13 }} /> : <LockOpenIcon sx={{ fontSize: 13 }} />}
               </IconButton>
             </Tooltip>
-            <Tooltip title="复制" arrow enterDelay={400}>
+            <Tooltip title={t('editor:propertyPanel.duplicate')} arrow enterDelay={400}>
               <IconButton size="small" onClick={() => duplicateComponent(comp.id)} sx={{ p: 0.2 }}>
                 <ContentCopyIcon sx={{ fontSize: 13 }} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="删除" arrow enterDelay={400}>
+            <Tooltip title={t('editor:propertyPanel.delete')} arrow enterDelay={400}>
               <IconButton size="small" onClick={() => removeComponent(comp.id)} sx={{ p: 0.2, color: 'error.main' }}>
                 <DeleteIcon sx={{ fontSize: 13 }} />
               </IconButton>
@@ -161,12 +163,15 @@ export function EditorPropertyPanelContent({
               onClick={() => setApiConfig({ siteMode: "dynamic" })}
               sx={{ fontSize: 10, py: 0.1, px: 0.75, minWidth: 0, whiteSpace: "nowrap" }}
             >
-              改判动态站
+              {t('editor:propertyPanel.reclassify')}
             </Button>
           }
         >
           <Typography sx={{ fontSize: 10.5, lineHeight: 1.4 }}>
-            {SITE_MODE_STATIC_BLOCK_TEXT}：预览与发布产物中此组件降级渲染，{definition?.backendRequirement === "auth" ? "登录/门禁" : "表单提交"}联动不会生效。
+            {t('editor:propertyPanel.staticBlockMsg', {
+              blockText: SITE_MODE_STATIC_BLOCK_TEXT,
+              linkText: definition?.backendRequirement === "auth" ? t('editor:propertyPanel.linkAuth') : t('editor:propertyPanel.linkForm'),
+            })}
           </Typography>
         </Alert>
       )}
@@ -184,12 +189,12 @@ export function EditorPropertyPanelContent({
               onClick={() => setApiConfig({ siteMode: "dynamic" })}
               sx={{ fontSize: 10, py: 0.1, px: 0.75, minWidth: 0, whiteSpace: "nowrap" }}
             >
-              改判动态站
+              {t('editor:propertyPanel.reclassify')}
             </Button>
           }
         >
           <Typography sx={{ fontSize: 10.5, lineHeight: 1.4 }}>
-            当前为静态站（无后端）：表单「提交到地址」不会生效，产物端降级为诚实告警；收集、校验、GET 跳转仍可用。
+            {t('editor:propertyPanel.staticFormWarn')}
           </Typography>
         </Alert>
       )}
@@ -206,7 +211,7 @@ export function EditorPropertyPanelContent({
           '&::-webkit-scrollbar-thumb': { borderRadius: 2 },
         }}
       >
-        <CollapsibleSection title="位置与大小">
+        <CollapsibleSection title={t('editor:propertyPanel.positionSize')}>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0.5 }}>
             <CompactNumberInput
               label="X"
@@ -232,7 +237,7 @@ export function EditorPropertyPanelContent({
           {definition?.capabilities.rotatable && (
             <Box sx={{ mt: 0.5 }}>
               <CompactNumberInput
-                label="旋转"
+                label={t('editor:propertyPanel.rotation')}
                 value={effectiveTransform.rotation}
                 onChange={(v) => updateComponentTransform(comp.id, { rotation: v })}
                 adornment="°"
@@ -241,12 +246,12 @@ export function EditorPropertyPanelContent({
           )}
         </CollapsibleSection>
 
-        <CollapsibleSection title="层级顺序">
+        <CollapsibleSection title={t('editor:propertyPanel.zOrder')}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.25 }}>
             <Typography sx={{ fontSize: 10.5, color: 'text.secondary' }}>Z-Index</Typography>
             <ZIndexInput value={comp.zIndex} onCommit={(n) => reorderComponent(comp.id, n)} />
             <Box sx={{ flex: 1 }} />
-            <Tooltip title="上移一层" arrow enterDelay={400}>
+            <Tooltip title={t('editor:propertyPanel.moveUp')} arrow enterDelay={400}>
               <span>
                 <IconButton
                   size="small"
@@ -258,7 +263,7 @@ export function EditorPropertyPanelContent({
                 </IconButton>
               </span>
             </Tooltip>
-            <Tooltip title="下移一层" arrow enterDelay={400}>
+            <Tooltip title={t('editor:propertyPanel.moveDown')} arrow enterDelay={400}>
               <span>
                 <IconButton
                   size="small"

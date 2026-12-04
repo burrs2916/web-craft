@@ -113,7 +113,7 @@ describe("契约锁：数据源配置字段仍然必须被滤掉（产品决策�
 describe("契约锁：过滤处的例外写在本文件能看见的地方", () => {
   it("面板过滤确实带上了 list-editor 例外", () => {
     const s = readFileSync(PANEL, "utf8");
-    expect(s).toContain("field.group === '数据源' && field.type !== 'list-editor'");
+    expect(s).toContain("DATA_SOURCE_GROUP_NAMES.has(field.group ?? '') && field.type !== 'list-editor'");
     // 整组过滤的原始意图（数据源统一由系统设置管）不能丢
     expect(s).toContain("WEBSITE_UNAVAILABLE_FIELD_TYPES");
     expect(s).toContain("数据源改由系统设置统一管理");
