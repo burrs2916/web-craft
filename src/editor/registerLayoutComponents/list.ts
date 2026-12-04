@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFields } from "../dataSourceFields";
 
@@ -5,9 +6,9 @@ export function registerList(): void {
   // ─── 列表 ───
   componentRegistry.register({
     type: "list",
-    name: "列表",
+    name: i18n.t("editor:list.name_列表_65"),
     icon: "list",
-    description: "通用列表组件，支持图标/头像、副标题、徽章、分隔线、水平/垂直布局",
+    description: i18n.t("editor:list.description_通用列表组件_支持图标_头像_副标题_61"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -16,9 +17,9 @@ export function registerList(): void {
     minSize: { width: 180, height: 120 },
     defaultConfig: {
       items: [
-        { text: "列表项一", subtext: "", icon: "star", avatarUrl: "", badge: "" },
-        { text: "列表项二", subtext: "", icon: "info", avatarUrl: "", badge: "" },
-        { text: "列表项三", subtext: "", icon: "check_circle", avatarUrl: "", badge: "" },
+        { text: i18n.t("editor:list.text_列表项一_62"), subtext: "", icon: "star", avatarUrl: "", badge: "" },
+        { text: i18n.t("editor:list.text_列表项二_63"), subtext: "", icon: "info", avatarUrl: "", badge: "" },
+        { text: i18n.t("editor:list.text_列表项三_64"), subtext: "", icon: "check_circle", avatarUrl: "", badge: "" },
       ],
       layout: "vertical",
       showDivider: true,
@@ -55,58 +56,58 @@ export function registerList(): void {
     renderer: lazy(() => import("../renderers/ListRenderer").then(m => ({ default: m.ListRenderer }))),
     configSchema: [
       // —— 数据 ——
-      { key: "items", label: "列表数据", type: "list-editor", group: "数据源",
+      { key: "items", label: i18n.t("editor:list.label_列表数据_1"), type: "list-editor", group: i18n.t("editor:list.group_数据源_36"),
         itemLabelKey: "text",
-        addItemLabel: "添加列表项",
-        help: "逐条添加列表项，填写文本、副标题、徽章、图标或头像即可，无需编写代码",
+        addItemLabel: i18n.t("editor:list.addItemLabel_添加列表项_67"),
+        help: i18n.t("editor:list.help_逐条添加列表项_填写文本_副标题_徽_66"),
         itemFields: [
-          { key: "text", label: "文本", type: "text" },
-          { key: "subtext", label: "副标题", type: "text" },
-          { key: "badge", label: "徽章", type: "text" },
-          { key: "icon", label: "图标", type: "icon-picker" },
-          { key: "avatarUrl", label: "头像图片地址", type: "text" },
+          { key: "text", label: i18n.t("editor:list.label_文本_2"), type: "text" },
+          { key: "subtext", label: i18n.t("editor:list.label_副标题_3"), type: "text" },
+          { key: "badge", label: i18n.t("editor:list.label_徽章_4"), type: "text" },
+          { key: "icon", label: i18n.t("editor:list.label_图标_5"), type: "icon-picker" },
+          { key: "avatarUrl", label: i18n.t("editor:list.label_头像图片地址_6"), type: "text" },
         ] },
       // —— 数据源（共享字段组）——
       ...dataSourceSchemaFields,
       // —— 布局 ——
-      { key: "layout", label: "排列方向", type: "select", group: "布局",
+      { key: "layout", label: i18n.t("editor:list.label_排列方向_7"), type: "select", group: i18n.t("editor:list.group_布局_37"),
         options: [
-          { label: "垂直", value: "vertical" },
-          { label: "水平", value: "horizontal" },
+          { label: i18n.t("editor:list.label_垂直_8"), value: "vertical" },
+          { label: i18n.t("editor:list.label_水平_9"), value: "horizontal" },
         ] },
-      { key: "showDivider", label: "分隔线", type: "toggle", group: "布局" },
-      { key: "showIcon", label: "显示图标", type: "toggle", group: "布局" },
-      { key: "itemHeight", label: "项高度", type: "number", min: 32, max: 100, group: "布局" },
-      { key: "gap", label: "项间距", type: "number", min: 0, max: 20, group: "布局" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 30, group: "布局" },
-      { key: "paddingX", label: "水平内边距", type: "number", min: 0, max: 40, group: "布局" },
-      { key: "paddingY", label: "垂直内边距", type: "number", min: 0, max: 40, group: "布局" },
+      { key: "showDivider", label: i18n.t("editor:list.label_分隔线_10"), type: "toggle", group: i18n.t("editor:list.group_布局_38") },
+      { key: "showIcon", label: i18n.t("editor:list.label_显示图标_11"), type: "toggle", group: i18n.t("editor:list.group_布局_39") },
+      { key: "itemHeight", label: i18n.t("editor:list.label_项高度_12"), type: "number", min: 32, max: 100, group: i18n.t("editor:list.group_布局_40") },
+      { key: "gap", label: i18n.t("editor:list.label_项间距_13"), type: "number", min: 0, max: 20, group: i18n.t("editor:list.group_布局_41") },
+      { key: "borderRadius", label: i18n.t("editor:list.label_圆角_14"), type: "number", min: 0, max: 30, group: i18n.t("editor:list.group_布局_42") },
+      { key: "paddingX", label: i18n.t("editor:list.label_水平内边距_15"), type: "number", min: 0, max: 40, group: i18n.t("editor:list.group_布局_43") },
+      { key: "paddingY", label: i18n.t("editor:list.label_垂直内边距_16"), type: "number", min: 0, max: 40, group: i18n.t("editor:list.group_布局_44") },
       // —— 文字 ——
-      { key: "textColor", label: "文字颜色", type: "color", group: "文字" },
-      { key: "textFontSize", label: "文字字号", type: "number", min: 10, max: 24, group: "文字" },
-      { key: "textFontWeight", label: "文字字重", type: "select", group: "文字",
+      { key: "textColor", label: i18n.t("editor:list.label_文字颜色_17"), type: "color", group: i18n.t("editor:list.group_文字_45") },
+      { key: "textFontSize", label: i18n.t("editor:list.label_文字字号_18"), type: "number", min: 10, max: 24, group: i18n.t("editor:list.group_文字_46") },
+      { key: "textFontWeight", label: i18n.t("editor:list.label_文字字重_19"), type: "select", group: i18n.t("editor:list.group_文字_47"),
         options: [
-          { label: "常规", value: "normal" },
-          { label: "中等", value: "medium" },
-          { label: "加粗", value: "bold" },
+          { label: i18n.t("editor:list.label_常规_20"), value: "normal" },
+          { label: i18n.t("editor:list.label_中等_21"), value: "medium" },
+          { label: i18n.t("editor:list.label_加粗_22"), value: "bold" },
         ] },
-      { key: "subtextColor", label: "副标题颜色", type: "color", group: "文字" },
-      { key: "subtextFontSize", label: "副标题字号", type: "number", min: 10, max: 20, group: "文字" },
+      { key: "subtextColor", label: i18n.t("editor:list.label_副标题颜色_23"), type: "color", group: i18n.t("editor:list.group_文字_48") },
+      { key: "subtextFontSize", label: i18n.t("editor:list.label_副标题字号_24"), type: "number", min: 10, max: 20, group: i18n.t("editor:list.group_文字_49") },
       // —— 颜色 ——
-      { key: "bgColor", label: "背景色", type: "color", group: "颜色" },
-      { key: "itemBgColor", label: "项背景色", type: "color", group: "颜色" },
-      { key: "itemHoverColor", label: "悬停色", type: "color", group: "颜色" },
-      { key: "dividerColor", label: "分隔线颜色", type: "color", group: "颜色" },
+      { key: "bgColor", label: i18n.t("editor:list.label_背景色_25"), type: "color", group: i18n.t("editor:list.group_颜色_50") },
+      { key: "itemBgColor", label: i18n.t("editor:list.label_项背景色_26"), type: "color", group: i18n.t("editor:list.group_颜色_51") },
+      { key: "itemHoverColor", label: i18n.t("editor:list.label_悬停色_27"), type: "color", group: i18n.t("editor:list.group_颜色_52") },
+      { key: "dividerColor", label: i18n.t("editor:list.label_分隔线颜色_28"), type: "color", group: i18n.t("editor:list.group_颜色_53") },
       // —— 徽章 ——
-      { key: "badgeColor", label: "徽章文字色", type: "color", group: "徽章" },
-      { key: "badgeBgColor", label: "徽章背景色", type: "color", group: "徽章" },
+      { key: "badgeColor", label: i18n.t("editor:list.label_徽章文字色_29"), type: "color", group: i18n.t("editor:list.group_徽章_54") },
+      { key: "badgeBgColor", label: i18n.t("editor:list.label_徽章背景色_30"), type: "color", group: i18n.t("editor:list.group_徽章_55") },
       // —— 图标 ——
-      { key: "iconSize", label: "图标大小", type: "number", min: 12, max: 40, group: "图标" },
-      { key: "avatarSize", label: "头像大小", type: "number", min: 24, max: 64, group: "图标" },
+      { key: "iconSize", label: i18n.t("editor:list.label_图标大小_31"), type: "number", min: 12, max: 40, group: i18n.t("editor:list.group_图标_56") },
+      { key: "avatarSize", label: i18n.t("editor:list.label_头像大小_32"), type: "number", min: 24, max: 64, group: i18n.t("editor:list.group_图标_57") },
       // —— 边框 ——
-      { key: "borderEnabled", label: "边框", type: "toggle", group: "边框" },
-      { key: "borderColor", label: "边框颜色", type: "color", group: "边框", hidden: (c) => !c.borderEnabled },
-      { key: "borderWidth", label: "边框宽度", type: "number", min: 0, max: 5, group: "边框", hidden: (c) => !c.borderEnabled },
+      { key: "borderEnabled", label: i18n.t("editor:list.label_边框_33"), type: "toggle", group: i18n.t("editor:list.group_边框_58") },
+      { key: "borderColor", label: i18n.t("editor:list.label_边框颜色_34"), type: "color", group: i18n.t("editor:list.group_边框_59"), hidden: (c) => !c.borderEnabled },
+      { key: "borderWidth", label: i18n.t("editor:list.label_边框宽度_35"), type: "number", min: 0, max: 5, group: i18n.t("editor:list.group_边框_60"), hidden: (c) => !c.borderEnabled },
     ],
   });
 }

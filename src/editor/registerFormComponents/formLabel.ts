@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 import { isLocalApiHiddenLocal, scaleFitField, hAlignField, vAlignField } from "./shared";
@@ -6,9 +7,9 @@ import { isLocalApiHiddenLocal, scaleFitField, hAlignField, vAlignField } from "
 export function registerFormLabel(): void {
   componentRegistry.register({
     type: "form-label",
-    name: "标签",
+    name: i18n.t("editor:formLabel.name_标签_45"),
     icon: "label",
-    description: "表单标签文字",
+    description: i18n.t("editor:formLabel.description_表单标签文字_43"),
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,
@@ -16,7 +17,7 @@ export function registerFormLabel(): void {
     defaultSize: { width: 32, height: 22 },
     minSize: { width: 20, height: 18 },
     defaultConfig: {
-      text: "标签",
+      text: i18n.t("editor:formLabel.text_标签_44"),
       suffix: "",
       required: false,
       textColor: "#333333",
@@ -58,47 +59,47 @@ export function registerFormLabel(): void {
     },
     renderer: lazy(() => import("../renderers/FormLabelRenderer").then(m => ({ default: m.FormLabelRenderer }))),
     configSchema: [
-      { key: "text", label: "文字", type: "text", group: "内容", placeholder: "留空则不显示文字",
-        help: "接口模式下作为数据到达前的占位文案" },
-      { key: "suffix", label: "后缀文字", type: "text", group: "内容", placeholder: "如 ：",
-        help: "排在必填星号之前；留空不显示" },
-      { key: "required", label: "必填标记", type: "toggle", group: "内容", help: "在文字后追加星号 *" },
+      { key: "text", label: i18n.t("editor:formLabel.label_文字_1"), type: "text", group: i18n.t("editor:formLabel.group_内容_27"), placeholder: i18n.t("editor:formLabel.placeholder_留空则不显示文字_24"),
+        help: i18n.t("editor:formLabel.help_接口模式下作为数据到达前的占位文案_46") },
+      { key: "suffix", label: i18n.t("editor:formLabel.label_后缀文字_2"), type: "text", group: i18n.t("editor:formLabel.group_内容_28"), placeholder: i18n.t("editor:formLabel.placeholder_如_25"),
+        help: i18n.t("editor:formLabel.help_排在必填星号之前_留空不显示_47") },
+      { key: "required", label: i18n.t("editor:formLabel.label_必填标记_3"), type: "toggle", group: i18n.t("editor:formLabel.group_内容_29"), help: i18n.t("editor:formLabel.help_在文字后追加星号_48") },
       // ── 动态文案（与媒体组/表格组同一条取数骨架，支持认证与非认证两种接入） ──
       ...dataSourceSchemaFieldsNoStatic,
-      { key: "apiTextField", label: "文字取值字段", type: "text", group: "数据源", hidden: isLocalApiHiddenLocal,
-        placeholder: "如 data.name", help: "从接口响应中取该字段作为标签文字；留空依次回退 text → label → name → value → title" },
+      { key: "apiTextField", label: i18n.t("editor:formLabel.label_文字取值字段_4"), type: "text", group: i18n.t("editor:formLabel.group_数据源_30"), hidden: isLocalApiHiddenLocal,
+        placeholder: i18n.t("editor:formLabel.placeholder_如_data_name_26"), help: i18n.t("editor:formLabel.help_从接口响应中取该字段作为标签文字_留_49") },
       scaleFitField,
       // 标签是纯文字，"文字对齐"比通用的"水平对齐"更贴合（选项仍取自同一份受控枚举）
-      { ...hAlignField, label: "文字对齐", help: "文字（自然尺寸）在拖动框内的水平位置" },
+      { ...hAlignField, label: i18n.t("editor:formLabel.label_文字对齐_5"), help: i18n.t("editor:formLabel.help_文字_自然尺寸_在拖动框内的水平位置_50") },
       vAlignField,
-      { key: "textColor", label: "文字颜色", type: "color", group: "样式" },
-      { key: "fontSize", label: "字号", type: "number", min: 10, max: 30, group: "样式" },
-      { key: "fontWeight", label: "文字字重", type: "select", group: "样式", options: [
-        { label: "常规", value: "normal" },
-        { label: "中等", value: "500" },
-        { label: "加粗", value: "bold" },
+      { key: "textColor", label: i18n.t("editor:formLabel.label_文字颜色_6"), type: "color", group: i18n.t("editor:formLabel.group_样式_31") },
+      { key: "fontSize", label: i18n.t("editor:formLabel.label_字号_7"), type: "number", min: 10, max: 30, group: i18n.t("editor:formLabel.group_样式_32") },
+      { key: "fontWeight", label: i18n.t("editor:formLabel.label_文字字重_8"), type: "select", group: i18n.t("editor:formLabel.group_样式_33"), options: [
+        { label: i18n.t("editor:formLabel.label_常规_9"), value: "normal" },
+        { label: i18n.t("editor:formLabel.label_中等_10"), value: "500" },
+        { label: i18n.t("editor:formLabel.label_加粗_11"), value: "bold" },
       ] },
-      { key: "lineHeight", label: "行高", type: "number", min: 1, max: 3, step: 0.05, group: "样式",
-        help: "倍数；默认 1.4375（对齐 MUI FormLabel 约定与发布端）" },
-      { key: "letterSpacing", label: "字间距", type: "number", min: 0, max: 10, step: 0.5, group: "样式",
-        help: "单位 px；0 表示不调整间距" },
-      { key: "textDecoration", label: "文字装饰", type: "select", group: "样式", options: [
-        { label: "无", value: "none" },
-        { label: "下划线", value: "underline" },
-        { label: "删除线", value: "line-through" },
+      { key: "lineHeight", label: i18n.t("editor:formLabel.label_行高_12"), type: "number", min: 1, max: 3, step: 0.05, group: i18n.t("editor:formLabel.group_样式_34"),
+        help: i18n.t("editor:formLabel.help_倍数_默认_1_4375_对齐_MU_51") },
+      { key: "letterSpacing", label: i18n.t("editor:formLabel.label_字间距_13"), type: "number", min: 0, max: 10, step: 0.5, group: i18n.t("editor:formLabel.group_样式_35"),
+        help: i18n.t("editor:formLabel.help_单位_px_0_表示不调整间距_52") },
+      { key: "textDecoration", label: i18n.t("editor:formLabel.label_文字装饰_14"), type: "select", group: i18n.t("editor:formLabel.group_样式_36"), options: [
+        { label: i18n.t("editor:formLabel.label_无_15"), value: "none" },
+        { label: i18n.t("editor:formLabel.label_下划线_16"), value: "underline" },
+        { label: i18n.t("editor:formLabel.label_删除线_17"), value: "line-through" },
       ] },
-      { key: "errorColor", label: "必填星号色", type: "color", group: "样式",
-        hidden: (c) => c.required !== true, help: "仅开启必填标记时生效" },
+      { key: "errorColor", label: i18n.t("editor:formLabel.label_必填星号色_18"), type: "color", group: i18n.t("editor:formLabel.group_样式_37"),
+        hidden: (c) => c.required !== true, help: i18n.t("editor:formLabel.help_仅开启必填标记时生效_53") },
       // ── 外观：让标签能当「小节标题 / 胶囊标签」用（随内容一起等比缩放） ──
-      { key: "bgColor", label: "背景色", type: "color", group: "外观", help: "留空为透明" },
-      { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 60, group: "外观",
-        hidden: (c) => !c.bgColor, help: "有底色时给出左右留白；0 表示不额外留白" },
-      { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 60, group: "外观",
-        hidden: (c) => !c.bgColor, help: "有底色时给出上下留白；0 表示不额外留白" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 4, group: "外观",
-        hidden: (c) => !c.bgColor, help: "档位 ×10 px；4 约为胶囊形" },
-      { key: "opacity", label: "不透明度", type: "number", min: 0, max: 1, step: 0.05, group: "外观",
-        help: "0 完全透明、1 完全不透明" },
+      { key: "bgColor", label: i18n.t("editor:formLabel.label_背景色_19"), type: "color", group: i18n.t("editor:formLabel.group_外观_38"), help: i18n.t("editor:formLabel.help_留空为透明_54") },
+      { key: "paddingX", label: i18n.t("editor:formLabel.label_左右内边距_20"), type: "number", min: 0, max: 60, group: i18n.t("editor:formLabel.group_外观_39"),
+        hidden: (c) => !c.bgColor, help: i18n.t("editor:formLabel.help_有底色时给出左右留白_0_表示不额外_55") },
+      { key: "paddingY", label: i18n.t("editor:formLabel.label_上下内边距_21"), type: "number", min: 0, max: 60, group: i18n.t("editor:formLabel.group_外观_40"),
+        hidden: (c) => !c.bgColor, help: i18n.t("editor:formLabel.help_有底色时给出上下留白_0_表示不额外_56") },
+      { key: "borderRadius", label: i18n.t("editor:formLabel.label_圆角_22"), type: "number", min: 0, max: 4, group: i18n.t("editor:formLabel.group_外观_41"),
+        hidden: (c) => !c.bgColor, help: i18n.t("editor:formLabel.help_档位_10_px_4_约为胶囊形_57") },
+      { key: "opacity", label: i18n.t("editor:formLabel.label_不透明度_23"), type: "number", min: 0, max: 1, step: 0.05, group: i18n.t("editor:formLabel.group_外观_42"),
+        help: i18n.t("editor:formLabel.help_0_完全透明_1_完全不透明_58") },
     ],
   });
 }

@@ -2,6 +2,7 @@
  * 注册认证组件 · 退出登录按钮。
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
 import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
@@ -10,9 +11,9 @@ export function registerAuthLogoutButton(): void {
   // ─── 退出登录按钮 ───
   componentRegistry.register({
     type: "auth-logout-button",
-    name: "退出登录",
+    name: i18n.t("editor:logoutButton.name_退出登录_37"),
     icon: "logout",
-    description: "清除认证状态并跳转，可选调用后端 logout API",
+    description: i18n.t("editor:logoutButton.description_清除认证状态并跳转_可选调用后端_l_35"),
     category: "ccat_auth",
     version: "1.0.0",
     backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-logout-button"],
@@ -21,7 +22,7 @@ export function registerAuthLogoutButton(): void {
     defaultSize: { width: 120, height: 40 },
     minSize: { width: 80, height: 28 },
     defaultConfig: {
-      text: "退出登录",
+      text: i18n.t("editor:logoutButton.text_退出登录_36"),
       redirectUrl: "/login",
       variant: "contained",
       bgColor: "#f44336",
@@ -47,38 +48,38 @@ export function registerAuthLogoutButton(): void {
     },
     renderer: lazy(() => import("../renderers/LogoutButtonRenderer").then(m => ({ default: withStaticSiteAuthGate(m.LogoutButtonRenderer) }))),
     configSchema: [
-      { key: "text", label: "按钮文字", type: "text" , group: "基本配置" },
-      { key: "redirectUrl", label: "跳转地址", type: "text" , group: "基本配置" },
-        { key: "variant", label: "样式", type: "select", group: "基本配置",        options: [
-          { label: "实心", value: "contained" },
-          { label: "描边", value: "outlined" },
-          { label: "文字", value: "text" },
+      { key: "text", label: i18n.t("editor:logoutButton.label_按钮文字_1"), type: "text" , group: i18n.t("editor:logoutButton.group_基本配置_20") },
+      { key: "redirectUrl", label: i18n.t("editor:logoutButton.label_跳转地址_2"), type: "text" , group: i18n.t("editor:logoutButton.group_基本配置_21") },
+        { key: "variant", label: i18n.t("editor:logoutButton.label_样式_3"), type: "select", group: i18n.t("editor:logoutButton.group_基本配置_22"),        options: [
+          { label: i18n.t("editor:logoutButton.label_实心_4"), value: "contained" },
+          { label: i18n.t("editor:logoutButton.label_描边_5"), value: "outlined" },
+          { label: i18n.t("editor:logoutButton.label_文字_6"), value: "text" },
         ],
       },
-      { key: "bgColor", label: "背景色", type: "color" , group: "UI 样式" },
-      { key: "textColor", label: "文字色", type: "color" , group: "UI 样式" },
-      { key: "fontSize", label: "字体大小", type: "slider", min: 10, max: 24, step: 1 , group: "UI 样式" },
-      { key: "borderRadius", label: "圆角", type: "slider", min: 0, max: 20, step: 1 , group: "UI 样式" },
-      { key: "confirmBeforeLogout", label: "退出前确认", type: "toggle" , group: "行为" },
-      { key: "confirmText", label: "确认提示", type: "text", hidden: (c) => !c.confirmBeforeLogout , group: "行为" },
-      { key: "callLogoutApi", label: "调用后端退出 API", type: "toggle" , group: "行为" },
-      { key: "logoutApiUrl", label: "退出 API 地址", type: "text", hidden: (c) => !c.callLogoutApi , group: "行为" },
-        { key: "logoutMethod", label: "退出 API 方法", type: "select", group: "行为",        options: [
+      { key: "bgColor", label: i18n.t("editor:logoutButton.label_背景色_7"), type: "color" , group: i18n.t("editor:logoutButton.group_UI_样式_23") },
+      { key: "textColor", label: i18n.t("editor:logoutButton.label_文字色_8"), type: "color" , group: i18n.t("editor:logoutButton.group_UI_样式_24") },
+      { key: "fontSize", label: i18n.t("editor:logoutButton.label_字体大小_9"), type: "slider", min: 10, max: 24, step: 1 , group: i18n.t("editor:logoutButton.group_UI_样式_25") },
+      { key: "borderRadius", label: i18n.t("editor:logoutButton.label_圆角_10"), type: "slider", min: 0, max: 20, step: 1 , group: i18n.t("editor:logoutButton.group_UI_样式_26") },
+      { key: "confirmBeforeLogout", label: i18n.t("editor:logoutButton.label_退出前确认_11"), type: "toggle" , group: i18n.t("editor:logoutButton.group_行为_27") },
+      { key: "confirmText", label: i18n.t("editor:logoutButton.label_确认提示_12"), type: "text", hidden: (c) => !c.confirmBeforeLogout , group: i18n.t("editor:logoutButton.group_行为_28") },
+      { key: "callLogoutApi", label: i18n.t("editor:logoutButton.label_调用后端退出_API_13"), type: "toggle" , group: i18n.t("editor:logoutButton.group_行为_29") },
+      { key: "logoutApiUrl", label: i18n.t("editor:logoutButton.label_退出_API_地址_14"), type: "text", hidden: (c) => !c.callLogoutApi , group: i18n.t("editor:logoutButton.group_行为_30") },
+        { key: "logoutMethod", label: i18n.t("editor:logoutButton.label_退出_API_方法_15"), type: "select", group: i18n.t("editor:logoutButton.group_行为_31"),        options: [
           { label: "POST", value: "POST" },
           { label: "GET", value: "GET" },
           { label: "DELETE", value: "DELETE" },
         ],
         hidden: (c) => !c.callLogoutApi,
       },
-      { key: "syncWithLoginForm", label: "与登录组件同步配置", type: "toggle", defaultValue: true, help: "开启时自动跟随登录表单的 Token 存储方式与键名", group: "联动配置" },
-      { key: "tokenKey", label: "Token 键名", type: "text", placeholder: "auth_token", help: "必须与登录组件的 Token 键名一致，否则退出时无法清除正确的 token", hidden: (c) => c.syncWithLoginForm !== false, group: "联动配置" },
-        { key: "tokenStorage", label: "存储方式", type: "select", group: "联动配置",
+      { key: "syncWithLoginForm", label: i18n.t("editor:logoutButton.label_与登录组件同步配置_16"), type: "toggle", defaultValue: true, help: i18n.t("editor:logoutButton.help_开启时自动跟随登录表单的_Token_38"), group: i18n.t("editor:logoutButton.group_联动配置_32") },
+      { key: "tokenKey", label: i18n.t("editor:logoutButton.label_Token_键名_17"), type: "text", placeholder: "auth_token", help: i18n.t("editor:logoutButton.help_必须与登录组件的_Token_键名一_39"), hidden: (c) => c.syncWithLoginForm !== false, group: i18n.t("editor:logoutButton.group_联动配置_33") },
+        { key: "tokenStorage", label: i18n.t("editor:logoutButton.label_存储方式_18"), type: "select", group: i18n.t("editor:logoutButton.group_联动配置_34"),
         options: [
           { label: "localStorage", value: "localStorage" },
           { label: "sessionStorage", value: "sessionStorage" },
-          { label: "内存（刷新页面后清除）", value: "memory" },
+          { label: i18n.t("editor:logoutButton.label_内存_刷新页面后清除_19"), value: "memory" },
         ],
-        help: "内存模式仅限单页应用，多页面站点请用 localStorage/sessionStorage",
+        help: i18n.t("editor:logoutButton.help_内存模式仅限单页应用_多页面站点请用_40"),
         hidden: (c) => c.syncWithLoginForm !== false,
       },
     ],

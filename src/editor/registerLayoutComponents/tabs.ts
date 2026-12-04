@@ -1,12 +1,13 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 
 export function registerTabs(): void {
   // ─── Tabs 标签页 ───
   componentRegistry.register({
     type: "tabs",
-    name: "标签页",
+    name: i18n.t("editor:tabs.name_标签页_51"),
     icon: "tab",
-    description: "标签页组件，支持多标签切换内容，4种形态+4个方向，内容区可嵌入任意组件",
+    description: i18n.t("editor:tabs.description_标签页组件_支持多标签切换内容_4种_50"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -49,44 +50,44 @@ export function registerTabs(): void {
     renderer: lazy(() => import("../renderers/TabsRenderer").then(m => ({ default: m.TabsRenderer }))),
     configSchema: [
       // —— 标签 ——
-      { key: "tabs", label: "标签列表", type: "tab-editor", group: "标签" },
+      { key: "tabs", label: i18n.t("editor:tabs.label_标签列表_1"), type: "tab-editor", group: i18n.t("editor:tabs.group_标签_31") },
       // —— 形态 ——
-      { key: "tabPosition", label: "标签位置", type: "select", options: [
-        { label: "顶部", value: "top" },
-        { label: "底部", value: "bottom" },
-        { label: "左侧", value: "left" },
-        { label: "右侧", value: "right" },
-      ], group: "形态" },
-      { key: "variant", label: "标签样式", type: "select", options: [
-        { label: "下划线", value: "underline" },
-        { label: "胶囊", value: "pill" },
-        { label: "卡片", value: "card" },
-        { label: "分段", value: "segmented" },
-      ], group: "形态" },
-      { key: "tabSize", label: "标签尺寸", type: "select", options: [
-        { label: "小", value: "small" },
-        { label: "中", value: "medium" },
-        { label: "大", value: "large" },
-      ], group: "形态" },
-      { key: "tabGap", label: "标签间距", type: "number", min: 0, max: 20, group: "形态" },
+      { key: "tabPosition", label: i18n.t("editor:tabs.label_标签位置_2"), type: "select", options: [
+        { label: i18n.t("editor:tabs.label_顶部_3"), value: "top" },
+        { label: i18n.t("editor:tabs.label_底部_4"), value: "bottom" },
+        { label: i18n.t("editor:tabs.label_左侧_5"), value: "left" },
+        { label: i18n.t("editor:tabs.label_右侧_6"), value: "right" },
+      ], group: i18n.t("editor:tabs.group_形态_32") },
+      { key: "variant", label: i18n.t("editor:tabs.label_标签样式_7"), type: "select", options: [
+        { label: i18n.t("editor:tabs.label_下划线_8"), value: "underline" },
+        { label: i18n.t("editor:tabs.label_胶囊_9"), value: "pill" },
+        { label: i18n.t("editor:tabs.label_卡片_10"), value: "card" },
+        { label: i18n.t("editor:tabs.label_分段_11"), value: "segmented" },
+      ], group: i18n.t("editor:tabs.group_形态_33") },
+      { key: "tabSize", label: i18n.t("editor:tabs.label_标签尺寸_12"), type: "select", options: [
+        { label: i18n.t("editor:tabs.label_小_13"), value: "small" },
+        { label: i18n.t("editor:tabs.label_中_14"), value: "medium" },
+        { label: i18n.t("editor:tabs.label_大_15"), value: "large" },
+      ], group: i18n.t("editor:tabs.group_形态_34") },
+      { key: "tabGap", label: i18n.t("editor:tabs.label_标签间距_16"), type: "number", min: 0, max: 20, group: i18n.t("editor:tabs.group_形态_35") },
       // —— 标签颜色 ——
-      { key: "tabColor", label: "标签文字色", type: "color", group: "标签颜色" },
-      { key: "activeTabColor", label: "激活文字色", type: "color", group: "标签颜色" },
-      { key: "tabBg", label: "标签背景色", type: "color", group: "标签颜色" },
-      { key: "activeTabBg", label: "激活背景色", type: "color", group: "标签颜色",
+      { key: "tabColor", label: i18n.t("editor:tabs.label_标签文字色_17"), type: "color", group: i18n.t("editor:tabs.group_标签颜色_36") },
+      { key: "activeTabColor", label: i18n.t("editor:tabs.label_激活文字色_18"), type: "color", group: i18n.t("editor:tabs.group_标签颜色_37") },
+      { key: "tabBg", label: i18n.t("editor:tabs.label_标签背景色_19"), type: "color", group: i18n.t("editor:tabs.group_标签颜色_38") },
+      { key: "activeTabBg", label: i18n.t("editor:tabs.label_激活背景色_20"), type: "color", group: i18n.t("editor:tabs.group_标签颜色_39"),
         hidden: (c) => c.variant === "underline" },
-      { key: "indicatorColor", label: "指示线/填充色", type: "color", group: "标签颜色" },
-      { key: "indicatorWidth", label: "指示线粗细", type: "number", min: 1, max: 10, group: "标签颜色",
+      { key: "indicatorColor", label: i18n.t("editor:tabs.label_指示线_填充色_21"), type: "color", group: i18n.t("editor:tabs.group_标签颜色_40") },
+      { key: "indicatorWidth", label: i18n.t("editor:tabs.label_指示线粗细_22"), type: "number", min: 1, max: 10, group: i18n.t("editor:tabs.group_标签颜色_41"),
         hidden: (c) => c.variant !== "underline" },
       // —— 内容区 ——
-      { key: "contentBgEnabled", label: "内容背景", type: "toggle", group: "内容区" },
-      { key: "contentBg", label: "背景色", type: "color", group: "内容区", hidden: (c) => !c.contentBgEnabled },
-      { key: "contentBorderEnabled", label: "内容边框", type: "toggle", group: "内容区" },
-      { key: "contentBorderColor", label: "边框颜色", type: "color", group: "内容区", hidden: (c) => !c.contentBorderEnabled },
-      { key: "contentBorderWidth", label: "边框宽度", type: "number", min: 0, max: 10, group: "内容区", hidden: (c) => !c.contentBorderEnabled },
-      { key: "contentPaddingX", label: "水平内边距", type: "number", min: 0, max: 200, group: "内容区" },
-      { key: "contentPaddingY", label: "垂直内边距", type: "number", min: 0, max: 200, group: "内容区" },
-      { key: "contentRadius", label: "圆角", type: "number", min: 0, max: 50, group: "内容区" },
+      { key: "contentBgEnabled", label: i18n.t("editor:tabs.label_内容背景_23"), type: "toggle", group: i18n.t("editor:tabs.group_内容区_42") },
+      { key: "contentBg", label: i18n.t("editor:tabs.label_背景色_24"), type: "color", group: i18n.t("editor:tabs.group_内容区_43"), hidden: (c) => !c.contentBgEnabled },
+      { key: "contentBorderEnabled", label: i18n.t("editor:tabs.label_内容边框_25"), type: "toggle", group: i18n.t("editor:tabs.group_内容区_44") },
+      { key: "contentBorderColor", label: i18n.t("editor:tabs.label_边框颜色_26"), type: "color", group: i18n.t("editor:tabs.group_内容区_45"), hidden: (c) => !c.contentBorderEnabled },
+      { key: "contentBorderWidth", label: i18n.t("editor:tabs.label_边框宽度_27"), type: "number", min: 0, max: 10, group: i18n.t("editor:tabs.group_内容区_46"), hidden: (c) => !c.contentBorderEnabled },
+      { key: "contentPaddingX", label: i18n.t("editor:tabs.label_水平内边距_28"), type: "number", min: 0, max: 200, group: i18n.t("editor:tabs.group_内容区_47") },
+      { key: "contentPaddingY", label: i18n.t("editor:tabs.label_垂直内边距_29"), type: "number", min: 0, max: 200, group: i18n.t("editor:tabs.group_内容区_48") },
+      { key: "contentRadius", label: i18n.t("editor:tabs.label_圆角_30"), type: "number", min: 0, max: 50, group: i18n.t("editor:tabs.group_内容区_49") },
     ],
   });
 }

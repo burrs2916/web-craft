@@ -3,7 +3,7 @@
     "name": "WebCraft",
     "version": "0.6.2",
     "lang_en": "EN",
-    "lang_zh": "中文"
+    "lang_zh": "Chinese"
   },
   "menu": {
     "navigation": "Navigation",
@@ -99,7 +99,7 @@
   },
   "language": {
     "title": "Language",
-    "zh": "中文",
+    "zh": "Chinese",
     "en": "English",
     "switch": "Switch Language"
   },

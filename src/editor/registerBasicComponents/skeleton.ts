@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import {
   bindVisibilitySchemaFields,
@@ -6,9 +7,9 @@ import {
 export function registerSkeleton(): void {
   componentRegistry.register({
     type: "skeleton",
-    name: "骨架屏",
+    name: i18n.t("editor:skeleton.name_骨架屏_36"),
     icon: "view_agenda",
-    description: "内容加载占位，支持预设模板与自定义行布局，可由接口探测驱动显隐",
+    description: i18n.t("editor:skeleton.description_内容加载占位_支持预设模板与自定义行_35"),
     category: "ccat_basic",
     version: "2.0.0",
     builtIn: true,
@@ -40,38 +41,38 @@ export function registerSkeleton(): void {
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/SkeletonRenderer").then((m) => ({ default: m.SkeletonRenderer }))),
-    events: [{ id: "click", name: "点击" }],
+    events: [{ id: "click", name: i18n.t("editor:skeleton.name_点击_37") }],
     actions: [],
     configSchema: [
       ...bindVisibilitySchemaFields,
       // ── 骨架内容 ──
-      { key: "preset", label: "预设模板", type: "text", group: "内容", help: "如 card；custom 为手动配置" },
-      { key: "layout", label: "布局", type: "select", group: "内容",
+      { key: "preset", label: i18n.t("editor:skeleton.label_预设模板_1"), type: "text", group: i18n.t("editor:skeleton.group_内容_21"), help: i18n.t("editor:skeleton.help_如_card_custom_为手动配_38") },
+      { key: "layout", label: i18n.t("editor:skeleton.label_布局_2"), type: "select", group: i18n.t("editor:skeleton.group_内容_22"),
         options: [
-          { label: "简洁", value: "simple" },
-          { label: "卡片", value: "card" },
+          { label: i18n.t("editor:skeleton.label_简洁_3"), value: "simple" },
+          { label: i18n.t("editor:skeleton.label_卡片_4"), value: "card" },
         ],
       },
-      { key: "rows", label: "行配置", type: "list-editor", group: "内容", itemLabelKey: "label", addItemLabel: "添加行", maxItems: 12,
-        itemFields: [{ key: "label", label: "标签", type: "text" }] },
+      { key: "rows", label: i18n.t("editor:skeleton.label_行配置_5"), type: "list-editor", group: i18n.t("editor:skeleton.group_内容_23"), itemLabelKey: "label", addItemLabel: i18n.t("editor:skeleton.addItemLabel_添加行_40"), maxItems: 12,
+        itemFields: [{ key: "label", label: i18n.t("editor:skeleton.label_标签_6"), type: "text" }] },
       // ── 样式 ──
-      { key: "baseColor", label: "底色", type: "color", group: "样式" },
-      { key: "highlightColor", label: "高亮色", type: "color", group: "样式" },
-      { key: "animation", label: "动画", type: "select", group: "样式",
+      { key: "baseColor", label: i18n.t("editor:skeleton.label_底色_7"), type: "color", group: i18n.t("editor:skeleton.group_样式_24") },
+      { key: "highlightColor", label: i18n.t("editor:skeleton.label_高亮色_8"), type: "color", group: i18n.t("editor:skeleton.group_样式_25") },
+      { key: "animation", label: i18n.t("editor:skeleton.label_动画_9"), type: "select", group: i18n.t("editor:skeleton.group_样式_26"),
         options: [
-          { label: "无", value: "none" },
-          { label: "波浪", value: "wave" },
-          { label: "闪烁", value: "pulse" },
+          { label: i18n.t("editor:skeleton.label_无_10"), value: "none" },
+          { label: i18n.t("editor:skeleton.label_波浪_11"), value: "wave" },
+          { label: i18n.t("editor:skeleton.label_闪烁_12"), value: "pulse" },
         ],
       },
-      { key: "animationDuration", label: "动画时长(ms)", type: "number", group: "样式", min: 200, defaultValue: 1500 },
-      { key: "gap", label: "间距(px)", type: "number", group: "样式", min: 0, defaultValue: 10 },
-      { key: "paddingX", label: "内边距X", type: "number", group: "样式", min: 0, defaultValue: 16 },
-      { key: "paddingY", label: "内边距Y", type: "number", group: "样式", min: 0, defaultValue: 16 },
-      { key: "borderRadius", label: "圆角(px)", type: "number", group: "样式", min: 0, defaultValue: 4 },
-      { key: "bgColor", label: "背景色", type: "color", group: "样式", defaultValue: "transparent" },
-      { key: "avatarSize", label: "头像尺寸", type: "number", group: "样式", min: 0, defaultValue: 40, help: "布局含头像时生效" },
-      { key: "avatarGap", label: "头像间距", type: "number", group: "样式", min: 0, defaultValue: 12 },
+      { key: "animationDuration", label: i18n.t("editor:skeleton.label_动画时长_ms_13"), type: "number", group: i18n.t("editor:skeleton.group_样式_27"), min: 200, defaultValue: 1500 },
+      { key: "gap", label: i18n.t("editor:skeleton.label_间距_px_14"), type: "number", group: i18n.t("editor:skeleton.group_样式_28"), min: 0, defaultValue: 10 },
+      { key: "paddingX", label: i18n.t("editor:skeleton.label_内边距X_15"), type: "number", group: i18n.t("editor:skeleton.group_样式_29"), min: 0, defaultValue: 16 },
+      { key: "paddingY", label: i18n.t("editor:skeleton.label_内边距Y_16"), type: "number", group: i18n.t("editor:skeleton.group_样式_30"), min: 0, defaultValue: 16 },
+      { key: "borderRadius", label: i18n.t("editor:skeleton.label_圆角_px_17"), type: "number", group: i18n.t("editor:skeleton.group_样式_31"), min: 0, defaultValue: 4 },
+      { key: "bgColor", label: i18n.t("editor:skeleton.label_背景色_18"), type: "color", group: i18n.t("editor:skeleton.group_样式_32"), defaultValue: "transparent" },
+      { key: "avatarSize", label: i18n.t("editor:skeleton.label_头像尺寸_19"), type: "number", group: i18n.t("editor:skeleton.group_样式_33"), min: 0, defaultValue: 40, help: i18n.t("editor:skeleton.help_布局含头像时生效_39") },
+      { key: "avatarGap", label: i18n.t("editor:skeleton.label_头像间距_20"), type: "number", group: i18n.t("editor:skeleton.group_样式_34"), min: 0, defaultValue: 12 },
     ],
   });
 }

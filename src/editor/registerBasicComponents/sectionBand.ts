@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { BAND_GRADIENT_DIRECTION_VALUES } from "../renderers/sectionBandShared";
 
@@ -31,10 +32,9 @@ const GRADIENT_DIRECTION_OPTIONS = BAND_GRADIENT_DIRECTION_VALUES.map((v) => ({
 export function registerSectionBand(): void {
   componentRegistry.register({
     type: "section-band",
-    name: "通栏版式段",
+    name: i18n.t("editor:sectionBand.name_通栏版式段_45"),
     icon: "view_agenda",
-    description:
-      "内容站通栏区块骨架：色带背景 + 内容居中限宽 + 标题/引导语槽（标题可渐变字、色带可留空随主题令牌）",
+    description: i18n.t("editor:sectionBand.description_内容站通栏区块骨架_色带背景_内容居_44"),
     category: "ccat_basic",
     version: "1.0.0",
     builtIn: true,
@@ -42,7 +42,7 @@ export function registerSectionBand(): void {
     defaultSize: { width: 1440, height: 420 },
     minSize: { width: 640, height: 120 },
     defaultConfig: {
-      title: "版块标题",
+      title: i18n.t("editor:sectionBand.title_版块标题_43"),
       lead: "一段引导语，说明这个版块讲什么。",
       titleFontSize: 30,
       leadFontSize: 15,
@@ -68,47 +68,47 @@ export function registerSectionBand(): void {
     renderer: lazy(() => import("../renderers/SectionBandRenderer").then(m => ({ default: m.SectionBandRenderer }))),
     configSchema: [
       // —— 内容（空槽诚实不渲染）——
-      { key: "title", label: "标题", type: "text", group: "内容", help: "留空 = 不渲染标题槽" },
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 12, max: 96, group: "内容" },
-      { key: "lead", label: "引导语", type: "textarea", group: "内容", help: "留空 = 不渲染；换行按原样呈现" },
-      { key: "leadFontSize", label: "引导语字号", type: "number", min: 10, max: 40, group: "内容" },
+      { key: "title", label: i18n.t("editor:sectionBand.label_标题_1"), type: "text", group: i18n.t("editor:sectionBand.group_内容_24"), help: i18n.t("editor:sectionBand.help_留空_不渲染标题槽_46") },
+      { key: "titleFontSize", label: i18n.t("editor:sectionBand.label_标题字号_2"), type: "number", min: 12, max: 96, group: i18n.t("editor:sectionBand.group_内容_25") },
+      { key: "lead", label: i18n.t("editor:sectionBand.label_引导语_3"), type: "textarea", group: i18n.t("editor:sectionBand.group_内容_26"), help: i18n.t("editor:sectionBand.help_留空_不渲染_换行按原样呈现_47") },
+      { key: "leadFontSize", label: i18n.t("editor:sectionBand.label_引导语字号_4"), type: "number", min: 10, max: 40, group: i18n.t("editor:sectionBand.group_内容_27") },
       // —— 标题渐变（契约键唯一语境 = 标题渐变字；词表照 text 先例逐字同名）——
-      { key: "gradientEnabled", label: "标题渐变字", type: "toggle", group: "标题渐变" },
-      { key: "gradientFrom", label: "渐变起始色", type: "color", group: "标题渐变", hidden: (c) => c.gradientEnabled !== true },
-      { key: "gradientTo", label: "渐变终止色", type: "color", group: "标题渐变", hidden: (c) => c.gradientEnabled !== true },
-      { key: "gradientDirection", label: "渐变方向", type: "select", group: "标题渐变", hidden: (c) => c.gradientEnabled !== true,
+      { key: "gradientEnabled", label: i18n.t("editor:sectionBand.label_标题渐变字_5"), type: "toggle", group: i18n.t("editor:sectionBand.group_标题渐变_28") },
+      { key: "gradientFrom", label: i18n.t("editor:sectionBand.label_渐变起始色_6"), type: "color", group: i18n.t("editor:sectionBand.group_标题渐变_29"), hidden: (c) => c.gradientEnabled !== true },
+      { key: "gradientTo", label: i18n.t("editor:sectionBand.label_渐变终止色_7"), type: "color", group: i18n.t("editor:sectionBand.group_标题渐变_30"), hidden: (c) => c.gradientEnabled !== true },
+      { key: "gradientDirection", label: i18n.t("editor:sectionBand.label_渐变方向_8"), type: "select", group: i18n.t("editor:sectionBand.group_标题渐变_31"), hidden: (c) => c.gradientEnabled !== true,
         options: GRADIENT_DIRECTION_OPTIONS },
       // —— 颜色（留空 = 随主题令牌联动；显式填色 = 钉死）——
-      { key: "titleColor", label: "标题色", type: "color", group: "颜色",
+      { key: "titleColor", label: i18n.t("editor:sectionBand.label_标题色_9"), type: "color", group: i18n.t("editor:sectionBand.group_颜色_32"),
         hidden: (c) => c.gradientEnabled === true,
-        help: "留空随主题令牌 var(--wc-text-heading)；开启渐变字时本项不参与" },
-      { key: "leadColor", label: "引导语色", type: "color", group: "颜色",
-        help: "留空随主题令牌 var(--wc-text-body)" },
+        help: i18n.t("editor:sectionBand.help_留空随主题令牌_var_wc_tex_48") },
+      { key: "leadColor", label: i18n.t("editor:sectionBand.label_引导语色_10"), type: "color", group: i18n.t("editor:sectionBand.group_颜色_33"),
+        help: i18n.t("editor:sectionBand.help_留空随主题令牌_var_wc_tex_49") },
       // —— 背景 ——
-      { key: "bgKind", label: "背景", type: "select", group: "背景",
+      { key: "bgKind", label: i18n.t("editor:sectionBand.label_背景_11"), type: "select", group: i18n.t("editor:sectionBand.group_背景_34"),
         options: [
-          { label: "无底（透出页面背景）", value: "none" },
-          { label: "色带", value: "color" },
+          { label: i18n.t("editor:sectionBand.label_无底_透出页面背景_12"), value: "none" },
+          { label: i18n.t("editor:sectionBand.label_色带_13"), value: "color" },
         ],
-        help: "渐变底本刀不立词：等反推真机撞到局部渐变色带再裁词表（对账 r224）" },
-      { key: "bgColor", label: "色带底色", type: "color", group: "背景", hidden: (c) => c.bgKind !== "color",
-        help: "留空随主题令牌 var(--wc-surface)；半透明面板感可填 rgba(…,0.5)" },
+        help: i18n.t("editor:sectionBand.help_渐变底本刀不立词_等反推真机撞到局部_50") },
+      { key: "bgColor", label: i18n.t("editor:sectionBand.label_色带底色_14"), type: "color", group: i18n.t("editor:sectionBand.group_背景_35"), hidden: (c) => c.bgKind !== "color",
+        help: i18n.t("editor:sectionBand.help_留空随主题令牌_var_wc_sur_51") },
       // —— 分隔线 ——
-      { key: "dividerEnabled", label: "底部分隔线", type: "toggle", group: "分隔线" },
-      { key: "dividerColor", label: "分隔线色", type: "color", group: "分隔线", hidden: (c) => c.dividerEnabled !== true,
-        help: "留空随主题令牌 var(--wc-border)" },
+      { key: "dividerEnabled", label: i18n.t("editor:sectionBand.label_底部分隔线_15"), type: "toggle", group: i18n.t("editor:sectionBand.group_分隔线_36") },
+      { key: "dividerColor", label: i18n.t("editor:sectionBand.label_分隔线色_16"), type: "color", group: i18n.t("editor:sectionBand.group_分隔线_37"), hidden: (c) => c.dividerEnabled !== true,
+        help: i18n.t("editor:sectionBand.help_留空随主题令牌_var_wc_bor_52") },
       // —— 版式（裁决单一事实源 sectionBandShared）——
-      { key: "align", label: "内容对齐", type: "select", group: "版式",
+      { key: "align", label: i18n.t("editor:sectionBand.label_内容对齐_17"), type: "select", group: i18n.t("editor:sectionBand.group_版式_38"),
         options: [
-          { label: "居中", value: "center" },
-          { label: "左", value: "left" },
+          { label: i18n.t("editor:sectionBand.label_居中_18"), value: "center" },
+          { label: i18n.t("editor:sectionBand.label_左_19"), value: "left" },
         ] },
-      { key: "contentMaxWidth", label: "内容限宽", type: "number", min: 320, max: 3840, group: "版式",
-        help: "band 通栏、内容居中限宽（参考站 860~1000px 惯例）" },
-      { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 480, group: "版式" },
-      { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 240, group: "版式" },
-      { key: "radius", label: "色带圆角", type: "number", min: 0, max: 96, group: "版式",
-        help: "0 = 直角通栏；>0 = 半透明面板感" },
+      { key: "contentMaxWidth", label: i18n.t("editor:sectionBand.label_内容限宽_20"), type: "number", min: 320, max: 3840, group: i18n.t("editor:sectionBand.group_版式_39"),
+        help: i18n.t("editor:sectionBand.help_band_通栏_内容居中限宽_参考站_53") },
+      { key: "paddingY", label: i18n.t("editor:sectionBand.label_上下内边距_21"), type: "number", min: 0, max: 480, group: i18n.t("editor:sectionBand.group_版式_40") },
+      { key: "paddingX", label: i18n.t("editor:sectionBand.label_左右内边距_22"), type: "number", min: 0, max: 240, group: i18n.t("editor:sectionBand.group_版式_41") },
+      { key: "radius", label: i18n.t("editor:sectionBand.label_色带圆角_23"), type: "number", min: 0, max: 96, group: i18n.t("editor:sectionBand.group_版式_42"),
+        help: i18n.t("editor:sectionBand.help_0_直角通栏_0_半透明面板感_54") },
     ],
   });
 }

@@ -15,8 +15,23 @@ const nsIdx = args.indexOf('--ns');
 const explicitNs = nsIdx >= 0 ? args[nsIdx + 1] : null;
 const files = args.filter(a => !a.startsWith('--') && a !== explicitNs);
 
-const zhChar = '[\u4e00-\u9fff]';
+const zhChar = '[\\u4e00-\\u9fff\\u3000-\\u303f\\uff00-\\uffef]';
 const hasZh = (s) => new RegExp(zhChar).test(s);
+const CJK_G = new RegExp(zhChar);
+
+// JSX 属性位置判定（仅 .tsx）：attr="..." / attr=`...` 的 = 两侧无空格且前一字符为
+// 标识符字符 —— prettier 格式下赋值语句必带空格（a = "x"），故该形态基本只出现在
+// JSX 属性。替换结果必须包 {}，否则 JSX 语法错误（placeholder=i18n.t(...) 非法）。
+const isJsxAttrPos = (str, off, isTsx) => {
+  if (!isTsx || off < 2) return false;
+  if (str[off - 1] !== '=') return false;
+  const prev = str[off - 2];
+  if (prev === '=' || prev === '!' || prev === '>' || prev === '<' || prev === ' ') return false;
+  return /[\w$]/.test(prev);
+};
+// 模块标识符/资源路径：import/export from、require()、动态 import()、url() —— 不可翻译
+const isModuleSpecifier = (str, off) =>
+  /\bfrom\s*$|\bimport\s*\(?\s*$|\brequire\s*\(\s*$|\burl\s*\(\s*$/.test(str.slice(0, off));
 
 function nsOf(file) {
   if (explicitNs) return explicitNs;
@@ -46,15 +61,49 @@ for (const relFile of files) {
     let line = lines[i];
     if (!hasZh(line) || isCommentLine(line)) continue;
 
+    // pass 0：行内 // 注释屏蔽 —— 注释里的引号会让 pass2 跨界匹配（把注释中文
+    // 与前面字符串的闭引号拼成一个"字符串"），先摘出注释、行尾原样恢复
+    const comments = [];
+    line = line.replace(/(^|[^:])\/\/.*$/g, (m, pre) => {
+      if (m.includes('"') || m.includes("'") || hasZh(m)) {
+        comments.push(m);
+        return `${pre}\x02${comments.length - 1}\x02`;
+      }
+      return m;
+    });
+
+    // pass 0.5：JSX 文本节点 `>中文...<` 提取 —— 裸文本不在引号内，pass1/2 覆盖不到，
+    // 必须包 {i18n.t(...)} 才能在 JSX 中求值（英文态泄漏主通道之一）
+    line = line.replace(/>([^<>{}]*[\u4e00-\u9fff][^<>{}]*)</g, (m, text) => {
+      const t = text.trim();
+      if (!t || /[{}=]/.test(text)) return m; // 含 {} 或 = 的多是表达式/属性，交后续 pass
+      const key = `${ns}:${base}.s_${++seq}`;
+      add(key, text);
+      count++;
+      return `>{i18n.t("${key}")}<`;
+    });
+
     // pass 3 先行：模板字面量（含 ${} 插值或纯中文）
     if ((line.match(/`/g) || []).length >= 2) {
-      line = line.replace(/`((?:[^`\\]|\\.)*)`/g, (m, val) => {
+      const isTsx = relFile.endsWith('.tsx');
+      line = line.replace(/`((?:[^`\\]|\\.)*)`/g, (m, val, off) => {
         if (!hasZh(val)) return m; // 无中文模板（如 `${bp}.transform.${k}`）原样保留
+        if (isModuleSpecifier(line, off)) return m;
         // 提取插值表达式；表达式含嵌套花括号或反引号 -> 交人工
         const exprs = [];
+        // expr 内的中文字符串字面量递归提取（否则作为参数透传，英文态泄漏中文）
+        const dezh = (s) => s
+          .replace(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g, (_, sv) => {
+            const k = `${ns}:${base}.s_${++seq}`; add(k, sv); count++;
+            return `i18n.t("${k}")`;
+          })
+          .replace(/'([^'\n]*[\u4e00-\u9fff][^'\n]*)'/g, (_, sv) => {
+            const k = `${ns}:${base}.s_${++seq}`; add(k, sv); count++;
+            return `i18n.t('${k}')`;
+          });
         let template = val.replace(/\$\{([^{}]*)\}/g, (_, expr) => {
           if (expr.includes('`') || expr.includes('${')) { manual.push(`${relFile}:${i + 1} 嵌套插值 ${expr}`); return m; }
-          exprs.push(expr);
+          exprs.push(dezh(expr));
           return `{{p${exprs.length - 1}}}`;
         });
         if (template.includes('${')) { manual.push(`${relFile}:${i + 1} 复杂插值需人工：${val.slice(0, 80)}`); return m; }
@@ -62,7 +111,8 @@ for (const relFile of files) {
         add(key, template);
         count++;
         const params = exprs.length ? `, { ${exprs.map((e, n) => `p${n}: ${e}`).join(', ')} }` : '';
-        return `i18n.t(\`${key}\`${params})`;
+        const call = `i18n.t(\`${key}\`${params})`;
+        return isJsxAttrPos(line, off, isTsx) ? `{${call}}` : call;
       });
     }
 
@@ -82,11 +132,13 @@ for (const relFile of files) {
     });
 
     // pass 2：裸 "中文"（调用参数/数组项/三元/返回值等表达式位置；不再有 "key:" 前缀）
-    line = line.replace(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g, (m, val) => {
+    line = line.replace(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g, (m, val, off) => {
+      if (isModuleSpecifier(line, off)) return m;
       const key = `${ns}:${base}.s_${++seq}`;
       add(key, val);
       count++;
-      return `i18n.t("${key}")`;
+      const call = `i18n.t("${key}")`;
+      return isJsxAttrPos(line, off, relFile.endsWith('.tsx')) ? `{${call}}` : call;
     });
 
     line = line.replace(/\x00(\d+)\x00/g, (_, n) => masked[Number(n)]);

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { DECOR_LINE_STYLE_OPTIONS } from "../data/decorationShape";
 
@@ -9,9 +10,9 @@ import { DECOR_LINE_STYLE_OPTIONS } from "../data/decorationShape";
 export function registerNativeLineShapes(): void {
   componentRegistry.register({
     type: "decoration-divider",
-    name: "分隔线",
+    name: i18n.t("editor:nativeLineShapes.name_分隔线_47"),
     icon: "remove",
-    description: "装饰性分隔线",
+    description: i18n.t("editor:nativeLineShapes.description_装饰性分隔线_44"),
     category: "ccat_decoration",
     version: "1.0.0",
     builtIn: true,
@@ -28,24 +29,24 @@ export function registerNativeLineShapes(): void {
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: false, embeddable: false },
     renderer: lazy(() => import("../renderers/DividerDecorationRenderer").then(m => ({ default: m.DividerDecorationRenderer }))),
     configSchema: [
-      { key: "stroke", label: "颜色", type: "color", group: "样式" },
-      { key: "strokeWidth", label: "粗细", type: "number", min: 0, group: "样式" },
-      { key: "opacity", label: "透明度", type: "slider", min: 0, step: 0.1, group: "样式", max: 1 },
-      { key: "lineStyle", label: "线条样式", type: "select", options: DECOR_LINE_STYLE_OPTIONS, group: "样式" },
-      { key: "style", label: "样式", type: "select", options: [
-        { label: "单线", value: "single" },
-        { label: "双线", value: "double" },
-        { label: "渐变", value: "gradient" },
-      ], group: "样式" },
-      { key: "gap", label: "双线间距", type: "number", min: 0, group: "样式", hidden: (c) => c.style !== "double" },
+      { key: "stroke", label: i18n.t("editor:nativeLineShapes.label_颜色_1"), type: "color", group: i18n.t("editor:nativeLineShapes.group_样式_24") },
+      { key: "strokeWidth", label: i18n.t("editor:nativeLineShapes.label_粗细_2"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_25") },
+      { key: "opacity", label: i18n.t("editor:nativeLineShapes.label_透明度_3"), type: "slider", min: 0, step: 0.1, group: i18n.t("editor:nativeLineShapes.group_样式_26"), max: 1 },
+      { key: "lineStyle", label: i18n.t("editor:nativeLineShapes.label_线条样式_4"), type: "select", options: DECOR_LINE_STYLE_OPTIONS, group: i18n.t("editor:nativeLineShapes.group_样式_27") },
+      { key: "style", label: i18n.t("editor:nativeLineShapes.label_样式_5"), type: "select", options: [
+        { label: i18n.t("editor:nativeLineShapes.label_单线_6"), value: "single" },
+        { label: i18n.t("editor:nativeLineShapes.label_双线_7"), value: "double" },
+        { label: i18n.t("editor:nativeLineShapes.label_渐变_8"), value: "gradient" },
+      ], group: i18n.t("editor:nativeLineShapes.group_样式_28") },
+      { key: "gap", label: i18n.t("editor:nativeLineShapes.label_双线间距_9"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_29"), hidden: (c) => c.style !== "double" },
     ],
   });
 
   componentRegistry.register({
     type: "decoration-wave",
-    name: "波浪线",
+    name: i18n.t("editor:nativeLineShapes.name_波浪线_48"),
     icon: "waves",
-    description: "装饰性波浪线",
+    description: i18n.t("editor:nativeLineShapes.description_装饰性波浪线_45"),
     category: "ccat_decoration",
     version: "1.0.0",
     builtIn: true,
@@ -63,21 +64,21 @@ export function registerNativeLineShapes(): void {
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: false, embeddable: false },
     renderer: lazy(() => import("../renderers/WaveDecorationRenderer").then(m => ({ default: m.WaveDecorationRenderer }))),
     configSchema: [
-      { key: "stroke", label: "颜色", type: "color", group: "样式" },
-      { key: "strokeWidth", label: "粗细", type: "number", min: 0, group: "样式" },
-      { key: "lineStyle", label: "线条样式", type: "select", options: DECOR_LINE_STYLE_OPTIONS, group: "样式" },
-      { key: "fill", label: "填充色", type: "color", group: "样式" },
-      { key: "opacity", label: "透明度", type: "slider", min: 0, step: 0.1, group: "样式", max: 1 },
-      { key: "amplitude", label: "振幅", type: "number", min: 0, group: "布局" },
-      { key: "wavelength", label: "波长", type: "number", min: 0, group: "布局" },
+      { key: "stroke", label: i18n.t("editor:nativeLineShapes.label_颜色_10"), type: "color", group: i18n.t("editor:nativeLineShapes.group_样式_30") },
+      { key: "strokeWidth", label: i18n.t("editor:nativeLineShapes.label_粗细_11"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_31") },
+      { key: "lineStyle", label: i18n.t("editor:nativeLineShapes.label_线条样式_12"), type: "select", options: DECOR_LINE_STYLE_OPTIONS, group: i18n.t("editor:nativeLineShapes.group_样式_32") },
+      { key: "fill", label: i18n.t("editor:nativeLineShapes.label_填充色_13"), type: "color", group: i18n.t("editor:nativeLineShapes.group_样式_33") },
+      { key: "opacity", label: i18n.t("editor:nativeLineShapes.label_透明度_14"), type: "slider", min: 0, step: 0.1, group: i18n.t("editor:nativeLineShapes.group_样式_34"), max: 1 },
+      { key: "amplitude", label: i18n.t("editor:nativeLineShapes.label_振幅_15"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_布局_35") },
+      { key: "wavelength", label: i18n.t("editor:nativeLineShapes.label_波长_16"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_布局_36") },
     ],
   });
 
   componentRegistry.register({
     type: "decoration-dashed-box",
-    name: "虚线框",
+    name: i18n.t("editor:nativeLineShapes.name_虚线框_49"),
     icon: "check_box_outline_blank",
-    description: "虚线边框区域",
+    description: i18n.t("editor:nativeLineShapes.description_虚线边框区域_46"),
     category: "ccat_decoration",
     version: "1.0.0",
     builtIn: true,
@@ -95,13 +96,13 @@ export function registerNativeLineShapes(): void {
     capabilities: { resizable: true, rotatable: true, draggable: true, connectable: false, embeddable: false },
     renderer: lazy(() => import("../renderers/DashedBoxDecorationRenderer").then(m => ({ default: m.DashedBoxDecorationRenderer }))),
     configSchema: [
-      { key: "stroke", label: "边框色", type: "color", group: "样式" },
-      { key: "strokeWidth", label: "边框宽度", type: "number", min: 0, group: "样式" },
-      { key: "fill", label: "填充色", type: "color", group: "样式" },
-      { key: "opacity", label: "透明度", type: "slider", min: 0, step: 0.1, group: "样式", max: 1 },
-      { key: "dashLength", label: "线段长度", type: "number", min: 0, group: "样式" },
-      { key: "gapLength", label: "间距", type: "number", min: 0, group: "样式" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, group: "样式" },
+      { key: "stroke", label: i18n.t("editor:nativeLineShapes.label_边框色_17"), type: "color", group: i18n.t("editor:nativeLineShapes.group_样式_37") },
+      { key: "strokeWidth", label: i18n.t("editor:nativeLineShapes.label_边框宽度_18"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_38") },
+      { key: "fill", label: i18n.t("editor:nativeLineShapes.label_填充色_19"), type: "color", group: i18n.t("editor:nativeLineShapes.group_样式_39") },
+      { key: "opacity", label: i18n.t("editor:nativeLineShapes.label_透明度_20"), type: "slider", min: 0, step: 0.1, group: i18n.t("editor:nativeLineShapes.group_样式_40"), max: 1 },
+      { key: "dashLength", label: i18n.t("editor:nativeLineShapes.label_线段长度_21"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_41") },
+      { key: "gapLength", label: i18n.t("editor:nativeLineShapes.label_间距_22"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_42") },
+      { key: "borderRadius", label: i18n.t("editor:nativeLineShapes.label_圆角_23"), type: "number", min: 0, group: i18n.t("editor:nativeLineShapes.group_样式_43") },
     ],
   });
 }

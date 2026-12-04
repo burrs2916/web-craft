@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 
@@ -5,9 +6,9 @@ export function registerCarousel(): void {
   // ─── 轮播 ───
   componentRegistry.register({
     type: "carousel",
-    name: "轮播",
+    name: i18n.t("editor:carousel.name_轮播_47"),
     icon: "view_carousel",
-    description: "幻灯片轮播组件，支持自动播放、左右箭头、指示点、淡入淡出/滑动切换",
+    description: i18n.t("editor:carousel.description_幻灯片轮播组件_支持自动播放_左右箭_43"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -16,9 +17,9 @@ export function registerCarousel(): void {
     minSize: { width: 280, height: 160 },
     defaultConfig: {
       slides: [
-        { title: "轮播一", description: "这是第一张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(255,152,0,0.15)", icon: "auto_awesome" },
-        { title: "轮播二", description: "这是第二张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(33,150,243,0.15)", icon: "speed" },
-        { title: "轮播三", description: "这是第三张幻灯片的内容描述。", imageUrl: "", bgColor: "rgba(76,175,80,0.15)", icon: "whatshot" },
+        { title: i18n.t("editor:carousel.title_轮播一_40"), description: i18n.t("editor:carousel.description_这是第一张幻灯片的内容描述_44"), imageUrl: "", bgColor: "rgba(255,152,0,0.15)", icon: "auto_awesome" },
+        { title: i18n.t("editor:carousel.title_轮播二_41"), description: i18n.t("editor:carousel.description_这是第二张幻灯片的内容描述_45"), imageUrl: "", bgColor: "rgba(33,150,243,0.15)", icon: "speed" },
+        { title: i18n.t("editor:carousel.title_轮播三_42"), description: i18n.t("editor:carousel.description_这是第三张幻灯片的内容描述_46"), imageUrl: "", bgColor: "rgba(76,175,80,0.15)", icon: "whatshot" },
       ],
       autoplay: true,
       interval: 4000,
@@ -45,45 +46,45 @@ export function registerCarousel(): void {
     renderer: lazy(() => import("../renderers/CarouselRenderer").then(m => ({ default: m.CarouselRenderer }))),
     configSchema: [
       // —— 数据 ——
-      { key: "slides", label: "幻灯片数据", type: "list-editor", group: "数据源",
+      { key: "slides", label: i18n.t("editor:carousel.label_幻灯片数据_1"), type: "list-editor", group: i18n.t("editor:carousel.group_数据源_25"),
         itemLabelKey: "title",
-        addItemLabel: "添加幻灯片",
+        addItemLabel: i18n.t("editor:carousel.addItemLabel_添加幻灯片_49"),
         hidden: (c) => (c.dataMode ?? "static") === "api",
-        help: "逐条添加幻灯片，填写标题、描述、图片地址、背景色和图标即可；切换「接口读取」时由接口响应驱动",
+        help: i18n.t("editor:carousel.help_逐条添加幻灯片_填写标题_描述_图片_48"),
         itemFields: [
-          { key: "title", label: "标题", type: "text" },
-          { key: "description", label: "描述", type: "textarea" },
-          { key: "imageUrl", label: "图片地址", type: "text" },
-          { key: "bgColor", label: "背景色", type: "color" },
-          { key: "icon", label: "图标", type: "icon-picker" },
+          { key: "title", label: i18n.t("editor:carousel.label_标题_2"), type: "text" },
+          { key: "description", label: i18n.t("editor:carousel.label_描述_3"), type: "textarea" },
+          { key: "imageUrl", label: i18n.t("editor:carousel.label_图片地址_4"), type: "text" },
+          { key: "bgColor", label: i18n.t("editor:carousel.label_背景色_5"), type: "color" },
+          { key: "icon", label: i18n.t("editor:carousel.label_图标_6"), type: "icon-picker" },
         ] },
       // —— 数据源（条目型专用字段组：静态=内容项，接口=API 响应驱动）——
       ...dataSourceSchemaFieldsNoStatic,
       // —— 行为 ——
-      { key: "autoplay", label: "自动播放", type: "toggle", group: "行为" },
-      { key: "interval", label: "切换间隔(ms)", type: "number", min: 1000, max: 10000, step: 500, group: "行为", hidden: (c) => !c.autoplay },
-      { key: "showArrows", label: "显示箭头", type: "toggle", group: "行为" },
-      { key: "showDots", label: "显示指示点", type: "toggle", group: "行为" },
-      { key: "transition", label: "切换动画", type: "select", group: "行为",
+      { key: "autoplay", label: i18n.t("editor:carousel.label_自动播放_7"), type: "toggle", group: i18n.t("editor:carousel.group_行为_26") },
+      { key: "interval", label: i18n.t("editor:carousel.label_切换间隔_ms_8"), type: "number", min: 1000, max: 10000, step: 500, group: i18n.t("editor:carousel.group_行为_27"), hidden: (c) => !c.autoplay },
+      { key: "showArrows", label: i18n.t("editor:carousel.label_显示箭头_9"), type: "toggle", group: i18n.t("editor:carousel.group_行为_28") },
+      { key: "showDots", label: i18n.t("editor:carousel.label_显示指示点_10"), type: "toggle", group: i18n.t("editor:carousel.group_行为_29") },
+      { key: "transition", label: i18n.t("editor:carousel.label_切换动画_11"), type: "select", group: i18n.t("editor:carousel.group_行为_30"),
         options: [
-          { label: "滑动", value: "slide" },
-          { label: "淡入淡出", value: "fade" },
+          { label: i18n.t("editor:carousel.label_滑动_12"), value: "slide" },
+          { label: i18n.t("editor:carousel.label_淡入淡出_13"), value: "fade" },
         ] },
       // —— 颜色 ——
-      { key: "arrowColor", label: "箭头颜色", type: "color", group: "颜色" },
-      { key: "dotColor", label: "指示点颜色", type: "color", group: "颜色" },
-      { key: "dotActiveColor", label: "激活点颜色", type: "color", group: "颜色" },
-      { key: "titleColor", label: "标题色", type: "color", group: "颜色" },
-      { key: "descColor", label: "描述色", type: "color", group: "颜色" },
+      { key: "arrowColor", label: i18n.t("editor:carousel.label_箭头颜色_14"), type: "color", group: i18n.t("editor:carousel.group_颜色_31") },
+      { key: "dotColor", label: i18n.t("editor:carousel.label_指示点颜色_15"), type: "color", group: i18n.t("editor:carousel.group_颜色_32") },
+      { key: "dotActiveColor", label: i18n.t("editor:carousel.label_激活点颜色_16"), type: "color", group: i18n.t("editor:carousel.group_颜色_33") },
+      { key: "titleColor", label: i18n.t("editor:carousel.label_标题色_17"), type: "color", group: i18n.t("editor:carousel.group_颜色_34") },
+      { key: "descColor", label: i18n.t("editor:carousel.label_描述色_18"), type: "color", group: i18n.t("editor:carousel.group_颜色_35") },
       // —— 字号 ——
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 12, max: 48, group: "字号" },
-      { key: "descFontSize", label: "描述字号", type: "number", min: 10, max: 24, group: "字号" },
+      { key: "titleFontSize", label: i18n.t("editor:carousel.label_标题字号_19"), type: "number", min: 12, max: 48, group: i18n.t("editor:carousel.group_字号_36") },
+      { key: "descFontSize", label: i18n.t("editor:carousel.label_描述字号_20"), type: "number", min: 10, max: 24, group: i18n.t("editor:carousel.group_字号_37") },
       // —— 布局 ——
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 30, group: "布局" },
-      { key: "objectFit", label: "图片填充", type: "select", group: "布局",
+      { key: "borderRadius", label: i18n.t("editor:carousel.label_圆角_21"), type: "number", min: 0, max: 30, group: i18n.t("editor:carousel.group_布局_38") },
+      { key: "objectFit", label: i18n.t("editor:carousel.label_图片填充_22"), type: "select", group: i18n.t("editor:carousel.group_布局_39"),
         options: [
-          { label: "覆盖", value: "cover" },
-          { label: "包含", value: "contain" },
+          { label: i18n.t("editor:carousel.label_覆盖_23"), value: "cover" },
+          { label: i18n.t("editor:carousel.label_包含_24"), value: "contain" },
         ] },
     ],
   });

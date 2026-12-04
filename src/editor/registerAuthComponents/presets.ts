@@ -2,6 +2,7 @@
  * v3/v5 认证预设：内置预设表（AUTH_PRESETS）与自定义预设的 localStorage 管理。
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 
 /**
  * v3 预设认证模板
@@ -20,13 +21,13 @@ export const AUTH_PRESETS: Record<string, {
   config: Record<string, unknown>;
 }> = {
   custom: {
-    label: "自定义",
-    description: "不应用预设，手动配置",
+    label: i18n.t("editor:presets.label_自定义_1"),
+    description: i18n.t("editor:presets.description_不应用预设_手动配置_3"),
     config: {},
   },
   "standard-jwt": {
-    label: "标准 JWT",
-    description: "传统 JWT 认证：POST 登录，响应含 token/refreshToken/expiresIn，Bearer 注入",
+    label: i18n.t("editor:presets.label_标准_JWT_2"),
+    description: i18n.t("editor:presets.description_传统_JWT_认证_POST_登录_4"),
     config: {
       authMode: "jwt",
       method: "POST",
@@ -45,16 +46,16 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "登录", endpointType: "login", path: "/api/login", method: "POST" },
-        { id: "ep_refresh", name: "刷新令牌", endpointType: "refresh", path: "/api/refresh-token", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/api/logout", method: "POST" },
-        { id: "ep_userinfo", name: "获取用户信息", endpointType: "userInfo", path: "/api/user", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_登录_11"), endpointType: "login", path: "/api/login", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新令牌_12"), endpointType: "refresh", path: "/api/refresh-token", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_13"), endpointType: "logout", path: "/api/logout", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_获取用户信息_14"), endpointType: "userInfo", path: "/api/user", method: "GET" },
       ],
     },
   },
   keycloak: {
     label: "Keycloak (OIDC)",
-    description: "Keycloak OpenID Connect：access_token/refresh_token/expires_in，POST body 刷新",
+    description: i18n.t("editor:presets.description_Keycloak_OpenID_Co_5"),
     config: {
       authMode: "oauth2",
       apiUrl: "/realms/{realm}/protocol/openid-connect/token",
@@ -74,16 +75,16 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "获取 Token", endpointType: "login", path: "/realms/{realm}/protocol/openid-connect/token", method: "POST" },
-        { id: "ep_refresh", name: "刷新 Token", endpointType: "refresh", path: "/realms/{realm}/protocol/openid-connect/token", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/realms/{realm}/protocol/openid-connect/logout", method: "POST" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/realms/{realm}/protocol/openid-connect/userinfo", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_获取_Token_15"), endpointType: "login", path: "/realms/{realm}/protocol/openid-connect/token", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新_Token_16"), endpointType: "refresh", path: "/realms/{realm}/protocol/openid-connect/token", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_17"), endpointType: "logout", path: "/realms/{realm}/protocol/openid-connect/logout", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_18"), endpointType: "userInfo", path: "/realms/{realm}/protocol/openid-connect/userinfo", method: "GET" },
       ],
     },
   },
   "auth0": {
     label: "Auth0",
-    description: "Auth0 OIDC：POST /oauth/token 获取 access_token，/userinfo 获取用户信息，client_id+grant_type=refresh_token 刷新",
+    description: i18n.t("editor:presets.description_Auth0_OIDC_POST_oa_6"),
     config: {
       authMode: "oauth2",
       apiUrl: "/oauth/token",
@@ -103,16 +104,16 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "获取 Token", endpointType: "login", path: "/oauth/token", method: "POST" },
-        { id: "ep_refresh", name: "刷新 Token", endpointType: "refresh", path: "/oauth/token", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/v2/logout", method: "GET" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/userinfo", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_获取_Token_19"), endpointType: "login", path: "/oauth/token", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新_Token_20"), endpointType: "refresh", path: "/oauth/token", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_21"), endpointType: "logout", path: "/v2/logout", method: "GET" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_22"), endpointType: "userInfo", path: "/userinfo", method: "GET" },
       ],
     },
   },
   "supabase": {
     label: "Supabase Auth",
-    description: "Supabase：POST /auth/v1/token?grant_type=password 获取 access_token/refresh_token，/auth/v1/user 获取用户",
+    description: i18n.t("editor:presets.description_Supabase_POST_auth_7"),
     config: {
       authMode: "oauth2",
       apiUrl: "/auth/v1/token?grant_type=password",
@@ -134,16 +135,16 @@ export const AUTH_PRESETS: Record<string, {
         { headerName: "apikey", valueTemplate: "${supabase_anon_key}" },
       ],
       endpoints: [
-        { id: "ep_login", name: "密码登录", endpointType: "login", path: "/auth/v1/token?grant_type=password", method: "POST" },
-        { id: "ep_refresh", name: "刷新 Token", endpointType: "refresh", path: "/auth/v1/token?grant_type=refresh_token", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/auth/v1/logout", method: "POST" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/auth/v1/user", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_密码登录_23"), endpointType: "login", path: "/auth/v1/token?grant_type=password", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新_Token_24"), endpointType: "refresh", path: "/auth/v1/token?grant_type=refresh_token", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_25"), endpointType: "logout", path: "/auth/v1/logout", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_26"), endpointType: "userInfo", path: "/auth/v1/user", method: "GET" },
       ],
     },
   },
   "firebase": {
     label: "Firebase Auth (REST)",
-    description: "Firebase Auth REST API：POST /accounts:signInWithPassword 获取 idToken/refreshToken，/accounts:lookup 获取用户",
+    description: i18n.t("editor:presets.description_Firebase_Auth_REST_8"),
     config: {
       authMode: "oauth2",
       apiUrl: "/accounts:signInWithPassword?key={apiKey}",
@@ -163,16 +164,16 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "密码登录", endpointType: "login", path: "/accounts:signInWithPassword?key={apiKey}", method: "POST" },
-        { id: "ep_refresh", name: "刷新 Token", endpointType: "refresh", path: "/v1/token?key={apiKey}", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/accounts:update?key={apiKey}", method: "POST" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/accounts:lookup?key={apiKey}", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_密码登录_27"), endpointType: "login", path: "/accounts:signInWithPassword?key={apiKey}", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新_Token_28"), endpointType: "refresh", path: "/v1/token?key={apiKey}", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_29"), endpointType: "logout", path: "/accounts:update?key={apiKey}", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_30"), endpointType: "userInfo", path: "/accounts:lookup?key={apiKey}", method: "GET" },
       ],
     },
   },
   "authing": {
     label: "Authing",
-    description: "Authing 身份云：POST /api/v3/login 获取 accessToken/refreshToken，/api/v3/get-profile 获取用户信息",
+    description: i18n.t("editor:presets.description_Authing_身份云_POST_a_9"),
     config: {
       authMode: "oauth2",
       apiUrl: "/api/v3/login",
@@ -192,16 +193,16 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "登录", endpointType: "login", path: "/api/v3/login", method: "POST" },
-        { id: "ep_refresh", name: "刷新 Token", endpointType: "refresh", path: "/api/v3/refresh-token", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/api/v3/logout", method: "POST" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/api/v3/get-profile", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_登录_31"), endpointType: "login", path: "/api/v3/login", method: "POST" },
+        { id: "ep_refresh", name: i18n.t("editor:presets.name_刷新_Token_32"), endpointType: "refresh", path: "/api/v3/refresh-token", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_33"), endpointType: "logout", path: "/api/v3/logout", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_34"), endpointType: "userInfo", path: "/api/v3/get-profile", method: "GET" },
       ],
     },
   },
   "authelia": {
     label: "Authelia",
-    description: "Authelia 自托管 SSO：POST /api/firstfactor 验证密码，Cookie-Set 认证，/api/user/info 获取用户",
+    description: i18n.t("editor:presets.description_Authelia_自托管_SSO_P_10"),
     config: {
       authMode: "session",
       apiUrl: "/api/firstfactor",
@@ -221,9 +222,9 @@ export const AUTH_PRESETS: Record<string, {
       refreshEndpointMethod: "POST",
       headerConfigs: [],
       endpoints: [
-        { id: "ep_login", name: "第一因素认证", endpointType: "login", path: "/api/firstfactor", method: "POST" },
-        { id: "ep_logout", name: "登出", endpointType: "logout", path: "/api/logout", method: "POST" },
-        { id: "ep_userinfo", name: "用户信息", endpointType: "userInfo", path: "/api/user/info", method: "GET" },
+        { id: "ep_login", name: i18n.t("editor:presets.name_第一因素认证_35"), endpointType: "login", path: "/api/firstfactor", method: "POST" },
+        { id: "ep_logout", name: i18n.t("editor:presets.name_登出_36"), endpointType: "logout", path: "/api/logout", method: "POST" },
+        { id: "ep_userinfo", name: i18n.t("editor:presets.name_用户信息_37"), endpointType: "userInfo", path: "/api/user/info", method: "GET" },
       ],
     },
   },

@@ -1,12 +1,13 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 
 export function registerSpace(): void {
   // ─── 间距 ───
   componentRegistry.register({
     type: "space",
-    name: "间距",
+    name: i18n.t("editor:space.name_间距_48"),
     icon: "height",
-    description: "间距组件，支持空白留白和分隔线两种类型；分隔线支持水平/垂直方向和可选标签文字",
+    description: i18n.t("editor:space.description_间距组件_支持空白留白和分隔线两种类_47"),
     category: "ccat_layout",
     version: "2.0.0",
     builtIn: true,
@@ -49,51 +50,51 @@ export function registerSpace(): void {
     renderer: lazy(() => import("../renderers/SpaceRenderer").then(m => ({ default: m.SpaceRenderer }))),
     configSchema: [
       // —— 类型 ——
-      { key: "type", label: "类型", type: "select", group: "类型",
+      { key: "type", label: i18n.t("editor:space.label_类型_1"), type: "select", group: i18n.t("editor:space.group_类型_29"),
         options: [
-          { label: "空白", value: "blank" },
-          { label: "分隔线", value: "divider" },
+          { label: i18n.t("editor:space.label_空白_2"), value: "blank" },
+          { label: i18n.t("editor:space.label_分隔线_3"), value: "divider" },
         ],
       },
       // —— 背景 ——
-      { key: "bgEnabled", label: "背景色", type: "toggle", group: "背景", hidden: (c) => c.type === "divider" },
-      { key: "bgColor", label: "背景颜色", type: "color", group: "背景", hidden: (c) => c.type === "divider" || !c.bgEnabled },
+      { key: "bgEnabled", label: i18n.t("editor:space.label_背景色_4"), type: "toggle", group: i18n.t("editor:space.group_背景_30"), hidden: (c) => c.type === "divider" },
+      { key: "bgColor", label: i18n.t("editor:space.label_背景颜色_5"), type: "color", group: i18n.t("editor:space.group_背景_31"), hidden: (c) => c.type === "divider" || !c.bgEnabled },
       // —— 边框 ——
-      { key: "borderEnabled", label: "边框", type: "toggle", group: "边框", hidden: (c) => c.type === "divider" },
-      { key: "borderStyle", label: "边框样式", type: "select", group: "边框",
+      { key: "borderEnabled", label: i18n.t("editor:space.label_边框_6"), type: "toggle", group: i18n.t("editor:space.group_边框_32"), hidden: (c) => c.type === "divider" },
+      { key: "borderStyle", label: i18n.t("editor:space.label_边框样式_7"), type: "select", group: i18n.t("editor:space.group_边框_33"),
         options: [
-          { label: "虚线", value: "dashed" },
-          { label: "实线", value: "solid" },
-          { label: "点线", value: "dotted" },
+          { label: i18n.t("editor:space.label_虚线_8"), value: "dashed" },
+          { label: i18n.t("editor:space.label_实线_9"), value: "solid" },
+          { label: i18n.t("editor:space.label_点线_10"), value: "dotted" },
         ],
         hidden: (c) => c.type !== "divider" && !c.borderEnabled },
-      { key: "borderColor", label: "边框颜色", type: "color", group: "边框", hidden: (c) => c.type !== "divider" && !c.borderEnabled },
-      { key: "borderWidth", label: "边框粗细", type: "number", min: 1, max: 10, group: "边框", hidden: (c) => c.type !== "divider" && !c.borderEnabled },
+      { key: "borderColor", label: i18n.t("editor:space.label_边框颜色_11"), type: "color", group: i18n.t("editor:space.group_边框_34"), hidden: (c) => c.type !== "divider" && !c.borderEnabled },
+      { key: "borderWidth", label: i18n.t("editor:space.label_边框粗细_12"), type: "number", min: 1, max: 10, group: i18n.t("editor:space.group_边框_35"), hidden: (c) => c.type !== "divider" && !c.borderEnabled },
       // —— 圆角 ——
-      { key: "radius", label: "圆角", type: "number", min: 0, max: 50, group: "圆角", hidden: (c) => c.type === "divider" },
+      { key: "radius", label: i18n.t("editor:space.label_圆角_13"), type: "number", min: 0, max: 50, group: i18n.t("editor:space.group_圆角_36"), hidden: (c) => c.type === "divider" },
       // —— 占位提示 ——
-      { key: "showPlaceholder", label: "显示占位", type: "toggle", group: "占位提示", hidden: (c) => c.type === "divider" },
-      { key: "placeholderText", label: "占位文字", type: "text", group: "占位提示", hidden: (c) => c.type === "divider" || !c.showPlaceholder },
-      { key: "placeholderColor", label: "文字颜色", type: "color", group: "占位提示", hidden: (c) => c.type === "divider" || !c.showPlaceholder },
-      { key: "placeholderFontSize", label: "文字字号", type: "number", min: 8, max: 32, group: "占位提示", hidden: (c) => c.type === "divider" || !c.showPlaceholder },
-      { key: "placeholderBgColor", label: "占位背景色", type: "color", group: "占位提示", hidden: (c) => c.type === "divider" || !c.showPlaceholder },
+      { key: "showPlaceholder", label: i18n.t("editor:space.label_显示占位_14"), type: "toggle", group: i18n.t("editor:space.group_占位提示_37"), hidden: (c) => c.type === "divider" },
+      { key: "placeholderText", label: i18n.t("editor:space.label_占位文字_15"), type: "text", group: i18n.t("editor:space.group_占位提示_38"), hidden: (c) => c.type === "divider" || !c.showPlaceholder },
+      { key: "placeholderColor", label: i18n.t("editor:space.label_文字颜色_16"), type: "color", group: i18n.t("editor:space.group_占位提示_39"), hidden: (c) => c.type === "divider" || !c.showPlaceholder },
+      { key: "placeholderFontSize", label: i18n.t("editor:space.label_文字字号_17"), type: "number", min: 8, max: 32, group: i18n.t("editor:space.group_占位提示_40"), hidden: (c) => c.type === "divider" || !c.showPlaceholder },
+      { key: "placeholderBgColor", label: i18n.t("editor:space.label_占位背景色_18"), type: "color", group: i18n.t("editor:space.group_占位提示_41"), hidden: (c) => c.type === "divider" || !c.showPlaceholder },
       // —— 分隔线 ——
-      { key: "orientation", label: "方向", type: "select", group: "分隔线",
+      { key: "orientation", label: i18n.t("editor:space.label_方向_19"), type: "select", group: i18n.t("editor:space.group_分隔线_42"),
         options: [
-          { label: "水平", value: "horizontal" },
-          { label: "垂直", value: "vertical" },
+          { label: i18n.t("editor:space.label_水平_20"), value: "horizontal" },
+          { label: i18n.t("editor:space.label_垂直_21"), value: "vertical" },
         ],
         hidden: (c) => c.type !== "divider" },
-      { key: "label", label: "标签文字", type: "text", group: "分隔线", hidden: (c) => c.type !== "divider" },
-      { key: "labelAlign", label: "标签对齐", type: "select", group: "分隔线",
+      { key: "label", label: i18n.t("editor:space.label_标签文字_22"), type: "text", group: i18n.t("editor:space.group_分隔线_43"), hidden: (c) => c.type !== "divider" },
+      { key: "labelAlign", label: i18n.t("editor:space.label_标签对齐_23"), type: "select", group: i18n.t("editor:space.group_分隔线_44"),
         options: [
-          { label: "居左", value: "left" },
-          { label: "居中", value: "center" },
-          { label: "居右", value: "right" },
+          { label: i18n.t("editor:space.label_居左_24"), value: "left" },
+          { label: i18n.t("editor:space.label_居中_25"), value: "center" },
+          { label: i18n.t("editor:space.label_居右_26"), value: "right" },
         ],
         hidden: (c) => c.type !== "divider" },
-      { key: "labelColor", label: "标签颜色", type: "color", group: "分隔线", hidden: (c) => c.type !== "divider" },
-      { key: "labelFontSize", label: "标签字号", type: "number", min: 8, max: 32, group: "分隔线", hidden: (c) => c.type !== "divider" },
+      { key: "labelColor", label: i18n.t("editor:space.label_标签颜色_27"), type: "color", group: i18n.t("editor:space.group_分隔线_45"), hidden: (c) => c.type !== "divider" },
+      { key: "labelFontSize", label: i18n.t("editor:space.label_标签字号_28"), type: "number", min: 8, max: 32, group: i18n.t("editor:space.group_分隔线_46"), hidden: (c) => c.type !== "divider" },
     ],
   });
 }

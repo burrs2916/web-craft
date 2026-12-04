@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 
@@ -5,9 +6,9 @@ export function registerBreadcrumb(): void {
   // ─── 面包屑 ───
   componentRegistry.register({
     type: "breadcrumb",
-    name: "面包屑",
+    name: i18n.t("editor:breadcrumb.name_面包屑_60"),
     icon: "breadcrumbs",
-    description: "页面导航路径指示器，支持图标/文本分隔符、链接点击跳转",
+    description: i18n.t("editor:breadcrumb.description_页面导航路径指示器_支持图标_文本分_59"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -16,9 +17,9 @@ export function registerBreadcrumb(): void {
     minSize: { width: 200, height: 32 },
     defaultConfig: {
       items: [
-        { label: "首页", href: "/", icon: "material:home", newTab: false },
-        { label: "分类", href: "", icon: "material:folder", newTab: false },
-        { label: "当前页", href: "", icon: "material:article", newTab: false },
+        { label: i18n.t("editor:breadcrumb.label_首页_1"), href: "/", icon: "material:home", newTab: false },
+        { label: i18n.t("editor:breadcrumb.label_分类_2"), href: "", icon: "material:folder", newTab: false },
+        { label: i18n.t("editor:breadcrumb.label_当前页_3"), href: "", icon: "material:article", newTab: false },
       ],
       separator: "chevron",
       separatorText: "/",
@@ -45,66 +46,66 @@ export function registerBreadcrumb(): void {
     renderer: lazy(() => import("../renderers/BreadcrumbRenderer").then(m => ({ default: m.BreadcrumbRenderer }))),
     configSchema: [
       // —— 内容 ——
-      { key: "items", label: "面包屑项", type: "list-editor", group: "内容",
-        itemLabelKey: "label", addItemLabel: "添加面包屑",
+      { key: "items", label: i18n.t("editor:breadcrumb.label_面包屑项_4"), type: "list-editor", group: i18n.t("editor:breadcrumb.group_内容_41"),
+        itemLabelKey: "label", addItemLabel: i18n.t("editor:breadcrumb.addItemLabel_添加面包屑_66"),
         hidden: (c) => (c.dataMode ?? "static") === "api",
-        help: "逐条添加面包屑；图标走选择器（同导航栏，支持自定义图标），链接可新窗口打开",
+        help: i18n.t("editor:breadcrumb.help_逐条添加面包屑_图标走选择器_同导航_61"),
         itemFields: [
-          { key: "label", label: "标签", type: "text", placeholder: "如 首页 / 分类" },
-          { key: "href", label: "链接", type: "text", placeholder: "如 / 或 https://..." },
-          { key: "icon", label: "图标", type: "icon-picker", defaultValue: "material:folder" },
-          { key: "newTab", label: "新窗口打开", type: "toggle" },
+          { key: "label", label: i18n.t("editor:breadcrumb.label_标签_5"), type: "text", placeholder: i18n.t("editor:breadcrumb.placeholder_如_首页_分类_36") },
+          { key: "href", label: i18n.t("editor:breadcrumb.label_链接_6"), type: "text", placeholder: i18n.t("editor:breadcrumb.placeholder_如_或_https_37") },
+          { key: "icon", label: i18n.t("editor:breadcrumb.label_图标_7"), type: "icon-picker", defaultValue: "material:folder" },
+          { key: "newTab", label: i18n.t("editor:breadcrumb.label_新窗口打开_8"), type: "toggle" },
           // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
-          { key: "linkType", label: "链接类型", type: "select", defaultValue: "url", options: [
-            { label: "站内页面（切视图）", value: "page" },
-            { label: "外部链接", value: "url" },
-            { label: "锚点滚动", value: "anchor" },
+          { key: "linkType", label: i18n.t("editor:breadcrumb.label_链接类型_9"), type: "select", defaultValue: "url", options: [
+            { label: i18n.t("editor:breadcrumb.label_站内页面_切视图_10"), value: "page" },
+            { label: i18n.t("editor:breadcrumb.label_外部链接_11"), value: "url" },
+            { label: i18n.t("editor:breadcrumb.label_锚点滚动_12"), value: "anchor" },
           ] },
-          { key: "sourceUrl", label: "源站 URL", type: "text", defaultValue: "", hidden: () => true,
-            help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
+          { key: "sourceUrl", label: i18n.t("editor:breadcrumb.label_源站_URL_13"), type: "text", defaultValue: "", hidden: () => true,
+            help: i18n.t("editor:breadcrumb.help_反推溯源字段_面板恒隐藏_目标视图缺_62") },
         ] },
       // —— 数据源（条目型专用字段组：静态=内容组条目，接口=API 响应驱动）——
       ...dataSourceSchemaFieldsNoStatic,
       // —— 响应字段映射（接口模式）：指定接口项里各字段的真实名称 ——
-      { key: "itemLabelField", label: "响应·标签字段", type: "text", group: "数据源",
+      { key: "itemLabelField", label: i18n.t("editor:breadcrumb.label_响应_标签字段_14"), type: "text", group: i18n.t("editor:breadcrumb.group_数据源_42"),
         hidden: (c) => (c.dataMode ?? "static") !== "api",
-        placeholder: "label（默认）",
-        help: "接口每一项里代表标题的字段名，支持点路径如 nested.title" },
-      { key: "itemHrefField", label: "响应·链接字段", type: "text", group: "数据源",
+        placeholder: i18n.t("editor:breadcrumb.placeholder_label_默认_38"),
+        help: i18n.t("editor:breadcrumb.help_接口每一项里代表标题的字段名_支持点_63") },
+      { key: "itemHrefField", label: i18n.t("editor:breadcrumb.label_响应_链接字段_15"), type: "text", group: i18n.t("editor:breadcrumb.group_数据源_43"),
         hidden: (c) => (c.dataMode ?? "static") !== "api",
-        placeholder: "href（默认）",
-        help: "接口每一项里代表跳转链接的字段名" },
-      { key: "itemIconField", label: "响应·图标字段", type: "text", group: "数据源",
+        placeholder: i18n.t("editor:breadcrumb.placeholder_href_默认_39"),
+        help: i18n.t("editor:breadcrumb.help_接口每一项里代表跳转链接的字段名_64") },
+      { key: "itemIconField", label: i18n.t("editor:breadcrumb.label_响应_图标字段_16"), type: "text", group: i18n.t("editor:breadcrumb.group_数据源_44"),
         hidden: (c) => (c.dataMode ?? "static") !== "api",
-        placeholder: "icon（默认）",
-        help: "接口每一项里代表图标的字段名，如 iconName" },
+        placeholder: i18n.t("editor:breadcrumb.placeholder_icon_默认_40"),
+        help: i18n.t("editor:breadcrumb.help_接口每一项里代表图标的字段名_如_i_65") },
       // —— 分隔符 ——
-      { key: "separator", label: "分隔符样式", type: "select", group: "分隔符",
+      { key: "separator", label: i18n.t("editor:breadcrumb.label_分隔符样式_17"), type: "select", group: i18n.t("editor:breadcrumb.group_分隔符_45"),
         options: [
-          { label: "箭头", value: "chevron" },
-          { label: "文本", value: "text" },
+          { label: i18n.t("editor:breadcrumb.label_箭头_18"), value: "chevron" },
+          { label: i18n.t("editor:breadcrumb.label_文本_19"), value: "text" },
         ] },
-      { key: "separatorText", label: "分隔文本", type: "text", group: "分隔符", hidden: (c) => c.separator !== "text" },
+      { key: "separatorText", label: i18n.t("editor:breadcrumb.label_分隔文本_20"), type: "text", group: i18n.t("editor:breadcrumb.group_分隔符_46"), hidden: (c) => c.separator !== "text" },
       // —— 颜色 ——
-      { key: "textColor", label: "文字颜色", type: "color", group: "颜色" },
-      { key: "activeColor", label: "当前项颜色", type: "color", group: "颜色" },
-      { key: "iconColor", label: "分隔符颜色", type: "color", group: "颜色" },
-      { key: "bgColor", label: "背景色", type: "color", group: "颜色" },
+      { key: "textColor", label: i18n.t("editor:breadcrumb.label_文字颜色_21"), type: "color", group: i18n.t("editor:breadcrumb.group_颜色_47") },
+      { key: "activeColor", label: i18n.t("editor:breadcrumb.label_当前项颜色_22"), type: "color", group: i18n.t("editor:breadcrumb.group_颜色_48") },
+      { key: "iconColor", label: i18n.t("editor:breadcrumb.label_分隔符颜色_23"), type: "color", group: i18n.t("editor:breadcrumb.group_颜色_49") },
+      { key: "bgColor", label: i18n.t("editor:breadcrumb.label_背景色_24"), type: "color", group: i18n.t("editor:breadcrumb.group_颜色_50") },
       // —— 文字 ——
-      { key: "fontSize", label: "字号", type: "number", min: 10, max: 24, group: "文字" },
-      { key: "fontWeight", label: "字重", type: "select", group: "文字",
+      { key: "fontSize", label: i18n.t("editor:breadcrumb.label_字号_25"), type: "number", min: 10, max: 24, group: i18n.t("editor:breadcrumb.group_文字_51") },
+      { key: "fontWeight", label: i18n.t("editor:breadcrumb.label_字重_26"), type: "select", group: i18n.t("editor:breadcrumb.group_文字_52"),
         options: [
-          { label: "常规", value: "normal" },
-          { label: "中等", value: "medium" },
-          { label: "加粗", value: "bold" },
+          { label: i18n.t("editor:breadcrumb.label_常规_27"), value: "normal" },
+          { label: i18n.t("editor:breadcrumb.label_中等_28"), value: "medium" },
+          { label: i18n.t("editor:breadcrumb.label_加粗_29"), value: "bold" },
         ] },
       // —— 布局 ——
-      { key: "paddingX", label: "水平内边距", type: "number", min: 0, max: 40, group: "布局" },
-      { key: "paddingY", label: "垂直内边距", type: "number", min: 0, max: 30, group: "布局" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 30, group: "布局" },
-      { key: "borderEnabled", label: "边框", type: "toggle", group: "边框" },
-      { key: "borderColor", label: "边框颜色", type: "color", group: "边框", hidden: (c) => !c.borderEnabled },
-      { key: "borderWidth", label: "边框宽度", type: "number", min: 0, max: 5, group: "边框", hidden: (c) => !c.borderEnabled },
+      { key: "paddingX", label: i18n.t("editor:breadcrumb.label_水平内边距_30"), type: "number", min: 0, max: 40, group: i18n.t("editor:breadcrumb.group_布局_53") },
+      { key: "paddingY", label: i18n.t("editor:breadcrumb.label_垂直内边距_31"), type: "number", min: 0, max: 30, group: i18n.t("editor:breadcrumb.group_布局_54") },
+      { key: "borderRadius", label: i18n.t("editor:breadcrumb.label_圆角_32"), type: "number", min: 0, max: 30, group: i18n.t("editor:breadcrumb.group_布局_55") },
+      { key: "borderEnabled", label: i18n.t("editor:breadcrumb.label_边框_33"), type: "toggle", group: i18n.t("editor:breadcrumb.group_边框_56") },
+      { key: "borderColor", label: i18n.t("editor:breadcrumb.label_边框颜色_34"), type: "color", group: i18n.t("editor:breadcrumb.group_边框_57"), hidden: (c) => !c.borderEnabled },
+      { key: "borderWidth", label: i18n.t("editor:breadcrumb.label_边框宽度_35"), type: "number", min: 0, max: 5, group: i18n.t("editor:breadcrumb.group_边框_58"), hidden: (c) => !c.borderEnabled },
     ],
   });
 }

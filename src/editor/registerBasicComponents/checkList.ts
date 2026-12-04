@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { CHECK_ITEM_LIMIT } from "../renderers/checkListShared";
 
@@ -22,10 +23,9 @@ import { CHECK_ITEM_LIMIT } from "../renderers/checkListShared";
 export function registerCheckList(): void {
   componentRegistry.register({
     type: "check-list",
-    name: "特性清单",
+    name: i18n.t("editor:checkList.name_特性清单_37"),
     icon: "checklist",
-    description:
-      "内容站特性清单：通栏色带 + 标题/引导语槽 + 条目阵列（每条 = 一段文字，前置字形随文字原文；auto-fit 响应网格；条目不是链接 —— 入口由色带/卡片件承接）",
+    description: i18n.t("editor:checkList.description_内容站特性清单_通栏色带_标题_引导_33"),
     category: "ccat_basic",
     version: "1.0.0",
     builtIn: true,
@@ -33,16 +33,16 @@ export function registerCheckList(): void {
     defaultSize: { width: 1440, height: 420 },
     minSize: { width: 640, height: 200 },
     defaultConfig: {
-      title: "核心功能",
+      title: i18n.t("editor:checkList.title_核心功能_32"),
       titleFontSize: 30,
       lead: "",
       leadFontSize: 15,
       titleColor: "",
       leadColor: "",
       items: [
-        { text: "✓ 多模式截屏（全屏 / 区域 / 长截图）" },
-        { text: "✓ 系统级 OCR 文字识别" },
-        { text: "✓ 全局快捷键与历史记录" },
+        { text: i18n.t("editor:checkList.text_多模式截屏_全屏_区域_长截图_34") },
+        { text: i18n.t("editor:checkList.text_系统级_OCR_文字识别_35") },
+        { text: i18n.t("editor:checkList.text_全局快捷键与历史记录_36") },
       ],
       bgKind: "color",
       bgColor: "",
@@ -57,41 +57,41 @@ export function registerCheckList(): void {
     renderer: lazy(() => import("../renderers/CheckListRenderer").then(m => ({ default: m.CheckListRenderer }))),
     configSchema: [
       // —— 内容（空槽诚实不渲染）——
-      { key: "title", label: "标题", type: "text", group: "内容", help: "留空 = 不渲染标题槽" },
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 12, max: 96, group: "内容" },
-      { key: "lead", label: "引导语", type: "textarea", group: "内容", help: "留空 = 不渲染；换行按原样呈现" },
-      { key: "leadFontSize", label: "引导语字号", type: "number", min: 10, max: 40, group: "内容" },
-      { key: "titleColor", label: "标题色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-heading)" },
-      { key: "leadColor", label: "引导语色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-body)" },
-      { key: "items", label: "清单条目", type: "list-editor", group: "内容",
-        itemLabelKey: "text", addItemLabel: "添加条目", maxItems: CHECK_ITEM_LIMIT,
+      { key: "title", label: i18n.t("editor:checkList.label_标题_1"), type: "text", group: i18n.t("editor:checkList.group_内容_19"), help: i18n.t("editor:checkList.help_留空_不渲染标题槽_38") },
+      { key: "titleFontSize", label: i18n.t("editor:checkList.label_标题字号_2"), type: "number", min: 12, max: 96, group: i18n.t("editor:checkList.group_内容_20") },
+      { key: "lead", label: i18n.t("editor:checkList.label_引导语_3"), type: "textarea", group: i18n.t("editor:checkList.group_内容_21"), help: i18n.t("editor:checkList.help_留空_不渲染_换行按原样呈现_39") },
+      { key: "leadFontSize", label: i18n.t("editor:checkList.label_引导语字号_4"), type: "number", min: 10, max: 40, group: i18n.t("editor:checkList.group_内容_22") },
+      { key: "titleColor", label: i18n.t("editor:checkList.label_标题色_5"), type: "color", group: i18n.t("editor:checkList.group_内容_23"),
+        help: i18n.t("editor:checkList.help_留空随主题令牌_var_wc_tex_40") },
+      { key: "leadColor", label: i18n.t("editor:checkList.label_引导语色_6"), type: "color", group: i18n.t("editor:checkList.group_内容_24"),
+        help: i18n.t("editor:checkList.help_留空随主题令牌_var_wc_tex_41") },
+      { key: "items", label: i18n.t("editor:checkList.label_清单条目_7"), type: "list-editor", group: i18n.t("editor:checkList.group_内容_25"),
+        itemLabelKey: "text", addItemLabel: i18n.t("editor:checkList.addItemLabel_添加条目_48"), maxItems: CHECK_ITEM_LIMIT,
         itemFields: [
-          { key: "text", label: "条目文字", type: "text", defaultValue: "✓ 一条特性",
-            help: "条目原文（换行按原样呈现）；前置字形（✓/✔/✅）直接写进文字 —— 字形是文字的一部分，本件不另设图标字段；留空 = 该行不渲染（幽灵行 = 假行，诚实丢弃）" },
+          { key: "text", label: i18n.t("editor:checkList.label_条目文字_8"), type: "text", defaultValue: "✓ 一条特性",
+            help: i18n.t("editor:checkList.help_条目原文_换行按原样呈现_前置字形_42") },
         ],
-        help: "每条 = 一行带描边条目（格内恒左排、宽自适应排网格、窄屏自动折行）；条目不可点（特性清单是展示文字不是入口）" },
+        help: i18n.t("editor:checkList.help_每条_一行带描边条目_格内恒左排_宽_43") },
       // —— 色带（键名与 band 族逐字同名；裁决复用 resolveBandLook）——
-      { key: "bgKind", label: "背景", type: "select", group: "色带",
+      { key: "bgKind", label: i18n.t("editor:checkList.label_背景_9"), type: "select", group: i18n.t("editor:checkList.group_色带_26"),
         options: [
-          { label: "无底（透出页面背景）", value: "none" },
-          { label: "色带", value: "color" },
+          { label: i18n.t("editor:checkList.label_无底_透出页面背景_10"), value: "none" },
+          { label: i18n.t("editor:checkList.label_色带_11"), value: "color" },
         ],
-        help: "渐变底不立词（刀 B 同判据：页面级渐变归主题背景层）" },
-      { key: "bgColor", label: "色带底色", type: "color", group: "色带", hidden: (c) => c.bgKind !== "color",
-        help: "留空随主题令牌 var(--wc-surface)；半透明面板感可填 rgba(…,0.5)" },
+        help: i18n.t("editor:checkList.help_渐变底不立词_刀_B_同判据_页面级_44") },
+      { key: "bgColor", label: i18n.t("editor:checkList.label_色带底色_12"), type: "color", group: i18n.t("editor:checkList.group_色带_27"), hidden: (c) => c.bgKind !== "color",
+        help: i18n.t("editor:checkList.help_留空随主题令牌_var_wc_sur_45") },
       // —— 版式（与 band 族同尺；align 只 govern 标题/引导语行，条目行恒左排）——
-      { key: "align", label: "内容对齐", type: "select", group: "版式",
+      { key: "align", label: i18n.t("editor:checkList.label_内容对齐_13"), type: "select", group: i18n.t("editor:checkList.group_版式_28"),
         options: [
-          { label: "居中", value: "center" },
-          { label: "左", value: "left" },
+          { label: i18n.t("editor:checkList.label_居中_14"), value: "center" },
+          { label: i18n.t("editor:checkList.label_左_15"), value: "left" },
         ],
-        help: "标题/引导语的水平位置；清单条目恒左排（长文阅读方向，随 shared 口径）" },
-      { key: "contentMaxWidth", label: "内容限宽", type: "number", min: 320, max: 3840, group: "版式",
-        help: "与 section-band 同尺：通栏摆放、内容居中限宽（参考站清单常收窄到 ~700 = 填这个键，不另立列数键）" },
-      { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 480, group: "版式" },
-      { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 240, group: "版式" },
+        help: i18n.t("editor:checkList.help_标题_引导语的水平位置_清单条目恒左_46") },
+      { key: "contentMaxWidth", label: i18n.t("editor:checkList.label_内容限宽_16"), type: "number", min: 320, max: 3840, group: i18n.t("editor:checkList.group_版式_29"),
+        help: i18n.t("editor:checkList.help_与_section_band_同尺_47") },
+      { key: "paddingY", label: i18n.t("editor:checkList.label_上下内边距_17"), type: "number", min: 0, max: 480, group: i18n.t("editor:checkList.group_版式_30") },
+      { key: "paddingX", label: i18n.t("editor:checkList.label_左右内边距_18"), type: "number", min: 0, max: 240, group: i18n.t("editor:checkList.group_版式_31") },
     ],
   });
 }

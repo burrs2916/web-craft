@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import {
   bindVisibilitySchemaFields,
@@ -6,9 +7,9 @@ import {
 export function registerSpin(): void {
   componentRegistry.register({
     type: "spin",
-    name: "加载动画",
+    name: i18n.t("editor:spin.name_加载动画_37"),
     icon: "progress_activity",
-    description: "加载中动画，支持圆环/点阵/条形变体，可由接口探测驱动显隐",
+    description: i18n.t("editor:spin.description_加载中动画_支持圆环_点阵_条形变体_36"),
     category: "ccat_basic",
     version: "2.0.0",
     builtIn: true,
@@ -39,42 +40,42 @@ export function registerSpin(): void {
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/SpinRenderer").then((m) => ({ default: m.SpinRenderer }))),
-    events: [{ id: "click", name: "点击" }],
+    events: [{ id: "click", name: i18n.t("editor:spin.name_点击_38") }],
     actions: [],
     configSchema: [
       ...bindVisibilitySchemaFields,
       // ── 内容 ──
-      { key: "variant", label: "变体", type: "select", group: "内容",
+      { key: "variant", label: i18n.t("editor:spin.label_变体_1"), type: "select", group: i18n.t("editor:spin.group_内容_23"),
         options: [
-          { label: "圆环", value: "circle" },
-          { label: "点阵", value: "dots" },
-          { label: "条形", value: "bars" },
+          { label: i18n.t("editor:spin.label_圆环_2"), value: "circle" },
+          { label: i18n.t("editor:spin.label_点阵_3"), value: "dots" },
+          { label: i18n.t("editor:spin.label_条形_4"), value: "bars" },
         ],
       },
-      { key: "tip", label: "提示文字", type: "text", group: "内容", placeholder: "加载中..." },
-      { key: "tipPosition", label: "文字位置", type: "select", group: "内容",
+      { key: "tip", label: i18n.t("editor:spin.label_提示文字_5"), type: "text", group: i18n.t("editor:spin.group_内容_24"), placeholder: i18n.t("editor:spin.placeholder_加载中_22") },
+      { key: "tipPosition", label: i18n.t("editor:spin.label_文字位置_6"), type: "select", group: i18n.t("editor:spin.group_内容_25"),
         options: [
-          { label: "下方", value: "bottom" },
-          { label: "右侧", value: "right" },
+          { label: i18n.t("editor:spin.label_下方_7"), value: "bottom" },
+          { label: i18n.t("editor:spin.label_右侧_8"), value: "right" },
         ],
         hidden: (c) => !c.tip },
-      { key: "tipFontSize", label: "文字字号", type: "number", group: "内容", min: 8, defaultValue: 13, hidden: (c) => !c.tip },
-      { key: "tipColor", label: "文字颜色", type: "color", group: "内容", hidden: (c) => !c.tip },
+      { key: "tipFontSize", label: i18n.t("editor:spin.label_文字字号_9"), type: "number", group: i18n.t("editor:spin.group_内容_26"), min: 8, defaultValue: 13, hidden: (c) => !c.tip },
+      { key: "tipColor", label: i18n.t("editor:spin.label_文字颜色_10"), type: "color", group: i18n.t("editor:spin.group_内容_27"), hidden: (c) => !c.tip },
       // ── 样式 ──
-      { key: "size", label: "尺寸", type: "select", group: "样式",
+      { key: "size", label: i18n.t("editor:spin.label_尺寸_11"), type: "select", group: i18n.t("editor:spin.group_样式_28"),
         options: [
-          { label: "小", value: "small" },
-          { label: "中", value: "medium" },
-          { label: "大", value: "large" },
+          { label: i18n.t("editor:spin.label_小_12"), value: "small" },
+          { label: i18n.t("editor:spin.label_中_13"), value: "medium" },
+          { label: i18n.t("editor:spin.label_大_14"), value: "large" },
         ],
       },
-      { key: "customSize", label: "自定义尺寸(px)", type: "number", group: "样式", min: 0, help: "0 = 跟随尺寸档位" },
-      { key: "color", label: "颜色", type: "color", group: "样式", defaultValue: "#2196F3" },
-      { key: "speed", label: "速度(秒/圈)", type: "number", group: "样式", min: 0.2, step: 0.1, defaultValue: 1 },
-      { key: "strokeWidth", label: "描边宽(px)", type: "number", group: "样式", min: 1, defaultValue: 3, hidden: (c) => c.variant !== "circle" },
-      { key: "gradientEnabled", label: "渐变", type: "toggle", group: "样式", hidden: (c) => c.variant !== "circle" },
-      { key: "gradientFrom", label: "渐变起点色", type: "color", group: "样式", hidden: (c) => c.variant !== "circle" || c.gradientEnabled !== true },
-      { key: "gradientTo", label: "渐变终点色", type: "color", group: "样式", hidden: (c) => c.variant !== "circle" || c.gradientEnabled !== true },
+      { key: "customSize", label: i18n.t("editor:spin.label_自定义尺寸_px_15"), type: "number", group: i18n.t("editor:spin.group_样式_29"), min: 0, help: i18n.t("editor:spin.help_0_跟随尺寸档位_39") },
+      { key: "color", label: i18n.t("editor:spin.label_颜色_16"), type: "color", group: i18n.t("editor:spin.group_样式_30"), defaultValue: "#2196F3" },
+      { key: "speed", label: i18n.t("editor:spin.label_速度_秒_圈_17"), type: "number", group: i18n.t("editor:spin.group_样式_31"), min: 0.2, step: 0.1, defaultValue: 1 },
+      { key: "strokeWidth", label: i18n.t("editor:spin.label_描边宽_px_18"), type: "number", group: i18n.t("editor:spin.group_样式_32"), min: 1, defaultValue: 3, hidden: (c) => c.variant !== "circle" },
+      { key: "gradientEnabled", label: i18n.t("editor:spin.label_渐变_19"), type: "toggle", group: i18n.t("editor:spin.group_样式_33"), hidden: (c) => c.variant !== "circle" },
+      { key: "gradientFrom", label: i18n.t("editor:spin.label_渐变起点色_20"), type: "color", group: i18n.t("editor:spin.group_样式_34"), hidden: (c) => c.variant !== "circle" || c.gradientEnabled !== true },
+      { key: "gradientTo", label: i18n.t("editor:spin.label_渐变终点色_21"), type: "color", group: i18n.t("editor:spin.group_样式_35"), hidden: (c) => c.variant !== "circle" || c.gradientEnabled !== true },
     ],
   });
 }

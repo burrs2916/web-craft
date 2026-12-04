@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { TESTIMONIAL_ITEM_LIMIT } from "../renderers/testimonialWallShared";
 
@@ -22,10 +23,9 @@ import { TESTIMONIAL_ITEM_LIMIT } from "../renderers/testimonialWallShared";
 export function registerTestimonialWall(): void {
   componentRegistry.register({
     type: "testimonial-wall",
-    name: "客户证言墙",
+    name: i18n.t("editor:testimonialWall.name_客户证言墙_40"),
     icon: "format_quote",
-    description:
-      "营销站客户证言墙：通栏色带 + 标题/引导语槽 + 证言卡阵列（每卡 = 引文 + 署名者姓名/身份/头像，空引文条目诚实不渲染；版式随主题令牌，与 section-band/stat-band 同尺同名）",
+    description: i18n.t("editor:testimonialWall.description_营销站客户证言墙_通栏色带_标题_引_36"),
     category: "ccat_basic",
     version: "1.0.0",
     builtIn: true,
@@ -33,7 +33,7 @@ export function registerTestimonialWall(): void {
     defaultSize: { width: 1440, height: 420 },
     minSize: { width: 640, height: 200 },
     defaultConfig: {
-      title: "客户心声",
+      title: i18n.t("editor:testimonialWall.title_客户心声_35"),
       titleFontSize: 30,
       lead: "",
       leadFontSize: 15,
@@ -41,19 +41,19 @@ export function registerTestimonialWall(): void {
       leadColor: "",
       items: [
         {
-          text: "从接入到上线只用了一个下午，默认值和文档都很诚实，没踩到坑。",
-          name: "王工",
+          text: i18n.t("editor:testimonialWall.text_从接入到上线只用了一个下午_默认值和_37"),
+          name: i18n.t("editor:testimonialWall.name_王工_41"),
           role: "某科技公司 · 架构师",
           source: "",
         },
         {
-          text: "数据带和页脚一次就搭出来了，省掉一整天的排版返工。",
-          name: "李小姐",
+          text: i18n.t("editor:testimonialWall.text_数据带和页脚一次就搭出来了_省掉一整_38"),
+          name: i18n.t("editor:testimonialWall.name_李小姐_42"),
           role: "电商运营负责人",
           source: "",
         },
         {
-          text: "遇到问题在对话里提一句就改好了，像随叫随到的前端。",
+          text: i18n.t("editor:testimonialWall.text_遇到问题在对话里提一句就改好了_像随_39"),
           name: "Kevin",
           role: "独立开发者",
           source: "",
@@ -72,47 +72,47 @@ export function registerTestimonialWall(): void {
     renderer: lazy(() => import("../renderers/TestimonialWallRenderer").then(m => ({ default: m.TestimonialWallRenderer }))),
     configSchema: [
       // —— 内容（空槽诚实不渲染）——
-      { key: "title", label: "标题", type: "text", group: "内容", help: "留空 = 不渲染标题槽" },
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 12, max: 96, group: "内容" },
-      { key: "lead", label: "引导语", type: "textarea", group: "内容", help: "留空 = 不渲染；换行按原样呈现" },
-      { key: "leadFontSize", label: "引导语字号", type: "number", min: 10, max: 40, group: "内容" },
-      { key: "titleColor", label: "标题色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-heading)" },
-      { key: "leadColor", label: "引导语色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-body)" },
-      { key: "items", label: "证言条目", type: "list-editor", group: "内容",
-        itemLabelKey: "text", addItemLabel: "添加证言", maxItems: TESTIMONIAL_ITEM_LIMIT,
+      { key: "title", label: i18n.t("editor:testimonialWall.label_标题_1"), type: "text", group: i18n.t("editor:testimonialWall.group_内容_22"), help: i18n.t("editor:testimonialWall.help_留空_不渲染标题槽_43") },
+      { key: "titleFontSize", label: i18n.t("editor:testimonialWall.label_标题字号_2"), type: "number", min: 12, max: 96, group: i18n.t("editor:testimonialWall.group_内容_23") },
+      { key: "lead", label: i18n.t("editor:testimonialWall.label_引导语_3"), type: "textarea", group: i18n.t("editor:testimonialWall.group_内容_24"), help: i18n.t("editor:testimonialWall.help_留空_不渲染_换行按原样呈现_44") },
+      { key: "leadFontSize", label: i18n.t("editor:testimonialWall.label_引导语字号_4"), type: "number", min: 10, max: 40, group: i18n.t("editor:testimonialWall.group_内容_25") },
+      { key: "titleColor", label: i18n.t("editor:testimonialWall.label_标题色_5"), type: "color", group: i18n.t("editor:testimonialWall.group_内容_26"),
+        help: i18n.t("editor:testimonialWall.help_留空随主题令牌_var_wc_tex_45") },
+      { key: "leadColor", label: i18n.t("editor:testimonialWall.label_引导语色_6"), type: "color", group: i18n.t("editor:testimonialWall.group_内容_27"),
+        help: i18n.t("editor:testimonialWall.help_留空随主题令牌_var_wc_tex_46") },
+      { key: "items", label: i18n.t("editor:testimonialWall.label_证言条目_7"), type: "list-editor", group: i18n.t("editor:testimonialWall.group_内容_28"),
+        itemLabelKey: "text", addItemLabel: i18n.t("editor:testimonialWall.addItemLabel_添加证言_56"), maxItems: TESTIMONIAL_ITEM_LIMIT,
         itemFields: [
-          { key: "text", label: "引文", type: "text", defaultValue: "这里是客户的评价原文。",
-            help: "评价正文（换行按原样呈现）；留空 = 该条整卡不渲染（幽灵证言 = 假卡，诚实丢弃）" },
-          { key: "name", label: "姓名", type: "text", defaultValue: "署名",
-            help: "署名者姓名，引文下方；留空 = 不出姓名行" },
-          { key: "role", label: "身份", type: "text", defaultValue: "",
-            help: "署名者身份/职务/公司（如「某科技公司 · 架构师」）；留空 = 不出身份行" },
-          { key: "source", label: "头像路径", type: "text", defaultValue: "",
-            help: "与图片件 source 同口径：媒体库路径（media/…）或完整 URL；留空 = 不画头像（不造首字母占位盘）" },
+          { key: "text", label: i18n.t("editor:testimonialWall.label_引文_8"), type: "text", defaultValue: "这里是客户的评价原文。",
+            help: i18n.t("editor:testimonialWall.help_评价正文_换行按原样呈现_留空_该条_47") },
+          { key: "name", label: i18n.t("editor:testimonialWall.label_姓名_9"), type: "text", defaultValue: "署名",
+            help: i18n.t("editor:testimonialWall.help_署名者姓名_引文下方_留空_不出姓名_48") },
+          { key: "role", label: i18n.t("editor:testimonialWall.label_身份_10"), type: "text", defaultValue: "",
+            help: i18n.t("editor:testimonialWall.help_署名者身份_职务_公司_如_某科技公_49") },
+          { key: "source", label: i18n.t("editor:testimonialWall.label_头像路径_11"), type: "text", defaultValue: "",
+            help: i18n.t("editor:testimonialWall.help_与图片件_source_同口径_媒体_50") },
         ],
-        help: "每卡 = 引文 + 头像/署名（格内恒左排，卡宽自适应排墙、窄屏自动折行）；星级评分暂未立词（form-rate 刻度词表，撞了再裁）" },
+        help: i18n.t("editor:testimonialWall.help_每卡_引文_头像_署名_格内恒左排_51") },
       // —— 色带（键名与 band 族逐字同名；裁决复用 resolveBandLook）——
-      { key: "bgKind", label: "背景", type: "select", group: "色带",
+      { key: "bgKind", label: i18n.t("editor:testimonialWall.label_背景_12"), type: "select", group: i18n.t("editor:testimonialWall.group_色带_29"),
         options: [
-          { label: "无底（透出页面背景）", value: "none" },
-          { label: "色带", value: "color" },
+          { label: i18n.t("editor:testimonialWall.label_无底_透出页面背景_13"), value: "none" },
+          { label: i18n.t("editor:testimonialWall.label_色带_14"), value: "color" },
         ],
-        help: "渐变底不立词（刀 B 同判据：页面级渐变归主题背景层）" },
-      { key: "bgColor", label: "色带底色", type: "color", group: "色带", hidden: (c) => c.bgKind !== "color",
-        help: "留空随主题令牌 var(--wc-surface)；半透明面板感可填 rgba(…,0.5)" },
+        help: i18n.t("editor:testimonialWall.help_渐变底不立词_刀_B_同判据_页面级_52") },
+      { key: "bgColor", label: i18n.t("editor:testimonialWall.label_色带底色_15"), type: "color", group: i18n.t("editor:testimonialWall.group_色带_30"), hidden: (c) => c.bgKind !== "color",
+        help: i18n.t("editor:testimonialWall.help_留空随主题令牌_var_wc_sur_53") },
       // —— 版式（与 band 族同尺；align 只 govern 标题/引导语行，卡内恒左排）——
-      { key: "align", label: "内容对齐", type: "select", group: "版式",
+      { key: "align", label: i18n.t("editor:testimonialWall.label_内容对齐_16"), type: "select", group: i18n.t("editor:testimonialWall.group_版式_31"),
         options: [
-          { label: "居中", value: "center" },
-          { label: "左", value: "left" },
+          { label: i18n.t("editor:testimonialWall.label_居中_17"), value: "center" },
+          { label: i18n.t("editor:testimonialWall.label_左_18"), value: "left" },
         ],
-        help: "标题/引导语的水平位置；证言卡内恒左排（长文阅读方向，随 shared 口径）" },
-      { key: "contentMaxWidth", label: "内容限宽", type: "number", min: 320, max: 3840, group: "版式",
-        help: "与 section-band 同尺：通栏摆放、内容居中限宽" },
-      { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 480, group: "版式" },
-      { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 240, group: "版式" },
+        help: i18n.t("editor:testimonialWall.help_标题_引导语的水平位置_证言卡内恒左_54") },
+      { key: "contentMaxWidth", label: i18n.t("editor:testimonialWall.label_内容限宽_19"), type: "number", min: 320, max: 3840, group: i18n.t("editor:testimonialWall.group_版式_32"),
+        help: i18n.t("editor:testimonialWall.help_与_section_band_同尺_55") },
+      { key: "paddingY", label: i18n.t("editor:testimonialWall.label_上下内边距_20"), type: "number", min: 0, max: 480, group: i18n.t("editor:testimonialWall.group_版式_33") },
+      { key: "paddingX", label: i18n.t("editor:testimonialWall.label_左右内边距_21"), type: "number", min: 0, max: 240, group: i18n.t("editor:testimonialWall.group_版式_34") },
     ],
   });
 }

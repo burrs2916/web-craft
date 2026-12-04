@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ConfigField } from "../../types/editor";
 import { TOGGLE_FONT_WEIGHT_DEFAULT, TOGGLE_FONT_WEIGHT_OPTIONS, TOGGLE_RADIUS_DEFAULT } from "../data/toggleStyle";
 
@@ -7,21 +8,21 @@ export const isLocalApiHiddenLocal = (c: Record<string, unknown>) =>
 
 /** 可校验表单控件的共享校验配置片段（必填独立，这里是额外校验规则） */
 export const validationSchema: ConfigField[] = [
-  { key: "validateType", label: "额外校验", type: "select", group: "校验", options: [
-    { label: "无", value: "none" },
-    { label: "邮箱", value: "email" },
-    { label: "手机号", value: "phone" },
-    { label: "数字", value: "number" },
-    { label: "自定义正则", value: "regex" },
-  ], help: "在必填之外附加格式校验，提交时统一拦截并提示" },
-  { key: "validateMin", label: "数值下限", type: "number", group: "校验", placeholder: "如 0",
-    help: "数字类型的取值下限（含等值）；留空不限制", hidden: (c) => (c.validateType ?? "none") !== "number" },
-  { key: "validateMax", label: "数值上限", type: "number", group: "校验", placeholder: "如 100",
-    help: "数字类型的取值上限（含等值）；留空不限制", hidden: (c) => (c.validateType ?? "none") !== "number" },
-  { key: "validateRegex", label: "正则表达式", type: "text", group: "校验", hidden: (c) => (c.validateType ?? "none") !== "regex", placeholder: "如 ^[a-z]{3,}$" },
-  { key: "validateMessage", label: "错误提示", type: "text", group: "校验", placeholder: "留空使用默认提示", help: "优先级高于规则默认文案" },
-  { key: "errorColor", label: "错误颜色", type: "color", group: "校验",
-    help: "校验失败时边框与提示文字的颜色，默认红色" },
+  { key: "validateType", label: i18n.t("editor:shared.label_额外校验_1"), type: "select", group: i18n.t("editor:shared.group_校验_38"), options: [
+    { label: i18n.t("editor:shared.label_无_2"), value: "none" },
+    { label: i18n.t("editor:shared.label_邮箱_3"), value: "email" },
+    { label: i18n.t("editor:shared.label_手机号_4"), value: "phone" },
+    { label: i18n.t("editor:shared.label_数字_5"), value: "number" },
+    { label: i18n.t("editor:shared.label_自定义正则_6"), value: "regex" },
+  ], help: i18n.t("editor:shared.help_在必填之外附加格式校验_提交时统一拦_58") },
+  { key: "validateMin", label: i18n.t("editor:shared.label_数值下限_7"), type: "number", group: i18n.t("editor:shared.group_校验_39"), placeholder: i18n.t("editor:shared.placeholder_如_0_32"),
+    help: i18n.t("editor:shared.help_数字类型的取值下限_含等值_留空不限_59"), hidden: (c) => (c.validateType ?? "none") !== "number" },
+  { key: "validateMax", label: i18n.t("editor:shared.label_数值上限_8"), type: "number", group: i18n.t("editor:shared.group_校验_40"), placeholder: i18n.t("editor:shared.placeholder_如_100_33"),
+    help: i18n.t("editor:shared.help_数字类型的取值上限_含等值_留空不限_60"), hidden: (c) => (c.validateType ?? "none") !== "number" },
+  { key: "validateRegex", label: i18n.t("editor:shared.label_正则表达式_9"), type: "text", group: i18n.t("editor:shared.group_校验_41"), hidden: (c) => (c.validateType ?? "none") !== "regex", placeholder: i18n.t("editor:shared.placeholder_如_a_z_3_34") },
+  { key: "validateMessage", label: i18n.t("editor:shared.label_错误提示_10"), type: "text", group: i18n.t("editor:shared.group_校验_42"), placeholder: i18n.t("editor:shared.placeholder_留空使用默认提示_35"), help: i18n.t("editor:shared.help_优先级高于规则默认文案_61") },
+  { key: "errorColor", label: i18n.t("editor:shared.label_错误颜色_11"), type: "color", group: i18n.t("editor:shared.group_校验_43"),
+    help: i18n.t("editor:shared.help_校验失败时边框与提示文字的颜色_默认_62") },
 ];
 
 /**
@@ -46,10 +47,10 @@ export const choiceValidationSchema: ConfigField[] = validationSchema.filter(
  */
 export const scaleFitField: ConfigField = {
   key: "scaleFit",
-  label: "随拖动框等比缩放",
+  label: i18n.t("editor:shared.label_随拖动框等比缩放_12"),
   type: "toggle",
-  group: "布局",
-  help: "开：内容按设计基准等比放大/缩小并居中（保持比例、不拉伸变形），拖动框连续改变尺寸时实时跟随；"
+  group: i18n.t("editor:shared.group_布局_44"),
+  help: i18n.t("editor:shared.help_开_内容按设计基准等比放大_缩小并居_63")
     + "关：始终按原始尺寸显示",
 };
 
@@ -61,45 +62,45 @@ export const scaleFitField: ConfigField = {
  */
 export const fieldScaleFitField: ConfigField = {
   key: "scaleFit",
-  label: "文字随框缩放",
+  label: i18n.t("editor:shared.label_文字随框缩放_13"),
   type: "toggle",
-  group: "布局",
-  help: "开：字号随拖动框相对默认尺寸的倍率等比缩放（框放大一倍、文字也放大一倍，适配大屏）；"
+  group: i18n.t("editor:shared.group_布局_45"),
+  help: i18n.t("editor:shared.help_开_字号随拖动框相对默认尺寸的倍率等_64")
     + "关：字号固定",
 };
 
 export const hAlignField: ConfigField = {
   key: "align",
-  label: "水平对齐",
+  label: i18n.t("editor:shared.label_水平对齐_14"),
   type: "select",
-  group: "布局",
+  group: i18n.t("editor:shared.group_布局_46"),
   options: [
-    { label: "左对齐", value: "left" },
-    { label: "居中", value: "center" },
-    { label: "右对齐", value: "right" },
+    { label: i18n.t("editor:shared.label_左对齐_15"), value: "left" },
+    { label: i18n.t("editor:shared.label_居中_16"), value: "center" },
+    { label: i18n.t("editor:shared.label_右对齐_17"), value: "right" },
   ],
-  help: "内容（自然尺寸）在拖动框内的水平位置",
+  help: i18n.t("editor:shared.help_内容_自然尺寸_在拖动框内的水平位置_65"),
 };
 
 export const vAlignField: ConfigField = {
   key: "vAlign",
-  label: "垂直对齐",
+  label: i18n.t("editor:shared.label_垂直对齐_18"),
   type: "select",
-  group: "布局",
+  group: i18n.t("editor:shared.group_布局_47"),
   options: [
-    { label: "顶部", value: "top" },
-    { label: "居中", value: "center" },
-    { label: "底部", value: "bottom" },
+    { label: i18n.t("editor:shared.label_顶部_19"), value: "top" },
+    { label: i18n.t("editor:shared.label_居中_20"), value: "center" },
+    { label: i18n.t("editor:shared.label_底部_21"), value: "bottom" },
   ],
-  help: "内容（自然尺寸）在拖动框内的垂直位置；默认居中",
+  help: i18n.t("editor:shared.help_内容_自然尺寸_在拖动框内的垂直位置_66"),
 };
 
 /** 选项型控件的接口字段映射（与 form-select 同一套语义） */
 export const choiceApiMappingFields: ConfigField[] = [
-  { key: "apiValueField", label: "选项值字段", type: "text", group: "数据源", hidden: isLocalApiHiddenLocal,
-    placeholder: "如 id", help: "接口返回对象的取值字段作为提交值；留空依次回退 id → value" },
-  { key: "apiLabelField", label: "选项显示字段", type: "text", group: "数据源", hidden: isLocalApiHiddenLocal,
-    placeholder: "如 name", help: "接口返回对象的显示字段作为选项文字；留空依次回退 name → label → text → 值" },
+  { key: "apiValueField", label: i18n.t("editor:shared.label_选项值字段_22"), type: "text", group: i18n.t("editor:shared.group_数据源_48"), hidden: isLocalApiHiddenLocal,
+    placeholder: i18n.t("editor:shared.placeholder_如_id_36"), help: i18n.t("editor:shared.help_接口返回对象的取值字段作为提交值_留_67") },
+  { key: "apiLabelField", label: i18n.t("editor:shared.label_选项显示字段_23"), type: "text", group: i18n.t("editor:shared.group_数据源_49"), hidden: isLocalApiHiddenLocal,
+    placeholder: i18n.t("editor:shared.placeholder_如_name_37"), help: i18n.t("editor:shared.help_接口返回对象的显示字段作为选项文字_68") },
 ];
 
 /**
@@ -110,20 +111,20 @@ export const choiceApiMappingFields: ConfigField[] = [
  * 此处只负责把口径里的默认值与选项搬进面板 —— 面板里不得再写第二份默认值。
  */
 export const toggleAppearanceSchemaFields: ConfigField[] = [
-  { key: "bgColor", label: "底色", type: "color", group: "外观",
-    help: "留空为透明；底色挂在缩放内层，会随拖动框一起放大缩小" },
-  { key: "borderColor", label: "边框色", type: "color", group: "外观",
-    help: "留空无边框；配合下方圆角使用" },
-  { key: "borderWidth", label: "边框粗细", type: "number", min: 0, max: 12, group: "外观",
+  { key: "bgColor", label: i18n.t("editor:shared.label_底色_24"), type: "color", group: i18n.t("editor:shared.group_外观_50"),
+    help: i18n.t("editor:shared.help_留空为透明_底色挂在缩放内层_会随拖_69") },
+  { key: "borderColor", label: i18n.t("editor:shared.label_边框色_25"), type: "color", group: i18n.t("editor:shared.group_外观_51"),
+    help: i18n.t("editor:shared.help_留空无边框_配合下方圆角使用_70") },
+  { key: "borderWidth", label: i18n.t("editor:shared.label_边框粗细_26"), type: "number", min: 0, max: 12, group: i18n.t("editor:shared.group_外观_52"),
     hidden: (c) => !c.borderColor },
-  { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 24, group: "外观",
+  { key: "borderRadius", label: i18n.t("editor:shared.label_圆角_27"), type: "number", min: 0, max: 24, group: i18n.t("editor:shared.group_外观_53"),
     defaultValue: TOGGLE_RADIUS_DEFAULT,
-    help: "面板值 × 10 = 实际像素（与表单组其它控件同一口径）；需设置底色或边框后才可见" },
-  { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 80, group: "外观" },
-  { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 80, group: "外观" },
-  { key: "opacity", label: "不透明度", type: "slider", min: 0, max: 1, step: 0.05, group: "外观",
+    help: i18n.t("editor:shared.help_面板值_10_实际像素_与表单组其它_71") },
+  { key: "paddingX", label: i18n.t("editor:shared.label_左右内边距_28"), type: "number", min: 0, max: 80, group: i18n.t("editor:shared.group_外观_54") },
+  { key: "paddingY", label: i18n.t("editor:shared.label_上下内边距_29"), type: "number", min: 0, max: 80, group: i18n.t("editor:shared.group_外观_55") },
+  { key: "opacity", label: i18n.t("editor:shared.label_不透明度_30"), type: "slider", min: 0, max: 1, step: 0.05, group: i18n.t("editor:shared.group_外观_56"),
     defaultValue: 1 },
-  { key: "fontWeight", label: "标签字重", type: "select", group: "样式",
+  { key: "fontWeight", label: i18n.t("editor:shared.label_标签字重_31"), type: "select", group: i18n.t("editor:shared.group_样式_57"),
     options: TOGGLE_FONT_WEIGHT_OPTIONS.map((o) => ({ label: o.label, value: o.value })),
     defaultValue: TOGGLE_FONT_WEIGHT_DEFAULT },
 ];

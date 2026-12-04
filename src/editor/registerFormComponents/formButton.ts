@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { scaleFitField, hAlignField, vAlignField } from "./shared";
 
@@ -5,9 +6,9 @@ import { scaleFitField, hAlignField, vAlignField } from "./shared";
 export function registerFormButton(): void {
   componentRegistry.register({
     type: "form-button",
-    name: "按钮",
+    name: i18n.t("editor:formButton.name_按钮_52"),
     icon: "smart_button",
-    description: "表单按钮",
+    description: i18n.t("editor:formButton.description_表单按钮_50"),
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,
@@ -15,7 +16,7 @@ export function registerFormButton(): void {
     defaultSize: { width: 120, height: 40 },
     minSize: { width: 60, height: 28 },
     defaultConfig: {
-      text: "提交",
+      text: i18n.t("editor:formButton.text_提交_51"),
       variant: "contained",
       size: "medium",
       bgColor: "#1976d2",
@@ -47,51 +48,51 @@ export function registerFormButton(): void {
     },
     renderer: lazy(() => import("../renderers/FormButtonRenderer").then(m => ({ default: m.FormButtonRenderer }))),
     configSchema: [
-      { key: "text", label: "按钮文字", type: "text", group: "内容" },
-      { key: "variant", label: "样式", type: "select", options: [
-        { label: "填充", value: "contained" },
-        { label: "描边", value: "outlined" },
-        { label: "文字", value: "text" },
-      ], group: "内容" },
-      { key: "size", label: "尺寸", type: "select", options: [
-        { label: "小", value: "small" },
-        { label: "中", value: "medium" },
-        { label: "大", value: "large" },
-      ], group: "内容",
-        help: "控制按钮高度与左右内距（宽度由文字与图标决定）；文字大小请用下方「字号」" },
-      { key: "fullWidth", label: "宽度撑满", type: "toggle", group: "内容",
-        help: "开：按钮铺满拖动框（宽高都随框拉伸），此时下方对齐/缩放设置不生效；"
+      { key: "text", label: i18n.t("editor:formButton.label_按钮文字_1"), type: "text", group: i18n.t("editor:formButton.group_内容_31") },
+      { key: "variant", label: i18n.t("editor:formButton.label_样式_2"), type: "select", options: [
+        { label: i18n.t("editor:formButton.label_填充_3"), value: "contained" },
+        { label: i18n.t("editor:formButton.label_描边_4"), value: "outlined" },
+        { label: i18n.t("editor:formButton.label_文字_5"), value: "text" },
+      ], group: i18n.t("editor:formButton.group_内容_32") },
+      { key: "size", label: i18n.t("editor:formButton.label_尺寸_6"), type: "select", options: [
+        { label: i18n.t("editor:formButton.label_小_7"), value: "small" },
+        { label: i18n.t("editor:formButton.label_中_8"), value: "medium" },
+        { label: i18n.t("editor:formButton.label_大_9"), value: "large" },
+      ], group: i18n.t("editor:formButton.group_内容_33"),
+        help: i18n.t("editor:formButton.help_控制按钮高度与左右内距_宽度由文字与_53") },
+      { key: "fullWidth", label: i18n.t("editor:formButton.label_宽度撑满_10"), type: "toggle", group: i18n.t("editor:formButton.group_内容_34"),
+        help: i18n.t("editor:formButton.help_开_按钮铺满拖动框_宽高都随框拉伸_54")
           + "关：按内容自然尺寸显示，在拖动框内居中并可等比缩放" },
-      { key: "bgColor", label: "背景色", type: "color", group: "样式" },
-      { key: "textColor", label: "文字颜色", type: "color", group: "样式" },
-      { key: "fontSize", label: "字号", type: "number", min: 10, max: 40, group: "样式" },
-      { key: "fontWeight", label: "字重", type: "number", min: 300, max: 900, step: 100, group: "样式" },
-      { key: "letterSpacing", label: "字间距", type: "number", min: 0, max: 10, group: "样式" },
-      { key: "borderRadius", label: "圆角", type: "number", min: 0, max: 40, group: "样式" },
-      { key: "borderColor", label: "边框色", type: "color", group: "样式",
+      { key: "bgColor", label: i18n.t("editor:formButton.label_背景色_11"), type: "color", group: i18n.t("editor:formButton.group_样式_35") },
+      { key: "textColor", label: i18n.t("editor:formButton.label_文字颜色_12"), type: "color", group: i18n.t("editor:formButton.group_样式_36") },
+      { key: "fontSize", label: i18n.t("editor:formButton.label_字号_13"), type: "number", min: 10, max: 40, group: i18n.t("editor:formButton.group_样式_37") },
+      { key: "fontWeight", label: i18n.t("editor:formButton.label_字重_14"), type: "number", min: 300, max: 900, step: 100, group: i18n.t("editor:formButton.group_样式_38") },
+      { key: "letterSpacing", label: i18n.t("editor:formButton.label_字间距_15"), type: "number", min: 0, max: 10, group: i18n.t("editor:formButton.group_样式_39") },
+      { key: "borderRadius", label: i18n.t("editor:formButton.label_圆角_16"), type: "number", min: 0, max: 40, group: i18n.t("editor:formButton.group_样式_40") },
+      { key: "borderColor", label: i18n.t("editor:formButton.label_边框色_17"), type: "color", group: i18n.t("editor:formButton.group_样式_41"),
         hidden: (c) => !["outlined"].includes(c.variant as string) },
-      { key: "borderWidth", label: "边框粗细", type: "number", min: 1, max: 8, group: "样式",
+      { key: "borderWidth", label: i18n.t("editor:formButton.label_边框粗细_18"), type: "number", min: 1, max: 8, group: i18n.t("editor:formButton.group_样式_42"),
         hidden: (c) => !["outlined"].includes(c.variant as string) },
-      { key: "shadow", label: "阴影", type: "select", options: [
-        { label: "无", value: "none" },
-        { label: "浅", value: "soft" },
-        { label: "中", value: "medium" },
-      ], group: "样式" },
-      { key: "icon", label: "图标", type: "icon-picker", group: "样式" },
-      { key: "iconPosition", label: "图标位置", type: "select", options: [
-        { label: "文字左侧", value: "left" },
-        { label: "文字右侧", value: "right" },
-      ], group: "样式",
+      { key: "shadow", label: i18n.t("editor:formButton.label_阴影_19"), type: "select", options: [
+        { label: i18n.t("editor:formButton.label_无_20"), value: "none" },
+        { label: i18n.t("editor:formButton.label_浅_21"), value: "soft" },
+        { label: i18n.t("editor:formButton.label_中_22"), value: "medium" },
+      ], group: i18n.t("editor:formButton.group_样式_43") },
+      { key: "icon", label: i18n.t("editor:formButton.label_图标_23"), type: "icon-picker", group: i18n.t("editor:formButton.group_样式_44") },
+      { key: "iconPosition", label: i18n.t("editor:formButton.label_图标位置_24"), type: "select", options: [
+        { label: i18n.t("editor:formButton.label_文字左侧_25"), value: "left" },
+        { label: i18n.t("editor:formButton.label_文字右侧_26"), value: "right" },
+      ], group: i18n.t("editor:formButton.group_样式_45"),
         hidden: (c) => !c.icon },
-      { key: "iconGap", label: "图标间距", type: "number", min: 0, max: 20, group: "样式",
-        help: "图标与文字之间的距离（像素）",
+      { key: "iconGap", label: i18n.t("editor:formButton.label_图标间距_27"), type: "number", min: 0, max: 20, group: i18n.t("editor:formButton.group_样式_46"),
+        help: i18n.t("editor:formButton.help_图标与文字之间的距离_像素_55"),
         hidden: (c) => !c.icon || !!c.iconOnly },
-      { key: "iconOnly", label: "纯图标按钮", type: "toggle", group: "内容",
-        help: "仅显示图标，隐藏按钮文字",
+      { key: "iconOnly", label: i18n.t("editor:formButton.label_纯图标按钮_28"), type: "toggle", group: i18n.t("editor:formButton.group_内容_47"),
+        help: i18n.t("editor:formButton.help_仅显示图标_隐藏按钮文字_56"),
         hidden: (c) => !c.icon },
-      { key: "__action", label: "点击行为", type: "button-action", group: "功能",
-        help: "配置按钮点击后触发的行为（跳转/打开链接/弹窗/调用接口等），映射为事件绑定" },
-      { key: "disabled", label: "禁用", type: "toggle", group: "状态" },
+      { key: "__action", label: i18n.t("editor:formButton.label_点击行为_29"), type: "button-action", group: i18n.t("editor:formButton.group_功能_48"),
+        help: i18n.t("editor:formButton.help_配置按钮点击后触发的行为_跳转_打开_57") },
+      { key: "disabled", label: i18n.t("editor:formButton.label_禁用_30"), type: "toggle", group: i18n.t("editor:formButton.group_状态_49") },
       // 「宽度撑满」打开时按钮铺满拖动框、形状由框决定 → 对齐与缩放无意义，面板如实隐藏，
       // 避免出现"改了没反应"的控件（这三条只在自然尺寸模式下暴露）
       { ...scaleFitField, hidden: (c) => c.fullWidth === true },

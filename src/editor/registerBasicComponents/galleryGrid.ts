@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { GALLERY_ITEM_LIMIT } from "../renderers/galleryGridShared";
 
@@ -24,10 +25,9 @@ import { GALLERY_ITEM_LIMIT } from "../renderers/galleryGridShared";
 export function registerGalleryGrid(): void {
   componentRegistry.register({
     type: "gallery-grid",
-    name: "图片画廊网格",
+    name: i18n.t("editor:galleryGrid.name_图片画廊网格_44"),
     icon: "photo_library",
-    description:
-      "内容站图片画廊：通栏色带 + 标题/引导语槽 + 图格阵列（每格 = 图片 + 可选题注，整格可带链接/打开方式，无链不可点；auto-fit 响应网格；灯箱预览属运行时交互，走事件绑定修复通道，本件出静态终态）",
+    description: i18n.t("editor:galleryGrid.description_内容站图片画廊_通栏色带_标题_引导_43"),
     category: "ccat_basic",
     version: "1.0.0",
     builtIn: true,
@@ -35,7 +35,7 @@ export function registerGalleryGrid(): void {
     defaultSize: { width: 1440, height: 520 },
     minSize: { width: 640, height: 200 },
     defaultConfig: {
-      title: "图片精选",
+      title: i18n.t("editor:galleryGrid.title_图片精选_42"),
       titleFontSize: 30,
       lead: "",
       leadFontSize: 15,
@@ -59,58 +59,58 @@ export function registerGalleryGrid(): void {
     renderer: lazy(() => import("../renderers/GalleryGridRenderer").then(m => ({ default: m.GalleryGridRenderer }))),
     configSchema: [
       // —— 内容（空槽诚实不渲染）——
-      { key: "title", label: "标题", type: "text", group: "内容", help: "留空 = 不渲染标题槽" },
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 12, max: 96, group: "内容" },
-      { key: "lead", label: "引导语", type: "textarea", group: "内容", help: "留空 = 不渲染；换行按原样呈现" },
-      { key: "leadFontSize", label: "引导语字号", type: "number", min: 10, max: 40, group: "内容" },
-      { key: "titleColor", label: "标题色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-heading)" },
-      { key: "leadColor", label: "引导语色", type: "color", group: "内容",
-        help: "留空随主题令牌 var(--wc-text-body)" },
-      { key: "items", label: "图片条目", type: "list-editor", group: "内容",
-        itemLabelKey: "caption", addItemLabel: "添加图片", maxItems: GALLERY_ITEM_LIMIT,
+      { key: "title", label: i18n.t("editor:galleryGrid.label_标题_1"), type: "text", group: i18n.t("editor:galleryGrid.group_内容_29"), help: i18n.t("editor:galleryGrid.help_留空_不渲染标题槽_45") },
+      { key: "titleFontSize", label: i18n.t("editor:galleryGrid.label_标题字号_2"), type: "number", min: 12, max: 96, group: i18n.t("editor:galleryGrid.group_内容_30") },
+      { key: "lead", label: i18n.t("editor:galleryGrid.label_引导语_3"), type: "textarea", group: i18n.t("editor:galleryGrid.group_内容_31"), help: i18n.t("editor:galleryGrid.help_留空_不渲染_换行按原样呈现_46") },
+      { key: "leadFontSize", label: i18n.t("editor:galleryGrid.label_引导语字号_4"), type: "number", min: 10, max: 40, group: i18n.t("editor:galleryGrid.group_内容_32") },
+      { key: "titleColor", label: i18n.t("editor:galleryGrid.label_标题色_5"), type: "color", group: i18n.t("editor:galleryGrid.group_内容_33"),
+        help: i18n.t("editor:galleryGrid.help_留空随主题令牌_var_wc_tex_47") },
+      { key: "leadColor", label: i18n.t("editor:galleryGrid.label_引导语色_6"), type: "color", group: i18n.t("editor:galleryGrid.group_内容_34"),
+        help: i18n.t("editor:galleryGrid.help_留空随主题令牌_var_wc_tex_48") },
+      { key: "items", label: i18n.t("editor:galleryGrid.label_图片条目_7"), type: "list-editor", group: i18n.t("editor:galleryGrid.group_内容_35"),
+        itemLabelKey: "caption", addItemLabel: i18n.t("editor:galleryGrid.addItemLabel_添加图片_58"), maxItems: GALLERY_ITEM_LIMIT,
         itemFields: [
-          { key: "source", label: "图片路径", type: "text", defaultValue: "",
-            help: "与图片件 source 同口径：媒体库路径（media/…）或完整 URL；与图注双留空 = 该格不渲染（幽灵图格 = 假图，诚实丢弃）" },
-          { key: "caption", label: "图注", type: "text", defaultValue: "",
-            help: "图下说明文字（figcaption）；留空 = 不画图注行；路径留空但有图注 = 只出图注行（终态有什么画什么）" },
-          { key: "link", label: "跳转链接", type: "text", defaultValue: "",
-            help: "整格可点（图格→详情页/大图页）；站内填路径，外链填完整地址；留空 = 整格不可点（诚实外观）" },
-          { key: "linkTarget", label: "打开方式", type: "select", defaultValue: "_self",
+          { key: "source", label: i18n.t("editor:galleryGrid.label_图片路径_8"), type: "text", defaultValue: "",
+            help: i18n.t("editor:galleryGrid.help_与图片件_source_同口径_媒体_49") },
+          { key: "caption", label: i18n.t("editor:galleryGrid.label_图注_9"), type: "text", defaultValue: "",
+            help: i18n.t("editor:galleryGrid.help_图下说明文字_figcaption_50") },
+          { key: "link", label: i18n.t("editor:galleryGrid.label_跳转链接_10"), type: "text", defaultValue: "",
+            help: i18n.t("editor:galleryGrid.help_整格可点_图格_详情页_大图页_站内_51") },
+          { key: "linkTarget", label: i18n.t("editor:galleryGrid.label_打开方式_11"), type: "select", defaultValue: "_self",
             options: [
-              { label: "当前页", value: "_self" },
-              { label: "新窗口", value: "_blank" },
+              { label: i18n.t("editor:galleryGrid.label_当前页_12"), value: "_self" },
+              { label: i18n.t("editor:galleryGrid.label_新窗口_13"), value: "_blank" },
             ] },
           // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
-          { key: "linkType", label: "链接类型", type: "select", defaultValue: "url", options: [
-            { label: "站内页面（切视图）", value: "page" },
-            { label: "外部链接", value: "url" },
-            { label: "锚点滚动", value: "anchor" },
+          { key: "linkType", label: i18n.t("editor:galleryGrid.label_链接类型_14"), type: "select", defaultValue: "url", options: [
+            { label: i18n.t("editor:galleryGrid.label_站内页面_切视图_15"), value: "page" },
+            { label: i18n.t("editor:galleryGrid.label_外部链接_16"), value: "url" },
+            { label: i18n.t("editor:galleryGrid.label_锚点滚动_17"), value: "anchor" },
           ] },
-          { key: "sourceUrl", label: "源站 URL", type: "text", defaultValue: "", hidden: () => true,
-            help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
+          { key: "sourceUrl", label: i18n.t("editor:galleryGrid.label_源站_URL_18"), type: "text", defaultValue: "", hidden: () => true,
+            help: i18n.t("editor:galleryGrid.help_反推溯源字段_面板恒隐藏_目标视图缺_52") },
         ],
-        help: "每格 = 图片（+图注），整格可带入口（链接契约与 image/hero-band/feature-cards/logo-marquee 逐字同名）；格等高按 4/3 裁切；灯箱预览属运行时交互（落库后走事件绑定，非本件字段）" },
+        help: i18n.t("editor:galleryGrid.help_每格_图片_图注_整格可带入口_链接_53") },
       // —— 色带（键名与 band 族逐字同名；裁决复用 resolveBandLook）——
-      { key: "bgKind", label: "背景", type: "select", group: "色带",
+      { key: "bgKind", label: i18n.t("editor:galleryGrid.label_背景_19"), type: "select", group: i18n.t("editor:galleryGrid.group_色带_36"),
         options: [
-          { label: "无底（透出页面背景）", value: "none" },
-          { label: "色带", value: "color" },
+          { label: i18n.t("editor:galleryGrid.label_无底_透出页面背景_20"), value: "none" },
+          { label: i18n.t("editor:galleryGrid.label_色带_21"), value: "color" },
         ],
-        help: "渐变底不立词（刀 B 同判据：页面级渐变归主题背景层）" },
-      { key: "bgColor", label: "色带底色", type: "color", group: "色带", hidden: (c) => c.bgKind !== "color",
-        help: "留空随主题令牌 var(--wc-surface)；半透明面板感可填 rgba(…,0.5)" },
+        help: i18n.t("editor:galleryGrid.help_渐变底不立词_刀_B_同判据_页面级_54") },
+      { key: "bgColor", label: i18n.t("editor:galleryGrid.label_色带底色_22"), type: "color", group: i18n.t("editor:galleryGrid.group_色带_37"), hidden: (c) => c.bgKind !== "color",
+        help: i18n.t("editor:galleryGrid.help_留空随主题令牌_var_wc_sur_55") },
       // —— 版式（与 band 族同尺；align 只 govern 标题/引导语行）——
-      { key: "align", label: "内容对齐", type: "select", group: "版式",
+      { key: "align", label: i18n.t("editor:galleryGrid.label_内容对齐_23"), type: "select", group: i18n.t("editor:galleryGrid.group_版式_38"),
         options: [
-          { label: "居中", value: "center" },
-          { label: "左", value: "left" },
+          { label: i18n.t("editor:galleryGrid.label_居中_24"), value: "center" },
+          { label: i18n.t("editor:galleryGrid.label_左_25"), value: "left" },
         ],
-        help: "标题/引导语的水平位置；图格阵列恒满宽排布（align 不下探格内）" },
-      { key: "contentMaxWidth", label: "内容限宽", type: "number", min: 320, max: 3840, group: "版式",
-        help: "与 section-band 同尺：通栏摆放、内容居中限宽" },
-      { key: "paddingY", label: "上下内边距", type: "number", min: 0, max: 480, group: "版式" },
-      { key: "paddingX", label: "左右内边距", type: "number", min: 0, max: 240, group: "版式" },
+        help: i18n.t("editor:galleryGrid.help_标题_引导语的水平位置_图格阵列恒满_56") },
+      { key: "contentMaxWidth", label: i18n.t("editor:galleryGrid.label_内容限宽_26"), type: "number", min: 320, max: 3840, group: i18n.t("editor:galleryGrid.group_版式_39"),
+        help: i18n.t("editor:galleryGrid.help_与_section_band_同尺_57") },
+      { key: "paddingY", label: i18n.t("editor:galleryGrid.label_上下内边距_27"), type: "number", min: 0, max: 480, group: i18n.t("editor:galleryGrid.group_版式_40") },
+      { key: "paddingX", label: i18n.t("editor:galleryGrid.label_左右内边距_28"), type: "number", min: 0, max: 240, group: i18n.t("editor:galleryGrid.group_版式_41") },
     ],
   });
 }

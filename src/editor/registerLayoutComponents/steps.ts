@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 import type { ConfigField } from "../../types/editor";
@@ -7,51 +8,51 @@ import type { ConfigField } from "../../types/editor";
 // 两个类型共用同一渲染器 StepsRenderer 与 codegen steps，仅 direction / 尺寸默认值不同。
 const buildStepsConfigSchema = (): ConfigField[] => [
   // —— 数据 ——
-  { key: "steps", label: "步骤数据", type: "list-editor", group: "数据源",
+  { key: "steps", label: i18n.t("editor:steps.label_步骤数据_1"), type: "list-editor", group: i18n.t("editor:steps.group_数据源_23"),
     itemLabelKey: "title",
-    addItemLabel: "添加步骤",
+    addItemLabel: i18n.t("editor:steps.addItemLabel_添加步骤_54"),
     hidden: (c) => (c.dataMode ?? "static") === "api",
-    help: "逐条添加步骤，填写标题和描述即可；切换「接口读取」时由接口响应驱动",
+    help: i18n.t("editor:steps.help_逐条添加步骤_填写标题和描述即可_切_50"),
     itemFields: [
-      { key: "title", label: "标题", type: "text" },
-      { key: "description", label: "描述", type: "text" },
+      { key: "title", label: i18n.t("editor:steps.label_标题_2"), type: "text" },
+      { key: "description", label: i18n.t("editor:steps.label_描述_3"), type: "text" },
     ] },
-  { key: "current", label: "当前步骤", type: "number", min: 0, max: 50, group: "数据源",
-    help: "0 表示第一步正在进行，从 0 开始计数；接口返回数字或 current 字段时自动更新" },
+  { key: "current", label: i18n.t("editor:steps.label_当前步骤_4"), type: "number", min: 0, max: 50, group: i18n.t("editor:steps.group_数据源_24"),
+    help: i18n.t("editor:steps.help_0_表示第一步正在进行_从_0_开始_51") },
   // —— 数据源（条目型专用字段组：静态=内容项，接口=API 响应驱动）——
   ...dataSourceSchemaFieldsNoStatic,
   // —— 布局 ——
-  { key: "variant", label: "样式", type: "select", group: "布局",
+  { key: "variant", label: i18n.t("editor:steps.label_样式_5"), type: "select", group: i18n.t("editor:steps.group_布局_25"),
     options: [
-      { label: "圆点", value: "dot" },
-      { label: "数字", value: "number" },
-      { label: "方形", value: "square" },
+      { label: i18n.t("editor:steps.label_圆点_6"), value: "dot" },
+      { label: i18n.t("editor:steps.label_数字_7"), value: "number" },
+      { label: i18n.t("editor:steps.label_方形_8"), value: "square" },
     ] },
-  { key: "showDescription", label: "显示描述", type: "toggle", group: "布局" },
-  { key: "showLastConnector", label: "末尾连接线", type: "toggle", group: "布局",
-    help: "在最后一步之后继续绘制连接线，形成闭环" },
-  { key: "stepSize", label: "步骤点大小", type: "number", min: 16, max: 56, group: "布局" },
-  { key: "gap", label: "步骤间距", type: "number", min: 0, max: 40, group: "布局",
-    help: "相邻步骤之间的距离，垂直模式下同时保证连接线最小长度" },
+  { key: "showDescription", label: i18n.t("editor:steps.label_显示描述_9"), type: "toggle", group: i18n.t("editor:steps.group_布局_26") },
+  { key: "showLastConnector", label: i18n.t("editor:steps.label_末尾连接线_10"), type: "toggle", group: i18n.t("editor:steps.group_布局_27"),
+    help: i18n.t("editor:steps.help_在最后一步之后继续绘制连接线_形成闭_52") },
+  { key: "stepSize", label: i18n.t("editor:steps.label_步骤点大小_11"), type: "number", min: 16, max: 56, group: i18n.t("editor:steps.group_布局_28") },
+  { key: "gap", label: i18n.t("editor:steps.label_步骤间距_12"), type: "number", min: 0, max: 40, group: i18n.t("editor:steps.group_布局_29"),
+    help: i18n.t("editor:steps.help_相邻步骤之间的距离_垂直模式下同时保_53") },
   // —— 颜色 ——
-  { key: "activeColor", label: "进行中颜色", type: "color", group: "颜色" },
-  { key: "completedColor", label: "已完成颜色", type: "color", group: "颜色" },
-  { key: "pendingColor", label: "未开始颜色", type: "color", group: "颜色" },
-  { key: "activeBgColor", label: "进行中背景", type: "color", group: "颜色" },
-  { key: "completedBgColor", label: "已完成背景", type: "color", group: "颜色" },
-  { key: "connectorColor", label: "连接线颜色", type: "color", group: "颜色" },
+  { key: "activeColor", label: i18n.t("editor:steps.label_进行中颜色_13"), type: "color", group: i18n.t("editor:steps.group_颜色_30") },
+  { key: "completedColor", label: i18n.t("editor:steps.label_已完成颜色_14"), type: "color", group: i18n.t("editor:steps.group_颜色_31") },
+  { key: "pendingColor", label: i18n.t("editor:steps.label_未开始颜色_15"), type: "color", group: i18n.t("editor:steps.group_颜色_32") },
+  { key: "activeBgColor", label: i18n.t("editor:steps.label_进行中背景_16"), type: "color", group: i18n.t("editor:steps.group_颜色_33") },
+  { key: "completedBgColor", label: i18n.t("editor:steps.label_已完成背景_17"), type: "color", group: i18n.t("editor:steps.group_颜色_34") },
+  { key: "connectorColor", label: i18n.t("editor:steps.label_连接线颜色_18"), type: "color", group: i18n.t("editor:steps.group_颜色_35") },
   // —— 文字 ——
-  { key: "titleColor", label: "标题颜色", type: "color", group: "文字" },
-  { key: "titleFontSize", label: "标题字号", type: "number", min: 10, max: 24, group: "文字" },
-  { key: "descColor", label: "描述颜色", type: "color", group: "文字" },
-  { key: "descFontSize", label: "描述字号", type: "number", min: 10, max: 20, group: "文字" },
+  { key: "titleColor", label: i18n.t("editor:steps.label_标题颜色_19"), type: "color", group: i18n.t("editor:steps.group_文字_36") },
+  { key: "titleFontSize", label: i18n.t("editor:steps.label_标题字号_20"), type: "number", min: 10, max: 24, group: i18n.t("editor:steps.group_文字_37") },
+  { key: "descColor", label: i18n.t("editor:steps.label_描述颜色_21"), type: "color", group: i18n.t("editor:steps.group_文字_38") },
+  { key: "descFontSize", label: i18n.t("editor:steps.label_描述字号_22"), type: "number", min: 10, max: 20, group: i18n.t("editor:steps.group_文字_39") },
 ];
 
 const STEPS_DEFAULT_CONFIG = {
   steps: [
-    { title: "步骤一", description: "填写信息" },
-    { title: "步骤二", description: "确认信息" },
-    { title: "步骤三", description: "完成提交" },
+    { title: i18n.t("editor:steps.title_步骤一_40"), description: i18n.t("editor:steps.description_填写信息_43") },
+    { title: i18n.t("editor:steps.title_步骤二_41"), description: i18n.t("editor:steps.description_确认信息_44") },
+    { title: i18n.t("editor:steps.title_步骤三_42"), description: i18n.t("editor:steps.description_完成提交_45") },
   ],
   current: 1,
   variant: "dot",
@@ -75,9 +76,9 @@ export function registerSteps(): void {
   // ─── 水平步骤条 ───
   componentRegistry.register({
     type: "steps",
-    name: "水平步骤条",
+    name: i18n.t("editor:steps.name_水平步骤条_48"),
     icon: "view_timeline",
-    description: "水平流程步骤指示器，支持圆点/数字/方形样式、完成/进行/未开始状态",
+    description: i18n.t("editor:steps.description_水平流程步骤指示器_支持圆点_数字_46"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -101,9 +102,9 @@ export function registerStepsVertical(): void {
   // ─── 垂直步骤条 ───
   componentRegistry.register({
     type: "steps-vertical",
-    name: "垂直步骤条",
+    name: i18n.t("editor:steps.name_垂直步骤条_49"),
     icon: "vertical_align_center",
-    description: "垂直流程步骤指示器，支持圆点/数字/方形样式、完成/进行/未开始状态",
+    description: i18n.t("editor:steps.description_垂直流程步骤指示器_支持圆点_数字_47"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,

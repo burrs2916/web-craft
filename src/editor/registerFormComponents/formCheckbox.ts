@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { choiceValidationSchema, scaleFitField, hAlignField, vAlignField, toggleAppearanceSchemaFields } from "./shared";
 
@@ -5,9 +6,9 @@ import { choiceValidationSchema, scaleFitField, hAlignField, vAlignField, toggle
 export function registerFormCheckbox(): void {
   componentRegistry.register({
     type: "form-checkbox",
-    name: "复选框",
+    name: i18n.t("editor:formCheckbox.name_复选框_34"),
     icon: "check_box",
-    description: "复选框",
+    description: i18n.t("editor:formCheckbox.description_复选框_33"),
     category: "ccat_form",
     version: "2.0.0",
     builtIn: true,
@@ -16,7 +17,7 @@ export function registerFormCheckbox(): void {
     minSize: { width: 80, height: 24 },
     defaultConfig: {
       fieldName: "",
-      label: "同意服务条款",
+      label: i18n.t("editor:formCheckbox.label_同意服务条款_1"),
       checked: false,
       indeterminate: false,
       labelPlacement: "right",
@@ -42,33 +43,33 @@ export function registerFormCheckbox(): void {
     },
     renderer: lazy(() => import("../renderers/FormCheckboxRenderer").then(m => ({ default: m.FormCheckboxRenderer }))),
     configSchema: [
-      { key: "fieldName", label: "字段名", type: "text", group: "内容", placeholder: "如 agree，留空用标签", help: "提交到接口时的字段 key" },
-      { key: "label", label: "标签文字", type: "text", group: "内容" },
-      { key: "checked", label: "默认勾选", type: "toggle", group: "内容",
+      { key: "fieldName", label: i18n.t("editor:formCheckbox.label_字段名_2"), type: "text", group: i18n.t("editor:formCheckbox.group_内容_20"), placeholder: i18n.t("editor:formCheckbox.placeholder_如_agree_留空用标签_19"), help: i18n.t("editor:formCheckbox.help_提交到接口时的字段_key_35") },
+      { key: "label", label: i18n.t("editor:formCheckbox.label_标签文字_3"), type: "text", group: i18n.t("editor:formCheckbox.group_内容_21") },
+      { key: "checked", label: i18n.t("editor:formCheckbox.label_默认勾选_4"), type: "toggle", group: i18n.t("editor:formCheckbox.group_内容_22"),
         hidden: (c) => c.indeterminate === true },
-      { key: "indeterminate", label: "半选状态", type: "toggle", group: "内容",
-        help: "显示为半选（横线）图标，常用于「全选」母项；优先于勾选状态" },
-      { key: "labelPlacement", label: "标签位置", type: "select", group: "内容", options: [
-        { label: "右侧", value: "right" },
-        { label: "左侧", value: "left" },
+      { key: "indeterminate", label: i18n.t("editor:formCheckbox.label_半选状态_5"), type: "toggle", group: i18n.t("editor:formCheckbox.group_内容_23"),
+        help: i18n.t("editor:formCheckbox.help_显示为半选_横线_图标_常用于_全选_36") },
+      { key: "labelPlacement", label: i18n.t("editor:formCheckbox.label_标签位置_6"), type: "select", group: i18n.t("editor:formCheckbox.group_内容_24"), options: [
+        { label: i18n.t("editor:formCheckbox.label_右侧_7"), value: "right" },
+        { label: i18n.t("editor:formCheckbox.label_左侧_8"), value: "left" },
       ] },
-      { key: "helperText", label: "帮助文字", type: "text", group: "内容",
-        help: "复选框下方常驻说明文字，校验出错时让位于错误提示" },
-      { key: "required", label: "必填", type: "toggle", group: "内容" },
+      { key: "helperText", label: i18n.t("editor:formCheckbox.label_帮助文字_9"), type: "text", group: i18n.t("editor:formCheckbox.group_内容_25"),
+        help: i18n.t("editor:formCheckbox.help_复选框下方常驻说明文字_校验出错时让_37") },
+      { key: "required", label: i18n.t("editor:formCheckbox.label_必填_10"), type: "toggle", group: i18n.t("editor:formCheckbox.group_内容_26") },
       ...choiceValidationSchema,
       scaleFitField,
       hAlignField,
       vAlignField,
-      { key: "disabled", label: "禁用", type: "toggle", group: "状态" },
-      { key: "size", label: "尺寸", type: "select", group: "样式", options: [
-        { label: "中", value: "medium" },
-        { label: "小", value: "small" },
+      { key: "disabled", label: i18n.t("editor:formCheckbox.label_禁用_11"), type: "toggle", group: i18n.t("editor:formCheckbox.group_状态_27") },
+      { key: "size", label: i18n.t("editor:formCheckbox.label_尺寸_12"), type: "select", group: i18n.t("editor:formCheckbox.group_样式_28"), options: [
+        { label: i18n.t("editor:formCheckbox.label_中_13"), value: "medium" },
+        { label: i18n.t("editor:formCheckbox.label_小_14"), value: "small" },
       ] },
-      { key: "textColor", label: "文字颜色", type: "color", group: "样式" },
-      { key: "accentColor", label: "选中颜色", type: "color", group: "样式" },
-      { key: "uncheckedColor", label: "未选中颜色", type: "color", group: "样式",
-        help: "未勾选时方框的颜色，留空跟随选中颜色" },
-      { key: "fontSize", label: "字号", type: "number", min: 10, max: 30, group: "样式" },
+      { key: "textColor", label: i18n.t("editor:formCheckbox.label_文字颜色_15"), type: "color", group: i18n.t("editor:formCheckbox.group_样式_29") },
+      { key: "accentColor", label: i18n.t("editor:formCheckbox.label_选中颜色_16"), type: "color", group: i18n.t("editor:formCheckbox.group_样式_30") },
+      { key: "uncheckedColor", label: i18n.t("editor:formCheckbox.label_未选中颜色_17"), type: "color", group: i18n.t("editor:formCheckbox.group_样式_31"),
+        help: i18n.t("editor:formCheckbox.help_未勾选时方框的颜色_留空跟随选中颜色_38") },
+      { key: "fontSize", label: i18n.t("editor:formCheckbox.label_字号_18"), type: "number", min: 10, max: 30, group: i18n.t("editor:formCheckbox.group_样式_32") },
       ...toggleAppearanceSchemaFields,
     ],
   });

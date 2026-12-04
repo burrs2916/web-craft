@@ -2,6 +2,7 @@
  * 注册认证组件 · 用户信息。
  * 从 registerAuthComponents.ts 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { BUILTIN_BACKEND_DEPENDENT_TYPES } from "../data/backendRequirement";
 import { withStaticSiteAuthGate } from "../renderers/staticSiteAuthGate";
@@ -10,9 +11,9 @@ export function registerAuthUserProfile(): void {
   // ─── 用户信息 ───
   componentRegistry.register({
     type: "auth-user-profile",
-    name: "用户信息",
+    name: i18n.t("editor:userProfile.name_用户信息_54"),
     icon: "account_circle",
-    description: "展示当前登录用户的头像、名称、角色等信息",
+    description: i18n.t("editor:userProfile.description_展示当前登录用户的头像_名称_角色等_53"),
     category: "ccat_auth",
     version: "1.0.0",
     backendRequirement: BUILTIN_BACKEND_DEPENDENT_TYPES["auth-user-profile"],
@@ -52,56 +53,56 @@ export function registerAuthUserProfile(): void {
     },
     renderer: lazy(() => import("../renderers/UserProfileRenderer").then(m => ({ default: withStaticSiteAuthGate(m.UserProfileRenderer) }))),
     configSchema: [
-      { key: "showAvatar", label: "显示头像", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },
-      { key: "showName", label: "显示名称", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },
-      { key: "showRole", label: "显示角色", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },
-      { key: "showEmail", label: "显示邮箱", type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "显示选项" },
-        { key: "layout", label: "布局方向", type: "select", group: "显示选项",        options: [
-          { label: "水平", value: "horizontal" },
-          { label: "垂直", value: "vertical" },
+      { key: "showAvatar", label: i18n.t("editor:userProfile.label_显示头像_1"), type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_显示选项_34") },
+      { key: "showName", label: i18n.t("editor:userProfile.label_显示名称_2"), type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_显示选项_35") },
+      { key: "showRole", label: i18n.t("editor:userProfile.label_显示角色_3"), type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_显示选项_36") },
+      { key: "showEmail", label: i18n.t("editor:userProfile.label_显示邮箱_4"), type: "toggle", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_显示选项_37") },
+        { key: "layout", label: i18n.t("editor:userProfile.label_布局方向_5"), type: "select", group: i18n.t("editor:userProfile.group_显示选项_38"),        options: [
+          { label: i18n.t("editor:userProfile.label_水平_6"), value: "horizontal" },
+          { label: i18n.t("editor:userProfile.label_垂直_7"), value: "vertical" },
         ],
       },
-      { key: "nameField", label: "名称字段", type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "字段映射" },
-      { key: "avatarField", label: "头像字段", type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: "字段映射" },
-      { key: "roleField", label: "角色字段", type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) || !c.showRole , group: "字段映射" },
-      { key: "emailField", label: "邮箱字段", type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) || !c.showEmail , group: "字段映射" },
+      { key: "nameField", label: i18n.t("editor:userProfile.label_名称字段_8"), type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_字段映射_39") },
+      { key: "avatarField", label: i18n.t("editor:userProfile.label_头像字段_9"), type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) , group: i18n.t("editor:userProfile.group_字段映射_40") },
+      { key: "roleField", label: i18n.t("editor:userProfile.label_角色字段_10"), type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) || !c.showRole , group: i18n.t("editor:userProfile.group_字段映射_41") },
+      { key: "emailField", label: i18n.t("editor:userProfile.label_邮箱字段_11"), type: "text", hidden: (c) => !!(Array.isArray(c.userDisplayConfig) && c.userDisplayConfig.length > 0) || !c.showEmail , group: i18n.t("editor:userProfile.group_字段映射_42") },
       // ── v5 动态展示配置 ──
-        { key: "userDisplayConfig", label: "展示字段映射", type: "list-editor", group: "动态展示配置（从缓存键映射）",        itemLabelKey: "cacheKey",
-        addItemLabel: "添加映射",
-        help: "多条 displayType 为「头像」的配置，仅第一条生效",
+        { key: "userDisplayConfig", label: i18n.t("editor:userProfile.label_展示字段映射_12"), type: "list-editor", group: i18n.t("editor:userProfile.group_动态展示配置_从缓存键映射_43"),        itemLabelKey: "cacheKey",
+        addItemLabel: i18n.t("editor:userProfile.addItemLabel_添加映射_59"),
+        help: i18n.t("editor:userProfile.help_多条_displayType_为_头_55"),
         itemFields: [
-          { key: "cacheKey", label: "存储键名", type: "text", defaultValue: "" },
-          { key: "objectPath", label: "对象路径", type: "text", defaultValue: "", placeholder: "如 name 或 profile.email，留空则同存储键名" },
-            { key: "displayType", label: "展示类型", type: "select", defaultValue: "name",            options: [
-              { label: "头像", value: "avatar" },
-              { label: "名称", value: "name" },
-              { label: "邮箱", value: "email" },
-              { label: "角色", value: "role" },
-              { label: "租户", value: "tenant" },
-              { label: "自定义", value: "custom" },
+          { key: "cacheKey", label: i18n.t("editor:userProfile.label_存储键名_13"), type: "text", defaultValue: "" },
+          { key: "objectPath", label: i18n.t("editor:userProfile.label_对象路径_14"), type: "text", defaultValue: "", placeholder: i18n.t("editor:userProfile.placeholder_如_name_或_profile_e_33") },
+            { key: "displayType", label: i18n.t("editor:userProfile.label_展示类型_15"), type: "select", defaultValue: "name",            options: [
+              { label: i18n.t("editor:userProfile.label_头像_16"), value: "avatar" },
+              { label: i18n.t("editor:userProfile.label_名称_17"), value: "name" },
+              { label: i18n.t("editor:userProfile.label_邮箱_18"), value: "email" },
+              { label: i18n.t("editor:userProfile.label_角色_19"), value: "role" },
+              { label: i18n.t("editor:userProfile.label_租户_20"), value: "tenant" },
+              { label: i18n.t("editor:userProfile.label_自定义_21"), value: "custom" },
             ],
           },
-          { key: "customLabel", label: "自定义标签", type: "text", defaultValue: "" },
+          { key: "customLabel", label: i18n.t("editor:userProfile.label_自定义标签_22"), type: "text", defaultValue: "" },
         ],
       },
       // ── 认证联动 ──
-      { key: "syncWithLoginForm", label: "与登录组件同步配置", type: "toggle", defaultValue: true, help: "开启时自动跟随登录表单的 Token 存储方式与键名", group: "认证联动" },
-      { key: "tokenKey", label: "Token 键名", type: "text", help: "必须与登录组件的 Token 键名一致，用于读取缓存的用户数据", hidden: (c) => c.syncWithLoginForm !== false, group: "认证联动" },
-        { key: "tokenStorage", label: "存储方式", type: "select", group: "认证校验",
+      { key: "syncWithLoginForm", label: i18n.t("editor:userProfile.label_与登录组件同步配置_23"), type: "toggle", defaultValue: true, help: i18n.t("editor:userProfile.help_开启时自动跟随登录表单的_Token_56"), group: i18n.t("editor:userProfile.group_认证联动_44") },
+      { key: "tokenKey", label: i18n.t("editor:userProfile.label_Token_键名_24"), type: "text", help: i18n.t("editor:userProfile.help_必须与登录组件的_Token_键名一_57"), hidden: (c) => c.syncWithLoginForm !== false, group: i18n.t("editor:userProfile.group_认证联动_45") },
+        { key: "tokenStorage", label: i18n.t("editor:userProfile.label_存储方式_25"), type: "select", group: i18n.t("editor:userProfile.group_认证校验_46"),
         options: [
           { label: "localStorage", value: "localStorage" },
           { label: "sessionStorage", value: "sessionStorage" },
-          { label: "内存（刷新页面后清除）", value: "memory" },
+          { label: i18n.t("editor:userProfile.label_内存_刷新页面后清除_26"), value: "memory" },
         ],
-        help: "内存模式仅限单页应用，多页面站点请用 localStorage/sessionStorage",
+        help: i18n.t("editor:userProfile.help_内存模式仅限单页应用_多页面站点请用_58"),
         hidden: (c) => c.syncWithLoginForm !== false,
       },
-      { key: "avatarSize", label: "头像大小", type: "slider", min: 24, max: 80, step: 2 , group: "UI 样式" },
-      { key: "fontSize", label: "字体大小", type: "slider", min: 10, max: 24, step: 1 , group: "UI 样式" },
-      { key: "bgColor", label: "背景色", type: "color" , group: "UI 样式" },
-      { key: "textColor", label: "文字颜色", type: "color" , group: "UI 样式" },
-      { key: "avatarBgColor", label: "头像底色", type: "color" , group: "UI 样式" },
-      { key: "placeholderName", label: "占位名称", type: "text" , group: "UI 样式" },
+      { key: "avatarSize", label: i18n.t("editor:userProfile.label_头像大小_27"), type: "slider", min: 24, max: 80, step: 2 , group: i18n.t("editor:userProfile.group_UI_样式_47") },
+      { key: "fontSize", label: i18n.t("editor:userProfile.label_字体大小_28"), type: "slider", min: 10, max: 24, step: 1 , group: i18n.t("editor:userProfile.group_UI_样式_48") },
+      { key: "bgColor", label: i18n.t("editor:userProfile.label_背景色_29"), type: "color" , group: i18n.t("editor:userProfile.group_UI_样式_49") },
+      { key: "textColor", label: i18n.t("editor:userProfile.label_文字颜色_30"), type: "color" , group: i18n.t("editor:userProfile.group_UI_样式_50") },
+      { key: "avatarBgColor", label: i18n.t("editor:userProfile.label_头像底色_31"), type: "color" , group: i18n.t("editor:userProfile.group_UI_样式_51") },
+      { key: "placeholderName", label: i18n.t("editor:userProfile.label_占位名称_32"), type: "text" , group: i18n.t("editor:userProfile.group_UI_样式_52") },
     ],
   });
 }

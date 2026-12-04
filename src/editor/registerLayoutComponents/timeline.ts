@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFieldsNoStatic } from "../dataSourceFields";
 
@@ -5,9 +6,9 @@ export function registerTimeline(): void {
   // ─── 时间线 ───
   componentRegistry.register({
     type: "timeline",
-    name: "时间线",
+    name: i18n.t("editor:timeline.name_时间线_38"),
     icon: "linear_scale",
-    description: "时间轴组件，支持左侧/右侧/交替三种布局模式，展示事件时间序列",
+    description: i18n.t("editor:timeline.description_时间轴组件_支持左侧_右侧_交替三种_37"),
     category: "ccat_layout",
     version: "1.0.0",
     builtIn: true,
@@ -16,9 +17,9 @@ export function registerTimeline(): void {
     minSize: { width: 200, height: 160 },
     defaultConfig: {
       items: [
-        { title: "事件一", content: "这是事件一的内容描述。", timestamp: "2024-01-01", color: "" },
-        { title: "事件二", content: "这是事件二的内容描述。", timestamp: "2024-03-15", color: "" },
-        { title: "事件三", content: "这是事件三的内容描述。", timestamp: "2024-06-30", color: "" },
+        { title: i18n.t("editor:timeline.title_事件一_34"), content: i18n.t("editor:timeline.content_这是事件一的内容描述_41"), timestamp: "2024-01-01", color: "" },
+        { title: i18n.t("editor:timeline.title_事件二_35"), content: i18n.t("editor:timeline.content_这是事件二的内容描述_42"), timestamp: "2024-03-15", color: "" },
+        { title: i18n.t("editor:timeline.title_事件三_36"), content: i18n.t("editor:timeline.content_这是事件三的内容描述_43"), timestamp: "2024-06-30", color: "" },
       ],
       mode: "left",
       dotSize: 12,
@@ -43,38 +44,38 @@ export function registerTimeline(): void {
     renderer: lazy(() => import("../renderers/TimelineRenderer").then(m => ({ default: m.TimelineRenderer }))),
     configSchema: [
       // —— 数据 ——
-      { key: "items", label: "时间线数据", type: "list-editor", group: "数据源",
-        itemLabelKey: "title", addItemLabel: "添加事件",
+      { key: "items", label: i18n.t("editor:timeline.label_时间线数据_1"), type: "list-editor", group: i18n.t("editor:timeline.group_数据源_21"),
+        itemLabelKey: "title", addItemLabel: i18n.t("editor:timeline.addItemLabel_添加事件_40"),
         hidden: (c) => (c.dataMode ?? "static") === "api",
-        help: "逐条添加事件，填写标题/描述/时间/颜色即可；切换「接口读取」时由接口响应驱动",
+        help: i18n.t("editor:timeline.help_逐条添加事件_填写标题_描述_时间_39"),
         itemFields: [
-          { key: "title", label: "标题", type: "text" },
-          { key: "content", label: "描述", type: "text" },
-          { key: "timestamp", label: "时间", type: "text" },
-          { key: "color", label: "圆点颜色", type: "color" },
+          { key: "title", label: i18n.t("editor:timeline.label_标题_2"), type: "text" },
+          { key: "content", label: i18n.t("editor:timeline.label_描述_3"), type: "text" },
+          { key: "timestamp", label: i18n.t("editor:timeline.label_时间_4"), type: "text" },
+          { key: "color", label: i18n.t("editor:timeline.label_圆点颜色_5"), type: "color" },
         ] },
       // —— 数据源（条目型专用字段组：静态=内容项，接口=API 响应驱动）——
       ...dataSourceSchemaFieldsNoStatic,
       // —— 布局 ——
-      { key: "mode", label: "布局模式", type: "select", group: "布局",
+      { key: "mode", label: i18n.t("editor:timeline.label_布局模式_6"), type: "select", group: i18n.t("editor:timeline.group_布局_22"),
         options: [
-          { label: "左侧", value: "left" },
-          { label: "右侧", value: "right" },
-          { label: "交替", value: "alternate" },
+          { label: i18n.t("editor:timeline.label_左侧_7"), value: "left" },
+          { label: i18n.t("editor:timeline.label_右侧_8"), value: "right" },
+          { label: i18n.t("editor:timeline.label_交替_9"), value: "alternate" },
         ] },
-      { key: "dotSize", label: "圆点大小", type: "number", min: 6, max: 24, group: "布局" },
-      { key: "itemGap", label: "项间距", type: "number", min: 8, max: 60, group: "布局" },
-      { key: "paddingX", label: "水平内边距", type: "number", min: 0, max: 40, group: "布局" },
+      { key: "dotSize", label: i18n.t("editor:timeline.label_圆点大小_10"), type: "number", min: 6, max: 24, group: i18n.t("editor:timeline.group_布局_23") },
+      { key: "itemGap", label: i18n.t("editor:timeline.label_项间距_11"), type: "number", min: 8, max: 60, group: i18n.t("editor:timeline.group_布局_24") },
+      { key: "paddingX", label: i18n.t("editor:timeline.label_水平内边距_12"), type: "number", min: 0, max: 40, group: i18n.t("editor:timeline.group_布局_25") },
       // —— 颜色 ——
-      { key: "dotColor", label: "圆点颜色", type: "color", group: "颜色" },
-      { key: "lineColor", label: "连线颜色", type: "color", group: "颜色" },
-      { key: "titleColor", label: "标题颜色", type: "color", group: "颜色" },
-      { key: "contentColor", label: "内容颜色", type: "color", group: "颜色" },
-      { key: "timestampColor", label: "时间戳颜色", type: "color", group: "颜色" },
+      { key: "dotColor", label: i18n.t("editor:timeline.label_圆点颜色_13"), type: "color", group: i18n.t("editor:timeline.group_颜色_26") },
+      { key: "lineColor", label: i18n.t("editor:timeline.label_连线颜色_14"), type: "color", group: i18n.t("editor:timeline.group_颜色_27") },
+      { key: "titleColor", label: i18n.t("editor:timeline.label_标题颜色_15"), type: "color", group: i18n.t("editor:timeline.group_颜色_28") },
+      { key: "contentColor", label: i18n.t("editor:timeline.label_内容颜色_16"), type: "color", group: i18n.t("editor:timeline.group_颜色_29") },
+      { key: "timestampColor", label: i18n.t("editor:timeline.label_时间戳颜色_17"), type: "color", group: i18n.t("editor:timeline.group_颜色_30") },
       // —— 字号 ——
-      { key: "titleFontSize", label: "标题字号", type: "number", min: 10, max: 24, group: "字号" },
-      { key: "contentFontSize", label: "内容字号", type: "number", min: 10, max: 20, group: "字号" },
-      { key: "timestampFontSize", label: "时间戳字号", type: "number", min: 10, max: 18, group: "字号" },
+      { key: "titleFontSize", label: i18n.t("editor:timeline.label_标题字号_18"), type: "number", min: 10, max: 24, group: i18n.t("editor:timeline.group_字号_31") },
+      { key: "contentFontSize", label: i18n.t("editor:timeline.label_内容字号_19"), type: "number", min: 10, max: 20, group: i18n.t("editor:timeline.group_字号_32") },
+      { key: "timestampFontSize", label: i18n.t("editor:timeline.label_时间戳字号_20"), type: "number", min: 10, max: 18, group: i18n.t("editor:timeline.group_字号_33") },
     ],
   });
 }

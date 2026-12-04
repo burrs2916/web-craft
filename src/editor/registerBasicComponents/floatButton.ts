@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { FLOAT_SHAPE_VALUES } from "../renderers/floatButtonShared";
 
@@ -30,10 +31,9 @@ import { FLOAT_SHAPE_VALUES } from "../renderers/floatButtonShared";
 export function registerFloatButton(): void {
   componentRegistry.register({
     type: "float-button",
-    name: "悬浮按钮",
+    name: i18n.t("editor:floatButton.name_悬浮按钮_58"),
     icon: "ads_click",
-    description:
-      "营销站悬浮动作件（悬浮咨询/客服/入口小钮）：面形圆角 + 单内容槽（文字或 emoji 原文直出）+ 链接契约（留空不可点）；画布框坐标 = 位置语义，滚动跟随属运行时行为不在本件词表",
+    description: i18n.t("editor:floatButton.description_营销站悬浮动作件_悬浮咨询_客服_入_56"),
     category: "ccat_basic",
     version: "1.0.0",
     builtIn: true,
@@ -41,7 +41,7 @@ export function registerFloatButton(): void {
     defaultSize: { width: 44, height: 44 },
     minSize: { width: 32, height: 32 },
     defaultConfig: {
-      text: "咨询",
+      text: i18n.t("editor:floatButton.text_咨询_57"),
       link: "",
       linkTarget: "_self",
       shape: "circle",
@@ -65,63 +65,63 @@ export function registerFloatButton(): void {
     renderer: lazy(() => import("../renderers/FloatButtonRenderer").then(m => ({ default: m.FloatButtonRenderer }))),
     configSchema: [
       // —— 内容（单内容槽；空 ⇒ 不出内文，icon 键零立见头注判据）——
-      { key: "text", label: "按钮内容", type: "text", group: "内容",
-        help: "文字或 emoji 原文直出（悬浮钮的终态字形若在目标站是 SVG 图标，反推采不到字符 —— 直接在这里写字符）；留空 = 只画面壳不出字" },
+      { key: "text", label: i18n.t("editor:floatButton.label_按钮内容_1"), type: "text", group: i18n.t("editor:floatButton.group_内容_37"),
+        help: i18n.t("editor:floatButton.help_文字或_emoji_原文直出_悬浮钮_59") },
       // —— 链接（与 image 等六方先例逐字同契约；留空诚实不可点）——
-      { key: "link", label: "跳转链接", type: "text", group: "链接", placeholder: "如 https://… 或 /contact",
-        help: "悬浮客服/咨询通常外跳填完整地址，站内页填路径；留空 = 不可点（纯外观）" },
-      { key: "linkTarget", label: "打开方式", type: "select", group: "链接", hidden: (c) => !String(c.link ?? "").trim(),
+      { key: "link", label: i18n.t("editor:floatButton.label_跳转链接_2"), type: "text", group: i18n.t("editor:floatButton.group_链接_38"), placeholder: i18n.t("editor:floatButton.placeholder_如_https_或_contact_36"),
+        help: i18n.t("editor:floatButton.help_悬浮客服_咨询通常外跳填完整地址_站_60") },
+      { key: "linkTarget", label: i18n.t("editor:floatButton.label_打开方式_3"), type: "select", group: i18n.t("editor:floatButton.group_链接_39"), hidden: (c) => !String(c.link ?? "").trim(),
         options: [
-          { label: "当前页", value: "_self" },
-          { label: "新窗口", value: "_blank" },
+          { label: i18n.t("editor:floatButton.label_当前页_4"), value: "_self" },
+          { label: i18n.t("editor:floatButton.label_新窗口_5"), value: "_blank" },
         ] },
       // 视图收口（2026-11-19）：站内页面=切视图，与 cardLink 四键契约同词汇
-      { key: "linkType", label: "链接类型", type: "select", group: "链接", hidden: (c) => !String(c.link ?? "").trim(),
+      { key: "linkType", label: i18n.t("editor:floatButton.label_链接类型_6"), type: "select", group: i18n.t("editor:floatButton.group_链接_40"), hidden: (c) => !String(c.link ?? "").trim(),
         options: [
-          { label: "站内页面（切视图）", value: "page" },
-          { label: "外部链接", value: "url" },
-          { label: "锚点滚动", value: "anchor" },
+          { label: i18n.t("editor:floatButton.label_站内页面_切视图_7"), value: "page" },
+          { label: i18n.t("editor:floatButton.label_外部链接_8"), value: "url" },
+          { label: i18n.t("editor:floatButton.label_锚点滚动_9"), value: "anchor" },
         ] },
-      { key: "sourceUrl", label: "源站 URL", type: "text", group: "链接", defaultValue: "", hidden: () => true,
-        help: "反推溯源字段（面板恒隐藏）：目标视图缺失时发布端回退到此真实地址" },
+      { key: "sourceUrl", label: i18n.t("editor:floatButton.label_源站_URL_10"), type: "text", group: i18n.t("editor:floatButton.group_链接_41"), defaultValue: "", hidden: () => true,
+        help: i18n.t("editor:floatButton.help_反推溯源字段_面板恒隐藏_目标视图缺_61") },
       // —— 面形（键名/值域/夹取逐字照 backtop）——
-      { key: "shape", label: "形状", type: "select", group: "面形",
+      { key: "shape", label: i18n.t("editor:floatButton.label_形状_11"), type: "select", group: i18n.t("editor:floatButton.group_面形_42"),
         options: FLOAT_SHAPE_VALUES.map((v) => ({
           label: v === "circle" ? "圆形" : v === "square" ? "方形" : "圆角",
           value: v,
         })) },
-      { key: "size", label: "按钮大小", type: "number", min: 32, max: 80, group: "面形" },
-      { key: "borderRadius", label: "圆角(圆角形状)", type: "number", min: 0, max: 40, group: "面形", hidden: (c) => c.shape !== "rounded" },
+      { key: "size", label: i18n.t("editor:floatButton.label_按钮大小_12"), type: "number", min: 32, max: 80, group: i18n.t("editor:floatButton.group_面形_43") },
+      { key: "borderRadius", label: i18n.t("editor:floatButton.label_圆角_圆角形状_13"), type: "number", min: 0, max: 40, group: i18n.t("editor:floatButton.group_面形_44"), hidden: (c) => c.shape !== "rounded" },
       // —— 钮面（逐字照 link-button 词表，外观裁决复用 resolveLinkButtonLook 单源）——
-      { key: "variant", label: "风格", type: "select", group: "钮面",
+      { key: "variant", label: i18n.t("editor:floatButton.label_风格_14"), type: "select", group: i18n.t("editor:floatButton.group_钮面_45"),
         options: [
-          { label: "实心主色", value: "primary" },
-          { label: "浅底强调", value: "secondary" },
-          { label: "描边", value: "outline" },
-          { label: "幽灵", value: "ghost" },
+          { label: i18n.t("editor:floatButton.label_实心主色_15"), value: "primary" },
+          { label: i18n.t("editor:floatButton.label_浅底强调_16"), value: "secondary" },
+          { label: i18n.t("editor:floatButton.label_描边_17"), value: "outline" },
+          { label: i18n.t("editor:floatButton.label_幽灵_18"), value: "ghost" },
         ] },
-      { key: "customBg", label: "自定义底色", type: "color", group: "钮面", help: "留空用风格预设底" },
-      { key: "customColor", label: "文字色", type: "color", group: "钮面", help: "留空用风格预设文字色" },
-      { key: "gradientEnabled", label: "渐变底", type: "toggle", group: "钮面" },
-      { key: "gradientFrom", label: "渐变起色", type: "color", group: "钮面", hidden: (c) => c.gradientEnabled !== true },
-      { key: "gradientTo", label: "渐变止色", type: "color", group: "钮面", hidden: (c) => c.gradientEnabled !== true },
-      { key: "gradientDirection", label: "渐变方向", type: "select", group: "钮面", hidden: (c) => c.gradientEnabled !== true,
+      { key: "customBg", label: i18n.t("editor:floatButton.label_自定义底色_19"), type: "color", group: i18n.t("editor:floatButton.group_钮面_46"), help: i18n.t("editor:floatButton.help_留空用风格预设底_62") },
+      { key: "customColor", label: i18n.t("editor:floatButton.label_文字色_20"), type: "color", group: i18n.t("editor:floatButton.group_钮面_47"), help: i18n.t("editor:floatButton.help_留空用风格预设文字色_63") },
+      { key: "gradientEnabled", label: i18n.t("editor:floatButton.label_渐变底_21"), type: "toggle", group: i18n.t("editor:floatButton.group_钮面_48") },
+      { key: "gradientFrom", label: i18n.t("editor:floatButton.label_渐变起色_22"), type: "color", group: i18n.t("editor:floatButton.group_钮面_49"), hidden: (c) => c.gradientEnabled !== true },
+      { key: "gradientTo", label: i18n.t("editor:floatButton.label_渐变止色_23"), type: "color", group: i18n.t("editor:floatButton.group_钮面_50"), hidden: (c) => c.gradientEnabled !== true },
+      { key: "gradientDirection", label: i18n.t("editor:floatButton.label_渐变方向_24"), type: "select", group: i18n.t("editor:floatButton.group_钮面_51"), hidden: (c) => c.gradientEnabled !== true,
         options: [
-          { label: "135°（左上→右下）", value: "135deg" },
-          { label: "90°（左→右）", value: "90deg" },
-          { label: "180°（上→下）", value: "180deg" },
+          { label: i18n.t("editor:floatButton.label_135_左上_右下_25"), value: "135deg" },
+          { label: i18n.t("editor:floatButton.label_90_左_右_26"), value: "90deg" },
+          { label: i18n.t("editor:floatButton.label_180_上_下_27"), value: "180deg" },
         ] },
-      { key: "borderColor", label: "描边颜色", type: "color", group: "钮面", help: "描边风格默认用色；粗细 0 = 无描边" },
-      { key: "borderWidth", label: "描边粗细", type: "number", min: 0, max: 6, group: "钮面" },
-      { key: "fontSize", label: "字号", type: "number", min: 8, max: 72, group: "钮面" },
+      { key: "borderColor", label: i18n.t("editor:floatButton.label_描边颜色_28"), type: "color", group: i18n.t("editor:floatButton.group_钮面_52"), help: i18n.t("editor:floatButton.help_描边风格默认用色_粗细_0_无描边_64") },
+      { key: "borderWidth", label: i18n.t("editor:floatButton.label_描边粗细_29"), type: "number", min: 0, max: 6, group: i18n.t("editor:floatButton.group_钮面_53") },
+      { key: "fontSize", label: i18n.t("editor:floatButton.label_字号_30"), type: "number", min: 8, max: 72, group: i18n.t("editor:floatButton.group_钮面_54") },
       // —— 悬停（发布态类规则，link-button 词表单源；画布内不响应）——
-      { key: "hoverEffect", label: "悬停效果", type: "select", group: "悬停",
-        help: "发布产物带 CSS transition；滚动跟随（吸底悬浮）属运行时行为，不在本件词表（event_bind 修复通道）",
+      { key: "hoverEffect", label: i18n.t("editor:floatButton.label_悬停效果_31"), type: "select", group: i18n.t("editor:floatButton.group_悬停_55"),
+        help: i18n.t("editor:floatButton.help_发布产物带_CSS_transiti_65"),
         options: [
-          { label: "无", value: "none" },
-          { label: "上浮", value: "lift" },
-          { label: "辉光", value: "glow" },
-          { label: "上浮+辉光", value: "liftGlow" },
+          { label: i18n.t("editor:floatButton.label_无_32"), value: "none" },
+          { label: i18n.t("editor:floatButton.label_上浮_33"), value: "lift" },
+          { label: i18n.t("editor:floatButton.label_辉光_34"), value: "glow" },
+          { label: i18n.t("editor:floatButton.label_上浮_辉光_35"), value: "liftGlow" },
         ] },
     ],
   });
