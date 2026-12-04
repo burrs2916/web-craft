@@ -285,7 +285,21 @@ describe("D. 面板诚实：分组落白名单、文案说实话", () => {
     expect(problems, problems.join("\n")).toEqual([]);
   });
   test("面板白名单里确实有「视觉样式」（上一条款的前提，单独钉住）", () => {
-    expect(PANEL_SRC).toMatch(/const PRIORITY_GROUPS = new Set\(\[[\s\S]*?'视觉样式'/);
+    // 分组名已 i18n 化：把 i18n.t("editor:X.y") 解析回 zh 词表值后再钉「视觉样式」
+    const start = PANEL_SRC.indexOf("const PRIORITY_GROUPS = new Set([");
+    expect(start, "面板 PRIORITY_GROUPS 找不到（面板结构变了？同步更新本锁）").toBeGreaterThan(-1);
+    const body = PANEL_SRC.slice(start, PANEL_SRC.indexOf("]);", start));
+    const zhBook = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../../locales/zh-CN/editor.json"), "utf8"),
+    ) as Record<string, Record<string, string>>;
+    const groups = [...body.matchAll(/i18n\.t\("([^"]+)"\)|'([^']+)'|"([^"]+)"/g)].map((m) => {
+      if (m[1]) {
+        const [file, sub] = m[1].split(":")[1].split(".");
+        return zhBook[file]?.[sub] ?? m[1];
+      }
+      return m[2] ?? m[3] ?? "";
+    });
+    expect(groups).toContain("视觉样式");
   });
   test("树图的连线弯曲度只在「曲线」边形状下占面板（折线档 ECharts 不吃 curveness）", () => {
     const f = (componentRegistry.get("echart-tree")!.configSchema ?? []).find((x) => String(x.key) === "lineCurveness")!;

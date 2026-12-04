@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
@@ -29,40 +30,40 @@ const TRIGGER_SOURCE_COLORS: Record<EventTriggerSource, { border: string; icon: 
 };
 
 const ACTION_LABELS: Record<string, string> = {
-  highlight: '高亮',
-  hide: '隐藏',
-  show: '显示',
-  setData: '设置数据',
-  navigate: '打开链接',
-  navigateToScene: '跳转场景',
-  toggleVisible: '切换可见',
-  toggleData: '切换数据',
-  setVariable: '设置变量',
-  switchView: '切换视图',
-  playSound: '播放声音',
-  openDialog: '打开弹窗',
-  closeDialog: '关闭弹窗',
-  callApi: '调用接口',
-  executeScript: '执行脚本',
+  highlight: i18n.t("editor:EventBindingListItem.highlight_1"),
+  hide: i18n.t("editor:EventBindingListItem.hide_2"),
+  show: i18n.t("editor:EventBindingListItem.show_3"),
+  setData: i18n.t("editor:EventBindingListItem.setData_4"),
+  navigate: i18n.t("editor:EventBindingListItem.navigate_5"),
+  navigateToScene: i18n.t("editor:EventBindingListItem.navigateToScene_6"),
+  toggleVisible: i18n.t("editor:EventBindingListItem.toggleVisible_7"),
+  toggleData: i18n.t("editor:EventBindingListItem.toggleData_8"),
+  setVariable: i18n.t("editor:EventBindingListItem.setVariable_9"),
+  switchView: i18n.t("editor:EventBindingListItem.switchView_10"),
+  playSound: i18n.t("editor:EventBindingListItem.playSound_11"),
+  openDialog: i18n.t("editor:EventBindingListItem.openDialog_12"),
+  closeDialog: i18n.t("editor:EventBindingListItem.closeDialog_13"),
+  callApi: i18n.t("editor:EventBindingListItem.callApi_14"),
+  executeScript: i18n.t("editor:EventBindingListItem.executeScript_15"),
 };
 
 const EVENT_LABELS: Record<string, string> = {
-  onClick: '点击',
-  onDblClick: '双击',
-  onMouseEnter: '鼠标进入',
-  onMouseLeave: '鼠标离开',
-  onDataChange: '数据变化',
-  onThreshold: '阈值越限',
-  onTimer: '定时触发',
-  onStateChange: '状态切换',
+  onClick: i18n.t("editor:EventBindingListItem.onClick_16"),
+  onDblClick: i18n.t("editor:EventBindingListItem.onDblClick_17"),
+  onMouseEnter: i18n.t("editor:EventBindingListItem.onMouseEnter_18"),
+  onMouseLeave: i18n.t("editor:EventBindingListItem.onMouseLeave_19"),
+  onDataChange: i18n.t("editor:EventBindingListItem.onDataChange_20"),
+  onThreshold: i18n.t("editor:EventBindingListItem.onThreshold_21"),
+  onTimer: i18n.t("editor:EventBindingListItem.onTimer_22"),
+  onStateChange: i18n.t("editor:EventBindingListItem.onStateChange_23"),
 };
 
 const TRIGGER_SOURCE_LABELS: Record<string, string> = {
-  interaction: '交互',
-  data: '数据',
-  threshold: '阈值',
-  timer: '定时',
-  state: '状态',
+  interaction: i18n.t("editor:EventBindingListItem.interaction_24"),
+  data: i18n.t("editor:EventBindingListItem.data_25"),
+  threshold: i18n.t("editor:EventBindingListItem.threshold_26"),
+  timer: i18n.t("editor:EventBindingListItem.timer_27"),
+  state: i18n.t("editor:EventBindingListItem.state_28"),
 };
 
 export function EventBindingListItem({ binding, isSource, highlighted, onEdit, onDelete, sourceComponentName }: EventBindingListItemProps) {
@@ -86,7 +87,7 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
   const targetName = targetComp?.name ?? binding.targetComponentId;
   const sourceName = sourceComponentName
     ?? (binding.sourceComponentId === '*'
-      ? '任意组件'
+      ? i18n.t("editor:EventBindingListItem.s_29")
       : (sourceComp?.name ?? binding.sourceComponentId));
   const isEnabled = binding.enabled !== false;
   const triggerLabel = TRIGGER_SOURCE_LABELS[binding.triggerSource ?? 'interaction'] ?? '';
@@ -175,9 +176,9 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
           {isSource ? eventLabel : `${sourceName} → ${eventLabel}`}
           {' → '}
           <Box component="span" sx={{ color: 'primary.main' }}>
-            {binding.targetAction === 'callApi' ? '调用接口' : `${targetName}.${actionLabel}`}
-            {binding.params?.boundCompApi ? '（绑定组件）' : ''}
-            {refDsName ? `（接口定义：${refDsName}）` : binding.params?.dataSourceId ? '（接口定义：引用失效）' : ''}
+            {binding.targetAction === 'callApi' ? i18n.t("editor:EventBindingListItem.s_30") : `${targetName}.${actionLabel}`}
+            {binding.params?.boundCompApi ? i18n.t("editor:EventBindingListItem.s_31") : ''}
+            {refDsName ? i18n.t(`editor:EventBindingListItem.t_32`, { p0: refDsName }) : binding.params?.dataSourceId ? i18n.t("editor:EventBindingListItem.s_33") : ''}
           </Box>
         </Typography>
         {binding.definitionId && (
@@ -192,7 +193,7 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
               textOverflow: "ellipsis",
             }}
           >
-            定义：{definitionName ?? `${binding.definitionId}（已删除）`}
+            定义：{definitionName ?? i18n.t(`editor:EventBindingListItem.t_34`, { p0: binding.definitionId })}
           </Typography>
         )}
         {binding.condition && (
@@ -213,7 +214,7 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
         )}
       </Box>
 
-      <Tooltip title={isEnabled ? '禁用' : '启用'}>
+      <Tooltip title={isEnabled ? i18n.t("editor:EventBindingListItem.s_35") : i18n.t("editor:EventBindingListItem.s_36")}>
         <Switch
           size="small"
           checked={isEnabled}
@@ -222,12 +223,12 @@ export function EventBindingListItem({ binding, isSource, highlighted, onEdit, o
         />
       </Tooltip>
 
-      <Tooltip title="编辑">
+      <Tooltip title={i18n.t("editor:EventBindingListItem.s_37")}>
         <IconButton size="small" onClick={onEdit} sx={{ p: 0.25 }}>
           <EditIcon sx={{ fontSize: 14 }} />
         </IconButton>
       </Tooltip>
-      <Tooltip title="删除">
+      <Tooltip title={i18n.t("editor:EventBindingListItem.s_38")}>
         <IconButton size="small" onClick={onDelete} sx={{ p: 0.25 }}>
           <DeleteIcon sx={{ fontSize: 14 }} />
         </IconButton>

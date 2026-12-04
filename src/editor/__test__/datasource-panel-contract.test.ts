@@ -128,7 +128,7 @@ describe("数据源接入面板契约", () => {
   test("接口字段映射：schema 的「数据源」api* 文本字段必须有渲染通道（本面板是唯一入口）", () => {
     const src = readPanelSource();
     // 判据与面板源码同源：group「数据源」+ text + api* + 排除本面板已渲染的取数键
-    expect(src, "字段映射区未按 schema group 通用渲染").toContain('f.group === "数据源"');
+    expect(src, "字段映射区未按 schema group 通用渲染").toContain('f.group === i18n.t("editor:ComponentApiSection.s_1")');
     expect(src, "字段映射区未接排除表").toContain("API_MAPPING_RENDERED_KEYS");
     for (const k of ["apiUrl", "apiPath", "apiMethod", "apiHeaders", "apiBody", "apiDataPath", "apiInterval"]) {
       expect(src, `排除表漏 "${k}"（会与本面板已有输入框重复）`).toContain(`"${k}"`);

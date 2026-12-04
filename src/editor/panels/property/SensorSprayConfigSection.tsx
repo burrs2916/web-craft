@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState, useMemo } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -19,25 +20,25 @@ import { fieldSx } from './sharedStyles';
 
 /** 协议 spraySensorTypeRules：productCode → sensorType 映射 */
 export const SPRAY_SENSOR_TYPE_MAP: Record<string, number> = {
-  "18020": 0,   // 割煤机位置传感器
-  "18021": 1,   // 移架传感器
-  "18022": 2,   // 落架传感器
-  "18023": 3,   // 放顶煤传感器
-  "18024": 4,   // 烟雾传感器
-  "18025": 5,   // 温度报警传感器
-  "18026": 6,   // 红外传感器
-  "18027": 7,   // 触控传感器
-  "18029": 9,   // 粉尘传感器
-  "18030": 10,  // CO传感器
-  "18031": 11,  // 火焰传感器
-  "18035": 15,  // 清洗煤壁传感器
+  "18020": 0,      // 割煤机位置传感器
+  "18021": 1,      // 移架传感器
+  "18022": 2,      // 落架传感器
+  "18023": 3,      // 放顶煤传感器
+  "18024": 4,      // 烟雾传感器
+  "18025": 5,      // 温度报警传感器
+  "18026": 6,      // 红外传感器
+  "18027": 7,      // 触控传感器
+  "18029": 9,      // 粉尘传感器
+  "18030": 10,     // CO传感器
+  "18031": 11,     // 火焰传感器
+  "18035": 15,     // 清洗煤壁传感器
 };
 
 /** 传感器类型中文名（协议 spraySensorTypeRules 定义） */
 export const SPRAY_SENSOR_TYPE_NAMES: Record<number, string> = {
-  0: "割煤机位置", 1: "移架", 2: "落架", 3: "放顶煤",
-  4: "烟雾", 5: "温度报警", 6: "红外", 7: "触控",
-  9: "粉尘", 10: "CO", 11: "火焰", 15: "清洗煤壁",
+  0: i18n.t("editor:SensorSprayConfigSection.s_1"), 1: i18n.t("editor:SensorSprayConfigSection.s_2"), 2: i18n.t("editor:SensorSprayConfigSection.s_3"), 3: i18n.t("editor:SensorSprayConfigSection.s_4"),
+  4: i18n.t("editor:SensorSprayConfigSection.s_5"), 5: i18n.t("editor:SensorSprayConfigSection.s_6"), 6: i18n.t("editor:SensorSprayConfigSection.s_7"), 7: i18n.t("editor:SensorSprayConfigSection.s_8"),
+  9: i18n.t("editor:SensorSprayConfigSection.s_9"), 10: "CO", 11: i18n.t("editor:SensorSprayConfigSection.s_10"), 15: i18n.t("editor:SensorSprayConfigSection.s_11"),
 };
 
 /** 传感器类型图标颜色 */
@@ -49,17 +50,17 @@ export const SPRAY_SENSOR_COLORS: Record<number, string> = {
 
 /** 0614命令喷雾位置选项 */
 export const SPRAY_POSITION_OPTIONS = [
-  { label: "前喷", value: 0 },
-  { label: "后喷", value: 1 },
-  { label: "前后喷", value: 2 },
-  { label: "清洗", value: 3 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_12"), value: 0 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_13"), value: 1 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_14"), value: 2 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_15"), value: 3 },
 ];
 
 /** 0614命令风向选项 */
 export const WIND_DIRECTION_OPTIONS = [
-  { label: "无风", value: 0 },
-  { label: "顺风", value: 1 },
-  { label: "逆风", value: 2 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_16"), value: 0 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_17"), value: 1 },
+  { label: i18n.t("editor:SensorSprayConfigSection.label_18"), value: 2 },
 ];
 
 export interface SensorSprayConfig {
@@ -83,11 +84,11 @@ export function SensorTypeSprayConfig({
   mainControllerId: string;
 }) {
   const [config, setConfig] = useState<SensorSprayConfig>({
-    sprayPosition: 2,        // 默认：前后喷
-    windDirection: 0,        // 默认：无风
-    waterCurtainInterval: 5, // 默认：5
-    waterCurtainCount: 3,    // 默认：3
-    sprayDelayTime: 200,     // 默认：200ms
+    sprayPosition: 2,           // 默认：前后喷
+    windDirection: 0,           // 默认：无风
+    waterCurtainInterval: 5,    // 默认：5
+    waterCurtainCount: 3,       // 默认：3
+    sprayDelayTime: 200,        // 默认：200ms
   });
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -113,9 +114,9 @@ export function SensorTypeSprayConfig({
       });
       const res = await response.json();
       if (res.code === 0) {
-        setResult({ ok: true, msg: "设置成功" });
+        setResult({ ok: true, msg: i18n.t("editor:SensorSprayConfigSection.msg_19") });
       } else {
-        setResult({ ok: false, msg: res.msg || "设置失败" });
+        setResult({ ok: false, msg: res.msg || i18n.t("editor:SensorSprayConfigSection.s_20") });
       }
     } catch (err) {
       setResult({ ok: false, msg: String(err) });
@@ -142,10 +143,10 @@ export function SensorTypeSprayConfig({
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, px: 1, py: 0.5, bgcolor: "action.hover" }}>
         <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
         <Typography sx={{ fontSize: 10, fontWeight: 600, flex: 1 }}>
-          {sensorTypeName}传感器
+          {i18n.t(`editor:SensorSprayConfigSection.t_30`, { p0: sensorTypeName })}
         </Typography>
         <Typography sx={{ fontSize: 9, color: "text.secondary" }}>
-          sensorType={sensorType} · {sensorCount}个
+          {i18n.t(`editor:SensorSprayConfigSection.t_31`, { p0: sensorType, p1: sensorCount })}
         </Typography>
       </Box>
 
@@ -154,7 +155,7 @@ export function SensorTypeSprayConfig({
         {/* 喷雾位置 + 风向 */}
         <Box sx={{ display: "flex", gap: 1 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontSize: 9, color: "text.secondary", mb: 0.25 }}>喷雾位置</Typography>
+            <Typography sx={{ fontSize: 9, color: "text.secondary", mb: 0.25 }}>{i18n.t("editor:SensorSprayConfigSection.s_21")}</Typography>
             <Box sx={{ display: "flex", gap: 0.25 }}>
               {SPRAY_POSITION_OPTIONS.map(opt => (
                 <Button
@@ -170,7 +171,7 @@ export function SensorTypeSprayConfig({
             </Box>
           </Box>
           <Box sx={{ flex: 1 }}>
-            <Typography sx={{ fontSize: 9, color: "text.secondary", mb: 0.25 }}>风向</Typography>
+            <Typography sx={{ fontSize: 9, color: "text.secondary", mb: 0.25 }}>{i18n.t("editor:SensorSprayConfigSection.s_22")}</Typography>
             <Box sx={{ display: "flex", gap: 0.25 }}>
               {WIND_DIRECTION_OPTIONS.map(opt => (
                 <Button
@@ -190,7 +191,7 @@ export function SensorTypeSprayConfig({
         {/* 水幕间隔 + 水幕数量 */}
         <Box sx={{ display: "flex", gap: 1 }}>
           <TextField
-            label="水幕间隔"
+            label={i18n.t("editor:SensorSprayConfigSection.s_23")}
             type="number"
             size="small"
             value={intervalDraft.display}
@@ -207,7 +208,7 @@ export function SensorTypeSprayConfig({
             sx={{ flex: 1, ...fieldSx }}
           />
           <TextField
-            label="水幕数量"
+            label={i18n.t("editor:SensorSprayConfigSection.s_24")}
             type="number"
             size="small"
             value={countDraft.display}
@@ -227,7 +228,7 @@ export function SensorTypeSprayConfig({
 
         {/* 喷雾延迟时间 */}
         <TextField
-          label="喷雾延迟时间 (ms)"
+          label={i18n.t("editor:SensorSprayConfigSection.s_25")}
           type="number"
           size="small"
           fullWidth
@@ -254,7 +255,7 @@ export function SensorTypeSprayConfig({
             onClick={handleApply}
             sx={{ fontSize: 9, py: 0.2, flex: 1 }}
           >
-            {sending ? "发送中..." : "应用配置 (0614)"}
+            {sending ? i18n.t("editor:SensorSprayConfigSection.s_26") : i18n.t("editor:SensorSprayConfigSection.s_27")}
           </Button>
           {result && (
             <Typography sx={{ fontSize: 9, color: result.ok ? "success.main" : "error.main" }}>
@@ -298,7 +299,7 @@ export function SensorSprayConfigSection({
         deviceId: String(d.deviceId),
         productCode: String(d.productCode),
         sensorType: SPRAY_SENSOR_TYPE_MAP[String(d.productCode)] ?? -1,
-        sensorTypeName: SPRAY_SENSOR_TYPE_NAMES[SPRAY_SENSOR_TYPE_MAP[String(d.productCode)] ?? -1] ?? "未知",
+        sensorTypeName: SPRAY_SENSOR_TYPE_NAMES[SPRAY_SENSOR_TYPE_MAP[String(d.productCode)] ?? -1] ?? i18n.t("editor:SensorSprayConfigSection.s_28"),
       }));
   }, [devicesMap, mainControllerIds]);
 
@@ -316,23 +317,22 @@ export function SensorSprayConfigSection({
 
   return (
     <CollapsibleSection
-      title="传感器喷雾参数"
+      title={i18n.t("editor:SensorSprayConfigSection.s_29")}
       defaultExpanded={false}
     >
       <Box sx={{ pt: 0.5, px: 0.25 }}>
         {mainControllerIds.length === 0 ? (
           <Typography sx={{ fontSize: 10, color: "text.disabled", textAlign: "center", py: 1 }}>
-            请先绑定集控器
+            {i18n.t(`editor:SensorSprayConfigSection.t_32`)}
           </Typography>
         ) : spraySensors.length === 0 ? (
           <Typography sx={{ fontSize: 10, color: "text.disabled", textAlign: "center", py: 1 }}>
-            所选集控器下暂无可触发喷雾的传感器
+            {i18n.t(`editor:SensorSprayConfigSection.t_33`)}
           </Typography>
         ) : (
           <>
             <Typography sx={{ fontSize: 9, color: "text.secondary", mb: 0.5 }}>
-              协议0x0614：发现 {spraySensors.length} 个可触发喷雾的传感器，
-              {sensorTypeGroups.length} 种类型
+              {i18n.t(`editor:SensorSprayConfigSection.t_34`, { p0: spraySensors.length, p1: sensorTypeGroups.length })}
             </Typography>
             {sensorTypeGroups.map(group => (
               <SensorTypeSprayConfig

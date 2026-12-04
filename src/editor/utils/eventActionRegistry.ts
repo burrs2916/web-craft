@@ -3,6 +3,7 @@
  * 定义组件可用的默认事件和可执行动作
  */
 import type { ParamValueSource } from "../data/componentActionValues";
+import i18n from "../../core/i18n";
 
 export interface EventInfo {
   name: string;
@@ -52,27 +53,27 @@ export interface ParamField {
 
 /** 所有组件通用的默认事件 */
 export const DEFAULT_EVENTS: EventInfo[] = [
-  { name: 'onClick', label: '点击', description: '组件被点击时触发' },
-  { name: 'onDblClick', label: '双击', description: '组件被双击时触发' },
-  { name: 'onMouseEnter', label: '鼠标进入', description: '鼠标进入组件区域时触发' },
-  { name: 'onMouseLeave', label: '鼠标离开', description: '鼠标离开组件区域时触发' },
+  { name: 'onClick', label: i18n.t("editor:eventActionRegistry.label_1"), description: i18n.t("editor:eventActionRegistry.description_2") },
+  { name: 'onDblClick', label: i18n.t("editor:eventActionRegistry.label_3"), description: i18n.t("editor:eventActionRegistry.description_4") },
+  { name: 'onMouseEnter', label: i18n.t("editor:eventActionRegistry.label_5"), description: i18n.t("editor:eventActionRegistry.description_6") },
+  { name: 'onMouseLeave', label: i18n.t("editor:eventActionRegistry.label_7"), description: i18n.t("editor:eventActionRegistry.description_8") },
 ];
 
 /** 数据驱动事件类型（triggerSource='data'/'threshold'/'timer' 时使用） */
 export const DATA_DRIVEN_EVENTS: EventInfo[] = [
-  { name: 'onDataChange', label: '数据变化', description: '监听的数据字段发生变化时触发' },
-  { name: 'onThreshold', label: '阈值越限', description: '数据值越过设定阈值时触发' },
-  { name: 'onTimer', label: '定时触发', description: '按设定的时间间隔自动触发' },
-  { name: 'onStateChange', label: '状态切换', description: '组件状态发生变化时触发' },
+  { name: 'onDataChange', label: i18n.t("editor:eventActionRegistry.label_9"), description: i18n.t("editor:eventActionRegistry.description_10") },
+  { name: 'onThreshold', label: i18n.t("editor:eventActionRegistry.label_11"), description: i18n.t("editor:eventActionRegistry.description_12") },
+  { name: 'onTimer', label: i18n.t("editor:eventActionRegistry.label_13"), description: i18n.t("editor:eventActionRegistry.description_14") },
+  { name: 'onStateChange', label: i18n.t("editor:eventActionRegistry.label_15"), description: i18n.t("editor:eventActionRegistry.description_16") },
 ];
 
 /** 输入类组件额外提供的源事件（事件名与发布端 mapEventName 直接对应，输入事件会冒泡到组件容器） */
 export const FORM_INPUT_EVENTS: EventInfo[] = [
-  { name: 'input', label: '输入中', description: '输入框内容每次变化时触发' },
-  { name: 'change', label: '值变更', description: '输入框内容提交（失焦）变更时触发' },
-  { name: 'focus', label: '聚焦', description: '输入框获得焦点时触发' },
-  { name: 'blur', label: '失焦', description: '输入框失去焦点时触发' },
-  { name: 'keyup', label: '键盘抬起', description: '输入框内按键抬起时触发' },
+  { name: 'input', label: i18n.t("editor:eventActionRegistry.label_17"), description: i18n.t("editor:eventActionRegistry.description_18") },
+  { name: 'change', label: i18n.t("editor:eventActionRegistry.label_19"), description: i18n.t("editor:eventActionRegistry.description_20") },
+  { name: 'focus', label: i18n.t("editor:eventActionRegistry.label_21"), description: i18n.t("editor:eventActionRegistry.description_22") },
+  { name: 'blur', label: i18n.t("editor:eventActionRegistry.label_23"), description: i18n.t("editor:eventActionRegistry.description_24") },
+  { name: 'keyup', label: i18n.t("editor:eventActionRegistry.label_25"), description: i18n.t("editor:eventActionRegistry.description_26") },
 ];
 
 /** 具备输入类事件的组件类型 */
@@ -97,8 +98,8 @@ const INPUT_COMPONENT_TYPES = new Set([
 export const TREE_NODE_EVENTS: EventInfo[] = [
   {
     name: 'node-click',
-    label: '节点点击',
-    description: '点击任意树节点时触发，载荷含节点 label / value / key / href / nodeAction',
+    label: i18n.t("editor:eventActionRegistry.label_27"),
+    description: i18n.t("editor:eventActionRegistry.description_28"),
   },
 ];
 
@@ -143,7 +144,7 @@ export const IMPLEMENTED_TRIGGER_SOURCE_IDS = ['interaction', 'data', 'threshold
 
 /** state 触发源的统一拒绝/提示文案（闸门与 doc 共用，避免两处说法不一） */
 export const STATE_TRIGGER_UNIMPLEMENTED_NOTE =
-  "状态切换（state）触发源尚未实现：绑定后不会触发。改用数据变化 / 阈值越限 / 定时触发，或用交互触发 + setVariable 动作组合表达状态逻辑";
+  i18n.t("editor:eventActionRegistry.s_29");
 
 /**
  * 某组件类型在**每种触发源**下可用的源事件（P1-10 丙）。
@@ -184,172 +185,172 @@ export function componentTypesWithExtraEvents(): Array<{
 export const BUILTIN_ACTIONS: ActionInfo[] = [
   {
     name: 'navigateToScene',
-    label: '跳转到场景',
-    description: '导航到指定场景，可携带变量参数',
+    label: i18n.t("editor:eventActionRegistry.label_30"),
+    description: i18n.t("editor:eventActionRegistry.description_31"),
     paramsSchema: [
-      { key: 'sceneId', label: '目标场景', type: 'scene', required: true },
-      { key: 'viewId', label: '目标视图', type: 'view' },
+      { key: 'sceneId', label: i18n.t("editor:eventActionRegistry.label_32"), type: 'scene', required: true },
+      { key: 'viewId', label: i18n.t("editor:eventActionRegistry.label_33"), type: 'view' },
       {
         key: 'openMode',
-        label: '打开方式',
+        label: i18n.t("editor:eventActionRegistry.label_34"),
         type: 'select',
         options: [
-          { label: '替换当前窗口', value: 'replace' },
-          { label: '新窗口', value: 'newWindow' },
-          { label: '弹窗', value: 'dialog' },
+          { label: i18n.t("editor:eventActionRegistry.label_35"), value: 'replace' },
+          { label: i18n.t("editor:eventActionRegistry.label_36"), value: 'newWindow' },
+          { label: i18n.t("editor:eventActionRegistry.label_37"), value: 'dialog' },
         ],
       },
-      { key: 'variables', label: '传递变量', type: 'json', placeholder: '{"key": "value"}' },
+      { key: 'variables', label: i18n.t("editor:eventActionRegistry.label_38"), type: 'json', placeholder: '{"key": "value"}' },
     ],
   },
   {
     name: 'navigate',
-    label: '打开链接',
-    description: '在新标签页打开外部 URL',
+    label: i18n.t("editor:eventActionRegistry.label_39"),
+    description: i18n.t("editor:eventActionRegistry.description_40"),
     paramsSchema: [
-      { key: 'url', label: 'URL 地址', type: 'text', required: true, placeholder: 'https://...' },
+      { key: 'url', label: i18n.t("editor:eventActionRegistry.label_41"), type: 'text', required: true, placeholder: 'https://...' },
     ],
   },
   {
     name: 'highlight',
-    label: '高亮',
-    description: '高亮目标组件',
+    label: i18n.t("editor:eventActionRegistry.label_42"),
+    description: i18n.t("editor:eventActionRegistry.description_43"),
     paramsSchema: [
-      { key: 'value', label: '高亮值', type: 'boolean' },
+      { key: 'value', label: i18n.t("editor:eventActionRegistry.label_44"), type: 'boolean' },
     ],
   },
   {
     name: 'hide',
-    label: '隐藏',
-    description: '隐藏目标组件',
+    label: i18n.t("editor:eventActionRegistry.label_45"),
+    description: i18n.t("editor:eventActionRegistry.description_46"),
   },
   {
     name: 'show',
-    label: '显示',
-    description: '显示目标组件',
+    label: i18n.t("editor:eventActionRegistry.label_47"),
+    description: i18n.t("editor:eventActionRegistry.description_48"),
   },
   {
     name: 'toggleVisible',
-    label: '切换可见性',
-    description: '切换目标组件的显示/隐藏状态',
+    label: i18n.t("editor:eventActionRegistry.label_49"),
+    description: i18n.t("editor:eventActionRegistry.description_50"),
   },
   {
     name: 'setData',
-    label: '设置数据',
-    description: '向目标组件设置数据',
+    label: i18n.t("editor:eventActionRegistry.label_51"),
+    description: i18n.t("editor:eventActionRegistry.description_52"),
     paramsSchema: [
-      { key: 'property', label: '属性名', type: 'text', required: true },
-      { key: 'value', label: '值', type: 'text', required: true },
+      { key: 'property', label: i18n.t("editor:eventActionRegistry.label_53"), type: 'text', required: true },
+      { key: 'value', label: i18n.t("editor:eventActionRegistry.label_54"), type: 'text', required: true },
     ],
   },
   {
     name: 'toggleData',
-    label: '切换数据',
-    description: '在两个值之间切换目标组件属性',
+    label: i18n.t("editor:eventActionRegistry.label_55"),
+    description: i18n.t("editor:eventActionRegistry.description_56"),
     paramsSchema: [
-      { key: 'property', label: '属性名', type: 'text', required: true },
-      { key: 'valueA', label: '值 A', type: 'text', required: true },
-      { key: 'valueB', label: '值 B', type: 'text', required: true },
+      { key: 'property', label: i18n.t("editor:eventActionRegistry.label_57"), type: 'text', required: true },
+      { key: 'valueA', label: i18n.t("editor:eventActionRegistry.label_58"), type: 'text', required: true },
+      { key: 'valueB', label: i18n.t("editor:eventActionRegistry.label_59"), type: 'text', required: true },
     ],
   },
   {
     name: 'setVariable',
-    label: '设置变量',
-    description: '设置场景变量的值',
+    label: i18n.t("editor:eventActionRegistry.label_60"),
+    description: i18n.t("editor:eventActionRegistry.description_61"),
     paramsSchema: [
-      { key: 'variableName', label: '变量名', type: 'text', required: true },
-      { key: 'value', label: '值', type: 'text', required: true },
+      { key: 'variableName', label: i18n.t("editor:eventActionRegistry.label_62"), type: 'text', required: true },
+      { key: 'value', label: i18n.t("editor:eventActionRegistry.label_63"), type: 'text', required: true },
     ],
   },
   {
     name: 'switchView',
-    label: '切换视图',
-    description: '切换到当前场景的指定视图',
+    label: i18n.t("editor:eventActionRegistry.label_64"),
+    description: i18n.t("editor:eventActionRegistry.description_65"),
     paramsSchema: [
-      { key: 'viewId', label: '目标视图', type: 'view', required: true },
+      { key: 'viewId', label: i18n.t("editor:eventActionRegistry.label_66"), type: 'view', required: true },
     ],
   },
   {
     name: 'playSound',
-    label: '播放声音',
-    description: '播放指定的声音文件或内置告警音',
+    label: i18n.t("editor:eventActionRegistry.label_67"),
+    description: i18n.t("editor:eventActionRegistry.description_68"),
     paramsSchema: [
-      { key: 'sound', label: '声音类型', type: 'select', options: [
-        { label: '告警蜂鸣', value: 'alarm' },
-        { label: '提示音', value: 'beep' },
-        { label: '成功', value: 'success' },
-        { label: '错误', value: 'error' },
+      { key: 'sound', label: i18n.t("editor:eventActionRegistry.label_69"), type: 'select', options: [
+        { label: i18n.t("editor:eventActionRegistry.label_70"), value: 'alarm' },
+        { label: i18n.t("editor:eventActionRegistry.label_71"), value: 'beep' },
+        { label: i18n.t("editor:eventActionRegistry.label_72"), value: 'success' },
+        { label: i18n.t("editor:eventActionRegistry.label_73"), value: 'error' },
       ] },
     ],
   },
   {
     name: 'openDialog',
-    label: '打开对话框',
-    description: '以模态对话框形式打开目标场景',
+    label: i18n.t("editor:eventActionRegistry.label_74"),
+    description: i18n.t("editor:eventActionRegistry.description_75"),
     paramsSchema: [
-      { key: 'sceneId', label: '目标场景', type: 'scene', required: true },
-      { key: 'title', label: '对话框标题', type: 'text' },
-      { key: 'width', label: '宽度(px)', type: 'number', placeholder: '800' },
-      { key: 'height', label: '高度(px)', type: 'number', placeholder: '600' },
+      { key: 'sceneId', label: i18n.t("editor:eventActionRegistry.label_76"), type: 'scene', required: true },
+      { key: 'title', label: i18n.t("editor:eventActionRegistry.label_77"), type: 'text' },
+      { key: 'width', label: i18n.t("editor:eventActionRegistry.label_78"), type: 'number', placeholder: '800' },
+      { key: 'height', label: i18n.t("editor:eventActionRegistry.label_79"), type: 'number', placeholder: '600' },
     ],
   },
   {
     name: 'closeDialog',
-    label: '关闭对话框',
-    description: '关闭当前打开的模态对话框',
+    label: i18n.t("editor:eventActionRegistry.label_80"),
+    description: i18n.t("editor:eventActionRegistry.description_81"),
   },
   {
     name: 'callApi',
-    label: '调用接口',
-    description: '发送 HTTP 请求到指定 URL；成功后可写场景变量（供 text bindVar 等直读），支持响应取值路径与变量持久化',
+    label: i18n.t("editor:eventActionRegistry.label_82"),
+    description: i18n.t("editor:eventActionRegistry.description_83"),
     paramsSchema: [
       // url / dataSourceId 二选一（引用优先）：url 之下是 dataSourceId 的兜底，所以 url 不再标必填，
       // 联合校验由 gateEventBinding 裁决（闸门有 ctx，能复核引用存在性）
-      { key: 'dataSourceId', label: '接口定义引用', type: 'text', placeholder: 'datasource_list 中 dataMode=api 的 id（引用优先，地址/方式随定义）' },
-      { key: 'url', label: '接口地址', type: 'text', placeholder: 'https://...（未引用接口定义时必填）' },
-      { key: 'method', label: '请求方法', type: 'select', options: [
+      { key: 'dataSourceId', label: i18n.t("editor:eventActionRegistry.label_84"), type: 'text', placeholder: i18n.t("editor:eventActionRegistry.placeholder_85") },
+      { key: 'url', label: i18n.t("editor:eventActionRegistry.label_86"), type: 'text', placeholder: i18n.t("editor:eventActionRegistry.placeholder_87") },
+      { key: 'method', label: i18n.t("editor:eventActionRegistry.label_88"), type: 'select', options: [
         { label: 'GET', value: 'GET' },
         { label: 'POST', value: 'POST' },
         { label: 'PUT', value: 'PUT' },
         { label: 'DELETE', value: 'DELETE' },
       ] },
-      { key: 'body', label: '请求体(JSON)', type: 'json', placeholder: '{"key": "value"}' },
-      { key: 'headers', label: '请求头(JSON)', type: 'json', placeholder: '{"X-Tenant": "acme"}' },
-      { key: 'responsePath', label: '响应取值路径', type: 'text', placeholder: '如 data.list（留空取整个响应）' },
-      { key: 'onSuccessWriteVar', label: '成功写入场景变量', type: 'text', placeholder: '变量名，如 currentUser（text 组件 bindVar 直读展示）' },
-      { key: 'onSuccessVarPersist', label: '变量持久化', type: 'select', options: [
-        { label: '不持久化（默认）', value: '' },
-        { label: '本地存储 localStorage', value: 'localStorage' },
-        { label: '会话存储 sessionStorage', value: 'sessionStorage' },
+      { key: 'body', label: i18n.t("editor:eventActionRegistry.label_89"), type: 'json', placeholder: '{"key": "value"}' },
+      { key: 'headers', label: i18n.t("editor:eventActionRegistry.label_90"), type: 'json', placeholder: '{"X-Tenant": "acme"}' },
+      { key: 'responsePath', label: i18n.t("editor:eventActionRegistry.label_91"), type: 'text', placeholder: i18n.t("editor:eventActionRegistry.placeholder_92") },
+      { key: 'onSuccessWriteVar', label: i18n.t("editor:eventActionRegistry.label_93"), type: 'text', placeholder: i18n.t("editor:eventActionRegistry.placeholder_94") },
+      { key: 'onSuccessVarPersist', label: i18n.t("editor:eventActionRegistry.label_95"), type: 'select', options: [
+        { label: i18n.t("editor:eventActionRegistry.label_96"), value: '' },
+        { label: i18n.t("editor:eventActionRegistry.label_97"), value: 'localStorage' },
+        { label: i18n.t("editor:eventActionRegistry.label_98"), value: 'sessionStorage' },
       ] },
     ],
   },
   {
     name: 'showToast',
-    label: '显示提示',
-    description: '在屏幕上显示一个轻量级 Toast 提示（API 成功/失败反馈、表单保存确认等）',
+    label: i18n.t("editor:eventActionRegistry.label_99"),
+    description: i18n.t("editor:eventActionRegistry.description_100"),
     paramsSchema: [
-      { key: 'message', label: '提示内容', type: 'text', required: true, placeholder: '保存成功！' },
+      { key: 'message', label: i18n.t("editor:eventActionRegistry.label_101"), type: 'text', required: true, placeholder: i18n.t("editor:eventActionRegistry.placeholder_102") },
       {
         key: 'type',
-        label: '提示类型',
+        label: i18n.t("editor:eventActionRegistry.label_103"),
         type: 'select',
         options: [
-          { label: '信息（默认）', value: 'info' },
-          { label: '成功', value: 'success' },
-          { label: '警告', value: 'warning' },
-          { label: '错误', value: 'error' },
+          { label: i18n.t("editor:eventActionRegistry.label_104"), value: 'info' },
+          { label: i18n.t("editor:eventActionRegistry.label_105"), value: 'success' },
+          { label: i18n.t("editor:eventActionRegistry.label_106"), value: 'warning' },
+          { label: i18n.t("editor:eventActionRegistry.label_107"), value: 'error' },
         ],
       },
-      { key: 'duration', label: '显示时长(ms)', type: 'number', placeholder: '3000' },
+      { key: 'duration', label: i18n.t("editor:eventActionRegistry.label_108"), type: 'number', placeholder: '3000' },
     ],
   },
   {
     name: 'executeScript',
-    label: '执行脚本',
-    description: '执行自定义 JavaScript 脚本（沙箱环境）',
+    label: i18n.t("editor:eventActionRegistry.label_109"),
+    description: i18n.t("editor:eventActionRegistry.description_110"),
     paramsSchema: [
-      { key: 'script', label: '脚本代码', type: 'text', required: true, placeholder: '// payload 为事件数据\nreturn payload.value;' },
+      { key: 'script', label: i18n.t("editor:eventActionRegistry.label_111"), type: 'text', required: true, placeholder: '// payload 为事件数据\nreturn payload.value;' },
     ],
   },
 ];
@@ -396,47 +397,47 @@ export interface ComponentActionSpec {
 export const COMPONENT_ACTIONS: ComponentActionSpec[] = [
   {
     name: "openModal",
-    label: "打开弹窗",
-    description: "显示目标弹窗组件（content-modal）里的指定弹窗：遮罩淡入 + 内容框展开",
+    label: i18n.t("editor:eventActionRegistry.label_112"),
+    description: i18n.t("editor:eventActionRegistry.description_113"),
     componentTypes: ["content-modal"],
     paramsSchema: [
-      { key: "modalId", label: "弹窗 ID", type: "text", required: true, source: "config.modals[].id", valuesFrom: "modalIds" },
+      { key: "modalId", label: i18n.t("editor:eventActionRegistry.label_114"), type: "text", required: true, source: "config.modals[].id", valuesFrom: "modalIds" },
     ],
   },
   {
     name: "closeModal",
-    label: "关闭弹窗",
-    description: "隐藏目标弹窗组件（content-modal）里的指定弹窗",
+    label: i18n.t("editor:eventActionRegistry.label_115"),
+    description: i18n.t("editor:eventActionRegistry.description_116"),
     componentTypes: ["content-modal"],
     paramsSchema: [
-      { key: "modalId", label: "弹窗 ID", type: "text", required: true, source: "config.modals[].id", valuesFrom: "modalIds" },
+      { key: "modalId", label: i18n.t("editor:eventActionRegistry.label_117"), type: "text", required: true, source: "config.modals[].id", valuesFrom: "modalIds" },
     ],
   },
   {
     name: "openDrawer",
-    label: "打开抽屉",
-    description: "让目标抽屉组件（content-drawer）里的指定抽屉按配置方向滑出",
+    label: i18n.t("editor:eventActionRegistry.label_118"),
+    description: i18n.t("editor:eventActionRegistry.description_119"),
     componentTypes: ["content-drawer"],
     paramsSchema: [
-      { key: "drawerId", label: "抽屉 ID", type: "text", required: true, source: "config.modals[].id", valuesFrom: "drawerIds" },
+      { key: "drawerId", label: i18n.t("editor:eventActionRegistry.label_120"), type: "text", required: true, source: "config.modals[].id", valuesFrom: "drawerIds" },
     ],
   },
   {
     name: "closeDrawer",
-    label: "关闭抽屉",
-    description: "收回目标抽屉组件（content-drawer）里的指定抽屉",
+    label: i18n.t("editor:eventActionRegistry.label_121"),
+    description: i18n.t("editor:eventActionRegistry.description_122"),
     componentTypes: ["content-drawer"],
     paramsSchema: [
-      { key: "drawerId", label: "抽屉 ID", type: "text", required: true, source: "config.modals[].id", valuesFrom: "drawerIds" },
+      { key: "drawerId", label: i18n.t("editor:eventActionRegistry.label_123"), type: "text", required: true, source: "config.modals[].id", valuesFrom: "drawerIds" },
     ],
   },
   {
     name: "switchTab",
-    label: "切换标签",
-    description: "把标签页（tabs）切到指定标签",
+    label: i18n.t("editor:eventActionRegistry.label_124"),
+    description: i18n.t("editor:eventActionRegistry.description_125"),
     componentTypes: ["tabs"],
     paramsSchema: [
-      { key: "tabId", label: "标签 ID", type: "text", required: true, source: "config.tabs[].id", valuesFrom: "tabIds" },
+      { key: "tabId", label: i18n.t("editor:eventActionRegistry.label_126"), type: "text", required: true, source: "config.tabs[].id", valuesFrom: "tabIds" },
     ],
   },
 ];
@@ -445,7 +446,7 @@ export const COMPONENT_ACTIONS: ComponentActionSpec[] = [
 const BUILTIN_ACTION_NAMES = new Set(BUILTIN_ACTIONS.map((a) => a.name));
 for (const spec of COMPONENT_ACTIONS) {
   if (BUILTIN_ACTION_NAMES.has(spec.name)) {
-    throw new Error(`[eventActionRegistry] 组件动作 "${spec.name}" 与内置动作重名`);
+    throw new Error(i18n.t("editor:eventActionRegistry.t_127", { p0: spec.name }));
   }
 }
 

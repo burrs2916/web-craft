@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -148,8 +149,8 @@ function buildPreviewOption(shape: ChartMapShape, m: Record<string, unknown>): R
       const multi = Array.isArray(vals[0]);
       const names = (m.seriesName as string[]) ?? [];
       const series = multi
-        ? (vals as number[][]).map((d, i) => ({ name: names[i] ?? `系列${i + 1}`, type: "bar", data: d }))
-        : [{ name: names[0] ?? "数据", type: "bar", data: vals as number[] }];
+        ? (vals as number[][]).map((d, i) => ({ name: names[i] ?? i18n.t(`editor:ChartApiMapper.t_1`, { p0: i + 1 }), type: "bar", data: d }))
+        : [{ name: names[0] ?? i18n.t("editor:ChartApiMapper.s_2"), type: "bar", data: vals as number[] }];
       return {
         grid: { left: 30, right: 10, top: 24, bottom: 24, containLabel: true },
         tooltip: { trigger: "axis" },
@@ -243,8 +244,8 @@ function buildPreviewOption(shape: ChartMapShape, m: Record<string, unknown>): R
       if (!pts.length) return null;
       return {
         grid: { left: 34, right: 10, top: 10, bottom: 22, containLabel: true },
-        xAxis: { type: "value", scale: true, axisLabel: SMALL, name: "经度", nameTextStyle: { fontSize: 8 } },
-        yAxis: { type: "value", scale: true, axisLabel: SMALL, name: "纬度", nameTextStyle: { fontSize: 8 } },
+        xAxis: { type: "value", scale: true, axisLabel: SMALL, name: i18n.t("editor:ChartApiMapper.name_3"), nameTextStyle: { fontSize: 8 } },
+        yAxis: { type: "value", scale: true, axisLabel: SMALL, name: i18n.t("editor:ChartApiMapper.name_4"), nameTextStyle: { fontSize: 8 } },
         series: [{
           type: "scatter", symbolSize: 8,
           data: pts.map((p) => p.value),
@@ -316,7 +317,7 @@ export function ChartApiMapperField({
       if (!option) {
         inst.setOption({
           title: {
-            text: missing.length ? `还差：${missing.map((r) => r.label.replace(/^这一列是|^这一列是/, "").replace(/（.*?）/g, "")).join("、")}` : "配置后出预览",
+            text: missing.length ? i18n.t(`editor:ChartApiMapper.t_5`, { p0: missing.map((r) => r.label.replace(/^这一列是|^这一列是/, "").replace(/（.*?）/g, "")).join("、") }) : i18n.t("editor:ChartApiMapper.s_6"),
             left: "center", top: "center", textStyle: { color: missing.length ? "#ed6c02" : "#999", fontSize: 11 },
           },
         });
@@ -376,7 +377,7 @@ export function ChartApiMapperField({
           }
         }
       } else {
-        setError("返回数据里没找到可用的对象数组（图表需要 [{字段:值}, ...] 形态）");
+        setError(i18n.t("editor:ChartApiMapper.s_7"));
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -386,7 +387,7 @@ export function ChartApiMapperField({
   };
 
   const setRole = (roleKey: string, path: string) => {
-    if (!isNameValue) onChange("chartMapShape", shape); // 只有结构型形状才需要落 shape
+    if (!isNameValue) onChange("chartMapShape", shape);    // 只有结构型形状才需要落 shape
     onChange(roleConfigKey(roleKey), path);
   };
 
@@ -404,10 +405,10 @@ export function ChartApiMapperField({
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
         <Button size="small" variant="outlined" onClick={handleFetch} disabled={loading} sx={{ fontSize: 10, minWidth: 0, px: 1 }}>
           {loading ? <CircularProgress size={10} sx={{ mr: 0.5 }} /> : null}
-          {loading ? "获取中…" : "获取并预览"}
+          {loading ? i18n.t("editor:ChartApiMapper.s_8") : i18n.t("editor:ChartApiMapper.s_9")}
         </Button>
         {!config.apiUrl && (
-          <Typography sx={{ fontSize: 9, color: "text.disabled" }}>请先在上方填 API 地址</Typography>
+          <Typography sx={{ fontSize: 9, color: "text.disabled" }}>{i18n.t("editor:ChartApiMapper.s_10")}</Typography>
         )}
       </Box>
 
@@ -415,7 +416,7 @@ export function ChartApiMapperField({
           什么形态的数据」，否则只能凭猜去改后端 —— 只给结构型图说、不给最常见的类目-数值图说，
           等于把最常用的一条路留在黑箱里。 */}
       <Typography sx={{ fontSize: 9, color: "text.disabled", mb: 0.5 }}>
-        本图数据形态：{def.label} · {def.hint}
+        {i18n.t(`editor:ChartApiMapper.t_19`, { p0: def.label, p1: def.hint })}
       </Typography>
 
       {error && (
@@ -451,7 +452,7 @@ export function ChartApiMapperField({
                           <Box sx={{ minWidth: 0 }}>
                             <Typography sx={{ fontSize: 10, fontFamily: "monospace" }}>{c.label}</Typography>
                             <Typography sx={{ fontSize: 8.5, color: "text.disabled", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {c.kind === "num" ? "数值" : "文本"} · {c.sample || "—"}
+                              {c.kind === "num" ? i18n.t("editor:ChartApiMapper.s_11") : i18n.t("editor:ChartApiMapper.s_12")} · {c.sample || "—"}
                             </Typography>
                           </Box>
                         }
@@ -460,7 +461,7 @@ export function ChartApiMapperField({
                   </Box>
                 ) : (
                   <Box sx={{ border: 1, borderColor: "divider", borderStyle: "dashed", borderRadius: 0.75, px: 0.75, py: 0.5 }}>
-                    <Typography sx={{ fontSize: 9, color: "text.disabled" }}>拉取接口返回后在这里勾选（可多选）</Typography>
+                    <Typography sx={{ fontSize: 9, color: "text.disabled" }}>{i18n.t("editor:ChartApiMapper.s_13")}</Typography>
                   </Box>
                 )}
                 {role.help && <Typography sx={{ fontSize: 8.5, color: "text.disabled", mt: 0.25 }}>{role.help}</Typography>}
@@ -471,7 +472,7 @@ export function ChartApiMapperField({
             <Box key={role.key} sx={{ mb: 0.5 }}>
               <Typography sx={{ fontSize: 9.5, color: role.required && !roleValues[role.key] ? "warning.main" : "text.secondary", mb: 0.25 }}>
                 {role.label}
-                {role.kind === "num" ? "（数值列）" : ""}
+                {role.kind === "num" ? i18n.t("editor:ChartApiMapper.s_14") : ""}
               </Typography>
               {hasCols ? (
                 <Select
@@ -481,12 +482,12 @@ export function ChartApiMapperField({
                   onChange={(e) => setRole(role.key, e.target.value)}
                   sx={{ fontSize: 10, "& .MuiSelect-select": { py: 0.25, px: 0.5, fontSize: 10 } }}
                 >
-                  <MenuItem value="">（不用这一项）</MenuItem>
+                  <MenuItem value="">{i18n.t("editor:ChartApiMapper.s_15")}</MenuItem>
                   {cols.map((c) => (
                     <MenuItem key={c.path} value={c.path} sx={{ fontSize: 11 }}>
                       {c.label}
                       <Box component="span" sx={{ ml: 0.5, color: "text.disabled", fontSize: 9 }}>
-                        {c.kind === "num" ? "数值" : "文本"}
+                        {c.kind === "num" ? i18n.t("editor:ChartApiMapper.s_16") : i18n.t("editor:ChartApiMapper.s_17")}
                       </Box>
                     </MenuItem>
                   ))}
@@ -496,7 +497,7 @@ export function ChartApiMapperField({
                   size="small"
                   fullWidth
                   disabled
-                  placeholder="拉取接口返回后可选这一列"
+                  placeholder={i18n.t("editor:ChartApiMapper.s_18")}
                   sx={{ fontSize: 10, "& .MuiInputBase-input": { fontSize: 10 } }}
                 />
               )}
@@ -508,7 +509,7 @@ export function ChartApiMapperField({
 
       {cols.length === 0 && !loading && !error && (
         <Typography sx={{ fontSize: 9, color: "text.disabled" }}>
-          点「获取并预览」拉取接口真实返回，自动识别字段并直接出图
+          {i18n.t(`editor:ChartApiMapper.t_20`)}
         </Typography>
       )}
     </Box>

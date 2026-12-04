@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 
@@ -57,106 +58,106 @@ export function TagMultiSelectField({
       ? [
           // 清洗煤壁传感器 faceContent（独立实现，不复用报警型通用字段）
           // 协议来源：0x061e clean 字段（utf8 字符串，清洗支架列表）
-          { label: '设备名称', value: '__builtin_name__', builtIn: true },
-          { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+          { label: i18n.t("editor:TagMultiSelectField.label_1"), value: '__builtin_name__', builtIn: true },
+          { label: i18n.t("editor:TagMultiSelectField.label_2"), value: '__builtin_onlineStatus__', builtIn: true },
           // cleanTrigger tag 由后端从 0x061e clean 字段解析后推送
         ]
       : isFlowMeter
         ? [
             // 流量计 faceContent（独立设备类型）
             // 协议来源：0x0626 流量计数据上传
-            { label: '设备名称', value: '__builtin_name__', builtIn: true },
-            { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+            { label: i18n.t("editor:TagMultiSelectField.label_3"), value: '__builtin_name__', builtIn: true },
+            { label: i18n.t("editor:TagMultiSelectField.label_4"), value: '__builtin_onlineStatus__', builtIn: true },
           ]
         : isPump
           ? [
               // 压力泵 faceContent（独立设备类型）
               // 协议来源：0x0627 压力泵数据上传，仅 startStatus 一个字段
-              { label: '设备名称', value: '__builtin_name__', builtIn: true },
-              { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_5"), value: '__builtin_name__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_6"), value: '__builtin_onlineStatus__', builtIn: true },
             ]
         : isCollector
           ? [
               // 信号采集器 faceContent（18002 无线 / 18003 有线）
               // 协议来源：wirelessAddressRules，subController 类型
-              { label: '设备名称', value: '__builtin_name__', builtIn: true },
-              { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
-              { label: '所属集控器', value: '__builtin_parentName__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_7"), value: '__builtin_name__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_8"), value: '__builtin_onlineStatus__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_9"), value: '__builtin_parentName__', builtIn: true },
             ]
           : isAlarmProduct
             ? [
                 // 报警型传感器 faceContent（面板显示字段）
-                { label: '设备名称', value: '__builtin_name__', builtIn: true },
-                { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
-                { label: '所属分控器', value: '__builtin_parentName__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_10"), value: '__builtin_name__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_11"), value: '__builtin_onlineStatus__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_12"), value: '__builtin_parentName__', builtIn: true },
               ]
             : devCategory === 'main'
               ? [
-                  { label: '设备名称', value: '__builtin_name__', builtIn: true },
-                  { label: '设备ID', value: '__builtin_id__', builtIn: true },
-                  { label: 'IP地址', value: '__builtin_ip__', builtIn: true },
+                  { label: i18n.t("editor:TagMultiSelectField.label_13"), value: '__builtin_name__', builtIn: true },
+                  { label: i18n.t("editor:TagMultiSelectField.label_14"), value: '__builtin_id__', builtIn: true },
+                  { label: i18n.t("editor:TagMultiSelectField.label_15"), value: '__builtin_ip__', builtIn: true },
                 ]
               : devCategory === 'sub'
                 ? [
-                    { label: '设备名称', value: '__builtin_name__', builtIn: true },
-                    { label: '分控器编号', value: '__builtin_controllerId__', builtIn: true },
-                    { label: '所属集控器', value: '__builtin_parentName__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_16"), value: '__builtin_name__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_17"), value: '__builtin_controllerId__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_18"), value: '__builtin_parentName__', builtIn: true },
                   ]
                 : [
                     // 数值型传感器 faceContent（CH4/CO/温度/粉尘/风速/风压）
                     // 协议 0x061e frequencySensors：sensorId（1B 分控器内编号），没有独立 deviceId
-                    { label: '设备名称', value: '__builtin_name__', builtIn: true },
-                    { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_19"), value: '__builtin_name__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_20"), value: '__builtin_onlineStatus__', builtIn: true },
                   ]
     : isCleanWall
       ? [
           // 清洗煤壁传感器 screenContent（屏幕显示字段）
           // 协议字段：cleanTrigger（清洗触发状态）
-          { label: '清洗触发', value: '__builtin_cleanTrigger__', builtIn: true },
-          { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+          { label: i18n.t("editor:TagMultiSelectField.label_21"), value: '__builtin_cleanTrigger__', builtIn: true },
+          { label: i18n.t("editor:TagMultiSelectField.label_22"), value: '__builtin_onlineStatus__', builtIn: true },
         ]
       : isFlowMeter
         ? [
             // 流量计 screenContent（屏幕显示字段）
             // 协议字段：instantFlow（瞬时流量）/ totalFlow（累计流量）
-            { label: '瞬时流量', value: '__builtin_instantFlow__', builtIn: true },
-            { label: '累计流量', value: '__builtin_totalFlow__', builtIn: true },
-            { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+            { label: i18n.t("editor:TagMultiSelectField.label_23"), value: '__builtin_instantFlow__', builtIn: true },
+            { label: i18n.t("editor:TagMultiSelectField.label_24"), value: '__builtin_totalFlow__', builtIn: true },
+            { label: i18n.t("editor:TagMultiSelectField.label_25"), value: '__builtin_onlineStatus__', builtIn: true },
           ]
         : isPump
           ? [
               // 压力泵 screenContent（屏幕显示字段）
               // 协议字段：startStatus（启动状态：0=停止 1=运行）
-              { label: '启动状态', value: '__builtin_startStatus__', builtIn: true },
-              { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_26"), value: '__builtin_startStatus__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_27"), value: '__builtin_onlineStatus__', builtIn: true },
             ]
         : isCollector
           ? [
               // 信号采集器 screenContent（18002 无线 / 18003 有线）
               // 协议来源：subController，采集传感器数据
-              { label: '传感器数', value: '__builtin_subSensorCount__', builtIn: true },
-              { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_28"), value: '__builtin_subSensorCount__', builtIn: true },
+              { label: i18n.t("editor:TagMultiSelectField.label_29"), value: '__builtin_onlineStatus__', builtIn: true },
             ]
           : isAlarmProduct
             ? [
                 // 报警型传感器 screenContent（屏幕显示字段）
                 // 协议字段：alarmSensors 位域 → 触发状态
-                { label: '触发状态', value: '__builtin_alarmTrigger__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_30"), value: '__builtin_alarmTrigger__', builtIn: true },
                 // 协议字段：batteryWarning 位域 → 电池预警
-                { label: '电池预警', value: '__builtin_batteryWarn__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_31"), value: '__builtin_batteryWarn__', builtIn: true },
                 // 协议字段：alarm + batteryWarning 两位独立可读，合法组合解读
-                { label: '告警源', value: '__builtin_alarmSource__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_32"), value: '__builtin_alarmSource__', builtIn: true },
                 // 协议字段：sensorStatusCode（字段解析规则.json:532-588）2字节位域
-                { label: '状态码', value: '__builtin_statusCode__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_33"), value: '__builtin_statusCode__', builtIn: true },
                 // 协议字段：alarmSensorInfo（字段解析规则.json:376-469）已注册/未注册
-                { label: '告警注册', value: '__builtin_alarmRegistered__', builtIn: true },
-                { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
-                { label: '所属分控器', value: '__builtin_parentName__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_34"), value: '__builtin_alarmRegistered__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_35"), value: '__builtin_onlineStatus__', builtIn: true },
+                { label: i18n.t("editor:TagMultiSelectField.label_36"), value: '__builtin_parentName__', builtIn: true },
               ]
             : devCategory === 'main'
               ? [
-                  { label: '分控器数', value: '__builtin_subCount__', builtIn: true },
-                  { label: '传感器数', value: '__builtin_sensorCount__', builtIn: true },
+                  { label: i18n.t("editor:TagMultiSelectField.label_37"), value: '__builtin_subCount__', builtIn: true },
+                  { label: i18n.t("editor:TagMultiSelectField.label_38"), value: '__builtin_sensorCount__', builtIn: true },
                 ]
               : devCategory === 'sub'
                 ? [
@@ -165,18 +166,18 @@ export function TagMultiSelectField({
                     //   bit3=电池预警 → "电池预警"
                     //   bit4=通讯故障 → "通讯故障"
                     //   bit5/6=前/后强喷（强喷状态，可后续扩展）
-                    { label: '喷洒状态', value: '__builtin_sprayStatus__', builtIn: true },
-                    { label: '电池预警', value: '__builtin_batteryWarn__', builtIn: true },
-                    { label: '通讯故障', value: '__builtin_commFault__', builtIn: true },
-                    { label: '传感器数', value: '__builtin_subSensorCount__', builtIn: true },
-                    { label: '所属集控器', value: '__builtin_parentName__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_39"), value: '__builtin_sprayStatus__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_40"), value: '__builtin_batteryWarn__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_41"), value: '__builtin_commFault__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_42"), value: '__builtin_subSensorCount__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_43"), value: '__builtin_parentName__', builtIn: true },
                   ]
                 : [
                     // 数值型传感器 screenContent（CH4/CO/温度/粉尘/风速/风压）
                     // 协议 0x061e frequencySensors：sensorId（1B 分控器内编号），没有独立 deviceId
-                    { label: '在线状态', value: '__builtin_onlineStatus__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_44"), value: '__builtin_onlineStatus__', builtIn: true },
                     // 协议字段：sensorStatusCode（2字节位域）
-                    { label: '状态码', value: '__builtin_statusCode__', builtIn: true },
+                    { label: i18n.t("editor:TagMultiSelectField.label_45"), value: '__builtin_statusCode__', builtIn: true },
                   ];
   // 动态 tag 字段（来自 product tags，参与互斥）
   // 协议依据：屏幕/面板"内容"选择器只展示**实时数据字段（0x061e 实时状态返回）**和**内置字段**
@@ -266,7 +267,7 @@ export function TagMultiSelectField({
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.15, maxHeight: 180, overflow: 'auto' }}>
         {builtInOpts.length > 0 && tagOpts.length > 0 && (
-          <Typography sx={{ fontSize: 8.5, color: 'text.disabled', px: 0.5, mt: 0.25 }}>内置字段</Typography>
+          <Typography sx={{ fontSize: 8.5, color: 'text.disabled', px: 0.5, mt: 0.25 }}>{i18n.t("editor:TagMultiSelectField.s_46")}</Typography>
         )}
         {builtInOpts.map((opt) => {
           const optVal = String(opt.value);
@@ -323,7 +324,7 @@ export function TagMultiSelectField({
           );
         })}
         {tagOpts.length > 0 && (
-          <Typography sx={{ fontSize: 8.5, color: 'text.disabled', px: 0.5, mt: 0.25 }}>数据字段</Typography>
+          <Typography sx={{ fontSize: 8.5, color: 'text.disabled', px: 0.5, mt: 0.25 }}>{i18n.t("editor:TagMultiSelectField.s_47")}</Typography>
         )}
         {tagOpts.map((opt) => {
           const optVal = String(opt.value);
@@ -379,7 +380,7 @@ export function TagMultiSelectField({
                 {opt.label}
               </Typography>
               {isConflict && (
-                <Typography sx={{ fontSize: 8, color: 'warning.main', flexShrink: 0 }}>已选另一侧</Typography>
+                <Typography sx={{ fontSize: 8, color: 'warning.main', flexShrink: 0 }}>{i18n.t("editor:TagMultiSelectField.s_48")}</Typography>
               )}
             </Box>
           );

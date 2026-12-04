@@ -5,6 +5,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Button from "@mui/material/Button";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import type { EventBindingForm } from "./useEventBindingForm";
+import i18n from "../../../core/i18n";
 import { useEditorStore } from "../../../store/editorStore";
 import { apiDataSourceOptions, endpointOfDataSource } from "../../data/endpointRef";
 
@@ -93,7 +94,7 @@ export function CallApiFields({
       <TextField
         select
         size="small"
-        label="请求来源"
+        label={i18n.t("editor:CallApiFields.s_1")}
         value={bindCompApi ? "boundComp" : definitionMode ? "definition" : "custom"}
         onChange={(e) => {
           const v = e.target.value;
@@ -116,16 +117,16 @@ export function CallApiFields({
           },
         }}
       >
-        <MenuItem value="custom">自定义地址</MenuItem>
+        <MenuItem value="custom">{i18n.t("editor:CallApiFields.s_2")}</MenuItem>
         <MenuItem value="definition" disabled={apiDataSourceOptions(dataSources).length === 0}>
           {apiDataSourceOptions(dataSources).length > 0
-            ? "引用接口定义（API Tab 先定义、此处绑定）"
-            : "引用接口定义（API Tab 尚无接口定义）"}
+            ? i18n.t("editor:CallApiFields.s_3")
+            : i18n.t("editor:CallApiFields.s_4")}
         </MenuItem>
         <MenuItem value="boundComp" disabled={!sourceCompApi}>
           {sourceCompApi
-            ? `绑定本组件接口 (${sourceComp?.name ?? "当前组件"})`
-            : "绑定本组件接口（未配置）"}
+            ? i18n.t(`editor:CallApiFields.t_4`, { p0: sourceComp?.name ?? i18n.t("editor:CallApiFields.s_5") })
+            : i18n.t("editor:CallApiFields.s_6")}
         </MenuItem>
       </TextField>
 
@@ -135,12 +136,11 @@ export function CallApiFields({
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontSize: 11, color: "text.primary", wordBreak: "break-all", mb: 0.25 }}>
-                {sourceCompApi?.url ?? "该组件未配置接口"}
+                {sourceCompApi?.url ?? i18n.t("editor:CallApiFields.s_8")}
               </Typography>
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
                 {sourceCompApi?.method ?? "GET"}
-                {sourceCompApi && sourceCompApi.interval > 0 ? ` · 每 ${sourceCompApi.interval}s 轮询` : ""} ·
-                保存时取源组件接口地址，随编辑时刷新
+                {sourceCompApi && sourceCompApi.interval > 0 ? i18n.t(`editor:CallApiFields.t_7`, { p0: sourceCompApi.interval }) : ""} · {i18n.t("editor:CallApiFields.saveNote")}
               </Typography>
             </Box>
             {showApiJump && (
@@ -150,7 +150,7 @@ export function CallApiFields({
                 onClick={() => onNavigateToApi?.(matchedCompId!)}
                 sx={{ fontSize: 10, textTransform: "none", minWidth: "auto", px: 0.75, flexShrink: 0 }}
               >
-                API 配置
+                {i18n.t("editor:CallApiFields.t_38")}
               </Button>
             )}
           </Box>
@@ -161,7 +161,7 @@ export function CallApiFields({
           <TextField
             select
             size="small"
-            label="接口定义"
+            label={i18n.t("editor:CallApiFields.s_10")}
             value={apiDataSourceId}
             onChange={(e) => setApiDataSourceId(e.target.value)}
             fullWidth
@@ -172,10 +172,10 @@ export function CallApiFields({
           </TextField>
           <Box sx={{ px: 0.5 }}>
             <Typography variant="body2" sx={{ fontSize: 11, color: referencedEndpoint ? "text.primary" : "error.main", wordBreak: "break-all", mb: 0.25 }}>
-              {referencedEndpoint ? referencedEndpoint.path : "该接口定义未填地址，去 API Tab 补全"}
+              {referencedEndpoint ? referencedEndpoint.path : i18n.t("editor:CallApiFields.path_9")}
             </Typography>
             <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-              {referencedEndpoint ? `${referencedEndpoint.method} · ` : ""}相对路径自动拼全局根地址 · 改定义即本绑定生效
+              {referencedEndpoint ? `${referencedEndpoint.method} · ` : ""}{i18n.t("editor:CallApiFields.relativePathNote")}
             </Typography>
           </Box>
         </>
@@ -184,13 +184,13 @@ export function CallApiFields({
           <Box sx={{ display: "flex", gap: 0.75, alignItems: "flex-end" }}>
             <TextField
               size="small"
-              label="接口地址"
+              label={i18n.t("editor:CallApiFields.s_11")}
               value={apiUrl}
               onChange={(e) => setApiUrl(e.target.value)}
               placeholder="https://api.example.com/xxx"
               fullWidth
               required
-              helperText="事件触发时向该地址发起请求"
+              helperText={i18n.t("editor:CallApiFields.s_13")}
             />
             {showApiJump && (
               <Button
@@ -206,22 +206,22 @@ export function CallApiFields({
           <TextField
             select
             size="small"
-            label="请求方式"
+            label={i18n.t("editor:CallApiFields.s_14")}
             value={apiMethod}
             onChange={(e) => setApiMethod(e.target.value)}
             fullWidth
           >
-            <MenuItem value="GET">GET（只读）</MenuItem>
-            <MenuItem value="POST">POST（创建）</MenuItem>
-            <MenuItem value="PUT">PUT（全量更新）</MenuItem>
-            <MenuItem value="PATCH">PATCH（部分更新）</MenuItem>
-            <MenuItem value="DELETE">DELETE（删除）</MenuItem>
+            <MenuItem value="GET">{i18n.t("editor:CallApiFields.s_15")}</MenuItem>
+            <MenuItem value="POST">{i18n.t("editor:CallApiFields.s_16")}</MenuItem>
+            <MenuItem value="PUT">{i18n.t("editor:CallApiFields.s_17")}</MenuItem>
+            <MenuItem value="PATCH">{i18n.t("editor:CallApiFields.s_18")}</MenuItem>
+            <MenuItem value="DELETE">{i18n.t("editor:CallApiFields.s_19")}</MenuItem>
           </TextField>
         </>
       )}
       <TextField
         size="small"
-        label="请求体(JSON，可选)"
+        label={i18n.t("editor:CallApiFields.s_20")}
         value={apiBody}
         onChange={(e) => setApiBody(e.target.value)}
         placeholder='{"key": "value"}'
@@ -233,7 +233,7 @@ export function CallApiFields({
       />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Typography variant="caption" sx={{ fontSize: 11, color: "text.secondary", flex: 1 }}>
-          自动注入认证 Token
+          {i18n.t("editor:CallApiFields.t_40")}
         </Typography>
         <input
           type="checkbox"
@@ -246,7 +246,7 @@ export function CallApiFields({
       {/* 请求头 */}
       <TextField
         size="small"
-        label="自定义请求头(每行 K: V)"
+        label={i18n.t("editor:CallApiFields.s_21")}
         value={apiHeadersText}
         onChange={(e) => setApiHeadersText(e.target.value)}
         placeholder={'X-Custom-Key: value\nContent-Type: application/json'}
@@ -261,19 +261,19 @@ export function CallApiFields({
       {/* 响应路径 */}
       <TextField
         size="small"
-        label="响应取值路径(可选)"
+        label={i18n.t("editor:CallApiFields.s_22")}
         value={apiResponsePath}
         onChange={(e) => setApiResponsePath(e.target.value)}
-        placeholder="如 data.user / data.list"
+        placeholder={i18n.t("editor:CallApiFields.s_23")}
         fullWidth
-        helperText="留空则取整个响应体"
+        helperText={i18n.t("editor:CallApiFields.s_24")}
       />
 
       {/* 成功写入场景变量 */}
       <TextField
         select
         size="small"
-        label="成功写入场景变量(可选)"
+        label={i18n.t("editor:CallApiFields.s_25")}
         value={apiWriteVar}
         onChange={(e) => setApiWriteVar(e.target.value)}
         fullWidth
@@ -281,7 +281,7 @@ export function CallApiFields({
           select: { native: false },
         }}
       >
-        {sceneVarNames.length === 0 && <MenuItem value="" disabled>暂无场景变量，可直接输入新名称</MenuItem>}
+        {sceneVarNames.length === 0 && <MenuItem value="" disabled>{i18n.t("editor:CallApiFields.s_26")}</MenuItem>}
         {sceneVarNames.map((name) => (
           <MenuItem key={name} value={name}>{name}</MenuItem>
         ))}
@@ -289,7 +289,7 @@ export function CallApiFields({
       {sceneVarNames.length > 0 && (
         <TextField
           size="small"
-          label="或输入新变量名"
+          label={i18n.t("editor:CallApiFields.s_27")}
           value={apiWriteVar}
           onChange={(e) => setApiWriteVar(e.target.value)}
           placeholder="customVarName"
@@ -301,33 +301,33 @@ export function CallApiFields({
       <TextField
         select
         size="small"
-        label="变量持久化(可选)"
+        label={i18n.t("editor:CallApiFields.s_28")}
         value={apiVarPersist}
         onChange={(e) => setApiVarPersist(e.target.value)}
         fullWidth
         helperText={
           apiWriteVar.trim()
             ? apiVarPersist
-              ? "写入该变量时会同步保存到浏览器存储；下次访问自动恢复，跨标签页实时同步"
-              : "不持久化：变量仅本次访问有效；选择存储区后刷新页面也能恢复"
-            : "先填写「成功写入场景变量」后生效"
+              ? i18n.t("editor:CallApiFields.s_29")
+              : i18n.t("editor:CallApiFields.s_30")
+            : i18n.t("editor:CallApiFields.s_31")
         }
       >
-        <MenuItem value="">不持久化（默认）</MenuItem>
-        <MenuItem value="localStorage">本地存储（localStorage · 长期保留）</MenuItem>
-        <MenuItem value="sessionStorage">会话存储（sessionStorage · 标签页内保留）</MenuItem>
+        <MenuItem value="">{i18n.t("editor:CallApiFields.s_32")}</MenuItem>
+        <MenuItem value="localStorage">{i18n.t("editor:CallApiFields.s_33")}</MenuItem>
+        <MenuItem value="sessionStorage">{i18n.t("editor:CallApiFields.s_34")}</MenuItem>
       </TextField>
 
       {/* 成功后刷新组件接口 */}
       <TextField
         select
         size="small"
-        label="成功后刷新组件接口(可选)"
+        label={i18n.t("editor:CallApiFields.s_35")}
         value={apiRefreshSources}
         onChange={(e) => setApiRefreshSources(e.target.value as unknown as string[])}
         fullWidth
         slotProps={{ select: { native: false, multiple: true } }}
-        helperText={apiTargetComponents.length === 0 ? "无可刷新（尚无组件绑定 API 数据源）" : "请求成功后重拉所选组件的接口数据"}
+        helperText={apiTargetComponents.length === 0 ? i18n.t("editor:CallApiFields.s_36") : i18n.t("editor:CallApiFields.s_37")}
       >
         {apiTargetComponents.map((c) => (
           <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>

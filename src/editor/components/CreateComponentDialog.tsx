@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -43,15 +44,15 @@ interface SchemaFieldEntry {
 }
 
 const FIELD_TYPES: { label: string; value: ConfigField["type"] }[] = [
-  { label: "文本", value: "text" },
-  { label: "数字", value: "number" },
-  { label: "选择", value: "select" },
-  { label: "颜色", value: "color" },
-  { label: "开关", value: "toggle" },
-  { label: "滑块", value: "slider" },
-  { label: "多行文本", value: "textarea" },
+  { label: i18n.t("editor:CreateComponentDialog.label_1"), value: "text" },
+  { label: i18n.t("editor:CreateComponentDialog.label_2"), value: "number" },
+  { label: i18n.t("editor:CreateComponentDialog.label_3"), value: "select" },
+  { label: i18n.t("editor:CreateComponentDialog.label_4"), value: "color" },
+  { label: i18n.t("editor:CreateComponentDialog.label_5"), value: "toggle" },
+  { label: i18n.t("editor:CreateComponentDialog.label_6"), value: "slider" },
+  { label: i18n.t("editor:CreateComponentDialog.label_7"), value: "textarea" },
   { label: "JSON", value: "json" },
-  { label: "文件", value: "file" },
+  { label: i18n.t("editor:CreateComponentDialog.label_8"), value: "file" },
 ];
 
 const ICON_OPTIONS = [
@@ -66,7 +67,7 @@ function createEmptyField(): SchemaFieldEntry {
     key: "",
     label: "",
     type: "text",
-    group: "配置",
+    group: i18n.t("editor:CreateComponentDialog.group_9"),
     defaultValue: "",
     options: "",
     min: "",
@@ -119,18 +120,18 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
     setError("");
 
     if (!name.trim()) {
-      setError("请输入组件名称");
+      setError(i18n.t("editor:CreateComponentDialog.s_10"));
       return;
     }
 
     const type = name.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
     if (!type) {
-      setError("组件名称无效，请使用英文或数字");
+      setError(i18n.t("editor:CreateComponentDialog.s_11"));
       return;
     }
 
     if (componentRegistry.has(type)) {
-      setError(`组件类型 "${type}" 已存在`);
+      setError(i18n.t(`editor:CreateComponentDialog.t_12`, { p0: type }));
       return;
     }
 
@@ -140,7 +141,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
         key: f.key.trim(),
         label: f.label.trim() || f.key.trim(),
         type: f.type,
-        group: f.group.trim() || "配置",
+        group: f.group.trim() || i18n.t("editor:CreateComponentDialog.s_13"),
       };
       if (f.defaultValue) {
         if (f.type === "number") schema.defaultValue = Number(f.defaultValue);
@@ -202,10 +203,10 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
         onCreated();
         handleClose();
       } else {
-        setError("创建失败，请检查输入");
+        setError(i18n.t("editor:CreateComponentDialog.s_14"));
       }
     } catch (err) {
-      setError(`创建失败: ${err instanceof Error ? err.message : String(err)}`);
+      setError(i18n.t(`editor:CreateComponentDialog.t_15`, { p0: err instanceof Error ? err.message : String(err) }));
     } finally {
       setSaving(false);
     }
@@ -237,7 +238,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
     >
       <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", pb: 1 }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15 }}>
-          创建自定义组件
+          {i18n.t(`editor:CreateComponentDialog.t_42`)}
         </Typography>
         <IconButton size="small" onClick={handleClose}>
           <CloseIcon sx={{ fontSize: 18 }} />
@@ -248,17 +249,17 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 0.5 }}>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
             <TextField
-              label="组件名称"
+              label={i18n.t("editor:CreateComponentDialog.s_16")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               size="small"
               fullWidth
               required
-              placeholder="例如: 温度计"
+              placeholder={i18n.t("editor:CreateComponentDialog.s_17")}
             />
             <FormControl size="small" fullWidth>
-              <InputLabel>分类</InputLabel>
-              <Select value={category} label="分类" onChange={(e) => setCategory(e.target.value)}>
+              <InputLabel>{i18n.t("editor:CreateComponentDialog.s_18")}</InputLabel>
+              <Select value={category} label={i18n.t("editor:CreateComponentDialog.s_19")} onChange={(e) => setCategory(e.target.value)}>
                 {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
                   <MenuItem key={key} value={key}>{label}</MenuItem>
                 ))}
@@ -268,7 +269,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
 
           <Box>
             <Typography variant="caption" sx={{ color: "text.secondary", mb: 0.5, display: "block", fontSize: 10 }}>
-              图标
+              {i18n.t(`editor:CreateComponentDialog.t_43`)}
             </Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
               {ICON_OPTIONS.map((iconName) => (
@@ -286,19 +287,19 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
           </Box>
 
           <TextField
-            label="描述"
+            label={i18n.t("editor:CreateComponentDialog.s_20")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             size="small"
             fullWidth
             multiline
             rows={2}
-            placeholder="组件功能描述（可选）"
+            placeholder={i18n.t("editor:CreateComponentDialog.s_21")}
           />
 
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5 }}>
             <TextField
-              label="默认宽度"
+              label={i18n.t("editor:CreateComponentDialog.s_22")}
               type="number"
               value={width}
               onChange={(e) => setWidth(e.target.value)}
@@ -306,7 +307,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
               fullWidth
             />
             <TextField
-              label="默认高度"
+              label={i18n.t("editor:CreateComponentDialog.s_23")}
               type="number"
               value={height}
               onChange={(e) => setHeight(e.target.value)}
@@ -318,7 +319,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
           <Box>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
               <Typography variant="caption" sx={{ fontWeight: 600, color: "text.secondary", fontSize: 10, letterSpacing: 0.5, textTransform: "uppercase" }}>
-                配置字段
+                {i18n.t(`editor:CreateComponentDialog.t_44`)}
               </Typography>
               <Button
                 size="small"
@@ -326,7 +327,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
                 onClick={addField}
                 sx={{ fontSize: 10, textTransform: "none", minWidth: 0, py: 0.25 }}
               >
-                添加字段
+                {i18n.t(`editor:CreateComponentDialog.t_45`)}
               </Button>
             </Box>
 
@@ -346,26 +347,26 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
                 >
                   <Box sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
                     <TextField
-                      label="字段Key"
+                      label={i18n.t("editor:CreateComponentDialog.s_24")}
                       value={field.key}
                       onChange={(e) => updateField(index, "key", e.target.value)}
                       size="small"
                       sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
-                      placeholder="例如: temperature"
+                      placeholder={i18n.t("editor:CreateComponentDialog.s_25")}
                     />
                     <TextField
-                      label="标签"
+                      label={i18n.t("editor:CreateComponentDialog.s_26")}
                       value={field.label}
                       onChange={(e) => updateField(index, "label", e.target.value)}
                       size="small"
                       sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
-                      placeholder="例如: 温度"
+                      placeholder={i18n.t("editor:CreateComponentDialog.s_27")}
                     />
                     <FormControl size="small" sx={{ minWidth: 80 }}>
-                      <InputLabel sx={{ fontSize: 11 }}>类型</InputLabel>
+                      <InputLabel sx={{ fontSize: 11 }}>{i18n.t("editor:CreateComponentDialog.s_28")}</InputLabel>
                       <Select
                         value={field.type}
-                        label="类型"
+                        label={i18n.t("editor:CreateComponentDialog.s_29")}
                         onChange={(e) => updateField(index, "type", e.target.value)}
                         sx={{ fontSize: 11 }}
                       >
@@ -384,7 +385,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
                         <ArrowDownwardIcon sx={{ fontSize: 12 }} />
                       </IconButton>
                     </Box>
-                    <Tooltip title="删除字段">
+                    <Tooltip title={i18n.t("editor:CreateComponentDialog.s_30")}>
                       <IconButton size="small" onClick={() => removeField(index)} sx={{ color: "error.main" }}>
                         <DeleteIcon sx={{ fontSize: 14 }} />
                       </IconButton>
@@ -393,53 +394,53 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
 
                   <Box sx={{ display: "flex", gap: 0.75 }}>
                     <TextField
-                      label="分组"
+                      label={i18n.t("editor:CreateComponentDialog.s_31")}
                       value={field.group}
                       onChange={(e) => updateField(index, "group", e.target.value)}
                       size="small"
                       sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
-                      placeholder="配置"
+                      placeholder={i18n.t("editor:CreateComponentDialog.s_32")}
                     />
                     <TextField
-                      label="默认值"
+                      label={i18n.t("editor:CreateComponentDialog.s_33")}
                       value={field.defaultValue}
                       onChange={(e) => updateField(index, "defaultValue", e.target.value)}
                       size="small"
                       sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
                     />
                     <TextField
-                      label="提示"
+                      label={i18n.t("editor:CreateComponentDialog.s_34")}
                       value={field.placeholder}
                       onChange={(e) => updateField(index, "placeholder", e.target.value)}
                       size="small"
                       sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
-                      placeholder="占位文本"
+                      placeholder={i18n.t("editor:CreateComponentDialog.s_35")}
                     />
                   </Box>
 
                   {(field.type === "select") && (
                     <TextField
-                      label="选项（逗号分隔，label:value）"
+                      label={i18n.t("editor:CreateComponentDialog.s_36")}
                       value={field.options}
                       onChange={(e) => updateField(index, "options", e.target.value)}
                       size="small"
                       fullWidth
                       sx={{ "& .MuiInputBase-input": { fontSize: 11 } }}
-                      placeholder="低温:low, 中温:mid, 高温:high"
+                      placeholder={i18n.t("editor:CreateComponentDialog.s_37")}
                     />
                   )}
 
                   {(field.type === "number" || field.type === "slider") && (
                     <Box sx={{ display: "flex", gap: 0.75 }}>
                       <TextField
-                        label="最小值"
+                        label={i18n.t("editor:CreateComponentDialog.s_38")}
                         value={field.min}
                         onChange={(e) => updateField(index, "min", e.target.value)}
                         size="small"
                         sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 11 } }}
                       />
                       <TextField
-                        label="最大值"
+                        label={i18n.t("editor:CreateComponentDialog.s_39")}
                         value={field.max}
                         onChange={(e) => updateField(index, "max", e.target.value)}
                         size="small"
@@ -462,7 +463,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={handleClose} size="small" sx={{ textTransform: "none" }}>
-          取消
+          {i18n.t(`editor:CreateComponentDialog.t_46`)}
         </Button>
         <Button
           onClick={handleSave}
@@ -471,7 +472,7 @@ export function CreateComponentDialog({ open, onClose, onCreated }: CreateCompon
           disabled={saving || !name.trim()}
           sx={{ textTransform: "none" }}
         >
-          {saving ? "创建中..." : "创建组件"}
+          {saving ? i18n.t("editor:CreateComponentDialog.s_40") : i18n.t("editor:CreateComponentDialog.s_41")}
         </Button>
       </DialogActions>
     </Dialog>

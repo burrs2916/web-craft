@@ -11,6 +11,8 @@
  * 接口响应由 parseApiOptionItems 解包，字段映射沿用组件的 apiValueField/apiLabelField。
  */
 
+import i18n from "../../core/i18n";
+
 export interface OptionItem {
   label: string;
   value: string;
@@ -39,7 +41,7 @@ function mapRawItem(item: unknown, index: number): OptionItem {
     return { label: s, value: s };
   }
   const obj = item as Record<string, unknown>;
-  const label = String(obj.label ?? obj.text ?? obj.title ?? obj.name ?? `选项 ${index + 1}`);
+  const label = String(obj.label ?? obj.text ?? obj.title ?? obj.name ?? i18n.t("editor:optionItems.t_1", { p0: index + 1 }));
   const value = String(obj.value ?? obj.id ?? label);
   const iconRaw = obj.icon ?? obj.iconName;
   const icon = iconRaw != null && String(iconRaw) ? String(iconRaw) : undefined;
@@ -168,7 +170,7 @@ export interface OptionDiag {
 export function summarizeOptionItems(items: OptionItem[], max = 6): string {
   const names = items.map((it) => it.label || it.value);
   const head = names.slice(0, max).join(" · ");
-  return names.length > max ? `${head} …（共 ${names.length} 项）` : head;
+  return names.length > max ? i18n.t("editor:optionItems.t_2", { p0: head, p1: names.length }) : head;
 }
 
 /**
@@ -185,8 +187,8 @@ export function diagnoseOptionItems(input: unknown): OptionDiag {
   if (!items.length) {
     return {
       level: "warn",
-      text: "尚未配置任何选项",
-      detail: "控件在画布与发布页都会是空的，至少需要一项。",
+      text: i18n.t("editor:optionItems.text_3"),
+      detail: i18n.t("editor:optionItems.detail_4"),
     };
   }
   // 旧 options 文本写坏：[{"label":"A" 这类以括号开头、却整段变成一个选项
@@ -194,10 +196,8 @@ export function diagnoseOptionItems(input: unknown): OptionDiag {
   if (items.length === 1 && /^[[{]/.test(first.value)) {
     return {
       level: "warn",
-      text: "这段文本看起来是 JSON，但没有解析成数组",
-      detail:
-        `当前被当作 1 个选项（显示名与提交值都是「${first.value}」）。` +
-        "请检查括号/引号是否配对，或改用「选项列表」逐条录入。",
+      text: i18n.t("editor:optionItems.text_5"),
+      detail: i18n.t("editor:optionItems.t_6", { p0: first.value }) + i18n.t("editor:optionItems.s_7"),
     };
   }
   const valueCount = new Map<string, number>();
@@ -206,8 +206,8 @@ export function diagnoseOptionItems(input: unknown): OptionDiag {
   if (dupValues.length) {
     return {
       level: "error",
-      text: `提交值重复：${dupValues.map(([v, n]) => `「${v}」×${n}`).join("、")}`,
-      detail: "选中其中任一项都会提交同一个值，表单无法区分它们；请给每项不同的提交值。",
+      text: i18n.t("editor:optionItems.t_8", { p0: dupValues.map(([v, n]) => `「${v}」×${n}`).join("、") }),
+      detail: i18n.t("editor:optionItems.detail_9"),
     };
   }
   const labelValues = new Map<string, Set<string>>();
@@ -220,11 +220,11 @@ export function diagnoseOptionItems(input: unknown): OptionDiag {
   if (dupLabels.length) {
     return {
       level: "warn",
-      text: `显示名重复：${dupLabels.map(([l]) => `「${l}」`).join("、")}`,
-      detail: "提交值不同但显示名一样，画布与发布页里看不出区别；建议改成可区分的显示名。",
+      text: i18n.t("editor:optionItems.t_10", { p0: dupLabels.map(([l]) => `「${l}」`).join("、") }),
+      detail: i18n.t("editor:optionItems.detail_11"),
     };
   }
-  return { level: "ok", text: `已配置 ${items.length} 项`, detail: summarizeOptionItems(items) };
+  return { level: "ok", text: i18n.t("editor:optionItems.t_12", { p0: items.length }), detail: summarizeOptionItems(items) };
 }
 
 /**
@@ -247,30 +247,30 @@ export function diagnoseSelectedIndex(
   if (String(config.dataMode ?? "static") === "api") {
     return {
       level: "info",
-      text: variant === "select" ? "接口模式：初始不预选静态项" : "接口模式：运行时取第 1 项",
+      text: variant === "select" ? i18n.t("editor:optionItems.s_13") : i18n.t("editor:optionItems.s_14"),
       detail:
         variant === "select"
-          ? "选项由接口在运行期填充：设了占位提示或「一键清空」则初始显示占位文字，否则取第 1 项；静态索引只对「静态选项」模式生效。"
-          : "选项由接口在运行期重建，并默认勾选第 1 项；静态索引不参与预选。",
+          ? i18n.t("editor:optionItems.s_15")
+          : i18n.t("editor:optionItems.s_16"),
     };
   }
 
   if (!items.length) {
-    return { level: "warn", text: "尚未配置选项，默认选中索引暂不生效" };
+    return { level: "warn", text: i18n.t("editor:optionItems.text_17") };
   }
 
   if (variant === "radio") {
     if (index >= items.length) {
       return {
         level: "warn",
-        text: `索引 ${index} 超出范围（共 ${items.length} 项，从 0 起）`,
-        detail: "超出范围时不会预选任何一项（下拉选择在同样情况下会夹取为最后一项）。",
+        text: i18n.t("editor:optionItems.t_18", { p0: index, p1: items.length }),
+        detail: i18n.t("editor:optionItems.detail_19"),
       };
     }
     return {
       level: "ok",
-      text: `将默认选中第 ${index + 1} 项「${items[index].label}」`,
-      detail: index === 0 ? "索引从 0 起。" : undefined,
+      text: i18n.t("editor:optionItems.t_20", { p0: index + 1, p1: items[index].label }),
+      detail: index === 0 ? i18n.t("editor:optionItems.s_21") : undefined,
     };
   }
 
@@ -283,22 +283,26 @@ export function diagnoseSelectedIndex(
   if (showEmpty && index === 0) {
     return {
       level: "info",
-      text: "0 = 未选中",
-      detail: `已设占位提示或「一键清空」，初始显示占位文字；要选第 1 项「${items[0].label}」请填 1。`,
+      text: i18n.t("editor:optionItems.text_22"),
+      detail: i18n.t("editor:optionItems.t_23", { p0: items[0].label }),
     };
   }
   if (position > effective - 1) {
     return {
       level: "warn",
-      text: `索引 ${index} 超出范围（共 ${items.length} 项${showEmpty ? "，从 1 起" : "，从 0 起"}）`,
-      detail: `超出部分当前会被夹取为最后一项「${items[items.length - 1].label}」。`,
+      text: i18n.t("editor:optionItems.t_26", {
+        p0: index,
+        p1: items.length,
+        p2: showEmpty ? i18n.t("editor:optionItems.s_24") : i18n.t("editor:optionItems.s_25"),
+      }),
+      detail: i18n.t("editor:optionItems.t_27", { p0: items[items.length - 1].label }),
     };
   }
   const target = items[showEmpty ? clamped - 1 : clamped];
   return {
     level: "ok",
-    text: `将默认选中第 ${showEmpty ? index : index + 1} 项「${target?.label ?? ""}」`,
-    detail: showEmpty ? "序号从 1 起（0 表示未选中）。" : "序号从 1 起。",
+    text: i18n.t("editor:optionItems.t_28", { p0: showEmpty ? index : index + 1, p1: target?.label ?? "" }),
+    detail: showEmpty ? i18n.t("editor:optionItems.s_29") : i18n.t("editor:optionItems.s_30"),
   };
 }
 
@@ -316,23 +320,23 @@ export function diagnoseOptionValue(
   if (String(config.dataMode ?? "static") === "api") {
     return {
       level: "info",
-      text: "接口模式：运行时取第 1 项",
-      detail: "选项由接口在运行期决定，静态默认值不参与预选。",
+      text: i18n.t("editor:optionItems.text_31"),
+      detail: i18n.t("editor:optionItems.detail_32"),
     };
   }
   if (!items.length) {
-    return { level: "warn", text: "尚未配置选项，默认选中值暂不生效" };
+    return { level: "warn", text: i18n.t("editor:optionItems.text_33") };
   }
   if (!v) {
-    return { level: "info", text: `留空时默认选中第 1 项「${items[0].label}」` };
+    return { level: "info", text: i18n.t("editor:optionItems.t_34", { p0: items[0].label }) };
   }
   const hit = items.find((it) => it.value === v);
   if (!hit) {
     return {
       level: "warn",
-      text: `当前值「${v}」不在选项列表中`,
-      detail: `画布与发布页都会回退为选中第 1 项「${items[0].label}」，但仍会提交原值；重新选一次即可修正。`,
+      text: i18n.t("editor:optionItems.t_35", { p0: v }),
+      detail: i18n.t("editor:optionItems.t_36", { p0: items[0].label }),
     };
   }
-  return { level: "ok", text: `将默认选中「${hit.label}」` };
+  return { level: "ok", text: i18n.t("editor:optionItems.t_37", { p0: hit.label }) };
 }

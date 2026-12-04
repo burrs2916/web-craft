@@ -173,7 +173,15 @@ describe("B. 仪表盘读数五键：从「数据源」组迁出后的回归锁"
     const panelSrc = fs.readFileSync(PANEL_SRC_PATH, "utf8");
     const start = panelSrc.indexOf("const PRIORITY_GROUPS = new Set([");
     expect(start, "面板 PRIORITY_GROUPS 找不到（面板结构变了？同步更新本锁）").toBeGreaterThan(-1);
-    const body = panelSrc.slice(start, panelSrc.indexOf("]);", start));
+    // 分组名已 i18n 化：先把 i18n.t("editor:X.y") 解析回 zh 词表值，再收集字面量
+    let body = panelSrc.slice(start, panelSrc.indexOf("]);", start));
+    const zhBook = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "../../locales/zh-CN/editor.json"), "utf8"),
+    ) as Record<string, Record<string, string>>;
+    body = body.replace(/i18n\.t\("([^"]+)"\)/g, (_m, key: string) => {
+      const [file, sub] = key.split(":")[1].split(".");
+      return `'${zhBook[file]?.[sub] ?? key}'`;
+    });
     const PRIORITY = new Set([...body.matchAll(/'([^']+)'|"([^"]+)"/g)].map((m) => m[1] ?? m[2] ?? ""));
     for (const type of GAUGES) {
       const schema = registryRef.get(type)?.configSchema ?? [];

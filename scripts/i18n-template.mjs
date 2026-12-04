@@ -66,7 +66,7 @@ for (const relFile of files) {
     const comments = [];
     line = line.replace(/(^|[^:])\/\/.*$/g, (m, pre) => {
       if (m.includes('"') || m.includes("'") || hasZh(m)) {
-        comments.push(m);
+        comments.push(m.slice(pre.length)); // 剔除 pre：恢复时 pre 已留在行内，重复会导致双逗号/双分号
         return `${pre}\x02${comments.length - 1}\x02`;
       }
       return m;
@@ -164,6 +164,7 @@ for (const relFile of files) {
     const jsxText = />(\s*)\n(\s*)([^<>]*[\u4e00-\u9fff][^<>]*?)\n(\s*)</g;
     newSrc = newSrc.replace(jsxText, (m, sp, ind1, text, ind2) => {
       if (text.includes('/*') || text.includes('*/')) return m; // 注释块
+      if (text.split('\n').length > 4 || /=>|;|\bconst\s|\blet\s|\breturn\s|\bfunction\s/.test(text)) return m; // 代码结构非 JSX 文本
       const exprs = [];
       const tpl = text.replace(/\{([^{}]*)\}/g, (_, e) => { exprs.push(e.trim()); return `{{p${exprs.length - 1}}}`; });
       if (text.replace(/\{[^{}]*\}/g, '').includes('{')) { manual.push(`${relFile} 嵌套插值需人工: ${text.trim().slice(0, 80)}`); return m; }
@@ -175,16 +176,19 @@ for (const relFile of files) {
     });
   }
 
-  if (newSrc !== src) {
-    // 确保 i18n import（插到首个 import 行之前）
-    if (!/from ["'].*core\/i18n["']/.test(newSrc)) {
-      const dirDepth = relFile.split('/').slice(1, -1).length;
-      const relImport = '../'.repeat(dirDepth) + 'core/i18n';
-      src = newSrc.replace(/^import /m, `import i18n from "${relImport}";\nimport `);
+  let finalSrc = newSrc;
+  // 确保 i18n import（独立于替换计数：文件此前已替换但 import 缺失时也能补）
+  if (/\bi18n\.t\(/.test(finalSrc) && !/from ["'].*core\/i18n["']/.test(finalSrc) && !/\bimport i18n\b/.test(finalSrc)) {
+    const dirDepth = relFile.split('/').slice(1, -1).length;
+    const relImport = '../'.repeat(dirDepth) + 'core/i18n';
+    if (/^import /m.test(finalSrc)) {
+      finalSrc = finalSrc.replace(/^import /m, `import i18n from "${relImport}";\nimport `);
     } else {
-      src = newSrc;
+      finalSrc = `import i18n from "${relImport}";\n` + finalSrc;
     }
-    if (apply) fs.writeFileSync(file, src);
+  }
+  if (finalSrc !== src) {
+    if (apply) fs.writeFileSync(file, finalSrc);
   }
   total += count;
   console.log(`${count}\t${relFile}`);

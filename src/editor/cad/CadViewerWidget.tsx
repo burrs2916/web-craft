@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -151,7 +152,7 @@ export function CadViewerWidget({
         if (!mountedRef.current) return;
         const data = event.data as Record<string, unknown>;
         const err = data?.error;
-        const message = err instanceof Error ? err.message : String(err || "未知错误");
+        const message = err instanceof Error ? err.message : String(err || i18n.t("editor:CadViewerWidget.s_1"));
         setLoadError(message);
         setIsLoading(false);
         setLoadProgress(0);
@@ -200,7 +201,7 @@ export function CadViewerWidget({
       const fileName = fileUrl.split("/").pop() || `document.${format}`;
       const success = await engineRef.current!.openFromUrl(fileUrl, fileName);
       if (!success) {
-        setLoadError(`无法加载文件: ${fileName}`);
+        setLoadError(i18n.t(`editor:CadViewerWidget.t_2`, { p0: fileName }));
         setIsLoading(false);
       }
     };
@@ -224,23 +225,23 @@ export function CadViewerWidget({
 
     const fileName = file.name.toLowerCase();
     if (!fileName.endsWith(".dxf") && !fileName.endsWith(".dwg")) {
-      setLoadError("请选择 DXF 或 DWG 文件");
+      setLoadError(i18n.t("editor:CadViewerWidget.s_3"));
       return;
     }
 
     if (!isInitialized || !engineRef.current) {
-      setLoadError("CAD引擎尚未初始化，请稍后重试");
+      setLoadError(i18n.t("editor:CadViewerWidget.s_4"));
       return;
     }
 
     setIsLoading(true);
     setLoadError("");
     setLoadProgress(0);
-    setLoadStage("读取文件...");
+    setLoadStage(i18n.t("editor:CadViewerWidget.s_5"));
 
     const success = await engineRef.current.openFile(file);
     if (!success && !loadError) {
-      setLoadError(`无法加载文件: ${file.name}`);
+      setLoadError(i18n.t(`editor:CadViewerWidget.t_6`, { p0: file.name }));
     }
 
     if (fileInputRef.current) {
@@ -386,43 +387,43 @@ export function CadViewerWidget({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <ArchitectureIcon sx={{ fontSize: 16, color: lineColor, opacity: 0.7 }} />
             <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.7)", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {documentName || "CAD 图纸"}
+              {documentName || i18n.t("editor:CadViewerWidget.s_7")}
             </Typography>
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.25 }}>
-            <Tooltip title="放大">
+            <Tooltip title={i18n.t("editor:CadViewerWidget.s_8")}>
               <IconButton size="small" onClick={handleZoomIn} sx={{ color: "rgba(255,255,255,0.6)" }}>
                 <ZoomInIcon sx={{ fontSize: 18 }} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="缩小">
+            <Tooltip title={i18n.t("editor:CadViewerWidget.s_9")}>
               <IconButton size="small" onClick={handleZoomOut} sx={{ color: "rgba(255,255,255,0.6)" }}>
                 <ZoomOutIcon sx={{ fontSize: 18 }} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="适配视图">
+            <Tooltip title={i18n.t("editor:CadViewerWidget.s_10")}>
               <IconButton size="small" onClick={handleFitToView} sx={{ color: "rgba(255,255,255,0.6)" }}>
                 <FitScreenIcon sx={{ fontSize: 18 }} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="打开文件">
+            <Tooltip title={i18n.t("editor:CadViewerWidget.s_11")}>
               <IconButton size="small" onClick={handleOpenFile} sx={{ color: "rgba(255,255,255,0.6)" }}>
                 <UploadFileIcon sx={{ fontSize: 18 }} />
               </IconButton>
             </Tooltip>
             {hasDocument && (
               <>
-                <Tooltip title="显示所有图层">
+                <Tooltip title={i18n.t("editor:CadViewerWidget.s_12")}>
                   <IconButton size="small" onClick={handleShowAllLayers} sx={{ color: "rgba(255,255,255,0.6)" }}>
                     <VisibilityIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="隐藏所有图层">
+                <Tooltip title={i18n.t("editor:CadViewerWidget.s_13")}>
                   <IconButton size="small" onClick={handleHideAllLayers} sx={{ color: "rgba(255,255,255,0.6)" }}>
                     <VisibilityOffIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="图层管理">
+                <Tooltip title={i18n.t("editor:CadViewerWidget.s_14")}>
                   <IconButton size="small" onClick={handleToggleLayerPanel} sx={{ color: showLayerPanel ? lineColor : "rgba(255,255,255,0.6)" }}>
                     <LayersIcon sx={{ fontSize: 18 }} />
                   </IconButton>
@@ -432,19 +433,19 @@ export function CadViewerWidget({
             {standalone && (
               <>
                 <Box sx={{ width: 1, height: 16, bgcolor: "rgba(255,255,255,0.15)", mx: 0.5 }} />
-                <Tooltip title={isFullscreen ? "退出全屏" : "全屏"}>
+                <Tooltip title={isFullscreen ? i18n.t("editor:CadViewerWidget.s_15") : i18n.t("editor:CadViewerWidget.s_16")}>
                   <IconButton size="small" onClick={handleStandaloneFullscreen} sx={{ color: "rgba(255,255,255,0.6)" }}>
                     {isFullscreen ? <FullscreenExitIcon sx={{ fontSize: 18 }} /> : <FullscreenIcon sx={{ fontSize: 18 }} />}
                   </IconButton>
                 </Tooltip>
-                <Tooltip title={debugMode ? "关闭调试模式" : "开启调试模式"}>
+                <Tooltip title={debugMode ? i18n.t("editor:CadViewerWidget.s_17") : i18n.t("editor:CadViewerWidget.s_18")}>
                   <IconButton size="small" onClick={handleToggleDebugMode} sx={{ color: debugMode ? "#ff9800" : "rgba(255,255,255,0.6)" }}>
                     <BugReportIcon sx={{ fontSize: 18 }} />
                   </IconButton>
                 </Tooltip>
               </>
             )}
-            <Tooltip title={isDarkBg ? "切换浅色背景" : "切换深色背景"}>
+            <Tooltip title={isDarkBg ? i18n.t("editor:CadViewerWidget.s_19") : i18n.t("editor:CadViewerWidget.s_20")}>
               <IconButton size="small" onClick={handleToggleBackground} sx={{ color: isDarkBg ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.6)" }}>
                 {isDarkBg ? <DarkModeIcon sx={{ fontSize: 18 }} /> : <LightModeIcon sx={{ fontSize: 18 }} />}
               </IconButton>
@@ -483,7 +484,7 @@ export function CadViewerWidget({
           >
             <Box sx={{ px: 1, py: 0.5, borderBottom: "1px solid rgba(33,150,243,0.15)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.7)", fontWeight: 600 }}>
-                图层 ({layers.length})
+                {i18n.t(`editor:CadViewerWidget.t_25`, { p0: layers.length })}
               </Typography>
               <IconButton size="small" onClick={handleToggleLayerPanel} sx={{ color: "rgba(255,255,255,0.5)", p: 0.25 }}>
                 <VisibilityOffIcon sx={{ fontSize: 14 }} />
@@ -577,10 +578,10 @@ export function CadViewerWidget({
           />
           <ArchitectureIcon sx={{ fontSize: 48, color: "rgba(79,195,247,0.4)" }} />
           <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.5)", fontWeight: 500 }}>
-            {mode === "preview" ? "上传图纸预览" : "CAD 图纸查看器"}
+            {mode === "preview" ? i18n.t("editor:CadViewerWidget.s_21") : i18n.t("editor:CadViewerWidget.s_22")}
           </Typography>
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)" }}>
-            支持 DXF / DWG 格式
+            {i18n.t(`editor:CadViewerWidget.t_26`)}
           </Typography>
           <Button
             variant="outlined"
@@ -597,11 +598,11 @@ export function CadViewerWidget({
               },
             }}
           >
-            {mode === "preview" ? "上传图纸" : "打开图纸"}
+            {mode === "preview" ? i18n.t("editor:CadViewerWidget.s_23") : i18n.t("editor:CadViewerWidget.s_24")}
           </Button>
           {mode === "preview" && (
             <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.2)", fontSize: 10 }}>
-              预览模式下数据不会持久化
+              {i18n.t(`editor:CadViewerWidget.t_27`)}
             </Typography>
           )}
         </Box>
@@ -623,7 +624,7 @@ export function CadViewerWidget({
         >
           <CircularProgress size={40} sx={{ color: lineColor }} />
           <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.7)" }}>
-            正在加载图纸...
+            {i18n.t(`editor:CadViewerWidget.t_28`)}
           </Typography>
           {loadProgress > 0 && (
             <Box sx={{ width: "60%", maxWidth: 300 }}>

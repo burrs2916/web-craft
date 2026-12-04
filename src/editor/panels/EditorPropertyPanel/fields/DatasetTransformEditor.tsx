@@ -18,6 +18,7 @@
  *      两端就按旧透传行为走一天（面板不撒谎）；
  *   3. **纯函数化**：normalize / edit / serialize 模块级导出，契约测试直测行为不读源码。
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -153,13 +154,13 @@ export function dimensionOptions(rawSource: unknown): DimensionOption[] {
   if (!source.length) return [];
   const { header, rows } = splitDatasetSource(source);
   if (header) {
-    return header.map((h) => ({ code: `s:${h}`, label: `「${h}」列`, dimension: String(h) }));
+    return header.map((h) => ({ code: `s:${h}`, label: i18n.t(`editor:DatasetTransformEditor.t_1`, { p0: h }), dimension: String(h) }));
   }
   let colCount = 0;
   for (const r of rows) if (Array.isArray(r)) colCount = Math.max(colCount, r.length);
   if (!colCount && rows.length && rows.every((r) => typeof r === "number")) colCount = 1;
   const out: DimensionOption[] = [];
-  for (let i = 0; i < colCount; i++) out.push({ code: `i:${i}`, label: `第${i + 1}列`, dimension: i });
+  for (let i = 0; i < colCount; i++) out.push({ code: `i:${i}`, label: i18n.t(`editor:DatasetTransformEditor.t_2`, { p0: i + 1 }), dimension: i });
   return out;
 }
 
@@ -233,18 +234,18 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
     <Box sx={{ display: "grid", gap: 0.75 }}>
       <Typography sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.4 }}>
         {rows.length
-          ? "按顺序逐条生效：过滤只删行、排序只换行序，都不会改动表格里的数值。"
-          : "不转换 = 表格里的数据原样出图。加一条「过滤行」先筛掉不要的，再加「排序行」决定先后。"}
+          ? i18n.t("editor:DatasetTransformEditor.s_3")
+          : i18n.t("editor:DatasetTransformEditor.s_4")}
       </Typography>
 
       {unparseable && (
         <Typography sx={{ fontSize: 10, color: "warning.main" }}>
-          历史写法解析不出列表，暂按原样透传；删掉后可重新用表单配。
+          {i18n.t(`editor:DatasetTransformEditor.t_24`)}
         </Typography>
       )}
       {!options.length && (
         <Typography sx={{ fontSize: 10, color: "text.secondary" }}>
-          先在上方「数据表」填好列名，这里才能按列挑「哪一列」。
+          {i18n.t(`editor:DatasetTransformEditor.t_25`)}
         </Typography>
       )}
 
@@ -254,16 +255,16 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
           return (
             <Box key={idx} sx={{ border: "1px solid rgba(255,170,60,0.4)", borderRadius: 1, px: 0.75, py: 0.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                <Chip size="small" label="进阶写法 · 已原样透传" color="warning" sx={{ height: 18, fontSize: 10 }} />
+                <Chip size="small" label={i18n.t("editor:DatasetTransformEditor.s_5")} color="warning" sx={{ height: 18, fontSize: 10 }} />
                 <Typography sx={{ fontSize: 10, color: "text.secondary", flex: 1 }} noWrap>
-                  {typeof t === "string" ? t : "无法识别的条目"}
+                  {typeof t === "string" ? t: i18n.t("editor:DatasetTransformEditor.t_6")}
                 </Typography>
-                <IconButton size="small" onClick={() => write(rowsRemove(rows, idx))} title="删除该条目">
+                <IconButton size="small" onClick={() => write(rowsRemove(rows, idx))} title={i18n.t("editor:DatasetTransformEditor.s_7")}>
                   <DeleteOutlineOutlinedIcon sx={{ fontSize: 13 }} />
                 </IconButton>
               </Box>
               <Typography sx={{ fontSize: 9, color: "text.secondary", mt: 0.25 }}>
-                这一步表单表达不了；只要它还在，两端就整体按旧方式交给图表引擎处理（与旧版画面一致）。
+                {i18n.t(`editor:DatasetTransformEditor.t_26`)}
               </Typography>
             </Box>
           );
@@ -278,15 +279,15 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
                 {st.kind === "filter"
                   ? <FilterAltOutlinedIcon sx={{ fontSize: 13, color: "primary.main" }} />
                   : <SortByAlphaIcon sx={{ fontSize: 13, color: "primary.main" }} />}
-                <Typography sx={{ fontSize: 10, fontWeight: 600 }}>{st.kind === "filter" ? "过滤行" : "排序行"}</Typography>
+                <Typography sx={{ fontSize: 10, fontWeight: 600 }}>{st.kind === "filter" ? i18n.t("editor:DatasetTransformEditor.s_8") : i18n.t("editor:DatasetTransformEditor.s_9")}</Typography>
                 <Box sx={{ flex: 1 }} />
-                <IconButton size="small" disabled={idx === 0} onClick={() => write(rowsMove(rows, idx, -1))} title="上移">
+                <IconButton size="small" disabled={idx === 0} onClick={() => write(rowsMove(rows, idx, -1))} title={i18n.t("editor:DatasetTransformEditor.s_10")}>
                   <ArrowUpwardOutlinedIcon sx={{ fontSize: 13 }} />
                 </IconButton>
-                <IconButton size="small" disabled={idx === rows.length - 1} onClick={() => write(rowsMove(rows, idx, 1))} title="下移">
+                <IconButton size="small" disabled={idx === rows.length - 1} onClick={() => write(rowsMove(rows, idx, 1))} title={i18n.t("editor:DatasetTransformEditor.s_11")}>
                   <ArrowDownwardOutlinedIcon sx={{ fontSize: 13 }} />
                 </IconButton>
-                <IconButton size="small" onClick={() => write(rowsRemove(rows, idx))} title="删除该步骤">
+                <IconButton size="small" onClick={() => write(rowsRemove(rows, idx))} title={i18n.t("editor:DatasetTransformEditor.s_12")}>
                   <DeleteOutlineOutlinedIcon sx={{ fontSize: 13 }} />
                 </IconButton>
               </Box>
@@ -301,8 +302,8 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
                     {!dimInOpts && (
                       <MenuItem value={dimCode} sx={{ fontSize: 11 }}>
                         {typeof st.dimension === "number"
-                          ? `第${st.dimension + 1}列（历史按序号，重新选列即改名）`
-                          : `「${String(st.dimension)}」（表格里暂无此列）`}
+                          ? i18n.t(`editor:DatasetTransformEditor.t_13`, { p0: st.dimension + 1 })
+                          : i18n.t(`editor:DatasetTransformEditor.t_14`, { p0: String(st.dimension) })}
                       </MenuItem>
                     )}
                     {options.map((o) => (
@@ -315,7 +316,7 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
                     sx={selSx}
                     value={String(st.dimension)}
                     onChange={(e) => write(rowsEdit(rows, idx, { dimension: e.target.value }))}
-                    placeholder="列名"
+                    placeholder={i18n.t("editor:DatasetTransformEditor.s_15")}
                   />
                 )}
                 {st.kind === "filter" ? (
@@ -335,7 +336,7 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
                       sx={{ ...selSx, flex: 1, minWidth: 60 }}
                       value={st.valueText}
                       onChange={(e) => write(rowsEdit(rows, idx, { valueText: e.target.value }))}
-                      placeholder={st.op === "reg" ? "如 ^A" : "填数值或文字"}
+                      placeholder={st.op === "reg" ? i18n.t("editor:DatasetTransformEditor.s_16") : i18n.t("editor:DatasetTransformEditor.s_17")}
                     />
                   </>
                 ) : (
@@ -345,14 +346,14 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
                     value={st.order}
                     onChange={(e) => write(rowsEdit(rows, idx, { order: e.target.value as "asc" | "desc" }))}
                   >
-                    <MenuItem value="asc" sx={{ fontSize: 11 }}>从小到大</MenuItem>
-                    <MenuItem value="desc" sx={{ fontSize: 11 }}>从大到小</MenuItem>
+                    <MenuItem value="asc" sx={{ fontSize: 11 }}>{i18n.t("editor:DatasetTransformEditor.s_18")}</MenuItem>
+                    <MenuItem value="desc" sx={{ fontSize: 11 }}>{i18n.t("editor:DatasetTransformEditor.s_19")}</MenuItem>
                   </Select>
                 )}
               </Box>
               {st.kind === "filter" && isOrderOp(st.op) && st.valueText.trim() !== "" && isNaN(Number(st.valueText)) && (
                 <Typography sx={{ fontSize: 9, color: "warning.main", mt: 0.4 }}>
-                  「{st.op === "gt" ? "大于" : st.op === "gte" ? "大于等于" : st.op === "lt" ? "小于" : "小于等于"}」需要一个数，现在不是数 —— 这一步暂时一行都不会留下。
+                  {i18n.t(`editor:DatasetTransformEditor.t_27`, { p0: st.op === "gt" ? i18n.t("editor:DatasetTransformEditor.s_20") : st.op === "gte" ? i18n.t("editor:DatasetTransformEditor.s_21") : st.op === "lt" ? i18n.t("editor:DatasetTransformEditor.s_22") : i18n.t("editor:DatasetTransformEditor.s_23") })}
                 </Typography>
               )}
             </Box>
@@ -362,16 +363,16 @@ export function DatasetTransformEditor({ field, config, onChange }: DatasetTrans
 
       {hasPassthrough && (
         <Typography sx={{ fontSize: 9, color: "text.secondary" }}>
-          混有透传条目时，下面这些表单步骤只是您的意图草稿，保存后画面仍按整体透传渲染；删掉透传条目即全部由表单接管。
+          {i18n.t(`editor:DatasetTransformEditor.t_28`)}
         </Typography>
       )}
 
       <Box sx={{ display: "flex", gap: 0.5 }}>
         <Button size="small" variant="outlined" startIcon={<AddIcon sx={{ fontSize: 14 }} />} onClick={() => write(rowsAddFilter(rows, options))} sx={{ fontSize: 10, py: 0.1, borderColor: "divider" }}>
-          过滤行
+          {i18n.t(`editor:DatasetTransformEditor.t_29`)}
         </Button>
         <Button size="small" variant="outlined" startIcon={<AddIcon sx={{ fontSize: 14 }} />} onClick={() => write(rowsAddSort(rows, options))} sx={{ fontSize: 10, py: 0.1, borderColor: "divider" }}>
-          排序行
+          {i18n.t(`editor:DatasetTransformEditor.t_30`)}
         </Button>
       </Box>
     </Box>

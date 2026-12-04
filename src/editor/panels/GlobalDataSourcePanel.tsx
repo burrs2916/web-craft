@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -94,7 +95,7 @@ export function GlobalDataSourcePanel({
   const selected = dataSources.find((d) => d.id === selectedId) ?? null;
 
   const handleAdd = () => {
-    const created = addDataSource({ name: `数据源 ${dataSources.length + 1}` });
+    const created = addDataSource({ name: i18n.t(`editor:GlobalDataSourcePanel.t_1`, { p0: dataSources.length + 1 }) });
     setSelectedId(created.id);
   };
 
@@ -133,7 +134,7 @@ export function GlobalDataSourcePanel({
           <Stack direction="row" spacing={0.75} sx={{ alignItems: "center", mb: 0.5 }}>
             <WarningAmberIcon sx={{ fontSize: 16, color: "#b25f00" }} />
             <Typography variant="caption" sx={{ color: "#b25f00", fontWeight: 600 }}>
-              {orphaned.length} 个组件引用了已被删除的数据源，当前回退到各自自带数据
+              {i18n.t(`editor:GlobalDataSourcePanel.t_30`, { p0: orphaned.length })}
             </Typography>
           </Stack>
           <List dense disablePadding>
@@ -149,7 +150,7 @@ export function GlobalDataSourcePanel({
                   sx={{ textTransform: "none", fontSize: 11, flexShrink: 0 }}
                   onClick={() => updateComponentConfig(c.id, { dataSourceId: "" })}
                 >
-                  解除绑定
+                  {i18n.t(`editor:GlobalDataSourcePanel.t_31`)}
                 </Button>
               </Stack>
             ))}
@@ -161,7 +162,7 @@ export function GlobalDataSourcePanel({
               onClick={unbindAll}
               sx={{ textTransform: "none", fontSize: 11, mt: 0.5 }}
             >
-              全部解除绑定
+              {i18n.t(`editor:GlobalDataSourcePanel.t_32`)}
             </Button>
           )}
         </Box>
@@ -171,12 +172,12 @@ export function GlobalDataSourcePanel({
         {/* 左侧：数据源列表 */}
         <Box sx={{ width: embedded ? 200 : 190, p: 1, borderRight: "1px solid #e6e9ef", display: "flex", flexDirection: "column" }}>
           <Button size="small" variant="outlined" startIcon={<AddIcon />} onClick={handleAdd} sx={{ textTransform: "none", mb: 1 }} data-testid="gds-add">
-            新增数据源
+            {i18n.t(`editor:GlobalDataSourcePanel.t_33`)}
           </Button>
           <List dense disablePadding sx={{ flex: 1, overflow: "auto" }}>
             {dataSources.length === 0 && (
               <Typography variant="caption" color="text.secondary" sx={{ p: 1, display: "block" }}>
-                还没有数据源
+                {i18n.t(`editor:GlobalDataSourcePanel.t_34`)}
               </Typography>
             )}
             {dataSources.map((d) => (
@@ -190,7 +191,7 @@ export function GlobalDataSourcePanel({
                 <Typography variant="body2" noWrap sx={{ flex: 1 }}>
                   {d.name}
                 </Typography>
-                <Chip size="small" label={d.dataMode === "api" ? "接口" : "静态"} sx={{ height: 18, fontSize: 10 }} />
+                <Chip size="small" label={d.dataMode === "api" ? i18n.t("editor:GlobalDataSourcePanel.s_2") : i18n.t("editor:GlobalDataSourcePanel.s_3")} sx={{ height: 18, fontSize: 10 }} />
               </ListItemButton>
             ))}
           </List>
@@ -202,7 +203,7 @@ export function GlobalDataSourcePanel({
         <Box sx={{ flex: 1, minWidth: 0, p: 2, overflow: "auto" }}>
           {!selected ? (
             <Typography variant="caption" color="text.secondary">
-              选择或新增一个数据源
+              {i18n.t(`editor:GlobalDataSourcePanel.t_35`)}
             </Typography>
           ) : (
             <>
@@ -215,7 +216,7 @@ export function GlobalDataSourcePanel({
               {boundComponents.length > 0 && (
                 <Box sx={{ mt: 2 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                    绑定此数据源的组件（{boundComponents.length}）
+                    {i18n.t(`editor:GlobalDataSourcePanel.t_36`, { p0: boundComponents.length })}
                   </Typography>
                   <Box sx={{ mt: 0.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
                     {boundComponents.map((c) => (
@@ -251,7 +252,7 @@ export function GlobalDataSourcePanel({
       <DialogTitle sx={{ fontSize: 16 }}>删除数据源「{selected?.name}」？</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ fontSize: 13, mb: 1 }}>
-          有 {boundComponents.length} 个组件绑定了该数据源，删除后它们将失效并回退到本组件自带数据。
+          {i18n.t(`editor:GlobalDataSourcePanel.t_37`, { p0: boundComponents.length })}
         </DialogContentText>
         <List dense disablePadding>
           {boundComponents.map((c) => (
@@ -263,10 +264,10 @@ export function GlobalDataSourcePanel({
       </DialogContent>
       <DialogActions>
         <Button size="small" onClick={() => setConfirmDelete(false)} sx={{ textTransform: "none" }}>
-          取消
+          {i18n.t(`editor:GlobalDataSourcePanel.t_38`)}
         </Button>
         <Button size="small" color="error" variant="contained" onClick={doRemove} startIcon={<DeleteOutlineIcon />} sx={{ textTransform: "none" }}>
-          确认删除
+          {i18n.t(`editor:GlobalDataSourcePanel.t_39`)}
         </Button>
       </DialogActions>
     </Dialog>
@@ -286,7 +287,7 @@ export function GlobalDataSourcePanel({
       <Drawer anchor="right" open={open} onClose={onClose} data-testid="global-datasource-panel">
         <Box sx={{ width: 560, display: "flex", flexDirection: "column", height: "100%" }}>
           <Box sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #e6e9ef" }}>
-            <Typography variant="subtitle2">全局数据源</Typography>
+            <Typography variant="subtitle2">{i18n.t("editor:GlobalDataSourcePanel.s_4")}</Typography>
             <IconButton size="small" onClick={onClose}>
               <CloseIcon fontSize="small" />
             </IconButton>
@@ -318,7 +319,7 @@ function DataSourceEditor({
       <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         <TextField
           size="small"
-          label="名称"
+          label={i18n.t("editor:GlobalDataSourcePanel.s_5")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => {
@@ -328,13 +329,13 @@ function DataSourceEditor({
           sx={{ flex: 1, mr: 0 }}
         />
         <Button size="small" color="error" variant="outlined" onClick={onRemove} startIcon={<DeleteOutlineIcon />} sx={{ textTransform: "none", flexShrink: 0 }}>
-          删除
+          {i18n.t(`editor:GlobalDataSourcePanel.t_40`)}
         </Button>
       </Stack>
 
       <Box>
         <Typography variant="caption" color="text.secondary">
-          数据模式
+          {i18n.t(`editor:GlobalDataSourcePanel.t_41`)}
         </Typography>
         <Select
           size="small"
@@ -343,15 +344,15 @@ function DataSourceEditor({
           onChange={(e) => updateDataSource(ds.id, { dataMode: e.target.value as "static" | "api", staticData: ds.staticData })}
           data-testid="gds-mode"
         >
-          <MenuItem value="static">静态数据</MenuItem>
-          <MenuItem value="api">接口读取</MenuItem>
+          <MenuItem value="static">{i18n.t("editor:GlobalDataSourcePanel.s_6")}</MenuItem>
+          <MenuItem value="api">{i18n.t("editor:GlobalDataSourcePanel.s_7")}</MenuItem>
         </Select>
       </Box>
 
       {ds.dataMode === "static" ? (
         <Box>
           <Typography variant="caption" color="text.secondary">
-            静态数据（编辑后绑定组件即时联动）
+            {i18n.t(`editor:GlobalDataSourcePanel.t_42`)}
           </Typography>
           <Box sx={{ mt: 0.5 }}>
             <StaticDataEditor
@@ -364,7 +365,7 @@ function DataSourceEditor({
         <>
           <TextField
             size="small"
-            label="API 地址"
+            label={i18n.t("editor:GlobalDataSourcePanel.s_8")}
             placeholder="https://api.example.com/metrics"
             value={String(ds.apiUrl ?? "")}
             onChange={(e) => updateDataSource(ds.id, { apiUrl: e.target.value }, { silent: true })}
@@ -372,7 +373,7 @@ function DataSourceEditor({
           />
           <TextField
             size="small"
-            label="接口路径"
+            label={i18n.t("editor:GlobalDataSourcePanel.s_9")}
             placeholder="metrics/cpu"
             value={String(ds.apiPath ?? "")}
             onChange={(e) => updateDataSource(ds.id, { apiPath: e.target.value }, { silent: true })}
@@ -381,7 +382,7 @@ function DataSourceEditor({
           <Stack direction="row" spacing={1}>
             <Box sx={{ flex: 1 }}>
               <Typography variant="caption" color="text.secondary">
-                请求方式
+                {i18n.t(`editor:GlobalDataSourcePanel.t_43`)}
               </Typography>
               <Select
                 size="small"
@@ -395,13 +396,13 @@ function DataSourceEditor({
             </Box>
             <Box sx={{ flex: 1 }}>
               <Typography variant="caption" color="text.secondary">
-                轮询间隔（秒）
+                {i18n.t(`editor:GlobalDataSourcePanel.t_44`)}
               </Typography>
               <TextField
                 size="small"
                 type="number"
                 fullWidth
-                placeholder="0=仅一次"
+                placeholder={i18n.t("editor:GlobalDataSourcePanel.s_10")}
                 value={apiIntervalDraft.display}
                 onChange={(e) => {
                   const n = apiIntervalDraft.change(e.target.value);
@@ -420,7 +421,7 @@ function DataSourceEditor({
           </Stack>
           <TextField
             size="small"
-            label="取值路径"
+            label={i18n.t("editor:GlobalDataSourcePanel.s_11")}
             placeholder="data.items"
             value={String(ds.apiDataPath ?? "")}
             onChange={(e) => updateDataSource(ds.id, { apiDataPath: e.target.value }, { silent: true })}
@@ -428,9 +429,9 @@ function DataSourceEditor({
           />
           <Box>
             <MapEditor
-              label="字段映射（响应字段 → 组件字段）"
-              keyPlaceholder="响应字段路径（如 user.name）"
-              valuePlaceholder="组件字段名（如 title）"
+              label={i18n.t("editor:GlobalDataSourcePanel.s_12")}
+              keyPlaceholder={i18n.t("editor:GlobalDataSourcePanel.s_13")}
+              valuePlaceholder={i18n.t("editor:GlobalDataSourcePanel.s_14")}
               value={Object.fromEntries((ds.responseMapping ?? []).map((m) => [m.sourcePath, m.targetKey]))}
               onChange={(next) => {
                 const mapping = Object.entries(next)
@@ -444,14 +445,14 @@ function DataSourceEditor({
               }}
             />
             <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.5 }}>
-              第三方返回字段名与组件约定不一致时在这里做别名对齐；只追加别名不删原始数据，绑定组件自动生效
+              {i18n.t(`editor:GlobalDataSourcePanel.t_45`)}
             </Typography>
           </Box>
           {ds.apiMethod === "POST" && (
             <Box>
               <MapEditor
-                label="请求体（键值对）"
-                valuePlaceholder="值"
+                label={i18n.t("editor:GlobalDataSourcePanel.s_15")}
+                valuePlaceholder={i18n.t("editor:GlobalDataSourcePanel.s_16")}
                 value={ds.apiBody}
                 onChange={(next) => updateDataSource(ds.id, { apiBody: next }, { silent: true })}
               />
@@ -459,16 +460,16 @@ function DataSourceEditor({
           )}
           <Box>
             <MapEditor
-              label="请求头（键值对）"
-              keyPlaceholder="Header 名"
-              valuePlaceholder="值"
+              label={i18n.t("editor:GlobalDataSourcePanel.s_17")}
+              keyPlaceholder={i18n.t("editor:GlobalDataSourcePanel.s_18")}
+              valuePlaceholder={i18n.t("editor:GlobalDataSourcePanel.s_19")}
               value={ds.apiHeaders}
               onChange={(next) => updateDataSource(ds.id, { apiHeaders: next }, { silent: true })}
             />
           </Box>
           <Box>
             <Typography variant="caption" color="text.secondary">
-              认证方式
+              {i18n.t(`editor:GlobalDataSourcePanel.t_46`)}
             </Typography>
             <Select
               size="small"
@@ -479,17 +480,17 @@ function DataSourceEditor({
                 updateDataSource(ds.id, { authEnabled: v === "follow" ? null : v === "enabled" }, { silent: true });
               }}
             >
-              <MenuItem value="follow">跟随全局</MenuItem>
-              <MenuItem value="enabled">强制认证</MenuItem>
-              <MenuItem value="disabled">公开访问</MenuItem>
+              <MenuItem value="follow">{i18n.t("editor:GlobalDataSourcePanel.s_20")}</MenuItem>
+              <MenuItem value="enabled">{i18n.t("editor:GlobalDataSourcePanel.s_21")}</MenuItem>
+              <MenuItem value="disabled">{i18n.t("editor:GlobalDataSourcePanel.s_22")}</MenuItem>
             </Select>
           </Box>
         </>
       )}
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <Chip size="small" label={`被 ${boundCount} 个组件绑定`} variant="outlined" />
-        {boundCount > 0 && boundCount === 1 && <Chip size="small" label="改动将即时联动刷新" />}
+        <Chip size="small" label={i18n.t(`editor:GlobalDataSourcePanel.t_23`, { p0: boundCount })} variant="outlined" />
+        {boundCount > 0 && boundCount === 1 && <Chip size="small" label={i18n.t("editor:GlobalDataSourcePanel.s_24")} />}
       </Box>
 
       <Divider />
@@ -504,14 +505,14 @@ function DataSourcePreview({ ds }: { ds: SceneDataSource }) {
   return (
     <Box>
       <Typography variant="caption" color="text.secondary">
-        数据预览
+        {i18n.t(`editor:GlobalDataSourcePanel.t_47`)}
       </Typography>
       <Box sx={{ mt: 0.5, border: "1px solid #e6e9ef", borderRadius: 1, p: 1, maxHeight: 220, overflow: "auto" }}>
         {loading ? (
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", p: 1 }}>
             <CircularProgress size={14} />
             <Typography variant="caption" color="text.secondary">
-              加载中…
+              {i18n.t(`editor:GlobalDataSourcePanel.t_48`)}
             </Typography>
           </Stack>
         ) : error ? (
@@ -528,13 +529,13 @@ function DataSourcePreview({ ds }: { ds: SceneDataSource }) {
                   {k}
                 </Typography>
                 <Typography variant="caption" noWrap>
-                  {v == null ? "null" : Array.isArray(v) ? `数组 · ${v.length} 项` : typeof v === "object" ? "对象" : String(v)}
+                  {v == null ? "null" : Array.isArray(v) ? i18n.t(`editor:GlobalDataSourcePanel.t_25`, { p0: v.length }) : typeof v === "object" ? i18n.t("editor:GlobalDataSourcePanel.s_26") : String(v)}
                 </Typography>
               </Box>
             ))}
           </Box>
         ) : (
-          <Typography variant="caption">{String(data ?? "（无数据）")}</Typography>
+          <Typography variant="caption">{String(data ?? i18n.t("editor:GlobalDataSourcePanel.s_27"))}</Typography>
         )}
       </Box>
     </Box>
@@ -553,7 +554,7 @@ function ArrayPreview({ rows }: { rows: unknown[] }) {
   }, [rows]);
 
   if (cols.length === 0) {
-    return <Typography variant="caption">{rows.length > 0 ? `${rows.length} 行` : "（空数组）"}</Typography>;
+    return <Typography variant="caption">{rows.length > 0 ? i18n.t(`editor:GlobalDataSourcePanel.t_28`, { p0: rows.length }) : i18n.t("editor:GlobalDataSourcePanel.s_29")}</Typography>;
   }
 
   const previewRows = rows.slice(0, 20);

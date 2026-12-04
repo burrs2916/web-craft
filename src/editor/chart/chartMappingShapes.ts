@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 图表接口映射的「形状层」—— 按各图表自身数据契约收敛后端返回（2026-10-30）
  *
@@ -76,11 +77,11 @@ const R = (key: string, label: string, kind: "cat" | "num", extra: Partial<Chart
 
 export const CHART_MAP_SHAPES: Record<ChartMapShape, ChartMapShapeDef> = {
   "name-value": {
-    label: "类目-数值",
+    label: i18n.t("editor:chartMappingShapes.label_1"),
     roles: [
-      { key: "categories", label: "横轴用哪一列？", kind: "cat" },
-      R("values", "柱子高度用哪几列？（可多选 = 多系列）", "num", { required: true, multi: true }),
-      { key: "seriesName", label: "系列名称（留空自动用列名）", kind: "cat" },
+      { key: "categories", label: i18n.t("editor:chartMappingShapes.label_2"), kind: "cat" },
+      R("values", i18n.t("editor:chartMappingShapes.s_3"), "num", { required: true, multi: true }),
+      { key: "seriesName", label: i18n.t("editor:chartMappingShapes.label_4"), kind: "cat" },
     ],
     outputs: ["categories", "values"],
     types: [
@@ -88,7 +89,7 @@ export const CHART_MAP_SHAPES: Record<ChartMapShape, ChartMapShapeDef> = {
       "echart-map", "echart-funnel", "echart-effectscatter", "echart-pictorialbar",
     ],
     preview: "bar",
-    hint: "后端返回 [{ 类目列, 数值列… }, …] 即可",
+    hint: i18n.t("editor:chartMappingShapes.hint_5"),
   },
 
   /**
@@ -98,184 +99,184 @@ export const CHART_MAP_SHAPES: Record<ChartMapShape, ChartMapShapeDef> = {
    * 这里按各图真实存储键分形，装配直接写回它们本来就在读的那几个键，因此两端零新增消费代码。
    */
   "series-cats": {
-    label: "多系列（带类目）",
+    label: i18n.t("editor:chartMappingShapes.label_6"),
     roles: [
-      { key: "categories", label: "横轴用哪一列？（可留空 = 按序号）", kind: "cat" },
-      R("values", "每条线用哪几列？（多选 = 多条线）", "num", { required: true, multi: true }),
-      { key: "seriesName", label: "系列名称（留空自动用列名）", kind: "cat", input: "text" },
+      { key: "categories", label: i18n.t("editor:chartMappingShapes.label_7"), kind: "cat" },
+      R("values", i18n.t("editor:chartMappingShapes.s_8"), "num", { required: true, multi: true }),
+      { key: "seriesName", label: i18n.t("editor:chartMappingShapes.label_9"), kind: "cat", input: "text" },
     ],
     outputs: ["xAxisData", "seriesData", "seriesNames"],
     // 基础折线图（2026-10-30 新增）与迷你图矩阵读的是同一组键 → 同一形状，装配零新增消费代码
     types: ["echart-line", "echart-line-sparkline"],
     preview: "bar",
-    hint: "一行一个横轴点，选中的每一列各成一条线",
+    hint: i18n.t("editor:chartMappingShapes.hint_10"),
   },
 
   "series-only": {
-    label: "多系列（无类目）",
+    label: i18n.t("editor:chartMappingShapes.label_11"),
     roles: [
-      R("values", "每条线用哪几列？（多选 = 多条线）", "num", { required: true, multi: true }),
-      { key: "seriesName", label: "系列名称（留空自动用列名）", kind: "cat", input: "text" },
+      R("values", i18n.t("editor:chartMappingShapes.s_12"), "num", { required: true, multi: true }),
+      { key: "seriesName", label: i18n.t("editor:chartMappingShapes.label_13"), kind: "cat", input: "text" },
     ],
     // 极坐标折线的角度轴是数值轴（不是类目轴）→ 不给「横轴用哪一列」这种假问题
     outputs: ["seriesData", "seriesNames"],
     types: ["echart-line-polar"],
     preview: "bar",
-    hint: "每一列各成一条极坐标折线（角度按数据点序号铺开）",
+    hint: i18n.t("editor:chartMappingShapes.hint_14"),
   },
 
   "dataset-table": {
-    label: "数据集二维表",
+    label: i18n.t("editor:chartMappingShapes.label_15"),
     roles: [
-      { key: "categories", label: "行标签用哪一列？（可留空 = 按序号）", kind: "cat" },
-      R("values", "每根轴 / 每条线用哪几列？（多选）", "num", { required: true, multi: true }),
+      { key: "categories", label: i18n.t("editor:chartMappingShapes.label_16"), kind: "cat" },
+      R("values", i18n.t("editor:chartMappingShapes.s_17"), "num", { required: true, multi: true }),
     ],
     outputs: ["datasetSource"],
     types: ["echart-line-dataset"],
     preview: "bar",
-    hint: "装配成带表头行的二维表（表头 = 行标签列名 + 各数值列名），与手工表格编辑同一种形态",
+    hint: i18n.t("editor:chartMappingShapes.hint_18"),
   },
 
   hierarchy: {
-    label: "层级树",
+    label: i18n.t("editor:chartMappingShapes.label_19"),
     roles: [
-      R("name", "这一列是节点名称", "cat", { required: true }),
-      R("value", "这一列是节点数值（决定块面积 / 环宽，可留空）", "num"),
-      R("parent", "这一列是父节点名称（留空 = 全部当同级）", "cat", {
-        help: "每行一个节点，用「父节点」列串成层级；父节点没出现过会自动补一个空节点",
+      R("name", i18n.t("editor:chartMappingShapes.s_20"), "cat", { required: true }),
+      R("value", i18n.t("editor:chartMappingShapes.s_21"), "num"),
+      R("parent", i18n.t("editor:chartMappingShapes.s_22"), "cat", {
+        help: i18n.t("editor:chartMappingShapes.help_23"),
       }),
     ],
     outputs: ["data"],
     types: ["echart-tree", "echart-treemap", "echart-sunburst"],
     preview: "treemap",
-    hint: "后端返回「每行一个节点 + 父节点列」的扁平行即可，这里自动拼成树",
+    hint: i18n.t("editor:chartMappingShapes.hint_24"),
   },
 
   "node-link": {
-    label: "节点-链接",
+    label: i18n.t("editor:chartMappingShapes.label_25"),
     roles: [
-      R("source", "这一列是流量起点", "cat", { required: true }),
-      R("target", "这一列是流量终点", "cat", { required: true }),
-      R("value", "这一列是流量大小", "num", { required: true }),
-      R("nodeName", "节点清单列（留空 = 自动用起终点出现过的名字）", "cat"),
-      R("nodeValue", "节点清单的数值列", "num"),
+      R("source", i18n.t("editor:chartMappingShapes.s_26"), "cat", { required: true }),
+      R("target", i18n.t("editor:chartMappingShapes.s_27"), "cat", { required: true }),
+      R("value", i18n.t("editor:chartMappingShapes.s_28"), "num", { required: true }),
+      R("nodeName", i18n.t("editor:chartMappingShapes.s_29"), "cat"),
+      R("nodeValue", i18n.t("editor:chartMappingShapes.s_30"), "num"),
     ],
     outputs: ["nodes", "links"],
     types: ["echart-sankey"],
     preview: "sankey",
-    hint: "一行一条流量（起点 / 终点 / 流量），节点自动去重",
+    hint: i18n.t("editor:chartMappingShapes.hint_31"),
   },
 
   "node-graph": {
-    label: "关系网络",
+    label: i18n.t("editor:chartMappingShapes.label_32"),
     roles: [
-      R("source", "这一列是连线的起点节点", "cat", { required: true }),
-      R("target", "这一列是连线的终点节点", "cat", { required: true }),
-      R("weight", "这一列是连线权重（可留空）", "num"),
-      R("nodeName", "节点清单列（留空 = 自动用连线出现过的名字）", "cat"),
-      R("nodeSize", "节点清单的大小列", "num"),
-      R("nodeCategory", "节点清单的分类列", "cat"),
+      R("source", i18n.t("editor:chartMappingShapes.s_33"), "cat", { required: true }),
+      R("target", i18n.t("editor:chartMappingShapes.s_34"), "cat", { required: true }),
+      R("weight", i18n.t("editor:chartMappingShapes.s_35"), "num"),
+      R("nodeName", i18n.t("editor:chartMappingShapes.s_36"), "cat"),
+      R("nodeSize", i18n.t("editor:chartMappingShapes.s_37"), "num"),
+      R("nodeCategory", i18n.t("editor:chartMappingShapes.s_38"), "cat"),
     ],
     outputs: ["nodes", "links", "categories"],
     types: ["echart-graph"],
     preview: "graph",
-    hint: "一行一条关系；节点与分类自动去重（分类需要配「节点清单列」才有对应关系）",
+    hint: i18n.t("editor:chartMappingShapes.hint_39"),
   },
 
   "grid-matrix": {
-    label: "二维网格",
+    label: i18n.t("editor:chartMappingShapes.label_40"),
     roles: [
-      R("x", "这一列是横向类目（X 轴）", "cat", { required: true }),
-      R("y", "这一列是纵向类目（Y 轴）", "cat", { required: true }),
-      R("value", "这一列是格子里的数值", "num", { required: true }),
+      R("x", i18n.t("editor:chartMappingShapes.s_41"), "cat", { required: true }),
+      R("y", i18n.t("editor:chartMappingShapes.s_42"), "cat", { required: true }),
+      R("value", i18n.t("editor:chartMappingShapes.s_43"), "num", { required: true }),
     ],
     outputs: ["xAxisData", "yAxisData", "data"],
     types: ["echart-heatmap"],
     preview: "heatmap",
-    hint: "长表 [{ 行类目, 列类目, 数值 }] 直接映射，这里自动转成坐标下标",
+    hint: i18n.t("editor:chartMappingShapes.hint_44"),
   },
 
   ohlc: {
-    label: "K 线四价",
+    label: i18n.t("editor:chartMappingShapes.label_45"),
     roles: [
-      R("date", "这一列是时间 / 日期", "cat", { required: true }),
-      R("open", "开盘价列", "num", { required: true }),
-      R("close", "收盘价列", "num", { required: true }),
-      R("low", "最低价列", "num", { required: true }),
-      R("high", "最高价列", "num", { required: true }),
+      R("date", i18n.t("editor:chartMappingShapes.s_46"), "cat", { required: true }),
+      R("open", i18n.t("editor:chartMappingShapes.s_47"), "num", { required: true }),
+      R("close", i18n.t("editor:chartMappingShapes.s_48"), "num", { required: true }),
+      R("low", i18n.t("editor:chartMappingShapes.s_49"), "num", { required: true }),
+      R("high", i18n.t("editor:chartMappingShapes.s_50"), "num", { required: true }),
     ],
     outputs: ["xAxisData", "data"],
     types: ["echart-candlestick"],
     preview: "candlestick",
-    hint: "一行一个周期（开 / 收 / 低 / 高 四列）",
+    hint: i18n.t("editor:chartMappingShapes.hint_51"),
   },
 
   quantiles: {
-    label: "五数概括",
+    label: i18n.t("editor:chartMappingShapes.label_52"),
     roles: [
-      R("category", "这一列是分组名", "cat", { required: true }),
-      R("min", "最小值（下边缘）列", "num", { required: true }),
-      R("q1", "下四分位列", "num", { required: true }),
-      R("median", "中位数列", "num", { required: true }),
-      R("q3", "上四分位列", "num", { required: true }),
-      R("max", "最大值（上边缘）列", "num", { required: true }),
+      R("category", i18n.t("editor:chartMappingShapes.s_53"), "cat", { required: true }),
+      R("min", i18n.t("editor:chartMappingShapes.s_54"), "num", { required: true }),
+      R("q1", i18n.t("editor:chartMappingShapes.s_55"), "num", { required: true }),
+      R("median", i18n.t("editor:chartMappingShapes.s_56"), "num", { required: true }),
+      R("q3", i18n.t("editor:chartMappingShapes.s_57"), "num", { required: true }),
+      R("max", i18n.t("editor:chartMappingShapes.s_58"), "num", { required: true }),
     ],
     outputs: ["categories", "data"],
     types: ["echart-boxplot"],
     preview: "boxplot",
-    hint: "一行一组，五数（最小 / 下四分位 / 中位 / 上四分位 / 最大）各占一列",
+    hint: i18n.t("editor:chartMappingShapes.hint_59"),
   },
 
   triple: {
-    label: "时间-值-主题",
+    label: i18n.t("editor:chartMappingShapes.label_60"),
     roles: [
-      R("date", "这一列是时间", "cat", { required: true }),
-      R("value", "这一列是数值（河流宽度）", "num", { required: true }),
-      R("name", "这一列是主题名（分几条河流）", "cat", { required: true }),
+      R("date", i18n.t("editor:chartMappingShapes.s_61"), "cat", { required: true }),
+      R("value", i18n.t("editor:chartMappingShapes.s_62"), "num", { required: true }),
+      R("name", i18n.t("editor:chartMappingShapes.s_63"), "cat", { required: true }),
     ],
     outputs: ["data"],
     types: ["echart-themeriver"],
     preview: "themeriver",
-    hint: "三元组长表 [{ 时间, 数值, 主题 }] 直接映射",
+    hint: i18n.t("editor:chartMappingShapes.hint_64"),
   },
 
   "dim-rows": {
-    label: "多维行",
+    label: i18n.t("editor:chartMappingShapes.label_65"),
     roles: [
-      R("dims", "哪几列作为平行维度？（多选，顺序即轴顺序）", "num", { required: true, multi: true }),
+      R("dims", i18n.t("editor:chartMappingShapes.s_66"), "num", { required: true, multi: true }),
     ],
     outputs: ["parallelAxis", "data"],
     types: ["echart-parallel"],
     preview: "parallel",
-    hint: "一行一条记录，选中的列各成一根平行轴（量程按数据自动算）",
+    hint: i18n.t("editor:chartMappingShapes.hint_67"),
   },
 
   scalar: {
-    label: "单值读数",
+    label: i18n.t("editor:chartMappingShapes.label_68"),
     roles: [
-      R("value", "这一列是当前读数（多行取最后一行）", "num", { required: true }),
-      R("max", "这一列是量程上限（留空用面板设置）", "num"),
-      R("min", "这一列是量程下限（留空用面板设置）", "num"),
+      R("value", i18n.t("editor:chartMappingShapes.s_69"), "num", { required: true }),
+      R("max", i18n.t("editor:chartMappingShapes.s_70"), "num"),
+      R("min", i18n.t("editor:chartMappingShapes.s_71"), "num"),
     ],
     outputs: ["value"],
     types: ["echart-gauge-basic", "echart-gauge-progress", "echart-gauge-percent"],
     preview: "gauge",
-    hint: "取最后一行的读数当指针值；后端只回一个数字字段也可以",
+    hint: i18n.t("editor:chartMappingShapes.hint_72"),
   },
 
   "geo-flow": {
-    label: "地理点与航线",
+    label: i18n.t("editor:chartMappingShapes.label_73"),
     roles: [
-      R("pointName", "地点名称列", "cat", { required: true }),
-      R("pointLng", "地点经度列", "num", { required: true }),
-      R("pointLat", "地点纬度列", "num", { required: true }),
-      R("linkFrom", "航线起点（填地点名称）列", "cat", { required: true }),
-      R("linkTo", "航线终点（填地点名称）列", "cat", { required: true }),
+      R("pointName", i18n.t("editor:chartMappingShapes.s_74"), "cat", { required: true }),
+      R("pointLng", i18n.t("editor:chartMappingShapes.s_75"), "num", { required: true }),
+      R("pointLat", i18n.t("editor:chartMappingShapes.s_76"), "num", { required: true }),
+      R("linkFrom", i18n.t("editor:chartMappingShapes.s_77"), "cat", { required: true }),
+      R("linkTo", i18n.t("editor:chartMappingShapes.s_78"), "cat", { required: true }),
     ],
     outputs: ["pointsData", "linesData"],
     types: ["echart-lines"],
     preview: "graph",
-    hint: "地点表与航线表可以来自两个数组；起终点按地点名匹配，匹配不上的航线跳过",
+    hint: i18n.t("editor:chartMappingShapes.hint_79"),
   },
 };
 

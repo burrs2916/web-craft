@@ -236,7 +236,7 @@ describe("联动④：面板字段接线", () => {
   });
 
   test("头部明确显示「正在配置这一天」+ 日期（解决用户「不知道在配哪天」）", () => {
-    expect(PANEL).toContain("正在配置这一天");
+    expect(PANEL).toContain("editor:CalendarDayEditor.t_27");
     expect(PANEL).toContain("humanDate(date, locale)");
   });
 
@@ -258,7 +258,7 @@ describe("联动④：面板字段接线", () => {
 
   test("国际重点日当天会提示「不配文字也会自动显示」（省掉用户的疑惑）", () => {
     expect(PANEL).toContain("internationalDayInfo(date, locale)");
-    expect(PANEL).toContain("不配文字也会自动显示");
+    expect(PANEL).toContain("editor:CalendarDayEditor.t_28");
   });
 });
 

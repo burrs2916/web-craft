@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useMemo, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -104,7 +105,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
     while (model.columns.some((c) => (c.field ?? "") === field)) { colNo += 1; field = `col${colNo}`; }
     const newCol: ColumnDef = {
       field,
-      header: `列${colNo}`,
+      header: i18n.t(`editor:TableDataEditor.t_1`, { p0: colNo }),
       type: "text",
       align: "left",
       sortable: true,
@@ -190,7 +191,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
             sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "text.secondary" }}
             startIcon={<EditIcon sx={{ fontSize: 13 }} />}
           >
-            返回可视化编辑
+            {i18n.t(`editor:TableDataEditor.t_33`)}
           </Button>
         </Box>
         <TextField
@@ -228,14 +229,14 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
           sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "text.secondary" }}
           startIcon={<EditIcon sx={{ fontSize: 13 }} />}
         >
-          高级模式（JSON）
+          {i18n.t(`editor:TableDataEditor.t_34`)}
         </Button>
       </Box>
 
       {/* 列定义区域 */}
       <Box sx={{ mb: 1.5 }}>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.5 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: "text.primary" }}>列定义</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: "text.primary" }}>{i18n.t("editor:TableDataEditor.s_2")}</Typography>
           <Button
             size="small"
             variant="text"
@@ -243,13 +244,13 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
             sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "#0D9488" }}
             startIcon={<AddIcon sx={{ fontSize: 13 }} />}
           >
-            添加列
+            {i18n.t(`editor:TableDataEditor.t_35`)}
           </Button>
         </Box>
 
         {model.columns.length === 0 && (
           <Typography variant="caption" sx={{ color: "text.disabled", display: "block", mb: 0.5 }}>
-            暂无列，点击「添加列」开始配置
+            {i18n.t(`editor:TableDataEditor.t_36`)}
           </Typography>
         )}
 
@@ -313,7 +314,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
               <Box sx={{ p: 0.75, display: "flex", flexWrap: "wrap", gap: 0.75 }}>
                 <TextField
                   size="small"
-                  label="字段名"
+                  label={i18n.t("editor:TableDataEditor.s_3")}
                   value={fieldDraft ?? col.field}
                   error={!!fieldError}
                   helperText={fieldError}
@@ -323,7 +324,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                     const v = e.target.value;
                     setFieldDraft(v);
                     if (isFieldTaken(model.columns, idx, v)) {
-                      setFieldError(v.trim() === "" ? "字段名不能为空" : "字段名重复，请换一个");
+                      setFieldError(v.trim() === "" ? i18n.t("editor:TableDataEditor.s_4") : i18n.t("editor:TableDataEditor.s_5"));
                     } else {
                       setFieldError(null);
                     }
@@ -347,35 +348,35 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                 />
                 <TextField
                   size="small"
-                  label="列标题"
+                  label={i18n.t("editor:TableDataEditor.s_6")}
                   value={col.header || ""}
                   onChange={(e) => updateColumn(idx, { header: e.target.value })}
                   sx={{ width: "45%", "& .MuiInputBase-input": { fontSize: 11 } }}
                 />
                 <FormControl size="small" sx={{ width: "45%", minWidth: 100 }}>
-                  <InputLabel sx={{ fontSize: 11 }}>数据类型</InputLabel>
+                  <InputLabel sx={{ fontSize: 11 }}>{i18n.t("editor:TableDataEditor.s_7")}</InputLabel>
                   <Select
                     value={col.type || "text"}
-                    label="数据类型"
+                    label={i18n.t("editor:TableDataEditor.s_8")}
                     onChange={(e) => updateColumn(idx, { type: e.target.value as ColumnDef["type"] })}
                     sx={{ fontSize: 11 }}
                   >
-                    <MenuItem value="text">文本</MenuItem>
-                    <MenuItem value="number">数字</MenuItem>
-                    <MenuItem value="date">日期</MenuItem>
-                    <MenuItem value="boolean">布尔</MenuItem>
-                    <MenuItem value="status">状态</MenuItem>
-                    <MenuItem value="link">链接</MenuItem>
-                    <MenuItem value="image">图片</MenuItem>
-                    <MenuItem value="select">下拉</MenuItem>
+                    <MenuItem value="text">{i18n.t("editor:TableDataEditor.s_9")}</MenuItem>
+                    <MenuItem value="number">{i18n.t("editor:TableDataEditor.s_10")}</MenuItem>
+                    <MenuItem value="date">{i18n.t("editor:TableDataEditor.s_11")}</MenuItem>
+                    <MenuItem value="boolean">{i18n.t("editor:TableDataEditor.s_12")}</MenuItem>
+                    <MenuItem value="status">{i18n.t("editor:TableDataEditor.s_13")}</MenuItem>
+                    <MenuItem value="link">{i18n.t("editor:TableDataEditor.s_14")}</MenuItem>
+                    <MenuItem value="image">{i18n.t("editor:TableDataEditor.s_15")}</MenuItem>
+                    <MenuItem value="select">{i18n.t("editor:TableDataEditor.s_16")}</MenuItem>
                   </Select>
                 </FormControl>
                 {col.type === "select" && (
                   <TextField
                     size="small"
-                    label="选项（逗号分隔）"
+                    label={i18n.t("editor:TableDataEditor.s_17")}
                     value={Array.isArray(col.options) ? col.options.join(",") : ""}
-                    placeholder="如 高,中,低"
+                    placeholder={i18n.t("editor:TableDataEditor.s_18")}
                     onChange={(e) =>
                       updateColumn(idx, {
                         options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
@@ -386,30 +387,30 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                 )}
                 <TextField
                   size="small"
-                  label="列宽"
+                  label={i18n.t("editor:TableDataEditor.s_19")}
                   value={col.width || ""}
-                  placeholder="如 120px / 20%"
+                  placeholder={i18n.t("editor:TableDataEditor.s_20")}
                   onChange={(e) => updateColumn(idx, { width: e.target.value })}
                   sx={{ width: "45%", "& .MuiInputBase-input": { fontSize: 11 } }}
                 />
                 <FormControl size="small" sx={{ width: "45%", minWidth: 100 }}>
-                  <InputLabel sx={{ fontSize: 11 }}>对齐</InputLabel>
+                  <InputLabel sx={{ fontSize: 11 }}>{i18n.t("editor:TableDataEditor.s_21")}</InputLabel>
                   <Select
                     value={col.align || "left"}
-                    label="对齐"
+                    label={i18n.t("editor:TableDataEditor.s_22")}
                     onChange={(e) => updateColumn(idx, { align: e.target.value as ColumnDef["align"] })}
                     sx={{ fontSize: 11 }}
                   >
-                    <MenuItem value="left">左对齐</MenuItem>
-                    <MenuItem value="center">居中</MenuItem>
-                    <MenuItem value="right">右对齐</MenuItem>
+                    <MenuItem value="left">{i18n.t("editor:TableDataEditor.s_23")}</MenuItem>
+                    <MenuItem value="center">{i18n.t("editor:TableDataEditor.s_24")}</MenuItem>
+                    <MenuItem value="right">{i18n.t("editor:TableDataEditor.s_25")}</MenuItem>
                   </Select>
                 </FormControl>
                 <TextField
                   size="small"
-                  label="格式化"
+                  label={i18n.t("editor:TableDataEditor.s_26")}
                   value={col.format || ""}
-                  placeholder="如 YYYY-MM-DD"
+                  placeholder={i18n.t("editor:TableDataEditor.s_27")}
                   onChange={(e) => updateColumn(idx, { format: e.target.value })}
                   sx={{ width: "45%", "& .MuiInputBase-input": { fontSize: 11 } }}
                 />
@@ -422,7 +423,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                         onChange={(e) => updateColumn(idx, { sortable: e.target.checked })}
                       />
                     }
-                    label="排序"
+                    label={i18n.t("editor:TableDataEditor.s_28")}
                     sx={{ "& .MuiTypography-root": { fontSize: 11 } }}
                   />
                   <FormControlLabel
@@ -433,7 +434,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                         onChange={(e) => updateColumn(idx, { visible: e.target.checked })}
                       />
                     }
-                    label="显示"
+                    label={i18n.t("editor:TableDataEditor.s_29")}
                     sx={{ "& .MuiTypography-root": { fontSize: 11 } }}
                   />
                 </Box>
@@ -446,7 +447,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                         onChange={(e) => updateColumn(idx, { editable: e.target.checked })}
                       />
                     }
-                    label="可编辑（文本/数字/日期/布尔/下拉）"
+                    label={i18n.t("editor:TableDataEditor.s_30")}
                     sx={{ "& .MuiTypography-root": { fontSize: 11 } }}
                   />
                 </Box>
@@ -460,19 +461,18 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
       {hideRows ? (
         <Box sx={{ p: 1, mb: 0.5, border: "1px dashed rgba(13,148,136,0.35)", borderRadius: 1, bgcolor: "rgba(13,148,136,0.04)" }}>
           <Typography variant="caption" sx={{ color: "text.secondary", display: "block" }}>
-            接口模式：数据行由接口返回值驱动，此处无需编辑。上方列定义决定表头、列宽、对齐与单元格形态；
-            可用「API 列识别」自动获取字段（接口模式下在「API」页签中）。
+            {i18n.t(`editor:TableDataEditor.t_37`)}
           </Typography>
         </Box>
       ) : (
       <Box>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.5 }}>
           <Typography variant="caption" sx={{ fontWeight: 600, color: "text.primary" }}>
-            数据
+            {i18n.t(`editor:TableDataEditor.t_38`)}
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <Typography variant="caption" sx={{ color: "text.disabled" }}>
-              {model.rows.length} 行 / {model.columns.length} 列
+              {i18n.t(`editor:TableDataEditor.t_39`, { p0: model.rows.length, p1: model.columns.length })}
             </Typography>
             <Button
               size="small"
@@ -480,7 +480,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
               onClick={() => { setImportOpen((v) => !v); setImportText(""); }}
               sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "#0D9488" }}
             >
-              导入 CSV
+              {i18n.t(`editor:TableDataEditor.t_40`)}
             </Button>
             <Button
               size="small"
@@ -489,7 +489,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
               disabled={model.columns.length === 0 || model.rows.length === 0}
               sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "#0D9488" }}
             >
-              导出 CSV
+              {i18n.t(`editor:TableDataEditor.t_41`)}
             </Button>
           </Box>
         </Box>
@@ -497,14 +497,14 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
         {importOpen && (
           <Box sx={{ mb: 1, p: 1, border: "1px dashed rgba(13,148,136,0.4)", borderRadius: 1, bgcolor: "rgba(13,148,136,0.04)" }}>
             <Typography variant="caption" sx={{ color: "text.secondary", display: "block", mb: 0.5 }}>
-              粘贴 CSV 文本（导入将替换当前全部列与数据）
+              {i18n.t(`editor:TableDataEditor.t_42`)}
             </Typography>
             <TextField
               size="small"
               fullWidth
               multiline
               rows={4}
-              placeholder={"姓名,年龄,注册日期\n张三,28,2026-01-15\n李四,32,2026-02-20"}
+              placeholder={i18n.t("editor:TableDataEditor.s_31")}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               sx={{ "& .MuiInputBase-input": { fontSize: 11, fontFamily: "monospace" } }}
@@ -514,15 +514,15 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                 control={
                   <Switch size="small" checked={importHasHeader} onChange={(e) => setImportHasHeader(e.target.checked)} />
                 }
-                label="首行作为列标题"
+                label={i18n.t("editor:TableDataEditor.s_32")}
                 sx={{ "& .MuiTypography-root": { fontSize: 11 } }}
               />
               <Box sx={{ display: "flex", gap: 0.5 }}>
                 <Button size="small" variant="text" onClick={() => { setImportOpen(false); setImportText(""); }} sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: 0.25, color: "text.secondary" }}>
-                  取消
+                  {i18n.t(`editor:TableDataEditor.t_43`)}
                 </Button>
                 <Button size="small" variant="contained" onClick={handleImportCSV} disabled={importText.trim() === ""} sx={{ textTransform: "none", fontSize: 11, minWidth: 0, p: "2px 10px", bgcolor: "#0D9488" }}>
-                  导入
+                  {i18n.t(`editor:TableDataEditor.t_44`)}
                 </Button>
               </Box>
             </Box>
@@ -557,7 +557,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
                   <TableRow>
                     <TableCell colSpan={model.columns.length + 1} sx={{ p: 1, textAlign: "center", borderBottom: "none" }}>
                       <Typography variant="caption" sx={{ color: "text.disabled" }}>
-                        暂无数据，点击下方「添加行」填充
+                        {i18n.t(`editor:TableDataEditor.t_45`)}
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -592,7 +592,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
         ) : (
           <Box sx={{ p: 1, textAlign: "center", border: "1px dashed rgba(128,128,128,0.3)", borderRadius: 1 }}>
             <Typography variant="caption" sx={{ color: "text.disabled" }}>
-              请先添加列再编辑数据
+              {i18n.t(`editor:TableDataEditor.t_46`)}
             </Typography>
           </Box>
         )}
@@ -605,7 +605,7 @@ export function TableDataEditor({ value, onChange, help, hideRows }: TableDataEd
           sx={{ textTransform: "none", minWidth: 0, p: 0.25, mt: 0.5, fontSize: 11, color: "#0D9488" }}
           startIcon={<AddIcon sx={{ fontSize: 13 }} />}
         >
-          添加行
+          {i18n.t(`editor:TableDataEditor.t_47`)}
         </Button>
       </Box>
       )}

@@ -43,6 +43,7 @@ import type { ConfigField } from "../../types/editor";
 import { ItemFieldControl } from "./ObjectListEditor";
 import { FormLabel, SectionTitle } from "./MenuItemFormParts";
 import { useEditorStore } from "../../store/editorStore";
+import i18n from "../../core/i18n";
 import { parseColumnDefs, visibleColumnDefs, TREE_STRUCT_FIELDS } from "../data/tableData";
 import {
   collectLinkTargets,
@@ -128,10 +129,10 @@ function NodeLinkSection({
 
   return (
     <>
-      <SectionTitle>链接</SectionTitle>
+      <SectionTitle>{i18n.t("editor:TreeListEditor.s_1")}</SectionTitle>
       {/* 行1：类型选择 —— 这一行只放选择框，不放任何提示/输入，避免互相挤占宽度 */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        <FormLabel>类型</FormLabel>
+        <FormLabel>{i18n.t("editor:TreeListEditor.s_2")}</FormLabel>
         <Select
           size="small"
           value={linkType}
@@ -156,7 +157,7 @@ function NodeLinkSection({
               onChange={(e) => patch({ href: e.target.value })}
               sx={{ fontSize: 12, width: "100%" }}
             >
-              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>选择页面…</MuiMenuItem>
+              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>{i18n.t("editor:TreeListEditor.s_3")}</MuiMenuItem>
               {views.map((v) => (
                 <MuiMenuItem key={v.id} value={v.id} sx={{ fontSize: 12 }}>{v.name}</MuiMenuItem>
               ))}
@@ -164,7 +165,7 @@ function NodeLinkSection({
           )}
           {linkType === "pane" && targets.panes.length > 0 && (
             <Select size="small" displayEmpty value={href} onChange={(e) => patch({ href: e.target.value })} sx={{ fontSize: 12, width: "100%" }}>
-              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>选择面板…</MuiMenuItem>
+              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>{i18n.t("editor:TreeListEditor.s_4")}</MuiMenuItem>
               {targets.panes.map((p) => (
                 <MuiMenuItem key={p.id} value={p.id} sx={{ fontSize: 12 }}>{p.name} ({p.compName})</MuiMenuItem>
               ))}
@@ -172,7 +173,7 @@ function NodeLinkSection({
           )}
           {linkType === "modal" && targets.modals.length > 0 && (
             <Select size="small" displayEmpty value={href} onChange={(e) => patch({ href: e.target.value })} sx={{ fontSize: 12, width: "100%" }}>
-              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>选择弹出框…</MuiMenuItem>
+              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>{i18n.t("editor:TreeListEditor.s_5")}</MuiMenuItem>
               {targets.modals.map((m) => (
                 <MuiMenuItem key={m.id} value={m.id} sx={{ fontSize: 12 }}>{m.name} ({m.compName})</MuiMenuItem>
               ))}
@@ -180,7 +181,7 @@ function NodeLinkSection({
           )}
           {linkType === "drawer" && targets.drawers.length > 0 && (
             <Select size="small" displayEmpty value={href} onChange={(e) => patch({ href: e.target.value })} sx={{ fontSize: 12, width: "100%" }}>
-              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>选择抽屉…</MuiMenuItem>
+              <MuiMenuItem value="" disabled sx={{ fontSize: 12 }}>{i18n.t("editor:TreeListEditor.s_6")}</MuiMenuItem>
               {targets.drawers.map((d) => (
                 <MuiMenuItem key={d.id} value={d.id} sx={{ fontSize: 12 }}>{d.name} ({d.compName})</MuiMenuItem>
               ))}
@@ -200,7 +201,7 @@ function NodeLinkSection({
             <TextField
               size="small"
               fullWidth
-              placeholder="元素 ID（如 section-about）"
+              placeholder={i18n.t("editor:TreeListEditor.s_7")}
               value={href}
               onChange={(e) => patch({ href: e.target.value })}
               sx={{ "& .MuiInputBase-input": { fontSize: 12 } }}
@@ -213,17 +214,17 @@ function NodeLinkSection({
         <Box sx={{ pl: "50px" }}>
           {linkType === "none" && (
             <Typography sx={{ fontSize: 11, color: "text.disabled", fontStyle: "italic" }}>
-              点击不跳转，仅选中/展开
+              {i18n.t("editor:TreeListEditor.t_34")}
             </Typography>
           )}
           {linkType === "pane" && targets.panes.length === 0 && (
-            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无内容面板组件</Typography>
+            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:TreeListEditor.s_8")}</Typography>
           )}
           {linkType === "modal" && targets.modals.length === 0 && (
-            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无弹出框组件</Typography>
+            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:TreeListEditor.s_9")}</Typography>
           )}
           {linkType === "drawer" && targets.drawers.length === 0 && (
-            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无抽屉组件</Typography>
+            <Typography sx={{ fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:TreeListEditor.s_10")}</Typography>
           )}
         </Box>
       )}
@@ -235,7 +236,7 @@ function NodeLinkSection({
             checked={node.target === "_blank"}
             onChange={(e) => patch({ target: e.target.checked ? "_blank" : "_self" })}
           />
-          <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>新窗口</Typography>
+          <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{i18n.t("editor:TreeListEditor.s_11")}</Typography>
         </Box>
       )}
     </>
@@ -395,7 +396,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
               lineHeight: "30px",
             }}
           >
-            {label || <span style={{ opacity: 0.45 }}>(未命名)</span>}
+            {label || <span style={{ opacity: 0.45 }}>{i18n.t("editor:TreeListEditor.s_14")}</span>}
             {hasKids && (
               <Box component="span" sx={{ ml: 0.25, fontSize: 9, color: "text.disabled" }}>
                 {kids.length}
@@ -461,7 +462,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onMove(path, -1); }}
-              title="上移"
+              title={i18n.t("editor:TreeListEditor.s_15")}
               sx={{ p: 0.1 }}
             >
               <ArrowUpIcon sx={{ fontSize: 12 }} />
@@ -469,7 +470,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onMove(path, 1); }}
-              title="下移"
+              title={i18n.t("editor:TreeListEditor.s_16")}
               sx={{ p: 0.1 }}
             >
               <ArrowDownIcon sx={{ fontSize: 12 }} />
@@ -477,7 +478,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onRemove(path); }}
-              title="删除节点"
+              title={i18n.t("editor:TreeListEditor.s_17")}
               sx={{ p: 0.1, color: "error.main" }}
             >
               <DeleteIcon sx={{ fontSize: 12 }} />
@@ -498,13 +499,13 @@ const TreeNodeRow = memo(function TreeNodeRow({
             }}
           >
             {/* ── 基础 ── */}
-            <SectionTitle>基础</SectionTitle>
+            <SectionTitle>{i18n.t("editor:TreeListEditor.s_18")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>名称</FormLabel>
+              <FormLabel>{i18n.t("editor:TreeListEditor.s_19")}</FormLabel>
               <TextField
                 size="small"
                 fullWidth
-                placeholder="未命名节点"
+                placeholder={i18n.t("editor:TreeListEditor.s_20")}
                 value={label}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
@@ -570,9 +571,9 @@ const TreeNodeRow = memo(function TreeNodeRow({
                             flexShrink: 0, minWidth: 0, px: 0.5, py: 0.25,
                             fontSize: 10, color: "text.secondary", textTransform: "none",
                           }}
-                          title="把节点名称复制到节点值（常作业务主键，区别于显示名）"
+                          title={i18n.t("editor:TreeListEditor.s_21")}
                         >
-                          ↘用名称
+                          {i18n.t("editor:TreeListEditor.t_35")}
                         </Button>
                       )}
                     </Box>
@@ -583,7 +584,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
                 <>
                   {attrFields.length > 0 && (
                     <>
-                      <SectionTitle>属性</SectionTitle>
+                      <SectionTitle>{i18n.t("editor:TreeListEditor.s_22")}</SectionTitle>
                       {/* gap 1.5=12px：shrink 悬浮 label 上浮约 9px，字段间距必须大于它才不重叠 */}
                       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                         {attrFields.map(renderFieldRow)}
@@ -593,7 +594,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
                   {/* 数据列（tree-table：按列定义派生，业务值直接填 → 画布/发布即时可见） */}
                   {columnFields.length > 0 && (
                     <>
-                      <SectionTitle>数据列</SectionTitle>
+                      <SectionTitle>{i18n.t("editor:TreeListEditor.s_23")}</SectionTitle>
                       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                         {columnFields.map(renderFieldRow)}
                       </Box>
@@ -607,7 +608,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
             {hasKids && (
               <Box sx={{ mt: 1, display: "flex", flexDirection: "column", gap: 1 }}>
                 {kids.map((kid, i) => {
-                  const klabel = String(kid[labelKey] ?? `节点${i + 1}`);
+                  const klabel = String(kid[labelKey] ?? i18n.t("editor:TreeListEditor.t_10", { p0: i + 1 }));
                   return (
                     <TreeNodeRow
                       key={`${path}/${klabel}`}
@@ -651,7 +652,7 @@ const TreeNodeRow = memo(function TreeNodeRow({
                   "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
                 }}
               >
-                {cfg.addChildLabel ?? "添加子节点"}
+                {cfg.addChildLabel ?? i18n.t("editor:TreeListEditor.s_25")}
               </Button>
             )}
           </Box>
@@ -681,7 +682,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
         key: c.field,
         label: c.header || c.field,
         type: "text" as const,
-        help: `数据列「${c.header || c.field}」的取值：填什么，树形表格该列就显示什么`,
+        help: i18n.t("editor:TreeListEditor.t_12", { p0: c.header || c.field }),
       }));
   }, [cfg.dataColumnsKey, componentConfig, nodeFields]);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -804,7 +805,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
         const p = prefix ? `${prefix}/${label}` : label;
         if (p === parentPath) {
           const kids = [...((n[childrenKey] as TreeItem[] | undefined) ?? [])];
-          const newLabel = `新节点${kids.length + 1}`;
+          const newLabel = i18n.t("editor:TreeListEditor.t_13", { p0: kids.length + 1 });
           kids.push({ [labelKey]: newLabel });
           return { ...n, [childrenKey]: kids };
         }
@@ -874,7 +875,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
       {/* 统计条 */}
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, px: 0.5, pt: 0.25 }}>
         <Typography sx={{ fontSize: 10, fontWeight: 600, color: "text.secondary", letterSpacing: 0.2 }}>
-          节点结构
+          {i18n.t("editor:TreeListEditor.t_36")}
         </Typography>
         <Box sx={{ flex: 1 }} />
         {(() => {
@@ -890,7 +891,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
           walk(nodes, 1);
           return (
             <Typography sx={{ fontSize: 10, color: "text.disabled" }}>
-              {count} 个节点{maxDepth > 1 ? ` · ${maxDepth} 层` : ""}
+              {i18n.t("editor:TreeListEditor.t_39", { p0: count })}{maxDepth > 1 ? i18n.t("editor:TreeListEditor.t_14", { p0: maxDepth }) : ""}
             </Typography>
           );
         })()}
@@ -913,9 +914,9 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
           return (
             <Typography
               sx={{ fontSize: 9.5, color: "warning.main", whiteSpace: "nowrap" }}
-              title="同级存在重名节点：编辑定位与画布联动会命中第一个同名节点，建议改名区分"
+              title={i18n.t("editor:TreeListEditor.s_29")}
             >
-              ⚠ {dup} 处重名
+              {i18n.t("editor:TreeListEditor.t_37", { p0: dup })}
             </Typography>
           );
         })()}
@@ -929,12 +930,12 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
           }}
         >
           <Typography sx={{ fontSize: 12, color: "text.disabled", fontStyle: "italic" }}>
-            还没有节点
+            {i18n.t("editor:TreeListEditor.t_38")}
           </Typography>
         </Box>
       ) : (
         nodes.map((n, i) => {
-          const label = String(n[labelKey] ?? `节点${i + 1}`);
+          const label = String(n[labelKey] ?? i18n.t("editor:TreeListEditor.t_10", { p0: i + 1 }));
           return (
             <TreeNodeRow
               key={label}
@@ -967,7 +968,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
         fullWidth
         startIcon={<AddIcon sx={{ fontSize: 14 }} />}
         onClick={() => {
-          const next = [...nodes, { [labelKey]: `新节点${nodes.length + 1}` }];
+          const next = [...nodes, { [labelKey]: i18n.t("editor:TreeListEditor.t_13", { p0: nodes.length + 1 }) }];
           emit(next);
         }}
         sx={{
@@ -980,7 +981,7 @@ export function TreeListEditor({ value, onChange, field, componentId, componentC
           "&:hover": { borderColor: "primary.main", bgcolor: "background.paper" },
         }}
       >
-        {cfg.addRootLabel ?? "添加根节点"}
+        {cfg.addRootLabel ?? i18n.t("editor:TreeListEditor.s_33")}
       </Button>
     </Box>
   );

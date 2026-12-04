@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -99,7 +100,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
   // 排除表避开本面板已渲染的取数键，避免重复输入框。
   const mappingFields = schemaFields.filter(
     (f) =>
-      f.group === "数据源" &&
+      f.group === i18n.t("editor:ComponentApiSection.s_1") &&
       f.type === "text" &&
       f.key.startsWith("api") &&
       !API_MAPPING_RENDERED_KEYS.has(f.key) &&
@@ -265,7 +266,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
   return (
     <Box>
       <SectionHeader
-        title={`当前组件 · 接口绑定`}
+        title={i18n.t(`editor:ComponentApiSection.t_2`)}
         icon={<LinkIcon sx={{ fontSize: 16 }} />}
         expanded={selExpanded}
         onToggle={() => setSelExpanded(!selExpanded)}
@@ -273,17 +274,17 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
           selComponent ? (
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", fontStyle: "italic", flexShrink: 0 }}>
-                仅当前组件
+                {i18n.t(`editor:ComponentApiSection.t_51`)}
               </Typography>
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 100 }}>
                 {selComponent.name}
               </Typography>
               {linkedEvents.length > 0 && (
-                <Tooltip title={`${linkedEvents.length} 个事件调用或依赖此接口`} arrow placement="top">
+                <Tooltip title={i18n.t(`editor:ComponentApiSection.t_3`, { p0: linkedEvents.length })} arrow placement="top">
                   <Chip
                     icon={<BoltIcon sx={{ fontSize: 12 }} />}
                     size="small"
-                    label={`关联 ${linkedEvents.length} 事件`}
+                    label={i18n.t(`editor:ComponentApiSection.t_4`, { p0: linkedEvents.length })}
                     sx={{ fontSize: 9.5, height: 18, bgcolor: "action.selected", color: "primary.main" }}
                   />
                 </Tooltip>
@@ -305,7 +306,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
             <>
               {/* 数据来源：档位与显隐全部来自组件 schema（不再硬编码 static/api） */}
               {modeOptions.length > 0 && !isHidden("dataMode") && (
-                <SettingRow label="数据来源">
+                <SettingRow label={i18n.t("editor:ComponentApiSection.s_5")}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
                     {modeOptions.map((m) => (
                       <Chip
@@ -326,7 +327,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   本 Tab 的分工是「顶部定义接口 → 这里绑定组件」，不再把整站 URL 塞进组件。 */}
               {bindingVisible && (
                 <>
-                  <SettingRow label="绑定接口">
+                  <SettingRow label={i18n.t("editor:ComponentApiSection.s_6")}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <GlobalDataSourceSelect
                         value={String(selCfg.dataSourceId ?? "")}
@@ -335,21 +336,21 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                     </Box>
                   </SettingRow>
                   {fieldKey && !isHidden(fieldKey) && (
-                    <SettingRow label="数据字段">
+                    <SettingRow label={i18n.t("editor:ComponentApiSection.s_7")}>
                       <TextField
                         size="small"
                         value={compFieldInput}
                         onChange={(e) => setCompFieldInput(e.target.value)}
                         onBlur={commitCompField}
-                        placeholder="如 orderDate（留空取整个数据）"
+                        placeholder={i18n.t("editor:ComponentApiSection.s_8")}
                         sx={{ flex: 1, minWidth: 0, ...inputSx }}
                       />
                     </SettingRow>
                   )}
                   <Hint>
                     {selCfg.dataSourceId
-                      ? "本组件数据取自该接口；顶部「接口定义」改路径/方法后所有绑定组件一起生效。"
-                      : "从顶部「接口定义」选一条接口绑定，或切到「接口读取」直接填组件本地接口。"}
+                      ? i18n.t("editor:ComponentApiSection.s_9")
+                      : i18n.t("editor:ComponentApiSection.s_10")}
                   </Hint>
                 </>
               )}
@@ -357,11 +358,11 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               {apiLocalVisible && (
                 <>
               {/* 服务器根地址（只读，来自「我的网站 → 全局配置」） */}
-              <SettingRow label="服务器根地址">
+              <SettingRow label={i18n.t("editor:ComponentApiSection.s_11")}>
                 <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 0.75 }}>
                   <Typography
                     variant="caption"
-                    title={config.baseUrl || "未配置"}
+                    title={config.baseUrl || i18n.t("editor:ComponentApiSection.s_12")}
                     sx={{
                       fontFamily: "monospace",
                       fontSize: 10.5,
@@ -373,21 +374,21 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                       minWidth: 0,
                     }}
                   >
-                    {config.baseUrl || "未配置"}
+                    {config.baseUrl || i18n.t("editor:ComponentApiSection.s_13")}
                   </Typography>
                   <Chip
                     size="small"
-                    label="全局配置"
+                    label={i18n.t("editor:ComponentApiSection.s_14")}
                     sx={{ height: 16, fontSize: 9, "& .MuiChip-label": { px: 0.6 }, flexShrink: 0 }}
                   />
                 </Box>
               </SettingRow>
               <Hint>
-                根地址在「我的网站 → 全局配置」统一维护；这里只配当前组件要调用的**具体接口路径**。
+                {i18n.t(`editor:ComponentApiSection.t_52`)}
               </Hint>
 
               {/* 接口方式 + 地址 */}
-              <SettingRow label="接口地址">
+              <SettingRow label={i18n.t("editor:ComponentApiSection.s_15")}>
                 <TextField
                   select
                   size="small"
@@ -408,25 +409,25 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   value={compUrlInput}
                   onChange={(e) => setCompUrlInput(e.target.value)}
                   onBlur={commitCompUrl}
-                  placeholder="/api/users（相对根地址）或完整 URL"
+                  placeholder={i18n.t("editor:ComponentApiSection.s_16")}
                   sx={{ flex: 1, minWidth: 0, ...inputSx }}
                 />
               </SettingRow>
               <Hint>
                 {selCfg.apiUrl && /^https?:\/\//i.test(String(selCfg.apiUrl))
-                  ? "完整 URL 直连，不受全局基地址影响。"
+                  ? i18n.t("editor:ComponentApiSection.s_17")
                   : selCfg.apiUrl
-                    ? `相对路径，将自动拼接全局基地址（${config.baseUrl || "未配置基地址"}）。`
-                    : "填写完整网址或相对路径；留空则用全局基地址兜底。"}
+                    ? i18n.t(`editor:ComponentApiSection.t_19`, { p0: config.baseUrl || i18n.t("editor:ComponentApiSection.s_18") })
+                    : i18n.t("editor:ComponentApiSection.s_20")}
               </Hint>
 
-              <SettingRow label="数据取值路径">
+              <SettingRow label={i18n.t("editor:ComponentApiSection.s_21")}>
                 <TextField
                   size="small"
                   value={compPathInput}
                   onChange={(e) => setCompPathInput(e.target.value)}
                   onBlur={commitCompPath}
-                  placeholder="如 data.list（返回数组的字段路径）"
+                  placeholder={i18n.t("editor:ComponentApiSection.s_22")}
                   sx={{ flex: 1, minWidth: 0, ...inputSx }}
                 />
                 <TextField
@@ -435,21 +436,21 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   value={compIntervalInput}
                   onChange={(e) => setCompIntervalInput(e.target.value)}
                   onBlur={commitCompInterval}
-                  placeholder="轮询"
+                  placeholder={i18n.t("editor:ComponentApiSection.s_23")}
                   sx={{ width: 84, ...inputSx }}
                   slotProps={{ htmlInput: { min: 0 } }}
                 />
               </SettingRow>
               <Hint>
-                数字为轮询间隔（秒）：0 = 只在页面加载时取一次；路径与「接口定义」的响应取值路径同规则，留空取整个响应。
+                {i18n.t(`editor:ComponentApiSection.t_53`)}
               </Hint>
 
               {/* 认证三级 */}
-              <SettingRow label="认证方式">
+              <SettingRow label={i18n.t("editor:ComponentApiSection.s_24")}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
                   <Chip
                     size="small"
-                    label={`跟随全局 · ${config.authEnabled ? "开" : "关"}`}
+                    label={i18n.t(`editor:ComponentApiSection.t_27`, { p0: config.authEnabled ? i18n.t("editor:ComponentApiSection.s_25") : i18n.t("editor:ComponentApiSection.s_26") })}
                     variant={selAuthRaw == null ? "filled" : "outlined"}
                     color={selAuthRaw == null ? "primary" : "default"}
                     onClick={() => setCompAuth(null)}
@@ -457,7 +458,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   />
                   <Chip
                     size="small"
-                    label="强制认证"
+                    label={i18n.t("editor:ComponentApiSection.s_28")}
                     color={selAuthRaw === true ? "warning" : "default"}
                     variant={selAuthRaw === true ? "filled" : "outlined"}
                     onClick={() => setCompAuth(true)}
@@ -465,7 +466,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   />
                   <Chip
                     size="small"
-                    label="强制不认证"
+                    label={i18n.t("editor:ComponentApiSection.s_29")}
                     color={selAuthRaw === false ? "default" : "default"}
                     variant={selAuthRaw === false ? "filled" : "outlined"}
                     onClick={() => setCompAuth(false)}
@@ -475,8 +476,8 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               </SettingRow>
               <Typography variant="caption" sx={{ color: selAuthEffective ? "warning.main" : "text.disabled", fontSize: 10, lineHeight: 1.5, px: 0.5 }}>
                 {selAuthEffective
-                  ? "运行时将自动注入认证 Token（来自登录组件）"
-                  : "此接口按公开访问处理，不注入认证 Token"}
+                  ? i18n.t("editor:ComponentApiSection.s_30")
+                  : i18n.t("editor:ComponentApiSection.s_31")}
               </Typography>
 
               {/* 表格专用决策段（schema 驱动：组件声明 apiColumns / rowFilters 键且未 hidden 才渲染，
@@ -486,7 +487,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               {fieldOf("apiColumns") && !isHidden("apiColumns") && (
                 <Box sx={{ mt: 1 }}>
                   <SectionHeader
-                    title="列识别与勾选"
+                    title={i18n.t("editor:ComponentApiSection.s_32")}
                     icon={<ViewColumnIcon sx={{ fontSize: 16 }} />}
                     expanded={colsExpanded}
                     onToggle={() => setColsExpanded(!colsExpanded)}
@@ -511,7 +512,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               {fieldOf("rowFilters") && !isHidden("rowFilters") && (
                 <Box sx={{ mt: 1 }}>
                   <SectionHeader
-                    title="行过滤"
+                    title={i18n.t("editor:ComponentApiSection.s_33")}
                     icon={<FilterListIcon sx={{ fontSize: 16 }} />}
                     expanded={rowFilterExpanded}
                     onToggle={() => setRowFilterExpanded(!rowFilterExpanded)}
@@ -550,15 +551,14 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               })}
               {mappingFields.length > 0 && (
                 <Hint>
-                  接口响应里的字段名。留空按内置回退链自动识别：取值 value→id、显示 label→name→text、
-                  子级 children→items。
+                  {i18n.t(`editor:ComponentApiSection.t_54`)}
                 </Hint>
               )}
 
               {/* 图表接口数据映射（schema 里 type:"chart-api-mapper" 的字段，group「数据源」）。
                   属性栏把「数据源」整组过滤掉（产品决策：数据接入统一在 API 面板），所以图表族的
                   「把后端任意返回 JSON 对应到本图」这一步在本面板落地。字段自身 hidden 已含
-                  `dataMode!=="api" || dataSourceId 已绑` 的判据，与属性栏同源；非图表组件无此字段
+                  i18n.t(`editor:ComponentApiSection.t_34`) 的判据，与属性栏同源；非图表组件无此字段
                   → mapperField 为空整段不渲染（不给别的组件放假控件）。写回走 config 的
                   chartMap* 三键，编辑区与发布端两端同构消费（见 chartMappingShapes.ts /
                   applyChartMapping.ts）。 */}
@@ -570,7 +570,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                 return (
                   <Box sx={{ mt: 1 }}>
                     <SectionHeader
-                      title={mapperField.label || "接口数据映射"}
+                      title={mapperField.label || i18n.t("editor:ComponentApiSection.s_35")}
                       icon={<TuneIcon sx={{ fontSize: 16 }} />}
                       expanded={chartMapExpanded}
                       onToggle={() => setChartMapExpanded(!chartMapExpanded)}
@@ -595,14 +595,14 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               {supportsReqExtras && (
                 <Box sx={{ mt: 0.5 }}>
                   <SectionHeader
-                    title="高级请求"
+                    title={i18n.t("editor:ComponentApiSection.s_36")}
                     icon={<TuneIcon sx={{ fontSize: 16 }} />}
                     expanded={advExpanded}
                     onToggle={() => setAdvExpanded(!advExpanded)}
                     extra={
                       compExtrasConfigured ? (
                         <Typography variant="caption" sx={{ fontSize: 10, color: "primary.main", fontWeight: 700 }}>
-                          已配置
+                          {i18n.t(`editor:ComponentApiSection.t_55`)}
                         </Typography>
                       ) : undefined
                     }
@@ -610,7 +610,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   <Collapse in={advExpanded} unmountOnExit>
                     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, pl: 0.5, pt: 0.5 }}>
                       <Typography variant="caption" sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary" }}>
-                        请求头（与全局默认请求头合并）
+                        {i18n.t(`editor:ComponentApiSection.t_56`)}
                       </Typography>
                       {compHeaderRows.map((row, i) => (
                         <Box key={i} sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
@@ -630,7 +630,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                             placeholder="Value"
                             sx={{ flex: 1, minWidth: 0, ...inputSx }}
                           />
-                          <Tooltip title="删除">
+                          <Tooltip title={i18n.t("editor:ComponentApiSection.s_37")}>
                             <IconButton
                               size="small"
                               onClick={() => removeCompHeaderRow(i)}
@@ -648,13 +648,13 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                         onClick={addCompHeaderRow}
                         sx={{ textTransform: "none", fontSize: 12, alignSelf: "flex-start" }}
                       >
-                        添加请求头
+                        {i18n.t(`editor:ComponentApiSection.t_57`)}
                       </Button>
 
                       <Divider sx={{ my: 0.5 }} />
 
                       <Typography variant="caption" sx={{ fontSize: 10.5, fontWeight: 700, color: "text.secondary" }}>
-                        请求体（仅非 GET/HEAD 请求发送）
+                        {i18n.t(`editor:ComponentApiSection.t_58`)}
                       </Typography>
                       <TextField
                         size="small"
@@ -670,7 +670,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                         sx={{ "& .MuiInputBase-input": { fontSize: 12, fontFamily: "monospace" } }}
                       />
                       <Hint>
-                        请求头按行填写，键为空的行会被忽略；请求体填 JSON 文本。校验不通过时发布端会忽略该配置。
+                        {i18n.t(`editor:ComponentApiSection.t_59`)}
                       </Hint>
                     </Box>
                   </Collapse>
@@ -682,7 +682,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                 <Box sx={{ mt: 0.5, borderTop: 1, borderColor: "divider", pt: 1, pl: 0.5 }}>
                   <Typography variant="caption" sx={{ fontSize: 10.5, fontWeight: 700, color: "text.primary", display: "flex", alignItems: "center", gap: 0.5 }}>
                     <BoltIcon sx={{ fontSize: 12, color: "primary.main" }} />
-                    关联 {linkedEvents.length} 个事件（调用或刷新依赖）
+                    {i18n.t(`editor:ComponentApiSection.t_60`, { p0: linkedEvents.length })}
                   </Typography>
                   <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, mt: 0.5 }}>
                     {linkedEvents.map((b) => {
@@ -691,14 +691,14 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                         ? (b.params.refreshSourceIds as string[])
                         : [];
                       const isRefreshDep = refreshIds.includes(selComponent?.id ?? "");
-                      const rel = isRefreshDep && src ? `${src.name} · 成功后刷新本接口` : `${src?.name ?? b.sourceComponentId} · 调用本接口`;
+                      const rel = isRefreshDep && src ? i18n.t(`editor:ComponentApiSection.t_38`, { p0: src.name }) : i18n.t(`editor:ComponentApiSection.t_39`, { p0: src?.name ?? b.sourceComponentId });
                       return (
                         <Box key={b.id} sx={{ display: "flex", alignItems: "center", gap: 0.5, fontSize: 10, color: "text.secondary" }}>
                           <BoltIcon sx={{ fontSize: 10, flexShrink: 0 }} />
                           <Typography variant="caption" sx={{ fontSize: 10, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {rel}
                           </Typography>
-                          <Tooltip title="前往事件 Tab 定位此绑定" arrow placement="top">
+                          <Tooltip title={i18n.t("editor:ComponentApiSection.s_40")} arrow placement="top">
                             <IconButton size="small" onClick={() => navigateToEvent(b.id)} sx={{ p: 0.25 }}>
                               <ArrowForwardIcon sx={{ fontSize: 12 }} />
                             </IconButton>
@@ -716,8 +716,8 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
               {!bindingVisible && !apiLocalVisible && (
                 <Hint>
                   {modeOptions.length === 0 && !supportsDatasource
-                    ? "该组件不支持数据接入配置。"
-                    : "静态数据：使用组件自身默认值。切到「接口读取」为当前组件配置具体 API（服务器根地址在「我的网站 → 全局配置」）。"}
+                    ? i18n.t("editor:ComponentApiSection.s_41")
+                    : i18n.t("editor:ComponentApiSection.s_42")}
                 </Hint>
               )}
 
@@ -730,7 +730,7 @@ export function ComponentApiSection({ componentId, onNavigateToEvent }: Componen
                   onClick={() => compUpdate({ dataMode: "static", dataSourceId: "" })}
                   sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 10.5, color: "text.secondary" }}
                 >
-                  切回静态数据
+                  {i18n.t(`editor:ComponentApiSection.t_61`)}
                 </Button>
               )}
             </>
@@ -820,7 +820,7 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
           return endpoint;
         })();
 
-        if (!displayEndpoint) continue; // 没有实际 endpoint 的跳过
+        if (!displayEndpoint) continue;    // 没有实际 endpoint 的跳过
 
         const key = `${method} ${displayEndpoint}`;
         if (!groups[key]) {
@@ -876,10 +876,10 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
     return (
       <Box sx={{ p: 2, textAlign: "center" }}>
         <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 600, color: "text.secondary", display: "block", mb: 1 }}>
-          尚未接入任何接口
+          {i18n.t(`editor:ComponentApiSection.t_62`)}
         </Typography>
         <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.6 }}>
-          选择一个组件 → 切到「接口读取」，填它要调用的具体接口路径（服务器根地址在「我的网站 → 全局配置」）。
+          {i18n.t(`editor:ComponentApiSection.t_63`)}
         </Typography>
       </Box>
     );
@@ -891,18 +891,18 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
       <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
         <Chip
           size="small"
-          label={`${totalWithApi} 组件已接接口`}
+          label={i18n.t(`editor:ComponentApiSection.t_43`, { p0: totalWithApi })}
           sx={{ fontSize: 10, height: 22, bgcolor: "action.selected" }}
         />
         <Chip
           size="small"
-          label={`${totalEndpoints} 个独立 endpoint`}
+          label={i18n.t(`editor:ComponentApiSection.t_44`, { p0: totalEndpoints })}
           sx={{ fontSize: 10, height: 22 }}
         />
         {totalBound > 0 && (
           <Chip
             size="small"
-            label={`${totalBound} 复用已定义接口`}
+            label={i18n.t(`editor:ComponentApiSection.t_45`, { p0: totalBound })}
             color="info"
             variant="outlined"
             sx={{ fontSize: 10, height: 22 }}
@@ -915,7 +915,7 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
         <Table size="small" stickyHeader sx={{ "& .MuiTableCell-root": { py: 0.5, fontSize: 11 } }}>
           <TableBody>
             {endpointList.map((row) => {
-              const authLabel = row.authEnabled === null ? "跟随" : row.authEnabled ? "开" : "关";
+              const authLabel = row.authEnabled === null ? i18n.t("editor:ComponentApiSection.s_46") : row.authEnabled ? i18n.t("editor:ComponentApiSection.s_47") : i18n.t("editor:ComponentApiSection.s_48");
               const authColor = row.authEnabled === true ? "warning.main" : row.authEnabled === false ? "text.disabled" : "primary.main";
               return (
                 <TableRow
@@ -962,12 +962,12 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
                   </TableCell>
                   <TableCell sx={{ width: 44, textAlign: "center" }}>
                     {row.boundToSource && (
-                      <Chip size="small" label="源" sx={{ fontSize: 8, height: 16, bgcolor: "info.dark", color: "white" }} />
+                      <Chip size="small" label={i18n.t("editor:ComponentApiSection.s_49")} sx={{ fontSize: 8, height: 16, bgcolor: "info.dark", color: "white" }} />
                     )}
                   </TableCell>
                   <TableCell sx={{ width: 60, textAlign: "center" }}>
                     {row.linkedEventCount > 0 ? (
-                      <Tooltip title={`${row.linkedEventCount} 个事件调用此接口 — 点击查看`} arrow placement="top">
+                      <Tooltip title={i18n.t(`editor:ComponentApiSection.t_50`, { p0: row.linkedEventCount })} arrow placement="top">
                         <IconButton
                           size="small"
                           onClick={(e) => {
@@ -990,7 +990,7 @@ function InterfaceOverview({ allComponents, baseUrl, onPickComponent, onNavigate
         </Table>
       </TableContainer>
       <Hint>
-        点击 endpoint 行或消费者 chip 可选中对应组件；端点相同的组件会被合并显示。
+        {i18n.t(`editor:ComponentApiSection.t_64`)}
       </Hint>
     </Box>
   );

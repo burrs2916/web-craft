@@ -103,43 +103,43 @@ export function chartAuxFields(opts: ChartAuxFieldOptions = {}): ConfigField[] {
  * 发布端 `codegen/components/echarts.ts` 运行时同名 `applyAxisCfg` —— 两端逐 key 同构。
  */
 export function chartAxisFields(mode: ChartAxisMode = "cat-value"): ConfigField[] {
-  const AXIS_GROUP = "坐标系";
+  const AXIS_GROUP = i18n.t("editor:chartCommonFields.s_1");
   const fields: ConfigField[] = [
-    { key: "showXAxis", label: mode === "cat-value" ? "显示 X 轴（类目轴）" : mode === "dual-cat" ? "显示 X 轴（类目）" : "显示 X 轴", type: "toggle", group: AXIS_GROUP },
+    { key: "showXAxis", label: mode === "cat-value" ? i18n.t("editor:chartCommonFields.s_2") : mode === "dual-cat" ? i18n.t("editor:chartCommonFields.s_3") : i18n.t("editor:chartCommonFields.s_4"), type: "toggle", group: AXIS_GROUP },
     { key: "xAxisName", label: i18n.t("editor:chartCommonFields.label_X_轴名称_26"), type: "text", group: AXIS_GROUP },
   ];
   if (mode === "dual-value") {
     fields.push(
-      { key: "xAxisMin", label: i18n.t("editor:chartCommonFields.label_X_轴最小值_27"), type: "number", group: AXIS_GROUP, help: "留空 = 按数据自动定范围" },
+      { key: "xAxisMin", label: i18n.t("editor:chartCommonFields.label_X_轴最小值_27"), type: "number", group: AXIS_GROUP, help: i18n.t("editor:chartCommonFields.help_5") },
       { key: "xAxisMax", label: i18n.t("editor:chartCommonFields.label_X_轴最大值_28"), type: "number", group: AXIS_GROUP },
       { key: "xAxisLabelColor", label: i18n.t("editor:chartCommonFields.label_X_轴标签颜色_29"), type: "color", group: AXIS_GROUP },
     );
   }
   fields.push(
-    { key: "axisLabelRotate", label: mode === "dual-value" ? "X 轴标签旋转" : "类目标签旋转", type: "number", min: 0, max: 90, group: AXIS_GROUP, help: "类目太长时转 30°~45° 避免叠字" },
+    { key: "axisLabelRotate", label: mode === "dual-value" ? i18n.t("editor:chartCommonFields.s_7") : i18n.t("editor:chartCommonFields.s_8"), type: "number", min: 0, max: 90, group: AXIS_GROUP, help: i18n.t("editor:chartCommonFields.help_6") },
   );
   if (mode !== "dual-value") {
     fields.push({
-      key: "catLabelColor", label: mode === "dual-cat" ? "类目轴标签颜色（两轴同色）" : "类目轴标签颜色",
+      key: "catLabelColor", label: mode === "dual-cat" ? i18n.t("editor:chartCommonFields.s_9") : i18n.t("editor:chartCommonFields.s_10"),
       type: "color", group: AXIS_GROUP,
     });
   }
   fields.push(
-    { key: "showYAxis", label: mode === "cat-value" ? "显示 Y 轴（数值轴）" : mode === "dual-cat" ? "显示 Y 轴（类目）" : "显示 Y 轴", type: "toggle", group: AXIS_GROUP },
+    { key: "showYAxis", label: mode === "cat-value" ? i18n.t("editor:chartCommonFields.s_11") : mode === "dual-cat" ? i18n.t("editor:chartCommonFields.s_12") : i18n.t("editor:chartCommonFields.s_13"), type: "toggle", group: AXIS_GROUP },
     { key: "yAxisName", label: i18n.t("editor:chartCommonFields.label_Y_轴名称_30"), type: "text", group: AXIS_GROUP },
   );
   if (mode === "dual-value") {
     fields.push(
-      { key: "yAxisMin", label: i18n.t("editor:chartCommonFields.label_Y_轴最小值_31"), type: "number", group: AXIS_GROUP, help: "留空 = 按数据自动定范围" },
+      { key: "yAxisMin", label: i18n.t("editor:chartCommonFields.label_Y_轴最小值_31"), type: "number", group: AXIS_GROUP, help: i18n.t("editor:chartCommonFields.help_14") },
       { key: "yAxisMax", label: i18n.t("editor:chartCommonFields.label_Y_轴最大值_32"), type: "number", group: AXIS_GROUP },
       { key: "yAxisLabelColor", label: i18n.t("editor:chartCommonFields.label_Y_轴标签颜色_33"), type: "color", group: AXIS_GROUP },
       { key: "showSplitLine", label: i18n.t("editor:chartCommonFields.label_显示分隔线_网格_34"), type: "toggle", group: AXIS_GROUP },
     );
   } else if (mode === "dual-cat") {
-    fields.push({ key: "showSplitLine", label: i18n.t("editor:chartCommonFields.label_显示分隔线_单元格网格_35"), type: "toggle", group: AXIS_GROUP, help: "类目轴默认不画分隔线；开启后按类目出网格" });
+    fields.push({ key: "showSplitLine", label: i18n.t("editor:chartCommonFields.label_显示分隔线_单元格网格_35"), type: "toggle", group: AXIS_GROUP, help: i18n.t("editor:chartCommonFields.help_15") });
   } else {
     fields.push(
-      { key: "yAxisMin", label: i18n.t("editor:chartCommonFields.label_数值轴最小值_36"), type: "number", group: AXIS_GROUP, help: "留空 = 按数据自动定范围" },
+      { key: "yAxisMin", label: i18n.t("editor:chartCommonFields.label_数值轴最小值_36"), type: "number", group: AXIS_GROUP, help: i18n.t("editor:chartCommonFields.help_16") },
       { key: "yAxisMax", label: i18n.t("editor:chartCommonFields.label_数值轴最大值_37"), type: "number", group: AXIS_GROUP },
       { key: "showSplitLine", label: i18n.t("editor:chartCommonFields.label_显示分隔线_数值轴网格_38"), type: "toggle", group: AXIS_GROUP },
       { key: "valueLabelColor", label: i18n.t("editor:chartCommonFields.label_数值轴标签颜色_39"), type: "color", group: AXIS_GROUP },
@@ -293,17 +293,17 @@ export interface ChartAnnotationFieldOptions {
  * 发布端运行时同名孪生 —— 两端逐 key 同构（契约锁 echart-annotation.test.ts）。
  */
 export function chartAnnotationFields(opts: ChartAnnotationFieldOptions): ConfigField[] {
-  const { dims, group = "视觉样式" } = opts;
+  const { dims, group = i18n.t("editor:chartCommonFields.s_17") } = opts;
   const onChild = (c: Record<string, unknown>) => c.showAnnotation !== true;
   return [
     {
-      key: "showAnnotation", label: opts.toggleLabel ?? "显示数值标注", type: "toggle", group,
-      help: "在每个数据位旁写出所选数值。这类图形没有原生数据标签，标注由渲染端单独绘制（不进提示框与图例）",
+      key: "showAnnotation", label: opts.toggleLabel ?? i18n.t("editor:chartCommonFields.s_18"), type: "toggle", group,
+      help: i18n.t("editor:chartCommonFields.help_19"),
     },
     {
-      key: "annotationDim", label: opts.dimLabel ?? "标注哪个数", type: "select", group,
+      key: "annotationDim", label: opts.dimLabel ?? i18n.t("editor:chartCommonFields.s_20"), type: "select", group,
       options: [...dims], hidden: onChild,
-      help: "列表第一项就是只开开关时标出的那个数",
+      help: i18n.t("editor:chartCommonFields.help_21"),
     },
     { key: "annotationPosition", label: i18n.t("editor:chartCommonFields.label_标注位置_82"), type: "select", group, options: [...CHART_ANNOTATION_POSITIONS], hidden: onChild },
     { key: "annotationColor", label: i18n.t("editor:chartCommonFields.label_标注颜色_83"), type: "color", group, hidden: onChild },
@@ -354,17 +354,17 @@ export interface ChartLabelFieldOptions {
  * 缺省 = 原行为：一个键都不写时两端都对 series 一个键都不加。
  */
 export function chartLabelFields(opts: ChartLabelFieldOptions = {}): ConfigField[] {
-  const { positions, defaultOn = false, withRotate = false, group = "视觉样式" } = opts;
+  const { positions, defaultOn = false, withRotate = false, group = i18n.t("editor:chartCommonFields.s_22") } = opts;
   // 默认开的图：没写 showLabel 时标签是显示的 → 只有显式 false 才收起子项（否则用户会看到
   // 「面板上根本没有这一项，但画面有标签」的撒谎面板）。默认关的图反之。
   const offChild = (c: Record<string, unknown>) => (defaultOn ? c.showLabel === false : c.showLabel !== true);
   const fields: ConfigField[] = [
     {
       key: "showLabel",
-      label: opts.toggleLabel ?? "显示数值标签",
+      label: opts.toggleLabel ?? i18n.t("editor:chartCommonFields.s_23"),
       type: "toggle",
       group,
-      help: defaultOn ? "默认显示；关掉后该图不再画这些数据文字" : "打开后在每个数据位上画出数值/名称",
+      help: defaultOn ? i18n.t("editor:chartCommonFields.s_24") : i18n.t("editor:chartCommonFields.s_25"),
     },
   ];
   if (positions && positions.length) {
@@ -372,17 +372,17 @@ export function chartLabelFields(opts: ChartLabelFieldOptions = {}): ConfigField
   }
   if (opts.contents && opts.contents.length) {
     fields.push({
-      key: "labelContent", label: opts.contentLabel ?? "标签内容", type: "select", group,
+      key: "labelContent", label: opts.contentLabel ?? i18n.t("editor:chartCommonFields.s_26"), type: "select", group,
       options: [...opts.contents], hidden: offChild,
-      help: "这一项决定每个标签上打的是哪个数（列表第一项就是只开开关时的画面）",
+      help: i18n.t("editor:chartCommonFields.help_27"),
     });
   }
   if (withRotate) {
-    fields.push({ key: "labelRotate", label: i18n.t("editor:chartCommonFields.label_文字走向_89"), type: "select", group, options: ROTATE_OPTIONS, hidden: offChild, help: "扇形排布时文字沿半径还是沿切线" });
+    fields.push({ key: "labelRotate", label: i18n.t("editor:chartCommonFields.label_文字走向_89"), type: "select", group, options: ROTATE_OPTIONS, hidden: offChild, help: i18n.t("editor:chartCommonFields.help_28") });
   }
   fields.push(
-    { key: "labelColor", label: opts.colorLabel ?? "标签颜色", type: "color", group, hidden: offChild },
-    { key: "labelFontSize", label: opts.fontSizeLabel ?? "标签字号", type: "number", min: 8, max: 40, group, hidden: offChild },
+    { key: "labelColor", label: opts.colorLabel ?? i18n.t("editor:chartCommonFields.s_29"), type: "color", group, hidden: offChild },
+    { key: "labelFontSize", label: opts.fontSizeLabel ?? i18n.t("editor:chartCommonFields.s_30"), type: "number", min: 8, max: 40, group, hidden: offChild },
   );
   return fields;
 }
@@ -420,7 +420,7 @@ export const CHART_API_MAPPER_FIELD: ConfigField = {
   type: "chart-api-mapper",
   group: i18n.t("editor:chartCommonFields.group_数据源_124"),
   hidden: (c) => Boolean(c.dataSourceId) || (c.dataMode ?? "static") !== "api",
-  help: "把后端任意返回的 JSON 对应到图表：拉回来自动认，看一眼预览对不对，不对再点两下改",
+  help: i18n.t("editor:chartCommonFields.help_31"),
 };
 
 /**
@@ -473,36 +473,36 @@ export interface ChartLinkFieldOptions {
  * 键名沿用家族既有口径：lineColor / lineWidth 与折线族、航线图、平行坐标同一能力同一键。
  */
 export function chartLinkFields(opts: ChartLinkFieldOptions = {}): ConfigField[] {
-  const group = opts.group ?? "视觉样式";
+  const group = opts.group ?? i18n.t("editor:chartCommonFields.s_32");
   const fields: ConfigField[] = [];
   if (opts.modes && opts.modes.length && opts.modeKey) {
     fields.push({
-      key: opts.modeKey, label: opts.modeLabel ?? "连线配色", type: "select", group, options: [...opts.modes],
-      help: "留空 = 出厂观感；选了「统一连线色」后这一项不再生效",
+      key: opts.modeKey, label: opts.modeLabel ?? i18n.t("editor:chartCommonFields.s_33"), type: "select", group, options: [...opts.modes],
+      help: i18n.t("editor:chartCommonFields.help_34"),
     });
   }
   if (opts.color !== false) {
     fields.push({
-      key: "lineColor", label: opts.colorLabel ?? "连线统一色", type: "color", group,
-      help: opts.colorHelp ?? "填了 = 所有连线一个色；留空 = 出厂观感（按主题）",
+      key: "lineColor", label: opts.colorLabel ?? i18n.t("editor:chartCommonFields.s_35"), type: "color", group,
+      help: opts.colorHelp ?? i18n.t("editor:chartCommonFields.s_36"),
     });
   }
   if (opts.width) {
-    fields.push({ key: "lineWidth", label: i18n.t("editor:chartCommonFields.label_连线粗细_103"), type: "number", min: 0, max: 10, step: 0.5, group, help: "留空 = 按画布尺寸自动" });
+    fields.push({ key: "lineWidth", label: i18n.t("editor:chartCommonFields.label_连线粗细_103"), type: "number", min: 0, max: 10, step: 0.5, group, help: i18n.t("editor:chartCommonFields.help_37") });
   }
   if (opts.opacity) {
-    fields.push({ key: "lineOpacity", label: i18n.t("editor:chartCommonFields.label_连线透明度_104"), type: "number", min: 0, max: 1, step: 0.05, group, help: "留空 = 按主题（暗色更透一档）" });
+    fields.push({ key: "lineOpacity", label: i18n.t("editor:chartCommonFields.label_连线透明度_104"), type: "number", min: 0, max: 1, step: 0.05, group, help: i18n.t("editor:chartCommonFields.help_38") });
   }
   if (opts.curveness) {
     fields.push({
       key: "lineCurveness", label: i18n.t("editor:chartCommonFields.label_连线弯曲度_105"), type: "number", min: 0, max: 1, step: 0.1, group,
-      help: "0 = 笔直 / 折线；越大弯得越夸张", hidden: opts.curvenessHidden,
+      help: i18n.t("editor:chartCommonFields.help_39"), hidden: opts.curvenessHidden,
     });
   }
   if (opts.nodeColor) {
     fields.push({
-      key: "nodeColor", label: opts.nodeColorLabel ?? "节点颜色", type: "color", group,
-      help: opts.nodeColorHelp ?? "留空 = 主题主色",
+      key: "nodeColor", label: opts.nodeColorLabel ?? i18n.t("editor:chartCommonFields.s_40"), type: "color", group,
+      help: opts.nodeColorHelp ?? i18n.t("editor:chartCommonFields.s_41"),
     });
   }
   return fields;
@@ -513,10 +513,10 @@ export function chartLinkFields(opts: ChartLinkFieldOptions = {}): ConfigField[]
  * 消费端：编辑区 chartLinkStyleConfig.applyBorderStyle、发布端运行时 applyBorderStyleCfg。
  */
 export function chartBorderFields(opts: { widthLabel?: string; colorLabel?: string; help?: string; group?: string } = {}): ConfigField[] {
-  const group = opts.group ?? "视觉样式";
+  const group = opts.group ?? i18n.t("editor:chartCommonFields.s_42");
   return [
-    { key: "borderWidth", label: opts.widthLabel ?? "描边宽度", type: "number", min: 0, max: 10, step: 0.5, group, help: opts.help ?? "留空 = 出厂观感" },
-    { key: "borderColor", label: opts.colorLabel ?? "描边颜色", type: "color", group, help: opts.help ?? "留空 = 出厂观感" },
+    { key: "borderWidth", label: opts.widthLabel ?? i18n.t("editor:chartCommonFields.s_43"), type: "number", min: 0, max: 10, step: 0.5, group, help: opts.help ?? i18n.t("editor:chartCommonFields.s_44") },
+    { key: "borderColor", label: opts.colorLabel ?? i18n.t("editor:chartCommonFields.s_45"), type: "color", group, help: opts.help ?? i18n.t("editor:chartCommonFields.s_46") },
   ];
 }
 

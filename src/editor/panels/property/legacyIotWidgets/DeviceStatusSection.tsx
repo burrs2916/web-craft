@@ -6,6 +6,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
 import { useDeviceStore } from '../../../../store/deviceStore';
+import i18n from '../../../../core/i18n';
 import { deviceStateMachine, type DeviceStateName } from '../../../../store/deviceStateMachine';
 import type { SceneComponent } from '../../../../types/editor';
 import { CollapsibleSection } from '../CollapsibleSection';
@@ -42,29 +43,29 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
     // 标题与文案分支
     const sectionTitle = isInfrared
-      ? '红外对射状态'
+      ? i18n.t("editor:DeviceStatusSection.s_1")
       : isTouch
-        ? '触控状态'
+        ? i18n.t("editor:DeviceStatusSection.s_2")
         : isDustAlarm
-          ? '粉尘报警状态'
-          : '报警传感器状态';
+          ? i18n.t("editor:DeviceStatusSection.s_3")
+          : i18n.t("editor:DeviceStatusSection.s_4");
     // 触发文案 — 协议上粉尘/烟雾/红外/触控都是 alarmSensors 的一位，
     // 差异仅在物理意义（浓度越限 / 光束遮挡 / 已触控 ...）
     const triggerLabel = isInfrared
       ? triggered
-        ? '光束遮挡'
-        : '对射正常'
+        ? i18n.t("editor:DeviceStatusSection.s_5")
+        : i18n.t("editor:DeviceStatusSection.s_6")
       : isTouch
         ? triggered
-          ? '已触控'
-          : '正常'
+          ? i18n.t("editor:DeviceStatusSection.s_7")
+          : i18n.t("editor:DeviceStatusSection.s_8")
         : isDustAlarm
           ? triggered
-            ? '浓度越限'
-            : '正常'
+            ? i18n.t("editor:DeviceStatusSection.s_9")
+            : i18n.t("editor:DeviceStatusSection.s_10")
           : triggered
-            ? '已触发'
-            : '正常';
+            ? i18n.t("editor:DeviceStatusSection.s_11")
+            : i18n.t("editor:DeviceStatusSection.s_12");
     // 触发指示灯颜色：
     //   红外 — 红外红/深红
     //   触控 — 青/琥珀
@@ -100,11 +101,11 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
       triggered && batteryWarn ? 'both' : triggered ? 'alarm' : batteryWarn ? 'battery' : 'normal';
     const alarmSourceLabel =
       alarmSource === 'both'
-        ? '浓度越限 + 电池欠压'
+        ? i18n.t("editor:DeviceStatusSection.s_13")
         : alarmSource === 'alarm'
-          ? '浓度越限'
+          ? i18n.t("editor:DeviceStatusSection.s_14")
           : alarmSource === 'battery'
-            ? '电池欠压'
+            ? i18n.t("editor:DeviceStatusSection.s_15")
             : '—';
     const alarmSourceColor =
       alarmSource === 'normal' ? 'text.disabled' : alarmSource === 'battery' ? 'warning.main' : 'error.main';
@@ -126,15 +127,15 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
             <Typography
               sx={{ fontSize: 10.5, color: device.online ? 'success.main' : 'text.disabled', fontWeight: 500 }}
             >
-              {device.online ? '在线' : '离线'}
+              {device.online ? i18n.t("editor:DeviceStatusSection.s_16") : i18n.t("editor:DeviceStatusSection.s_17")}
             </Typography>
-            <Typography sx={{ fontSize: 8, color: 'text.disabled', ml: 'auto' }}>继承自分控器</Typography>
+            <Typography sx={{ fontSize: 8, color: 'text.disabled', ml: 'auto' }}>{i18n.t("editor:DeviceStatusSection.s_18")}</Typography>
           </Box>
 
           {/* 触发状态 — 核心指标 */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.25 }}>
             <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>
-              {isInfrared ? '对射状态' : isTouch ? '触控状态' : isDustAlarm ? '浓度状态' : '触发状态'}
+              {isInfrared ? i18n.t("editor:DeviceStatusSection.s_19") : isTouch ? i18n.t("editor:DeviceStatusSection.s_20") : isDustAlarm ? i18n.t("editor:DeviceStatusSection.s_21") : i18n.t("editor:DeviceStatusSection.s_22")}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Box
@@ -170,7 +171,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 告警源细分 — 协议支持 alarm + batteryWarning 两路独立位 */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>告警源</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_23")}</Typography>
             <Typography
               sx={{ fontSize: 9.5, fontWeight: alarmSource === 'normal' ? 400 : 600, color: alarmSourceColor }}
             >
@@ -180,7 +181,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 设备 ID */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>设备ID</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_24")}</Typography>
             <Typography sx={{ fontSize: 9.5, color: 'text.primary', fontFamily: 'monospace' }}>
               {device.deviceId}
             </Typography>
@@ -188,21 +189,21 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 设备名称（用户自定义名 / 别名，协议无此字段，从前端 metadata 读取） */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>设备名称</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_25")}</Typography>
             <Typography
               sx={{
                 fontSize: 9.5,
                 color: (md.alias ?? md.deviceName ?? md.displayName) ? 'text.primary' : 'text.disabled',
               }}
             >
-              {String(md.alias ?? md.deviceName ?? md.displayName ?? '未命名')}
+              {String(md.alias ?? md.deviceName ?? md.displayName ?? i18n.t("editor:DeviceStatusSection.s_26"))}
             </Typography>
           </Box>
 
           {/* 产品 */}
           {product && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>产品</Typography>
+              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_27")}</Typography>
               <Typography sx={{ fontSize: 9.5, color: 'text.primary' }}>{product.productName}</Typography>
             </Box>
           )}
@@ -217,15 +218,15 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
               number,
               { label: string; color: 'success.main' | 'error.main' | 'warning.main' | 'text.disabled' }
             > = {
-              0: { label: '未设置', color: 'text.disabled' },
-              1: { label: '读配置错误', color: 'error.main' },
-              2: { label: '写配置错误', color: 'error.main' },
-              3: { label: '正常', color: 'success.main' },
+              0: { label: i18n.t("editor:DeviceStatusSection.label_28"), color: 'text.disabled' },
+              1: { label: i18n.t("editor:DeviceStatusSection.label_29"), color: 'error.main' },
+              2: { label: i18n.t("editor:DeviceStatusSection.label_30"), color: 'error.main' },
+              3: { label: i18n.t("editor:DeviceStatusSection.label_31"), color: 'success.main' },
             };
             const entry = Number.isFinite(scNum) ? SENSOR_STATUS_CODE[scNum] : undefined;
             return (
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>状态码</Typography>
+                <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_32")}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   {entry && Number.isFinite(scNum) && (
                     <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: entry.color, flexShrink: 0 }} />
@@ -243,7 +244,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
           {/* 父设备（分控器） */}
           {parentDevice && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>所属分控器</Typography>
+              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_33")}</Typography>
               <Typography sx={{ fontSize: 9.5, color: 'text.primary' }}>
                 {parentDevice.productName || parentDevice.deviceId}
               </Typography>
@@ -253,7 +254,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
           {/* 测点标签 */}
           {product?.tags && product.tags.length > 0 && (
             <Box sx={{ mt: 0.25 }}>
-              <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>测点</Typography>
+              <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>{i18n.t("editor:DeviceStatusSection.s_34")}</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.25 }}>
                 {product.tags.map((tag) => (
                   <Chip
@@ -293,31 +294,31 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
     // 标题与文案
     const sectionTitle = isCH4
-      ? '甲烷监测状态'
+      ? i18n.t("editor:DeviceStatusSection.s_35")
       : isCO
-        ? '一氧化碳监测状态'
+        ? i18n.t("editor:DeviceStatusSection.s_36")
         : isDust
-          ? '粉尘浓度监测状态'
+          ? i18n.t("editor:DeviceStatusSection.s_37")
           : isTemp
-            ? '温度监测状态'
+            ? i18n.t("editor:DeviceStatusSection.s_38")
             : isWind
-              ? '风速监测状态'
+              ? i18n.t("editor:DeviceStatusSection.s_39")
               : isWindPress
-                ? '风压监测状态'
-                : '传感器状态';
+                ? i18n.t("editor:DeviceStatusSection.s_40")
+                : i18n.t("editor:DeviceStatusSection.s_41");
     const valueLabel = isCH4
-      ? 'CH4 浓度'
+      ? i18n.t("editor:DeviceStatusSection.s_42")
       : isCO
-        ? 'CO 浓度'
+        ? i18n.t("editor:DeviceStatusSection.s_43")
         : isDust
-          ? '粉尘浓度'
+          ? i18n.t("editor:DeviceStatusSection.s_44")
           : isTemp
-            ? '温度'
+            ? i18n.t("editor:DeviceStatusSection.s_45")
             : isWind
-              ? '风速'
+              ? i18n.t("editor:DeviceStatusSection.s_46")
               : isWindPress
-                ? '风压'
-                : '当前值';
+                ? i18n.t("editor:DeviceStatusSection.s_47")
+                : i18n.t("editor:DeviceStatusSection.s_48");
 
     // 读取实时数据 — 优先 md.realtime.sensorValue.value（WS 推送），回退 md.sensorValue
     const rt = (md.realtime as Record<string, any>) ?? {};
@@ -335,10 +336,10 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
       number,
       { label: string; color: 'success.main' | 'error.main' | 'warning.main' | 'text.disabled' }
     > = {
-      0: { label: '未设置', color: 'text.disabled' },
-      1: { label: '读配置错误', color: 'error.main' },
-      2: { label: '写配置错误', color: 'error.main' },
-      3: { label: '正常', color: 'success.main' },
+      0: { label: i18n.t("editor:DeviceStatusSection.label_49"), color: 'text.disabled' },
+      1: { label: i18n.t("editor:DeviceStatusSection.label_50"), color: 'error.main' },
+      2: { label: i18n.t("editor:DeviceStatusSection.label_51"), color: 'error.main' },
+      3: { label: i18n.t("editor:DeviceStatusSection.label_52"), color: 'success.main' },
     };
     const scEntry = Number.isFinite(scNum) ? SENSOR_STATUS_CODE[scNum] : undefined;
 
@@ -372,9 +373,9 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
             <Typography
               sx={{ fontSize: 10.5, color: device.online ? 'success.main' : 'text.disabled', fontWeight: 500 }}
             >
-              {device.online ? '在线' : '离线'}
+              {device.online ? i18n.t("editor:DeviceStatusSection.s_16") : i18n.t("editor:DeviceStatusSection.s_17")}
             </Typography>
-            <Typography sx={{ fontSize: 8, color: 'text.disabled', ml: 'auto' }}>继承自分控器</Typography>
+            <Typography sx={{ fontSize: 8, color: 'text.disabled', ml: 'auto' }}>{i18n.t("editor:DeviceStatusSection.s_18")}</Typography>
           </Box>
 
           {/* 核心指标：当前浓度值（大字显示） */}
@@ -406,7 +407,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 频率 */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>采样频率</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_56")}</Typography>
             <Typography sx={{ fontSize: 9.5, color: 'text.primary', fontFamily: 'monospace' }}>
               {sensorFreq !== undefined && sensorFreq !== null && sensorFreq !== ''
                 ? `${typeof sensorFreq === 'number' ? sensorFreq : parseFloat(String(sensorFreq))} Hz`
@@ -416,7 +417,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 状态码 */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>状态码</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_32")}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               {scEntry && Number.isFinite(scNum) && (
                 <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: scEntry.color, flexShrink: 0 }} />
@@ -435,7 +436,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 设备 ID */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>设备ID</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_24")}</Typography>
             <Typography sx={{ fontSize: 9.5, color: 'text.primary', fontFamily: 'monospace' }}>
               {device.deviceId}
             </Typography>
@@ -443,21 +444,21 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
           {/* 设备名称 */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>设备名称</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_25")}</Typography>
             <Typography
               sx={{
                 fontSize: 9.5,
                 color: (md.alias ?? md.deviceName ?? md.displayName) ? 'text.primary' : 'text.disabled',
               }}
             >
-              {String(md.alias ?? md.deviceName ?? md.displayName ?? '未命名')}
+              {String(md.alias ?? md.deviceName ?? md.displayName ?? i18n.t("editor:DeviceStatusSection.s_26"))}
             </Typography>
           </Box>
 
           {/* 产品 */}
           {product && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>产品</Typography>
+              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_27")}</Typography>
               <Typography sx={{ fontSize: 9.5, color: 'text.primary' }}>{product.productName}</Typography>
             </Box>
           )}
@@ -465,7 +466,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
           {/* 所属分控器 */}
           {parentDevice && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>所属分控器</Typography>
+              <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_33")}</Typography>
               <Typography sx={{ fontSize: 9.5, color: 'text.primary' }}>
                 {parentDevice.productName || parentDevice.deviceId}
               </Typography>
@@ -475,7 +476,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
           {/* 测点标签 */}
           {product?.tags && product.tags.length > 0 && (
             <Box sx={{ mt: 0.25 }}>
-              <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>测点</Typography>
+              <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>{i18n.t("editor:DeviceStatusSection.s_34")}</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.25 }}>
                 {product.tags.map((tag) => (
                   <Chip
@@ -496,7 +497,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
 
   // ─── 集控器 / 分控器 / 其他 — 通用布局 ───
   return (
-    <CollapsibleSection title="设备状态" defaultExpanded>
+    <CollapsibleSection title={i18n.t("editor:DeviceStatusSection.s_64")} defaultExpanded>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pt: 0.25 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, py: 0.15 }}>
           <Box
@@ -509,7 +510,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
             }}
           />
           <Typography sx={{ fontSize: 10.5, color: device.online ? 'success.main' : 'text.disabled', fontWeight: 500 }}>
-            {device.online ? '在线' : '离线'}
+            {device.online ? i18n.t("editor:DeviceStatusSection.s_16") : i18n.t("editor:DeviceStatusSection.s_17")}
           </Typography>
         </Box>
         {/* 设备状态机：统一状态展示（响应式读取） */}
@@ -520,7 +521,7 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, py: 0.15 }}>
                 <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'error.main', flexShrink: 0, animation: 'fault-blink 1.2s infinite', '@keyframes fault-blink': { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.3 } } }} />
                 <Typography sx={{ fontSize: 10.5, color: 'error.main', fontWeight: 500 }}>
-                  故障{md.faultReason ? `：${md.faultReason}` : ''}
+                  {i18n.t("editor:DeviceStatusSection.fault")}{md.faultReason ? i18n.t(`editor:DeviceStatusSection.t_67`, { p0: md.faultReason }) : ''}
                 </Typography>
               </Box>
             );
@@ -529,27 +530,27 @@ export function DeviceStatusSection({ component }: { component: SceneComponent }
             return (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, py: 0.15 }}>
                 <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'warning.main', flexShrink: 0 }} />
-                <Typography sx={{ fontSize: 10.5, color: 'warning.main', fontWeight: 500 }}>报警中</Typography>
+                <Typography sx={{ fontSize: 10.5, color: 'warning.main', fontWeight: 500 }}>{i18n.t("editor:DeviceStatusSection.s_68")}</Typography>
               </Box>
             );
           }
           return null;
         })()}
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>设备ID</Typography>
+          <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_24")}</Typography>
           <Typography sx={{ fontSize: 9.5, color: 'text.primary', fontFamily: 'monospace' }}>
             {device.deviceId}
           </Typography>
         </Box>
         {product && (
           <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>产品</Typography>
+            <Typography sx={{ fontSize: 9.5, color: 'text.secondary' }}>{i18n.t("editor:DeviceStatusSection.s_27")}</Typography>
             <Typography sx={{ fontSize: 9.5, color: 'text.primary' }}>{product.productName}</Typography>
           </Box>
         )}
         {product?.tags && product.tags.length > 0 && (
           <Box sx={{ mt: 0.25 }}>
-            <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>测点</Typography>
+            <Typography sx={{ fontSize: 9, color: 'text.disabled', mb: 0.25 }}>{i18n.t("editor:DeviceStatusSection.s_34")}</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.25 }}>
               {product.tags.map((tag) => (
                 <Chip

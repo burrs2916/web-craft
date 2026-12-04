@@ -20,6 +20,7 @@
  *   3. **纯函数化**：normalize / edit / serialize 全部模块级导出，契约测试直测函数行为，
  *      不靠读源码猜。
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -103,7 +104,7 @@ export function normalizeRowsTable(rawLabels: unknown, rawValues: unknown, colCo
   });
   const lab = matrixToArr(rawLabels).map((c) => String(c));
   const labels: string[] = [];
-  for (let i = 0; i < rows.length; i++) labels.push(lab[i] != null ? lab[i] : `第${i + 1}行`);
+  for (let i = 0; i < rows.length; i++) labels.push(lab[i] != null ? lab[i] : i18n.t(`editor:MatrixValuesEditor.t_1`, { p0: i + 1 }));
   return { labels, rows };
 }
 
@@ -123,11 +124,11 @@ export function rowsEditCell(t: RowsTable, ri: number, ci: number, text: string)
  * 曾经填全 0 —— 0 高的箱线 / K 线在画布上看不见，用户加完以为没生效
  * （SeriesValuesEditor 2026-10-28 同款教训，这里沿用同一结论）。
  */
-export function rowsAppend(t: RowsTable, colCount: number, labelPrefix = "第"): RowsTable {
+export function rowsAppend(t: RowsTable, colCount: number, labelPrefix = i18n.t("editor:MatrixValuesEditor.s_2")): RowsTable {
   const seed = t.rows[0] && t.rows[0].length ? t.rows[0].slice() : [];
   const row: number[] = [];
   for (let i = 0; i < colCount; i++) row.push(seed[i] != null ? seed[i] : 100);
-  return { labels: [...t.labels, `${labelPrefix}${t.labels.length + 1}行`], rows: [...t.rows, row] };
+  return { labels: [...t.labels, i18n.t(`editor:MatrixValuesEditor.t_3`, { p0: labelPrefix, p1: t.labels.length + 1 })], rows: [...t.rows, row] };
 }
 export function rowsRemoveAt(t: RowsTable, ri: number): RowsTable {
   return { labels: t.labels.filter((_, i) => i !== ri), rows: t.rows.filter((_, i) => i !== ri) };
@@ -256,7 +257,7 @@ export function normalizePointsTable(rawValues: unknown, rawNames: unknown): Poi
   const names = matrixToArr(rawNames).map((n) => String(n));
   return {
     series: groups.map((g, si) => ({
-      name: names[si] != null && names[si] !== "" ? names[si] : `系列${si + 1}`,
+      name: names[si] != null && names[si] !== "" ? names[si] : i18n.t(`editor:MatrixValuesEditor.t_4`, { p0: si + 1 }),
       pts: matrixToArr(g).map((p) => {
         const arr = Array.isArray(p) ? (p as unknown[]) : [p];
         return [matrixNum(arr[0]), matrixNum(arr[1])];
@@ -294,7 +295,7 @@ export function pointsRemovePoint(t: PointsTable, si: number, pi: number): Point
 }
 export function pointsAppendSeries(t: PointsTable): PointsTable {
   const seed = t.series[0]?.pts ?? [];
-  return { series: [...t.series, { name: `系列${t.series.length + 1}`, pts: seed.map((p) => p.slice()) }] };
+  return { series: [...t.series, { name: i18n.t(`editor:MatrixValuesEditor.t_5`, { p0: t.series.length + 1 }), pts: seed.map((p) => p.slice()) }] };
 }
 export function pointsRemoveSeries(t: PointsTable, si: number): PointsTable {
   return { series: t.series.filter((_, i) => i !== si) };
@@ -320,7 +321,7 @@ export function normalizeDatasetTable(raw: unknown): DatasetTable {
   const headers: string[] = [];
   for (let i = 0; i < width; i++) {
     const h = rawRows[0]![i];
-    headers.push(h == null || String(h) === "" ? `列${i + 1}` : String(h));
+    headers.push(h == null || String(h) === "" ? i18n.t(`editor:MatrixValuesEditor.t_6`, { p0: i + 1 }) : String(h));
   }
   return {
     headers,
@@ -348,7 +349,7 @@ export function datasetAppendRow(t: DatasetTable): DatasetTable {
   return { ...t, rows: [...t.rows, t.headers.map((_, i) => (i === 0 ? "" : 100))] };
 }
 export function datasetAppendCol(t: DatasetTable): DatasetTable {
-  return { headers: [...t.headers, `列${t.headers.length + 1}`], rows: t.rows.map((r) => [...r, 0]) };
+  return { headers: [...t.headers, i18n.t(`editor:MatrixValuesEditor.t_7`, { p0: t.headers.length + 1 })], rows: t.rows.map((r) => [...r, 0]) };
 }
 export function datasetRemoveRow(t: DatasetTable, ri: number): DatasetTable {
   return { ...t, rows: t.rows.filter((_, i) => i !== ri) };
@@ -411,12 +412,12 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
     // 列头两个来源：静态声明（箱线五数概括 / K 线四价）或从同级键现取（平行坐标的维度名 ——
     // 改维度不用回来改列头，杜绝「维度 5 个、列头 4 个」的假对应）。
     const colDefs = (keys.columnsFrom
-      ? matrixColumnLabels(config[keys.columnsFrom], 0, "维度", keys.columnsNameKey ?? "name").map((label) => ({ label }))
+      ? matrixColumnLabels(config[keys.columnsFrom], 0, i18n.t("editor:MatrixValuesEditor.s_8"), keys.columnsNameKey ?? "name").map((label) => ({ label }))
       : (field.matrixColumns ?? []).map((c) => ({ label: c.label })));
     // 维度还没定义 / 一列都没声明 → 按已有数据最宽的一行兜底，否则「打开面板就把 4 列截成 1 列」= 毁数据
     const widest = matrixToArr(keys.values ? config[keys.values] : undefined)
       .reduce<number>((w, r) => Math.max(w, Array.isArray(r) ? r.length : 1), 0);
-    const cols = colDefs.length ? colDefs : matrixColumnLabels(null, Math.max(1, widest), "列").map((label) => ({ label }));
+    const cols = colDefs.length ? colDefs : matrixColumnLabels(null, Math.max(1, widest), i18n.t("editor:MatrixValuesEditor.s_9")).map((label) => ({ label }));
     const colCount = cols.length;
     const t = normalizeRowsTable(keys.labels ? config[keys.labels] : undefined, keys.values ? config[keys.values] : undefined, colCount);
     const write = (next: RowsTable) => {
@@ -426,7 +427,7 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
     return (
       <Box sx={{ overflowX: "auto" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, mb: 0.25 }}>
-          {keys.labels && <Head text={field.matrixLabelHeader ?? "分类"} sx={{ width: MIN_LABEL, flex: "none" }} />}
+          {keys.labels && <Head text={field.matrixLabelHeader ?? i18n.t("editor:MatrixValuesEditor.s_10")} sx={{ width: MIN_LABEL, flex: "none" }} />}
           {cols.map((c, ci) => <Head key={`h${ci}`} text={c.label} sx={{ flex: 1, minWidth: MIN_CELL }} />)}
           <Box sx={{ width: 22, flex: "none" }} />
         </Box>
@@ -446,10 +447,10 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
                 onChange={(e) => write(rowsEditCell(t, ri, ci, e.target.value))}
               />
             ))}
-            <DelButton label={`删除第 ${ri + 1} 行`} onClick={() => write(rowsRemoveAt(t, ri))} />
+            <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_11`, { p0: ri + 1 })} onClick={() => write(rowsRemoveAt(t, ri))} />
           </Box>
         ))}
-        <AddButton text="添加一行" onClick={() => write(rowsAppend(t, colCount))} />
+        <AddButton text={i18n.t("editor:MatrixValuesEditor.s_12")} onClick={() => write(rowsAppend(t, colCount))} />
       </Box>
     );
   }
@@ -470,12 +471,12 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
           <Box key={`ps${si}`} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 0.75, mb: 0.75, bgcolor: "action.hover" }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
               <TextField
-                value={s.name} size="small" fullWidth placeholder="系列名（图例里显示）"
+                value={s.name} size="small" fullWidth placeholder={i18n.t("editor:MatrixValuesEditor.s_13")}
                 slotProps={{ inputLabel: { shrink: true } }}
                 sx={{ ...cellSx, flex: 1 }}
                 onChange={(e) => write(pointsEditName(t, si, e.target.value))}
               />
-              <DelButton label={`删除第 ${si + 1} 个系列`} onClick={() => write(pointsRemoveSeries(t, si))} />
+              <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_14`, { p0: si + 1 })} onClick={() => write(pointsRemoveSeries(t, si))} />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, mb: 0.25 }}>
               <Head text={xHead} sx={{ flex: 1, minWidth: MIN_CELL }} />
@@ -491,13 +492,13 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
                     onChange={(e) => write(pointsEditCell(t, si, pi, ax, e.target.value))}
                   />
                 ))}
-                <DelButton label={`删除第 ${pi + 1} 个点`} onClick={() => write(pointsRemovePoint(t, si, pi))} />
+                <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_15`, { p0: pi + 1 })} onClick={() => write(pointsRemovePoint(t, si, pi))} />
               </Box>
             ))}
-            <AddButton text="添加数据点" onClick={() => write(pointsAppendPoint(t, si))} />
+            <AddButton text={i18n.t("editor:MatrixValuesEditor.s_16")} onClick={() => write(pointsAppendPoint(t, si))} />
           </Box>
         ))}
-        <AddButton text="添加系列" onClick={() => write(pointsAppendSeries(t))} />
+        <AddButton text={i18n.t("editor:MatrixValuesEditor.s_17")} onClick={() => write(pointsAppendSeries(t))} />
       </Box>
     );
   }
@@ -520,7 +521,7 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
                 onChange={(e) => write(datasetEditHeader(t, ci, e.target.value))}
               />
               {ci > 0 && t.headers.length > 2 && (
-                <DelButton label={`删除列 ${h}`} onClick={() => write(datasetRemoveCol(t, ci))} />
+                <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_18`, { p0: h })} onClick={() => write(datasetRemoveCol(t, ci))} />
               )}
             </Box>
           ))}
@@ -535,12 +536,12 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
                 onChange={(e) => write(datasetEditCell(t, ri, ci, e.target.value))}
               />
             ))}
-            <DelButton label={`删除第 ${ri + 1} 行`} onClick={() => write(datasetRemoveRow(t, ri))} />
+            <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_19`, { p0: ri + 1 })} onClick={() => write(datasetRemoveRow(t, ri))} />
           </Box>
         ))}
         <Box sx={{ display: "flex", gap: 0.5 }}>
-          <Box sx={{ flex: 1 }}><AddButton text="加一行" onClick={() => write(datasetAppendRow(t))} /></Box>
-          <Box sx={{ flex: 1 }}><AddButton text="加一列" onClick={() => write(datasetAppendCol(t))} /></Box>
+          <Box sx={{ flex: 1 }}><AddButton text={i18n.t("editor:MatrixValuesEditor.s_20")} onClick={() => write(datasetAppendRow(t))} /></Box>
+          <Box sx={{ flex: 1 }}><AddButton text={i18n.t("editor:MatrixValuesEditor.s_21")} onClick={() => write(datasetAppendCol(t))} /></Box>
         </Box>
       </Box>
     );
@@ -566,7 +567,7 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
               sx={cellSx}
               onChange={(e) => write(gridEditCol(t, ci, e.target.value))}
             />
-            <DelButton label={`删除第 ${ci + 1} 列`} onClick={() => write(gridRemoveCol(t, ci))} />
+            <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_22`, { p0: ci + 1 })} onClick={() => write(gridRemoveCol(t, ci))} />
           </Box>
         ))}
         <Box sx={{ width: 22, flex: "none" }} />
@@ -587,12 +588,12 @@ export function MatrixValuesEditor({ field, config, onChange }: MatrixValuesEdit
               onChange={(e) => write(gridEditCell(t, ri, ci, e.target.value))}
             />
           ))}
-          <DelButton label={`删除第 ${ri + 1} 行`} onClick={() => write(gridRemoveRow(t, ri))} />
+          <DelButton label={i18n.t(`editor:MatrixValuesEditor.t_23`, { p0: ri + 1 })} onClick={() => write(gridRemoveRow(t, ri))} />
         </Box>
       ))}
       <Box sx={{ display: "flex", gap: 0.5 }}>
-        <Box sx={{ flex: 1 }}><AddButton text="加列（X 类目）" onClick={() => write(gridAppendCol(t))} /></Box>
-        <Box sx={{ flex: 1 }}><AddButton text="加行（Y 类目）" onClick={() => write(gridAppendRow(t))} /></Box>
+        <Box sx={{ flex: 1 }}><AddButton text={i18n.t("editor:MatrixValuesEditor.s_24")} onClick={() => write(gridAppendCol(t))} /></Box>
+        <Box sx={{ flex: 1 }}><AddButton text={i18n.t("editor:MatrixValuesEditor.s_25")} onClick={() => write(gridAppendRow(t))} /></Box>
       </Box>
     </Box>
   );

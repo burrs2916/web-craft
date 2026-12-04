@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -6,18 +7,18 @@ import type { ComponentRendererProps } from "../../types/editor";
 import { useEffectiveSiteMode } from "../panels/apiPanelShared";
 
 const AFTER_ACTION_LABEL: Record<string, string> = {
-  none: "无动作",
-  redirect: "跳转链接",
-  message: "成功提示",
-  writeVar: "写入变量",
-  refresh: "刷新组件",
-  event: "触发事件",
+  none: i18n.t("editor:FormContainerRenderer.none_1"),
+  redirect: i18n.t("editor:FormContainerRenderer.redirect_2"),
+  message: i18n.t("editor:FormContainerRenderer.message_3"),
+  writeVar: i18n.t("editor:FormContainerRenderer.writeVar_4"),
+  refresh: i18n.t("editor:FormContainerRenderer.refresh_5"),
+  event: i18n.t("editor:FormContainerRenderer.event_6"),
 };
 
 const AUTH_LABEL: Record<string, string> = {
-  enabled: "强制认证",
-  disabled: "公开访问",
-  follow: "跟随全局",
+  enabled: i18n.t("editor:FormContainerRenderer.enabled_7"),
+  disabled: i18n.t("editor:FormContainerRenderer.disabled_8"),
+  follow: i18n.t("editor:FormContainerRenderer.follow_9"),
 };
 
 /**
@@ -46,14 +47,14 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
 
   // 按钮
   const showSubmit = (config.showSubmit as boolean) ?? true;
-  const submitText = (config.submitText as string) || "提交";
+  const submitText = (config.submitText as string) || i18n.t("editor:FormContainerRenderer.s_10");
   const submitWidthMode = (config.submitWidthMode as string) ?? "full";
   const submitWidth = (config.submitWidth as number) ?? 180;
   const submitAlign = (config.submitAlign as string) ?? "center";
   const submitBgColor = (config.submitBgColor as string) || "#1976d2";
   const submitTextColor = (config.submitTextColor as string) || "#ffffff";
   const showReset = (config.showReset as boolean) ?? false;
-  const resetText = (config.resetText as string) || "重置";
+  const resetText = (config.resetText as string) || i18n.t("editor:FormContainerRenderer.s_11");
   const resetVariant = (config.resetVariant as string) ?? "outlined";
 
   // 提交语义
@@ -145,13 +146,13 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
                   }}
                 >
                   <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)", fontSize: 10 }}>
-                    字段 {i + 1}
+                    {i18n.t(`editor:FormContainerRenderer.t_18`, { p0: i + 1 })}
                   </Typography>
                 </Box>
               ))}
             </Box>
             <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.4)", fontSize: 10.5, textAlign: "center", mt: 1, userSelect: "none" }}>
-              将输入框/下拉等控件拖入此区域（发布后自动收集并提交）
+              {i18n.t(`editor:FormContainerRenderer.t_19`)}
             </Typography>
           </>
         )}
@@ -206,12 +207,12 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
 
       {/* 提交语义摘要 */}
       <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.35)", fontSize: 9.5, mt: 0.3, display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
-        {method === "GET" ? "提交: GET" : "提交: POST"}
-        {url ? ` · ${url}` : " · 未配置提交地址"}
+        {method === "GET" ? i18n.t("editor:FormContainerRenderer.s_12") : i18n.t("editor:FormContainerRenderer.s_13")}
+        {url ? ` · ${url}` : i18n.t("editor:FormContainerRenderer.s_14")}
         {submitDegrade && (
           <Chip
             size="small"
-            label="静态站 · 提交降级为告警"
+            label={i18n.t("editor:FormContainerRenderer.s_15")}
             sx={{
               fontSize: 9,
               height: 16,
@@ -221,8 +222,8 @@ export function FormContainerRenderer({ config, childComponents }: ComponentRend
             }}
           />
         )}
-        {afterAction !== "none" ? ` · 成功${AFTER_ACTION_LABEL[afterAction] ?? afterAction}` : ""}
-        {columns > 1 ? ` · ${columns} 列` : ""}
+        {afterAction !== "none" ? i18n.t(`editor:FormContainerRenderer.t_16`, { p0: AFTER_ACTION_LABEL[afterAction] ?? afterAction }) : ""}
+        {columns > 1 ? i18n.t(`editor:FormContainerRenderer.t_17`, { p0: columns }) : ""}
         <Chip
           size="small"
           label={auth === false ? AUTH_LABEL.disabled : auth ? AUTH_LABEL.enabled : AUTH_LABEL.follow}

@@ -12,6 +12,7 @@
  * 预设里写错一个 key（比如 `intlDayColor` 写成 `intlTextColor`）就是**静默无效**，
  * 用户点了预设却看不到变化。所以预设表旁必须锁「每个 key 都真被解析器消费」。
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -97,8 +98,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   // ————— 深色底（深色仪表盘 / 后台侧栏里的日历）—————
   {
     id: "minimal-dark",
-    label: "极简",
-    hint: "无网格线、无周末与今日高亮，只留选中态 —— 深色背景上的日期选择器",
+    label: i18n.t("editor:CalendarBasicEditor.label_1"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_2"),
     icon: <StarIcon fontSize="small" />,
     target: "any",
     patch: {
@@ -118,8 +119,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "event-dark",
-    label: "活动日程",
-    hint: "标记圆点 + 文字、今日有蓝底 —— 排期 / 活动页",
+    label: i18n.t("editor:CalendarBasicEditor.label_3"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_4"),
     icon: <EventNoteIcon fontSize="small" />,
     target: "zh",
     patch: {
@@ -142,8 +143,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "holiday-dark",
-    label: "节假日",
-    hint: "国际重点日与标记都走橙色文字、只出文字不出圆点 —— 节假日安排",
+    label: i18n.t("editor:CalendarBasicEditor.label_5"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_6"),
     icon: <CheckIcon fontSize="small" />,
     target: "any",
     patch: {
@@ -165,8 +166,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "finance-dark",
-    label: "财务月账",
-    hint: "细分隔线 + 弱化周末 + 绿色标记 —— 月度账单 / 记账类页面",
+    label: i18n.t("editor:CalendarBasicEditor.label_7"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_8"),
     icon: <AccountBalanceIcon fontSize="small" />,
     target: "zh",
     patch: {
@@ -190,8 +191,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   // ————— 浅色底（白色卡片 / 文档页里的日历）—————
   {
     id: "minimal-light",
-    label: "极简（浅色）",
-    hint: "白底、无网格线、只留蓝底选中态 —— 浅色页面里的日期选择器",
+    label: i18n.t("editor:CalendarBasicEditor.label_9"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_10"),
     icon: <StarIcon fontSize="small" />,
     target: "en",
     patch: {
@@ -211,8 +212,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "clean-light",
-    label: "简洁（浅色）",
-    hint: "淡分隔线 + 弱化周末 + 细边框 —— SaaS 后台 / 预约页（英文站最常用）",
+    label: i18n.t("editor:CalendarBasicEditor.label_11"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_12"),
     icon: <DashboardIcon fontSize="small" />,
     target: "en",
     patch: {
@@ -234,8 +235,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "holiday-light",
-    label: "节假日（浅色）",
-    hint: "节日橙色文字 + 今日橙底 —— 浅色页面的节假日安排",
+    label: i18n.t("editor:CalendarBasicEditor.label_13"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_14"),
     icon: <CheckIcon fontSize="small" />,
     target: "any",
     patch: {
@@ -257,8 +258,8 @@ export const CALENDAR_PRESETS: CalendarPreset[] = [
   },
   {
     id: "finance-light",
-    label: "财务月账（浅色）",
-    hint: "细网格 + 绿色标记 + 深色边框 —— 浅色账单 / 记账页",
+    label: i18n.t("editor:CalendarBasicEditor.label_15"),
+    hint: i18n.t("editor:CalendarBasicEditor.hint_16"),
     icon: <AccountBalanceIcon fontSize="small" />,
     target: "zh",
     patch: {
@@ -319,7 +320,7 @@ export function CalendarBasicEditor({
       <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 0.75 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minHeight: 26 }}>
           <TuneIcon fontSize="small" sx={{ color: "text.secondary" }} />
-          <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600 }}>外观预设</Typography>
+          <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600 }}>{i18n.t("editor:CalendarBasicEditor.s_17")}</Typography>
         </Box>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 0.5, mt: 0.5 }}>
           {presets.map((p) => {
@@ -351,45 +352,45 @@ export function CalendarBasicEditor({
           })}
         </Box>
         <Typography sx={{ fontSize: 9.5, color: "text.disabled", mt: 0.5, lineHeight: 1.4 }}>
-          套用后下面每一项都能单独再改 —— 预设只是替你把常见的一组值填好
+          {i18n.t(`editor:CalendarBasicEditor.t_37`)}
         </Typography>
       </Box>
 
       {/* —— 日历外观 —— */}
       <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 0.75 }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>日历外观</Typography>
+        <Typography sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>{i18n.t("editor:CalendarBasicEditor.s_18")}</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 0.75 }}>
           <TextField
-            label="默认选中日期"
+            label={i18n.t("editor:CalendarBasicEditor.s_19")}
             type="date"
             size="small"
             value={String(config.value ?? "")}
             slotProps={{ inputLabel: { shrink: true } }}
             onChange={(e) => onChange("value", e.target.value)}
-            helperText="留空 = 打开时定位到今天"
+            helperText={i18n.t("editor:CalendarBasicEditor.s_20")}
             sx={{ fontSize: 12 }}
           />
           <TextField
             select
-            label="一周起始"
+            label={i18n.t("editor:CalendarBasicEditor.s_21")}
             size="small"
             value={String(config.weekStartsOn ?? 1)}
             onChange={(e) => onChange("weekStartsOn", Number(e.target.value))}
             slotProps={{ select: { displayEmpty: true } }}
-            helperText="海外客户（ISO 8601）选周一"
+            helperText={i18n.t("editor:CalendarBasicEditor.s_22")}
             sx={{ fontSize: 12 }}
           >
-            <MenuItem value={0} sx={{ fontSize: 12 }}>周日</MenuItem>
-            <MenuItem value={1} sx={{ fontSize: 12 }}>周一</MenuItem>
+            <MenuItem value={0} sx={{ fontSize: 12 }}>{i18n.t("editor:CalendarBasicEditor.s_23")}</MenuItem>
+            <MenuItem value={1} sx={{ fontSize: 12 }}>{i18n.t("editor:CalendarBasicEditor.s_24")}</MenuItem>
           </TextField>
           <TextField
             select
-            label="文案语种"
+            label={i18n.t("editor:CalendarBasicEditor.s_25")}
             size="small"
             value={locale}
             onChange={(e) => onChange("locale", e.target.value)}
             slotProps={{ select: { displayEmpty: true } }}
-            helperText="星期栏 / 月份 / 「今天」按钮"
+            helperText={i18n.t("editor:CalendarBasicEditor.s_26")}
             sx={{ fontSize: 12 }}
           >
             {CALENDAR_LOCALE_OPTIONS.map((o) => (
@@ -402,7 +403,7 @@ export function CalendarBasicEditor({
             <FormControlLabel
               labelPlacement="start"
               sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-              label={config.disabled === true ? "只读" : "可点击"}
+              label={config.disabled === true ? i18n.t("editor:CalendarBasicEditor.s_27") : i18n.t("editor:CalendarBasicEditor.s_28")}
               control={
                 <Switch
                   size="small"
@@ -417,13 +418,13 @@ export function CalendarBasicEditor({
 
       {/* —— 顶部导航 —— */}
       <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 1, p: 0.75 }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>顶部导航</Typography>
+        <Typography sx={{ fontSize: 12, fontWeight: 600, mb: 0.5 }}>{i18n.t("editor:CalendarBasicEditor.s_29")}</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 0.75 }}>
           <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
             <FormControlLabel
               labelPlacement="start"
               sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-              label="月份导航"
+              label={i18n.t("editor:CalendarBasicEditor.s_30")}
               control={
                 <Switch
                   size="small"
@@ -437,7 +438,7 @@ export function CalendarBasicEditor({
             <FormControlLabel
               labelPlacement="start"
               sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-              label="今天按钮"
+              label={i18n.t("editor:CalendarBasicEditor.s_31")}
               control={
                 <Switch
                   size="small"
@@ -451,7 +452,7 @@ export function CalendarBasicEditor({
             <FormControlLabel
               labelPlacement="start"
               sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-              label="今天日期"
+              label={i18n.t("editor:CalendarBasicEditor.s_32")}
               control={
                 <Switch
                   size="small"
@@ -462,7 +463,7 @@ export function CalendarBasicEditor({
             />
           </Box>
           <TextField
-            label="标题字号"
+            label={i18n.t("editor:CalendarBasicEditor.s_33")}
             size="small"
             type="number"
             value={config.headerFontSize ?? ""}
@@ -474,7 +475,7 @@ export function CalendarBasicEditor({
             sx={{ fontSize: 12 }}
           />
           <ColorSlot
-            label="标题颜色"
+            label={i18n.t("editor:CalendarBasicEditor.s_34")}
             value={String(config.headerColor ?? "")}
             onChange={(v) => onChange("headerColor", v)}
           />
@@ -519,7 +520,7 @@ function ColorSlot({
   const isHex = /^#[0-9a-fA-F]{3,8}$/.test(value);
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-      <Tooltip title={value || "未设置"}>
+      <Tooltip title={value || i18n.t("editor:CalendarBasicEditor.s_35")}>
         <Box
           sx={{
             position: "relative",
@@ -554,7 +555,7 @@ function ColorSlot({
         <Box
           component="input"
           value={value}
-          placeholder="默认"
+          placeholder={i18n.t("editor:CalendarBasicEditor.s_36")}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
           sx={{
             width: "100%",

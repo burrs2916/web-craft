@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 级联选择（form-cascader）的**唯一选项解析口径** —— 编辑区渲染器与发布端 codegen 共用。
  *
@@ -22,32 +23,32 @@ export interface CascaderOption {
 export const CASCADER_DEFAULT_OPTIONS: CascaderOption[] = [
   {
     value: "zhejiang",
-    label: "浙江",
+    label: i18n.t("editor:cascaderOptions.label_1"),
     children: [
       {
         value: "hangzhou",
-        label: "杭州",
+        label: i18n.t("editor:cascaderOptions.label_2"),
         children: [
-          { value: "xihu", label: "西湖区" },
-          { value: "binjiang", label: "滨江区" },
+          { value: "xihu", label: i18n.t("editor:cascaderOptions.label_3") },
+          { value: "binjiang", label: i18n.t("editor:cascaderOptions.label_4") },
         ],
       },
-      { value: "ningbo", label: "宁波" },
+      { value: "ningbo", label: i18n.t("editor:cascaderOptions.label_5") },
     ],
   },
   {
     value: "jiangsu",
-    label: "江苏",
+    label: i18n.t("editor:cascaderOptions.label_6"),
     children: [
       {
         value: "nanjing",
-        label: "南京",
+        label: i18n.t("editor:cascaderOptions.label_7"),
         children: [
-          { value: "gulou", label: "鼓楼区" },
-          { value: "xuanwu", label: "玄武区" },
+          { value: "gulou", label: i18n.t("editor:cascaderOptions.label_8") },
+          { value: "xuanwu", label: i18n.t("editor:cascaderOptions.label_9") },
         ],
       },
-      { value: "suzhou", label: "苏州" },
+      { value: "suzhou", label: i18n.t("editor:cascaderOptions.label_10") },
     ],
   },
 ];
@@ -273,9 +274,9 @@ export function formatCascaderTreeOneLine(tree: CascaderOption[], maxChars = 72)
 export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
   if (Array.isArray(raw)) {
     const tree = normalizeCascaderTree(raw);
-    if (!tree.length) return { level: "error", text: "选项数组为空或每项都缺少取值与显示名，不会渲染出任何选项。" };
+    if (!tree.length) return { level: "error", text: i18n.t("editor:cascaderOptions.text_11") };
     const s = summarizeCascaderTree(tree);
-    return { level: "ok", text: `已解析：${s.depth} 级 / ${s.nodes} 项（可选末级 ${s.leaves} 个）`, detail: formatCascaderTreeOneLine(tree) };
+    return { level: "ok", text: i18n.t(`editor:cascaderOptions.t_12`, { p0: s.depth, p1: s.nodes, p2: s.leaves }), detail: formatCascaderTreeOneLine(tree) };
   }
 
   const trimmed = String(raw ?? "").trim();
@@ -283,8 +284,8 @@ export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
     const s = summarizeCascaderTree(CASCADER_DEFAULT_OPTIONS);
     return {
       level: "warn",
-      text: `当前留空，正在使用内置示例数据（${s.depth} 级 / ${s.nodes} 项）`,
-      detail: `填入自己的选项数据后示例自动失效。示例结构：${formatCascaderTreeOneLine(CASCADER_DEFAULT_OPTIONS)}`,
+      text: i18n.t(`editor:cascaderOptions.t_13`, { p0: s.depth, p1: s.nodes }),
+      detail: i18n.t(`editor:cascaderOptions.t_14`, { p0: formatCascaderTreeOneLine(CASCADER_DEFAULT_OPTIONS) }),
     };
   }
 
@@ -296,20 +297,20 @@ export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
       const s = summarizeCascaderTree(parseCascaderStaticOptions(raw));
       return {
         level: "error",
-        text: `JSON 语法错误：${e instanceof Error ? e.message : String(e)}`,
-        detail: `已退化成「逐行文本」解析（当前得到 ${s.depth} 级 / ${s.nodes} 项，结果多半不是你要的）。修正 JSON，或改用「显示名|提交值」逐行写法。`,
+        text: i18n.t(`editor:cascaderOptions.t_15`, { p0: e instanceof Error ? e.message : String(e) }),
+        detail: i18n.t(`editor:cascaderOptions.t_16`, { p0: s.depth, p1: s.nodes }),
       };
     }
     if (!Array.isArray(parsed)) {
-      return { level: "error", text: "JSON 顶层不是数组。", detail: '应形如 [{"label":"浙江","value":"zj","children":[…]}。' };
+      return { level: "error", text: i18n.t("editor:cascaderOptions.text_17"), detail: i18n.t("editor:cascaderOptions.detail_18") };
     }
     if (parsed.length === 0) {
       const s = summarizeCascaderTree(CASCADER_DEFAULT_OPTIONS);
-      return { level: "warn", text: `空数组按「未配置」处理，正在使用内置示例（${s.depth} 级 / ${s.nodes} 项）`, detail: "要真的清空选项，请至少留一条有效数据。" };
+      return { level: "warn", text: i18n.t(`editor:cascaderOptions.t_19`, { p0: s.depth, p1: s.nodes }), detail: i18n.t("editor:cascaderOptions.detail_20") };
     }
     const tree = normalizeCascaderTree(parsed);
     if (!tree.length) {
-      return { level: "error", text: "顶层每一项的取值与显示名都为空，解析结果为空。" };
+      return { level: "error", text: i18n.t("editor:cascaderOptions.text_21") };
     }
     const s = summarizeCascaderTree(tree);
     const dropped = parsed.length - tree.length;
@@ -328,9 +329,9 @@ export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         return {
           level: "error",
-          text: "JSON 顶层是对象，而选项数据需要数组。",
-          detail: '在首尾各加一对方括号即可：[{"label":"浙江","value":"zhejiang","children":[…}]。'
-            + `当前会被当作「逐行文本」解析，得到 ${summarizeCascaderTree(parseCascaderStaticOptions(raw)).nodes} 个怪选项。`,
+          text: i18n.t("editor:cascaderOptions.text_22"),
+          detail: i18n.t("editor:cascaderOptions.detail_23")
+            + i18n.t(`editor:cascaderOptions.t_24`, { p0: summarizeCascaderTree(parseCascaderStaticOptions(raw)).nodes }),
         };
       }
     } catch {
@@ -345,9 +346,9 @@ export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
   const noPipe = lines.filter((l) => !l.includes("|")).length;
   return {
     level: noPipe === lines.length ? "warn" : "ok",
-    text: `已按逐行文本解析：${s.depth} 级 / ${s.nodes} 项（可选末级 ${s.leaves} 个）`,
+    text: i18n.t(`editor:cascaderOptions.t_25`, { p0: s.depth, p1: s.nodes, p2: s.leaves }),
     detail: [
-      noPipe > 0 ? `有 ${noPipe} 行没有「|」分隔符，已把整行同时当作显示名与提交值。` : "",
+      noPipe > 0 ? i18n.t(`editor:cascaderOptions.t_26`, { p0: noPipe }) : "",
       formatCascaderTreeOneLine(tree),
     ].filter(Boolean).join(" "),
   };
@@ -359,7 +360,7 @@ export function diagnoseCascaderOptions(raw: unknown): CascaderDiag | null {
  */
 export function diagnoseCascaderPath(raw: unknown, optionsRaw: unknown): CascaderDiag | null {
   const values = parseCascaderValue(raw);
-  if (!values.length) return null; // 不预选，无需提示
+  if (!values.length) return null;    // 不预选，无需提示
   const tree = parseCascaderStaticOptions(optionsRaw);
   const hit = findCascaderPath(tree, values);
   const hitLabel = hit.map((o) => o.label).join(" / ");
@@ -369,21 +370,21 @@ export function diagnoseCascaderPath(raw: unknown, optionsRaw: unknown): Cascade
     const isLeaf = !(last.children ?? []).length;
     return {
       level: "ok",
-      text: `将预选中：${hitLabel}`,
-      detail: isLeaf ? undefined : "该项还有下级，可继续补全路径以选定末级。",
+      text: i18n.t(`editor:cascaderOptions.t_27`, { p0: hitLabel }),
+      detail: isLeaf ? undefined: i18n.t("editor:cascaderOptions.undefined_28"),
     };
   }
   if (hit.length === 0) {
     return {
       level: "error",
-      text: `路径不存在：第 1 级「${values[0]}」不在当前选项树里`,
-      detail: `画布与发布页都不会预选任何项（触发器回落占位文字）。可选首级：${tree.map((o) => o.value).join("、") || "（无）"}`,
+      text: i18n.t(`editor:cascaderOptions.t_29`, { p0: values[0] }),
+      detail: i18n.t(`editor:cascaderOptions.t_31`, { p0: tree.map((o) => o.value).join("、") || i18n.t("editor:cascaderOptions.s_30") }),
     };
   }
   return {
     level: "warn",
-    text: `只命中前 ${hit.length} 级：${hitLabel}`,
-    detail: `第 ${hit.length + 1} 级「${values[hit.length]}」不存在，实际只会选到「${hit[hit.length - 1].label}」。`,
+    text: i18n.t(`editor:cascaderOptions.t_32`, { p0: hit.length, p1: hitLabel }),
+    detail: i18n.t(`editor:cascaderOptions.t_33`, { p0: hit.length + 1, p1: values[hit.length], p2: hit[hit.length - 1].label }),
   };
 }
 

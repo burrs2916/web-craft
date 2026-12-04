@@ -98,7 +98,7 @@ export function ApiDefinitionSection() {
 
   const openAdd = () => {
     setExpanded(true);
-    setDraft({ ...EMPTY_DRAFT, name: `接口 ${dataSources.length + 1}` });
+    setDraft({ ...EMPTY_DRAFT, name: i18n.t(`editor:ApiDefinitionSection.t_1`, { p0: dataSources.length + 1 }) });
   };
 
   const openEdit = (ds: SceneDataSource) => {
@@ -159,10 +159,10 @@ export function ApiDefinitionSection() {
         }}
       >
         <ApiIcon sx={{ fontSize: 15, color: "primary.main" }} />
-        <Typography sx={{ fontSize: 12, fontWeight: 600 }}>接口定义</Typography>
+        <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{i18n.t("editor:ApiDefinitionSection.s_2")}</Typography>
         <Chip
           size="small"
-          label={`本站 · ${dataSources.length}`}
+          label={i18n.t(`editor:ApiDefinitionSection.t_3`, { p0: dataSources.length })}
           sx={{ height: 17, fontSize: 9.5, "& .MuiChip-label": { px: 0.6 } }}
         />
         <Box sx={{ flex: 1 }} />
@@ -175,17 +175,17 @@ export function ApiDefinitionSection() {
           }}
           sx={{ fontSize: 10, textTransform: "none", minWidth: "auto", height: 22 }}
         >
-          新增接口
+          {i18n.t(`editor:ApiDefinitionSection.t_26`)}
         </Button>
       </Box>
 
       {expanded && (
         <Box sx={{ px: 1.25, py: 1, display: "flex", flexDirection: "column", gap: 0.75 }}>
           <Typography sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.4 }}>
-            服务器根地址在「我的网站 → 全局配置」统一维护，这里只定义具体接口的相对路径、方法与取值。
+            {i18n.t(`editor:ApiDefinitionSection.t_27`)}
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-            <Typography sx={{ fontSize: 9.5, color: "text.disabled" }}>根地址</Typography>
+            <Typography sx={{ fontSize: 9.5, color: "text.disabled" }}>{i18n.t("editor:ApiDefinitionSection.s_4")}</Typography>
             <Typography
               sx={{
                 fontFamily: "monospace",
@@ -196,7 +196,7 @@ export function ApiDefinitionSection() {
                 whiteSpace: "nowrap",
               }}
             >
-              {baseUrl || "未配置（去「我的网站 → 全局配置」设置）"}
+              {baseUrl || i18n.t("editor:ApiDefinitionSection.s_5")}
             </Typography>
           </Box>
 
@@ -215,7 +215,7 @@ export function ApiDefinitionSection() {
                 "&:hover": { borderColor: "action.active" },
               }}
             >
-              <Typography sx={{ fontSize: 11, color: "text.secondary" }}>暂无接口定义 — 点击新增第一个具体 API</Typography>
+              <Typography sx={{ fontSize: 11, color: "text.secondary" }}>{i18n.t("editor:ApiDefinitionSection.s_6")}</Typography>
             </Box>
           )}
 
@@ -244,7 +244,7 @@ export function ApiDefinitionSection() {
                     {ds.name}
                   </Typography>
                   <Typography
-                    title={url || "未填写路径"}
+                    title={url || i18n.t("editor:ApiDefinitionSection.s_7")}
                     sx={{ fontSize: 9.5, color: "text.secondary", fontFamily: "monospace", lineHeight: 1.35, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                   >
                     {ds.apiMethod ?? "GET"} {url || "—"}
@@ -252,17 +252,17 @@ export function ApiDefinitionSection() {
                 </Box>
                 <Chip
                   size="small"
-                  label={`引用 ${refs}`}
+                  label={i18n.t(`editor:ApiDefinitionSection.t_8`, { p0: refs })}
                   color={refs > 0 ? "primary" : "default"}
                   variant={refs > 0 ? "filled" : "outlined"}
                   sx={{ height: 16, fontSize: 9, "& .MuiChip-label": { px: 0.5 } }}
                 />
-                <Tooltip title="编辑接口">
+                <Tooltip title={i18n.t("editor:ApiDefinitionSection.s_9")}>
                   <IconButton size="small" onClick={() => openEdit(ds)} sx={{ p: 0.2 }}>
                     <EditIcon sx={{ fontSize: 13 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title={refs > 0 ? `仍被 ${refs} 处引用` : "删除接口"}>
+                <Tooltip title={refs > 0 ? i18n.t(`editor:ApiDefinitionSection.t_10`, { p0: refs }) : i18n.t("editor:ApiDefinitionSection.s_11")}>
                   <IconButton size="small" onClick={() => deleteDefinition(ds)} sx={{ p: 0.2, color: "error.main" }}>
                     <DeleteIcon sx={{ fontSize: 13 }} />
                   </IconButton>
@@ -286,11 +286,11 @@ export function ApiDefinitionSection() {
               }}
             >
               <Typography sx={{ fontSize: 11, fontWeight: 600 }}>
-                {draft.id ? "编辑接口" : "新增接口"}
+                {draft.id ? i18n.t("editor:ApiDefinitionSection.s_12") : i18n.t("editor:ApiDefinitionSection.s_13")}
               </Typography>
               <TextField
                 size="small"
-                label="接口名称"
+                label={i18n.t("editor:ApiDefinitionSection.s_14")}
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 required
@@ -301,7 +301,7 @@ export function ApiDefinitionSection() {
                 <TextField
                   select
                   size="small"
-                  label="方法"
+                  label={i18n.t("editor:ApiDefinitionSection.s_15")}
                   value={draft.method}
                   onChange={(e) => setDraft({ ...draft, method: e.target.value as "GET" | "POST" })}
                   sx={{ width: 92 }}
@@ -312,7 +312,7 @@ export function ApiDefinitionSection() {
                 </TextField>
                 <TextField
                   size="small"
-                  label="接口路径"
+                  label={i18n.t("editor:ApiDefinitionSection.s_16")}
                   value={draft.path}
                   onChange={(e) => setDraft({ ...draft, path: e.target.value })}
                   placeholder="/api/users"
@@ -329,26 +329,26 @@ export function ApiDefinitionSection() {
                   wordBreak: "break-all",
                 }}
               >
-                完整地址：{fullUrl(baseUrl, draft.path.trim()) || "—"}
+                {i18n.t(`editor:ApiDefinitionSection.t_28`, { p0: fullUrl(baseUrl, draft.path.trim()) || "—" })}
               </Typography>
               <Box sx={{ display: "flex", gap: 1 }}>
                 <TextField
                   select
                   size="small"
-                  label="认证"
+                  label={i18n.t("editor:ApiDefinitionSection.s_17")}
                   value={draft.auth}
                   onChange={(e) => setDraft({ ...draft, auth: e.target.value as Draft["auth"] })}
                   sx={{ flex: 1 }}
                   slotProps={{ input: { sx: { fontSize: 12 } } }}
                 >
-                  <MenuItem value="inherit" sx={{ fontSize: 12 }}>跟随全局</MenuItem>
-                  <MenuItem value="on" sx={{ fontSize: 12 }}>开启</MenuItem>
-                  <MenuItem value="off" sx={{ fontSize: 12 }}>关闭</MenuItem>
+                  <MenuItem value="inherit" sx={{ fontSize: 12 }}>{i18n.t("editor:ApiDefinitionSection.s_18")}</MenuItem>
+                  <MenuItem value="on" sx={{ fontSize: 12 }}>{i18n.t("editor:ApiDefinitionSection.s_19")}</MenuItem>
+                  <MenuItem value="off" sx={{ fontSize: 12 }}>{i18n.t("editor:ApiDefinitionSection.s_20")}</MenuItem>
                 </TextField>
                 <TextField
                   size="small"
                   type="number"
-                  label="轮询（秒）"
+                  label={i18n.t("editor:ApiDefinitionSection.s_21")}
                   value={draft.interval}
                   onChange={(e) => setDraft({ ...draft, interval: e.target.value })}
                   sx={{ width: 108 }}
@@ -357,16 +357,16 @@ export function ApiDefinitionSection() {
               </Box>
               <TextField
                 size="small"
-                label="响应取值路径"
+                label={i18n.t("editor:ApiDefinitionSection.s_22")}
                 value={draft.dataPath}
                 onChange={(e) => setDraft({ ...draft, dataPath: e.target.value })}
-                placeholder="如 data.items（留空取整个响应）"
+                placeholder={i18n.t("editor:ApiDefinitionSection.s_23")}
                 fullWidth
                 slotProps={{ input: { sx: { fontSize: 12 } } }}
               />
               <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
                 <Button size="small" onClick={() => setDraft(null)} sx={{ textTransform: "none" }}>
-                  取消
+                  {i18n.t(`editor:ApiDefinitionSection.t_29`)}
                 </Button>
                 <Button
                   size="small"
@@ -375,7 +375,7 @@ export function ApiDefinitionSection() {
                   disabled={!draft.name.trim()}
                   sx={{ textTransform: "none", minWidth: 72 }}
                 >
-                  {draft.id ? "保存" : "创建"}
+                  {draft.id ? i18n.t("editor:ApiDefinitionSection.s_24") : i18n.t("editor:ApiDefinitionSection.s_25")}
                 </Button>
               </Box>
             </Box>

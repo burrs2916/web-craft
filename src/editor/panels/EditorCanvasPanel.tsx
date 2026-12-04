@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -34,22 +35,22 @@ import type { SceneTheme } from "../../types/scene";
 // --- 常量 ---
 
 const GRADIENT_DIRECTION_OPTIONS: { label: string; value: GradientDirection }[] = [
-  { label: "→ 向右", value: "to-right" },
-  { label: "← 向左", value: "to-left" },
-  { label: "↓ 向下", value: "to-bottom" },
-  { label: "↑ 向上", value: "to-top" },
-  { label: "↘ 右下", value: "to-bottom-right" },
-  { label: "↙ 左下", value: "to-bottom-left" },
-  { label: "↗ 右上", value: "to-top-right" },
-  { label: "↖ 左上", value: "to-top-left" },
-  { label: "◎ 径向", value: "radial" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_1"), value: "to-right" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_2"), value: "to-left" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_3"), value: "to-bottom" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_4"), value: "to-top" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_5"), value: "to-bottom-right" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_6"), value: "to-bottom-left" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_7"), value: "to-top-right" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_8"), value: "to-top-left" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_9"), value: "radial" },
 ];
 
 const IMAGE_FITS: { label: string; value: ImageFit }[] = [
-  { label: "覆盖 (cover)", value: "cover" },
-  { label: "包含 (contain)", value: "contain" },
-  { label: "拉伸 (fill)", value: "fill" },
-  { label: "原始 (none)", value: "none" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_10"), value: "cover" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_11"), value: "contain" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_12"), value: "fill" },
+  { label: i18n.t("editor:EditorCanvasPanel.label_13"), value: "none" },
 ];
 
 // 精简为 18 色（3 行 × 6 列），去除中间过渡色
@@ -60,18 +61,18 @@ const SOLID_PRESETS = [
 ];
 
 const GRADIENT_PRESETS: { name: string; direction: GradientDirection; colors: [string, string] }[] = [
-  { name: "暖阳", direction: "to-bottom", colors: ["#f12711", "#f5af19"] },
-  { name: "海洋", direction: "to-right", colors: ["#2193b0", "#6dd5ed"] },
-  { name: "紫霞", direction: "to-bottom-right", colors: ["#8e2de2", "#4a00e0"] },
-  { name: "翠绿", direction: "to-bottom", colors: ["#11998e", "#38ef7d"] },
-  { name: "暮光", direction: "to-bottom", colors: ["#0f0c29", "#302b63"] },
-  { name: "火焰", direction: "to-right", colors: ["#ff0844", "#ffb199"] },
-  { name: "极光", direction: "to-bottom-left", colors: ["#43cea2", "#185a9d"] },
-  { name: "星空", direction: "to-bottom", colors: ["#0f2027", "#2c5364"] },
-  { name: "晨曦", direction: "to-right", colors: ["#ffecd2", "#fcb69f"] },
-  { name: "深蓝", direction: "to-bottom", colors: ["#000428", "#004e92"] },
-  { name: "樱花", direction: "to-right", colors: ["#ee9ca7", "#ffdde1"] },
-  { name: "暗夜", direction: "radial", colors: ["#1a1a2e", "#16213e"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_14"), direction: "to-bottom", colors: ["#f12711", "#f5af19"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_15"), direction: "to-right", colors: ["#2193b0", "#6dd5ed"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_16"), direction: "to-bottom-right", colors: ["#8e2de2", "#4a00e0"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_17"), direction: "to-bottom", colors: ["#11998e", "#38ef7d"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_18"), direction: "to-bottom", colors: ["#0f0c29", "#302b63"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_19"), direction: "to-right", colors: ["#ff0844", "#ffb199"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_20"), direction: "to-bottom-left", colors: ["#43cea2", "#185a9d"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_21"), direction: "to-bottom", colors: ["#0f2027", "#2c5364"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_22"), direction: "to-right", colors: ["#ffecd2", "#fcb69f"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_23"), direction: "to-bottom", colors: ["#000428", "#004e92"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_24"), direction: "to-right", colors: ["#ee9ca7", "#ffdde1"] },
+  { name: i18n.t("editor:EditorCanvasPanel.name_25"), direction: "radial", colors: ["#1a1a2e", "#16213e"] },
 ];
 
 // --- 通用组件 ---
@@ -194,7 +195,7 @@ export function EditorCanvasPanel() {
     setMinHeightInput(String(clamped));
     if (clamped !== canvasConfig.minHeight) {
       setCanvasConfig({ minHeight: clamped });
-      fitCanvasHeightToContent(); // 配置变更立即反映到画布
+      fitCanvasHeightToContent();    // 配置变更立即反映到画布
     }
   }, [minHeightInput, canvasConfig.minHeight, setCanvasConfig, fitCanvasHeightToContent]);
 
@@ -246,7 +247,7 @@ export function EditorCanvasPanel() {
         py: 0.5, borderBottom: 1, borderColor: "divider", flexShrink: 0,
       }}>
         <Typography variant="caption" sx={{ color: "text.disabled", fontSize: 11 }}>
-          {canvasConfig.width} × {canvasConfig.height}px · {layerCount} 图层 · {components.length} 组件
+          {i18n.t(`editor:EditorCanvasPanel.t_84`, { p0: canvasConfig.width, p1: canvasConfig.height, p2: layerCount, p3: components.length })}
         </Typography>
       </Box>
 
@@ -260,7 +261,7 @@ export function EditorCanvasPanel() {
       }}>
         {/* === 尺寸设置 === */}
         <Box>
-          <SectionHeader title="尺寸设置" icon={<StraightenIcon sx={{ fontSize: 16 }} />} expanded={sizeExpanded} onToggle={() => setSizeExpanded(!sizeExpanded)} />
+          <SectionHeader title={i18n.t("editor:EditorCanvasPanel.s_26")} icon={<StraightenIcon sx={{ fontSize: 16 }} />} expanded={sizeExpanded} onToggle={() => setSizeExpanded(!sizeExpanded)} />
           <Collapse in={sizeExpanded} unmountOnExit>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pl: 0.5, pt: 0.5 }}>
               {/* 响应式断点切换器：宽度由断点固定 */}
@@ -282,15 +283,15 @@ export function EditorCanvasPanel() {
               {/* 当前画布尺寸（只读，由断点与内容决定） */}
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, borderRadius: 1, bgcolor: "action.hover" }}>
                 <Typography variant="caption" sx={{ fontSize: 11.5, color: "text.secondary", flex: 1 }}>
-                  {activeBpConfig ? `${activeBpConfig.label} · 宽 ${activeBpConfig.canvasWidth}px 固定` : "宽度随断点固定"}
+                  {activeBpConfig ? i18n.t(`editor:EditorCanvasPanel.t_27`, { p0: activeBpConfig.label, p1: activeBpConfig.canvasWidth }) : i18n.t("editor:EditorCanvasPanel.s_28")}
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 700, color: "text.primary", fontVariantNumeric: "tabular-nums" }}>
                   {canvasConfig.width} × {canvasConfig.height}
                 </Typography>
               </Box>
 
-              <Tooltip title="内容不足时画布保持的最小高度，模拟真实网页的首屏高度" arrow>
-                <SettingRow label="最小高度">
+              <Tooltip title={i18n.t("editor:EditorCanvasPanel.s_29")} arrow>
+                <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_30")}>
                   <TextField
                     type="number" size="small" value={minHeightInput}
                     onChange={(e) => setMinHeightInput(e.target.value)}
@@ -308,11 +309,11 @@ export function EditorCanvasPanel() {
                 onClick={handleFitContent}
                 sx={{ textTransform: "none", fontSize: 12.5 }}
               >
-                适配内容高度
+                {i18n.t(`editor:EditorCanvasPanel.t_85`)}
               </Button>
 
               <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.6 }}>
-                画布底边自动贴合最底部的组件（不低于最小高度）：内容增减、拖拽缩放后自动跟随，组件可以稳定贴底。
+                {i18n.t(`editor:EditorCanvasPanel.t_86`)}
               </Typography>
             </Box>
           </Collapse>
@@ -321,15 +322,15 @@ export function EditorCanvasPanel() {
 
         {/* === 背景设置 === */}
         <Box>
-          <SectionHeader title="背景设置" icon={<TuneIcon sx={{ fontSize: 16 }} />} expanded={bgExpanded} onToggle={() => setBgExpanded(!bgExpanded)} />
+          <SectionHeader title={i18n.t("editor:EditorCanvasPanel.s_31")} icon={<TuneIcon sx={{ fontSize: 16 }} />} expanded={bgExpanded} onToggle={() => setBgExpanded(!bgExpanded)} />
           <Collapse in={bgExpanded} unmountOnExit>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, pl: 0.5 }}>
-              <SettingRow label="背景类型">
+              <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_32")}>
                 <Select size="small" value={activeBackground.type} onChange={(e) => updateBg("type", e.target.value)} sx={selectSx}>
-                  <MenuItem value="solid" sx={menuItemSx}>纯色</MenuItem>
-                  <MenuItem value="gradient" sx={menuItemSx}>渐变</MenuItem>
-                  <MenuItem value="image" sx={menuItemSx}>图片</MenuItem>
-                  <MenuItem value="video" sx={menuItemSx}>视频</MenuItem>
+                  <MenuItem value="solid" sx={menuItemSx}>{i18n.t("editor:EditorCanvasPanel.s_33")}</MenuItem>
+                  <MenuItem value="gradient" sx={menuItemSx}>{i18n.t("editor:EditorCanvasPanel.s_34")}</MenuItem>
+                  <MenuItem value="image" sx={menuItemSx}>{i18n.t("editor:EditorCanvasPanel.s_35")}</MenuItem>
+                  <MenuItem value="video" sx={menuItemSx}>{i18n.t("editor:EditorCanvasPanel.s_36")}</MenuItem>
                 </Select>
               </SettingRow>
 
@@ -352,7 +353,7 @@ export function EditorCanvasPanel() {
                       </Tooltip>
                     ))}
                   </Box>
-                  <SettingRow label="自定义">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_37")}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flex: 1, minWidth: 0 }}>
                       <input type="color" value={activeBackground.color} onChange={(e) => updateBg("color", e.target.value)} style={{ width: 28, height: 28, border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", padding: 0, flexShrink: 0 }} />
                       <TextField size="small" value={activeBackground.color} onChange={(e) => updateBg("color", e.target.value)} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
@@ -364,7 +365,7 @@ export function EditorCanvasPanel() {
               {/* -- 渐变 -- */}
               {activeBackground.type === "gradient" && (
                 <>
-                  <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11, fontWeight: 600 }}>预设渐变</Typography>
+                  <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 11, fontWeight: 600 }}>{i18n.t("editor:EditorCanvasPanel.s_38")}</Typography>
                   <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0.75 }}>
                     {GRADIENT_PRESETS.map((preset) => {
                       const cssDir = preset.direction === "radial" ? "radial-gradient(circle" : `linear-gradient(${preset.direction.replace(/-/g, " ")}`;
@@ -385,20 +386,20 @@ export function EditorCanvasPanel() {
                       );
                     })}
                   </Box>
-                  <SettingRow label="渐变方向">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_39")}>
                     <Select size="small" value={activeBackground.gradient.direction} onChange={(e) => updateBg("gradient", { ...activeBackground.gradient, direction: e.target.value as GradientDirection })} sx={selectSx}>
                       {GRADIENT_DIRECTION_OPTIONS.map((opt) => (
                         <MenuItem key={opt.value} value={opt.value} sx={menuItemSx}>{opt.label}</MenuItem>
                       ))}
                     </Select>
                   </SettingRow>
-                  <SettingRow label="起始色">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_40")}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flex: 1, minWidth: 0 }}>
                       <input type="color" value={activeBackground.gradient.colors[0]} onChange={(e) => updateBg("gradient", { ...activeBackground.gradient, colors: [e.target.value, activeBackground.gradient.colors[1]] })} style={{ width: 28, height: 28, border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", padding: 0, flexShrink: 0 }} />
                       <TextField size="small" value={activeBackground.gradient.colors[0]} onChange={(e) => updateBg("gradient", { ...activeBackground.gradient, colors: [e.target.value, activeBackground.gradient.colors[1]] })} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
                     </Box>
                   </SettingRow>
-                  <SettingRow label="结束色">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_41")}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flex: 1, minWidth: 0 }}>
                       <input type="color" value={activeBackground.gradient.colors[1]} onChange={(e) => updateBg("gradient", { ...activeBackground.gradient, colors: [activeBackground.gradient.colors[0], e.target.value] })} style={{ width: 28, height: 28, border: "1px solid #ccc", borderRadius: 4, cursor: "pointer", padding: 0, flexShrink: 0 }} />
                       <TextField size="small" value={activeBackground.gradient.colors[1]} onChange={(e) => updateBg("gradient", { ...activeBackground.gradient, colors: [activeBackground.gradient.colors[0], e.target.value] })} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
@@ -411,21 +412,21 @@ export function EditorCanvasPanel() {
               {activeBackground.type === "image" && (
                 <>
                   <Button size="small" variant="outlined" fullWidth onClick={() => handlePickAsset("image")} sx={{ fontSize: 12.5, textTransform: "none", py: 0.5 }}>
-                    {activeBackground.imageUrl ? "更换图片" : "选择图片"}
+                    {activeBackground.imageUrl ? i18n.t("editor:EditorCanvasPanel.s_42") : i18n.t("editor:EditorCanvasPanel.s_43")}
                   </Button>
                   {activeBackground.imageUrl && (
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                       <Typography variant="caption" sx={{ fontSize: 11, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>
-                        {activeBackground.imageUrl.split("/").pop() || "已选择"}
+                        {activeBackground.imageUrl.split("/").pop() || i18n.t("editor:EditorCanvasPanel.s_44")}
                       </Typography>
-                      <Tooltip title="清除">
+                      <Tooltip title={i18n.t("editor:EditorCanvasPanel.s_45")}>
                         <IconButton size="small" onClick={() => updateBg("imageUrl", "")} sx={{ color: "text.disabled", "&:hover": { color: "error.main" } }}>
                           <CloseIcon sx={{ fontSize: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </Box>
                   )}
-                  <SettingRow label="填充模式">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_46")}>
                     <Select size="small" value={activeBackground.imageFit} onChange={(e) => updateBg("imageFit", e.target.value as ImageFit)} sx={selectSx}>
                       {IMAGE_FITS.map((f) => (
                         <MenuItem key={f.value} value={f.value} sx={menuItemSx}>{f.label}</MenuItem>
@@ -439,27 +440,27 @@ export function EditorCanvasPanel() {
               {activeBackground.type === "video" && (
                 <>
                   <Button size="small" variant="outlined" fullWidth onClick={() => handlePickAsset("video")} sx={{ fontSize: 12.5, textTransform: "none", py: 0.5 }}>
-                    {activeBackground.videoUrl ? "更换视频" : "选择视频"}
+                    {activeBackground.videoUrl ? i18n.t("editor:EditorCanvasPanel.s_47") : i18n.t("editor:EditorCanvasPanel.s_48")}
                   </Button>
                   {activeBackground.videoUrl && (
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                       <Typography variant="caption" sx={{ fontSize: 11, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>
-                        {activeBackground.videoUrl.split("/").pop() || "已选择"}
+                        {activeBackground.videoUrl.split("/").pop() || i18n.t("editor:EditorCanvasPanel.s_49")}
                       </Typography>
-                      <Tooltip title="清除">
+                      <Tooltip title={i18n.t("editor:EditorCanvasPanel.s_50")}>
                         <IconButton size="small" onClick={() => updateBg("videoUrl", "")} sx={{ color: "text.disabled", "&:hover": { color: "error.main" } }}>
                           <CloseIcon sx={{ fontSize: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </Box>
                   )}
-                  <SettingRow label="自动播放">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_51")}>
                     <Switch size="small" checked={activeBackground.videoAutoplay} onChange={(e) => updateBg("videoAutoplay", e.target.checked)} />
                   </SettingRow>
-                  <SettingRow label="静音">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_52")}>
                     <Switch size="small" checked={activeBackground.videoMuted} onChange={(e) => updateBg("videoMuted", e.target.checked)} />
                   </SettingRow>
-                  <SettingRow label="循环">
+                  <SettingRow label={i18n.t("editor:EditorCanvasPanel.s_53")}>
                     <Switch size="small" checked={activeBackground.videoLoop} onChange={(e) => updateBg("videoLoop", e.target.checked)} />
                   </SettingRow>
                 </>
@@ -471,7 +472,7 @@ export function EditorCanvasPanel() {
                   <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                     <VideoIcon sx={{ fontSize: 16, color: "text.secondary" }} />
                     <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-                      {activeBackground.videoUrl.split("/").pop() || "视频"}
+                      {activeBackground.videoUrl.split("/").pop() || i18n.t("editor:EditorCanvasPanel.s_54")}
                     </Typography>
                   </Box>
                 )}
@@ -482,7 +483,7 @@ export function EditorCanvasPanel() {
 
         {/* === 站点主题（S2 令牌层：画布/编辑区/发布产物共词表） === */}
         <Box>
-          <SectionHeader title="站点主题" icon={<PaletteIcon sx={{ fontSize: 16 }} />} expanded={themeExpanded} onToggle={() => setThemeExpanded(!themeExpanded)} />
+          <SectionHeader title={i18n.t("editor:EditorCanvasPanel.s_55")} icon={<PaletteIcon sx={{ fontSize: 16 }} />} expanded={themeExpanded} onToggle={() => setThemeExpanded(!themeExpanded)} />
           <Collapse in={themeExpanded} unmountOnExit>
             <SiteThemeSection />
           </Collapse>
@@ -508,28 +509,28 @@ export function EditorCanvasPanel() {
 //   组件属性值里写 var(--wc-primary) 即随主题联动。
 
 const THEME_BRAND_ROWS: { key: keyof SceneTheme["brand"]; label: string }[] = [
-  { key: "primary", label: "主色" },
-  { key: "primaryHover", label: "悬停" },
-  { key: "primaryActive", label: "按下" },
-  { key: "onPrimary", label: "主上文字" },
-  { key: "secondary", label: "辅底" },
-  { key: "accent", label: "强调" },
-  { key: "link", label: "链接" },
+  { key: "primary", label: i18n.t("editor:EditorCanvasPanel.label_56") },
+  { key: "primaryHover", label: i18n.t("editor:EditorCanvasPanel.label_57") },
+  { key: "primaryActive", label: i18n.t("editor:EditorCanvasPanel.label_58") },
+  { key: "onPrimary", label: i18n.t("editor:EditorCanvasPanel.label_59") },
+  { key: "secondary", label: i18n.t("editor:EditorCanvasPanel.label_60") },
+  { key: "accent", label: i18n.t("editor:EditorCanvasPanel.label_61") },
+  { key: "link", label: i18n.t("editor:EditorCanvasPanel.label_62") },
 ];
 
 const THEME_SURFACE_ROWS: { key: keyof SceneTheme["surface"]; label: string }[] = [
-  { key: "background", label: "页面底" },
-  { key: "surface", label: "卡片面" },
-  { key: "surfaceAlt", label: "交替区" },
-  { key: "border", label: "描边" },
-  { key: "borderStrong", label: "强描边" },
+  { key: "background", label: i18n.t("editor:EditorCanvasPanel.label_63") },
+  { key: "surface", label: i18n.t("editor:EditorCanvasPanel.label_64") },
+  { key: "surfaceAlt", label: i18n.t("editor:EditorCanvasPanel.label_65") },
+  { key: "border", label: i18n.t("editor:EditorCanvasPanel.label_66") },
+  { key: "borderStrong", label: i18n.t("editor:EditorCanvasPanel.label_67") },
 ];
 
 const THEME_TEXT_ROWS: { key: keyof SceneTheme["text"]; label: string }[] = [
-  { key: "heading", label: "标题" },
-  { key: "body", label: "正文" },
-  { key: "muted", label: "次要" },
-  { key: "inverse", label: "深底字" },
+  { key: "heading", label: i18n.t("editor:EditorCanvasPanel.label_68") },
+  { key: "body", label: i18n.t("editor:EditorCanvasPanel.label_69") },
+  { key: "muted", label: i18n.t("editor:EditorCanvasPanel.label_70") },
+  { key: "inverse", label: i18n.t("editor:EditorCanvasPanel.label_71") },
 ];
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
@@ -608,7 +609,7 @@ function SiteThemeSection() {
     return (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1, pl: 0.5, pt: 0.75 }}>
         <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.6 }}>
-          主题令牌未开启。复刻导入网站时自动生成；也可从一个品牌色起手创建——开启后组件属性可引用 var(--wc-primary) 等令牌，改一处联动全站。
+          {i18n.t(`editor:EditorCanvasPanel.t_87`)}
         </Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
           <input
@@ -619,11 +620,11 @@ function SiteThemeSection() {
           />
           <TextField size="small" value={starterColor} onChange={(e) => setStarterColor(e.target.value)} sx={{ flex: 1, minWidth: 0, ...inputSx }} />
           <Button size="small" variant="outlined" disabled={!starter} onClick={() => starter && setSceneTheme(starter)} sx={{ textTransform: "none", fontSize: 12, flexShrink: 0 }}>
-            生成
+            {i18n.t(`editor:EditorCanvasPanel.t_88`)}
           </Button>
         </Box>
         {!starter && starterColor.trim() !== "" && (
-          <Typography variant="caption" sx={{ fontSize: 10.5, color: "error.main" }}>色值不合法（支持 #hex / rgb() / 常用色名）</Typography>
+          <Typography variant="caption" sx={{ fontSize: 10.5, color: "error.main" }}>{i18n.t("editor:EditorCanvasPanel.s_72")}</Typography>
         )}
       </Box>
     );
@@ -636,49 +637,49 @@ function SiteThemeSection() {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75, pl: 0.5, pt: 0.75 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        <Chip size="small" label={theme.scheme === "dark" ? "深色底" : "浅色底"} sx={{ fontSize: 11, height: 20 }} />
+        <Chip size="small" label={theme.scheme === "dark" ? i18n.t("editor:EditorCanvasPanel.s_73") : i18n.t("editor:EditorCanvasPanel.s_74")} sx={{ fontSize: 11, height: 20 }} />
         <Box sx={{ flex: 1 }} />
-        <Tooltip title="清空后组件已写入的 var(--wc-*) 引用会失效回落，慎用" arrow>
+        <Tooltip title={i18n.t("editor:EditorCanvasPanel.s_75")} arrow>
           <Button size="small" color="error" variant="text" onClick={() => setSceneTheme(null)} sx={{ textTransform: "none", fontSize: 12, minWidth: 0 }}>
-            清空主题
+            {i18n.t(`editor:EditorCanvasPanel.t_89`)}
           </Button>
         </Tooltip>
       </Box>
 
-      <ThemeGroupLabel>品牌色</ThemeGroupLabel>
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_76")}</ThemeGroupLabel>
       {THEME_BRAND_ROWS.map((r) => (
         <ThemeColorRow key={r.key} label={r.label} value={theme.brand[r.key]} onCommit={(v) => patch("brand", r.key, v)} />
       ))}
 
-      <ThemeGroupLabel>表面与描边</ThemeGroupLabel>
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_77")}</ThemeGroupLabel>
       {THEME_SURFACE_ROWS.map((r) => (
         <ThemeColorRow key={r.key} label={r.label} value={theme.surface[r.key]} onCommit={(v) => patch("surface", r.key, v)} />
       ))}
 
-      <ThemeGroupLabel>文字层级</ThemeGroupLabel>
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_78")}</ThemeGroupLabel>
       {THEME_TEXT_ROWS.map((r) => (
         <ThemeColorRow key={r.key} label={r.label} value={theme.text[r.key]} onCommit={(v) => patch("text", r.key, v)} />
       ))}
 
-      <ThemeGroupLabel>圆角梯子</ThemeGroupLabel>
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_79")}</ThemeGroupLabel>
       <ThemeNumberRow label="radius-sm" value={theme.shape.radiusSm} onCommit={(v) => patch("shape", "radiusSm", v)} />
       <ThemeNumberRow label="radius-md" value={theme.shape.radiusMd} onCommit={(v) => patch("shape", "radiusMd", v)} />
       <ThemeNumberRow label="radius-lg" value={theme.shape.radiusLg} onCommit={(v) => patch("shape", "radiusLg", v)} />
       <ThemeNumberRow label="radius-pill" value={theme.shape.radiusPill} onCommit={(v) => patch("shape", "radiusPill", v)} />
 
-      <ThemeGroupLabel>字体</ThemeGroupLabel>
-      <ThemeColorRow label="正文族" value={theme.type.fontSans} onCommit={(v) => patch("type", "fontSans", v)} />
-      <ThemeColorRow label="标题族" value={theme.type.fontDisplay} onCommit={(v) => patch("type", "fontDisplay", v)} />
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_80")}</ThemeGroupLabel>
+      <ThemeColorRow label={i18n.t("editor:EditorCanvasPanel.s_81")} value={theme.type.fontSans} onCommit={(v) => patch("type", "fontSans", v)} />
+      <ThemeColorRow label={i18n.t("editor:EditorCanvasPanel.s_82")} value={theme.type.fontDisplay} onCommit={(v) => patch("type", "fontDisplay", v)} />
 
-      <ThemeGroupLabel>只读令牌（复刻事实，组件引用即生效）</ThemeGroupLabel>
+      <ThemeGroupLabel>{i18n.t("editor:EditorCanvasPanel.s_83")}</ThemeGroupLabel>
       <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
-        字号 {Object.values(theme.type.fontSize).join(" / ")}px · 行高 {theme.type.lineHeightTight} / {theme.type.lineHeightNormal} / {theme.type.lineHeightRelaxed}
+        {i18n.t(`editor:EditorCanvasPanel.t_90`, { p0: Object.values(theme.type.fontSize).join(" / "), p1: theme.type.lineHeightTight, p2: theme.type.lineHeightNormal, p3: theme.type.lineHeightRelaxed })}
       </Typography>
       <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
-        间距 {theme.shape.space.join(" / ")}px
+        {i18n.t(`editor:EditorCanvasPanel.t_91`, { p0: theme.shape.space.join(" / ") })}
       </Typography>
       <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.disabled", lineHeight: 1.7, wordBreak: "break-all" }}>
-        阴影 {theme.shape.shadow1} · {theme.shape.shadow2} · {theme.shape.shadow3}
+        {i18n.t(`editor:EditorCanvasPanel.t_92`, { p0: theme.shape.shadow1, p1: theme.shape.shadow2, p2: theme.shape.shadow3 })}
       </Typography>
     </Box>
   );

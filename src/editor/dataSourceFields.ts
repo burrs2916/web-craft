@@ -1,4 +1,5 @@
 import type { ConfigField } from "../types/editor";
+import i18n from "../core/i18n";
 import { authEnabledField } from "./data/authMode";
 import { describeDataMode } from "./data/apiMode";
 
@@ -24,21 +25,21 @@ const isLocalStaticHidden = (c: Record<string, unknown>) =>
 /** 全局数据源绑定字段（组件通过它绑定场景级数据源，绑定后忽略自带数据） */
 const globalDataSourceField: ConfigField = {
   key: "dataSourceId",
-  label: "全局数据源",
+  label: i18n.t("editor:dataSourceFields.label_1"),
   type: "global-datasource",
-  group: "数据源",
-  help: "绑定后本组件数据来自该全局数据源，忽略下方自带静态/接口配置",
+  group: i18n.t("editor:dataSourceFields.group_2"),
+  help: i18n.t("editor:dataSourceFields.help_3"),
 };
 
 /** 数据模式字段（绑定全局源后隐藏） */
 const dataModeField: ConfigField = {
   key: "dataMode",
-  label: "数据模式",
+  label: i18n.t("editor:dataSourceFields.label_4"),
   type: "select",
-  group: "数据源",
+  group: i18n.t("editor:dataSourceFields.group_5"),
   options: [
-    { label: "静态数据", value: "static" },
-    { label: "接口读取", value: "api" },
+    { label: i18n.t("editor:dataSourceFields.label_6"), value: "static" },
+    { label: i18n.t("editor:dataSourceFields.label_7"), value: "api" },
   ],
   hidden: isBoundToGlobal,
   // 选了「接口读取」就得让用户立刻看见它够不够得着（地址没配 → 其实还在按静态渲染）。
@@ -54,27 +55,27 @@ function apiFields(hidden: (c: Record<string, unknown>) => boolean): ConfigField
   return [
     {
       key: "apiUrl",
-      label: "API 地址",
+      label: i18n.t("editor:dataSourceFields.label_8"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_9"),
       hidden,
       placeholder: "https://api.example.com/metrics",
-      help: "完整地址直连；相对路径自动拼接全局 baseUrl",
+      help: i18n.t("editor:dataSourceFields.help_10"),
     },
     {
       key: "apiPath",
-      label: "接口路径",
+      label: i18n.t("editor:dataSourceFields.label_11"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_12"),
       hidden,
       placeholder: "metrics/summary",
-      help: "与全局 baseUrl 拼接；填写完整 API 地址时可留空",
+      help: i18n.t("editor:dataSourceFields.help_13"),
     },
     {
       key: "apiMethod",
-      label: "请求方式",
+      label: i18n.t("editor:dataSourceFields.label_14"),
       type: "select",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_15"),
       hidden,
       options: [
         { label: "GET", value: "GET" },
@@ -83,37 +84,37 @@ function apiFields(hidden: (c: Record<string, unknown>) => boolean): ConfigField
     },
     {
       key: "apiDataPath",
-      label: "数据路径",
+      label: i18n.t("editor:dataSourceFields.label_16"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_17"),
       hidden,
-      placeholder: "data.list 或 items",
-      help: "从接口响应取值，支持点路径",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_18"),
+      help: i18n.t("editor:dataSourceFields.help_19"),
     },
     {
       key: "apiHeaders",
-      label: "请求头",
+      label: i18n.t("editor:dataSourceFields.label_20"),
       type: "map-editor",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_21"),
       hidden,
-      placeholder: "Header 名",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_22"),
     },
     {
       key: "apiBody",
-      label: "请求体",
+      label: i18n.t("editor:dataSourceFields.label_23"),
       type: "map-editor",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_24"),
       hidden,
-      placeholder: "字段名",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_25"),
     },
     {
       key: "apiInterval",
-      label: "轮询间隔(秒)",
+      label: i18n.t("editor:dataSourceFields.label_26"),
       type: "number",
       min: 0,
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_27"),
       hidden,
-      help: "0 表示仅加载一次，大于 0 则周期性刷新",
+      help: i18n.t("editor:dataSourceFields.help_28"),
     },
     // 认证接入三态：跟随站点全局 / 强制注入 / 明确不注入（口径见 data/authMode.ts）
     authEnabledField({ hidden }),
@@ -130,9 +131,9 @@ export const dataSourceSchemaFields: ConfigField[] = [
   dataModeField,
   {
     key: "staticData",
-    label: "静态数据",
+    label: i18n.t("editor:dataSourceFields.label_29"),
     type: "json-data",
-    group: "数据源",
+    group: i18n.t("editor:dataSourceFields.group_30"),
     hidden: isLocalStaticHidden,
   },
   ...apiFields(isLocalApiHidden),
@@ -156,39 +157,39 @@ export const treeApiFieldMapFields: ConfigField[] = (() => {
   return [
     {
       key: "apiLabelField",
-      label: "标签字段名",
+      label: i18n.t("editor:dataSourceFields.label_31"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_32"),
       hidden,
-      placeholder: "如 name（默认 label|title|text|name）",
-      help: "接口返回里「节点显示名」的字段名；留空回落默认别名",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_33"),
+      help: i18n.t("editor:dataSourceFields.help_34"),
     },
     {
       key: "apiValueField",
-      label: "值字段名",
+      label: i18n.t("editor:dataSourceFields.label_35"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_36"),
       hidden,
-      placeholder: "如 id（默认取 value）",
-      help: "节点业务主键字段名；留空用 rec.value",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_37"),
+      help: i18n.t("editor:dataSourceFields.help_38"),
     },
     {
       key: "apiChildrenField",
-      label: "子节点字段名",
+      label: i18n.t("editor:dataSourceFields.label_39"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_40"),
       hidden,
-      placeholder: "如 subItems（默认 children|nodes|items）",
-      help: "子节点数组字段名；留空回落默认别名",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_41"),
+      help: i18n.t("editor:dataSourceFields.help_42"),
     },
     {
       key: "apiLeafField",
-      label: "叶子判定字段名",
+      label: i18n.t("editor:dataSourceFields.label_43"),
       type: "text",
-      group: "数据源",
+      group: i18n.t("editor:dataSourceFields.group_44"),
       hidden,
-      placeholder: "如 leaf（默认 isLeaf）",
-      help: "声明节点是否为叶子的字段名；留空用 rec.isLeaf",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_45"),
+      help: i18n.t("editor:dataSourceFields.help_46"),
     },
   ];
 })();
@@ -218,30 +219,30 @@ export function treeVirtualFields(opts?: { rowHeightAlways?: boolean }): ConfigF
   return [
     {
       key: "virtual",
-      label: "虚拟滚动",
+      label: i18n.t("editor:dataSourceFields.label_47"),
       type: "toggle",
-      group: "虚拟化",
-      help: "开启后只渲染可视窗口内的行，上万个节点也不卡；行高将固定，且节点连接线不可用（窗口化按独立行渲染，画不出跨行连续线）",
+      group: i18n.t("editor:dataSourceFields.group_48"),
+      help: i18n.t("editor:dataSourceFields.help_49"),
     },
     {
       key: "virtualRowHeight",
-      label: "行高",
+      label: i18n.t("editor:dataSourceFields.label_50"),
       type: "number",
       min: 16,
       max: 80,
-      group: "虚拟化",
+      group: i18n.t("editor:dataSourceFields.group_51"),
       hidden: hideRowHeight,
-      help: "虚拟滚动必须固定行高才能算位置；改动会影响所有行的位置",
+      help: i18n.t("editor:dataSourceFields.help_52"),
     },
     {
       key: "overscan",
-      label: "缓冲行数",
+      label: i18n.t("editor:dataSourceFields.label_53"),
       type: "number",
       min: 0,
       max: 20,
-      group: "虚拟化",
+      group: i18n.t("editor:dataSourceFields.group_54"),
       hidden: noVirtual,
-      help: "视口上下各多渲染几行，快速滚动不易白屏；越大越吃性能",
+      help: i18n.t("editor:dataSourceFields.help_55"),
     },
   ];
 }
@@ -261,17 +262,17 @@ export const treeLazyFields: ConfigField[] = (() => {
   return [
     {
       key: "lazyUrl",
-      label: "子节点接口地址",
+      label: i18n.t("editor:dataSourceFields.label_56"),
       type: "text",
-      group: "懒加载",
-      placeholder: "如 /api/tree/children?value={value}",
-      help: "开启懒加载：展开节点时才按此地址拉它的子层。支持占位符 {key}=节点键路径、{value}=节点值、{label}=节点标签，自动 URL 编码；留空则整棵树一次性取完",
+      group: i18n.t("editor:dataSourceFields.group_57"),
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_58"),
+      help: i18n.t("editor:dataSourceFields.help_59"),
     },
     {
       key: "lazyMethod",
-      label: "请求方法",
+      label: i18n.t("editor:dataSourceFields.label_60"),
       type: "select",
-      group: "懒加载",
+      group: i18n.t("editor:dataSourceFields.group_61"),
       hidden: hasLazy,
       options: [
         { label: "GET", value: "GET" },
@@ -280,12 +281,12 @@ export const treeLazyFields: ConfigField[] = (() => {
     },
     {
       key: "lazyHeaders",
-      label: "请求头",
+      label: i18n.t("editor:dataSourceFields.label_62"),
       type: "map-editor",
-      group: "懒加载",
+      group: i18n.t("editor:dataSourceFields.group_63"),
       hidden: hasLazy,
-      placeholder: "Header 名",
-      help: "逐行填写请求头名与值，无需手写 JSON；留空则不附加额外请求头",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_64"),
+      help: i18n.t("editor:dataSourceFields.help_65"),
     },
   ];
 })();
@@ -306,44 +307,44 @@ export const treeSaveFields: ConfigField[] = (() => {
   return [
     {
       key: "apiSaveUrl",
-      label: "拖拽写回接口",
+      label: i18n.t("editor:dataSourceFields.label_66"),
       type: "text",
-      group: "拖拽写回",
+      group: i18n.t("editor:dataSourceFields.group_67"),
       hidden: apiOff,
-      placeholder: "如 /api/tree/move",
-      help: "接口模式下拖拽节点后，把移动增量同步到此接口（{action:\"move\", nodeId, parentId, index}，节点用业务主键）；留空 = 只改前端显示，不回写服务器",
+      placeholder: i18n.t("editor:dataSourceFields.placeholder_68"),
+      help: i18n.t("editor:dataSourceFields.help_69"),
       // 本字段带 placeholder → 面板不渲染 help ⓘ（白名单排除），diagnose 是唯一常驻可见通道。
       // 故把"写回契约"以 info 级在此常驻说明：替代被抑制的 help，避免用户踩 200 契约 / 编辑区预览盲区。
       diagnose: (c) => {
         if ((c.dataMode ?? "static") !== "api") return null;
         return {
           level: "info",
-          text: "写回仅在发布/预览生效，编辑区拖拽只改本地预览不回写；认证复用「数据源」组鉴权开关；后端须先落库再返 200（200 即视为成功）。",
-          detail: "留空 = 纯前端拖拽不回写。节点以业务主键（value）发送，根层 parentId 为空串；请求体见下方「请求体模板」。",
+          text: i18n.t("editor:dataSourceFields.text_71"),
+          detail: i18n.t("editor:dataSourceFields.detail_72"),
         };
       },
     },
     {
       key: "apiSaveMethod",
-      label: "请求方法",
+      label: i18n.t("editor:dataSourceFields.label_73"),
       type: "select",
-      group: "拖拽写回",
+      group: i18n.t("editor:dataSourceFields.group_74"),
       hidden: (c) => apiOff(c) || noSave(c),
       options: [
         { label: "POST", value: "POST" },
         { label: "PUT", value: "PUT" },
         { label: "PATCH", value: "PATCH" },
       ],
-      help: "默认 POST",
+      help: i18n.t("editor:dataSourceFields.help_75"),
     },
     {
       key: "apiSaveBody",
-      label: "请求体模板",
+      label: i18n.t("editor:dataSourceFields.label_76"),
       type: "textarea",
-      group: "拖拽写回",
+      group: i18n.t("editor:dataSourceFields.group_77"),
       hidden: (c) => apiOff(c) || noSave(c),
       placeholder: '{"action":"move","nodeId":"{nodeId}","parentId":"{parentId}","index":{index}}',
-      help: "留空 = 用默认增量体（开箱即用）。自定义模板支持占位符 {nodeId}/{parentId}/{index}（新位置）；解析失败自动回落默认体",
+      help: i18n.t("editor:dataSourceFields.help_78"),
       // 本字段带 placeholder → help ⓘ 不渲染。模板写错会被静默回落默认体（替掉静默降级用 diagnose 说破）：
       // 用占位符裸文本同构替换（与 tree-draggable.ts buildSavePayload 一致）后试 JSON.parse，失败才 warn。
       diagnose: (c) => {
@@ -361,8 +362,8 @@ export const treeSaveFields: ConfigField[] = (() => {
         } catch (e) {
           return {
             level: "warn",
-            text: "请求体模板不是合法 JSON，拖拽写回将回落默认增量体",
-            detail: "占位符 {nodeId}/{parentId}/{index} 等替换后再 JSON.parse。默认体：{\"action\":\"move\",\"nodeId\":\"{nodeId}\",\"parentId\":\"{parentId}\",\"index\":{index}}",
+            text: i18n.t("editor:dataSourceFields.text_79"),
+            detail: i18n.t("editor:dataSourceFields.detail_80"),
           };
         }
       },
@@ -372,10 +373,10 @@ export const treeSaveFields: ConfigField[] = (() => {
     // 用例：公开读 + 认证写（或反之）现在可分设，不必再被取数认证绑架。
     authEnabledField({
       key: "apiSaveAuth",
-      label: "写回认证",
-      group: "拖拽写回",
+      label: i18n.t("editor:dataSourceFields.label_81"),
+      group: i18n.t("editor:dataSourceFields.group_82"),
       hidden: (c) => apiOff(c) || noSave(c),
-      help: "写回请求（拖拽同步服务器）的 Token 注入策略；默认跟随站点全局，与上方「数据源」组的取数认证互不干扰，可单独设为强制注入或不注入",
+      help: i18n.t("editor:dataSourceFields.help_83"),
     }),
   ];
 })();
@@ -402,29 +403,29 @@ export const dataSourceSchemaFieldsNoStatic: ConfigField[] = [
 const bindVisibilityBaseFields: ConfigField[] = [
   {
     key: "visibilityMode",
-    label: "显隐模式",
+    label: i18n.t("editor:dataSourceFields.label_84"),
     type: "select",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_85"),
     options: [
-      { label: "始终显示", value: "always" },
-      { label: "接口驱动", value: "api" },
+      { label: i18n.t("editor:dataSourceFields.label_86"), value: "always" },
+      { label: i18n.t("editor:dataSourceFields.label_87"), value: "api" },
     ],
-    help: "接口驱动：轮询下方接口，按结果自动显示/隐藏本组件",
+    help: i18n.t("editor:dataSourceFields.help_88"),
   },
   {
     key: "bindUrl",
-    label: "探测接口地址",
+    label: i18n.t("editor:dataSourceFields.label_89"),
     type: "text",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_90"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     placeholder: "https://api.example.com/status",
-    help: "完整地址直连；相对路径自动拼接全局 baseUrl",
+    help: i18n.t("editor:dataSourceFields.help_91"),
   },
   {
     key: "bindMethod",
-    label: "请求方式",
+    label: i18n.t("editor:dataSourceFields.label_92"),
     type: "select",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_93"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     options: [
       { label: "GET", value: "GET" },
@@ -433,37 +434,37 @@ const bindVisibilityBaseFields: ConfigField[] = [
   },
   {
     key: "bindHeaders",
-    label: "请求头(JSON)",
+    label: i18n.t("editor:dataSourceFields.label_94"),
     type: "text",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_95"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     placeholder: '{"X-Org":"demo"}',
   },
   {
     key: "bindBody",
-    label: "请求体(JSON)",
+    label: i18n.t("editor:dataSourceFields.label_96"),
     type: "text",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_97"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     placeholder: '{"id":1}',
   },
   {
     key: "bindInterval",
-    label: "轮询间隔(秒)",
+    label: i18n.t("editor:dataSourceFields.label_98"),
     type: "number",
     min: 0,
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_99"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
-    help: "0 = 仅探测一次，大于 0 则周期性刷新显隐状态",
+    help: i18n.t("editor:dataSourceFields.help_100"),
   },
   // 认证接入三态（与内容数据源同一份选项与解析函数，见 data/authMode.ts）：
   // 此前这里是两态 toggle，缺省渲染成 OFF，而运行时把 `undefined` 当"不带 Token" ——
   // 面板无法表达"跟随站点全局"这一最常用意图，站点全局开启时两边观感还会相反。
   authEnabledField({
     key: "bindAuthEnabled",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_101"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
-    help: "与内容数据源同一口径：跟随站点全局 / 强制注入 / 公开接口明确不带",
+    help: i18n.t("editor:dataSourceFields.help_102"),
   }),
 ];
 
@@ -472,11 +473,11 @@ export const bindVisibilitySchemaFields: ConfigField[] = [
   ...bindVisibilityBaseFields,
   {
     key: "hideOnError",
-    label: "请求失败隐藏",
+    label: i18n.t("editor:dataSourceFields.label_103"),
     type: "toggle",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_104"),
     defaultValue: false,
-    help: "开：探测失败时隐藏本组件；关：失败时继续显示",
+    help: i18n.t("editor:dataSourceFields.help_105"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
   },
 ];
@@ -486,42 +487,42 @@ export const bindEmptyStateSchemaFields: ConfigField[] = [
   ...bindVisibilityBaseFields,
   {
     key: "bindDataPath",
-    label: "数据路径",
+    label: i18n.t("editor:dataSourceFields.label_106"),
     type: "text",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_107"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     placeholder: "data.list",
-    help: "从接口响应取值用于判空，支持点路径；留空用整个响应",
+    help: i18n.t("editor:dataSourceFields.help_108"),
   },
   {
     key: "emptyWhen",
-    label: "判空规则",
+    label: i18n.t("editor:dataSourceFields.label_109"),
     type: "select",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_110"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
     options: [
-      { label: "空值/空对象", value: "emptyValue" },
-      { label: "空数组", value: "emptyArray" },
-      { label: "等于 0", value: "zero" },
-      { label: "为假值", value: "falsy" },
+      { label: i18n.t("editor:dataSourceFields.label_111"), value: "emptyValue" },
+      { label: i18n.t("editor:dataSourceFields.label_112"), value: "emptyArray" },
+      { label: i18n.t("editor:dataSourceFields.label_113"), value: "zero" },
+      { label: i18n.t("editor:dataSourceFields.label_114"), value: "falsy" },
     ],
   },
   {
     key: "showWhenEmpty",
-    label: "空值显示",
+    label: i18n.t("editor:dataSourceFields.label_115"),
     type: "toggle",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_116"),
     defaultValue: true,
-    help: "开：返回值算空则显示占位；关：算空则隐藏",
+    help: i18n.t("editor:dataSourceFields.help_117"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
   },
   {
     key: "hideOnError",
-    label: "请求失败隐藏",
+    label: i18n.t("editor:dataSourceFields.label_118"),
     type: "toggle",
-    group: "数据感知",
+    group: i18n.t("editor:dataSourceFields.group_119"),
     defaultValue: true,
-    help: "开：探测失败时隐藏占位；关：失败时继续显示",
+    help: i18n.t("editor:dataSourceFields.help_120"),
     hidden: (c) => (c.visibilityMode ?? "always") !== "api",
   },
 ];

@@ -10,6 +10,7 @@ import Typography from "@mui/material/Typography";
 import CloseIcon from "@mui/icons-material/Close";
 import IconButton from "@mui/material/IconButton";
 import type { EventBinding } from "../../../types/editor";
+import i18n from "../../../core/i18n";
 import { SectionLabel } from "./SectionLabel";
 import { useEventBindingForm } from "./useEventBindingForm";
 import { CallApiFields } from "./CallApiFields";
@@ -56,11 +57,11 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
     <>
       {/* 站点级事件定义引用（先定义、再绑定） */}
       <Box>
-        <SectionLabel>引用事件定义（可选）</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.refDefinition")}</SectionLabel>
         <TextField
           select
           size="small"
-          label="事件定义"
+          label={i18n.t("editor:EventBindingEditor.eventDefinition")}
           value={definitionId}
           onChange={(e) => {
             const v = e.target.value as string;
@@ -72,7 +73,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           }}
           fullWidth
         >
-          <MenuItem value="">不引用（内联绑定）</MenuItem>
+          <MenuItem value="">{i18n.t("editor:EventBindingEditor.noReference")}</MenuItem>
           {definitions.map((d) => (
             <MenuItem key={d.id} value={d.id}>
               {d.name}
@@ -80,21 +81,21 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           ))}
           {/* 引用已删除的定义时也展示出来，避免下拉静默跳成"不引用" */}
           {definitionId && !definitions.some((d) => d.id === definitionId) && (
-            <MenuItem value={definitionId}>{definitionId}（定义已删除）</MenuItem>
+            <MenuItem value={definitionId}>{i18n.t(`editor:EventBindingEditor.defDeleted`, { p0: definitionId })}</MenuItem>
           )}
         </TextField>
         <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block", fontSize: "0.65rem" }}>
-          选中后带入定义的触发/动作；保存时仍写入绑定自身副本，改定义不会回改已绑定实例。
+          {i18n.t("editor:EventBindingEditor.refDefinitionHint")}
         </Typography>
       </Box>
 
       {/* 触发源 */}
       <Box>
-        <SectionLabel>触发源</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.triggerSource")}</SectionLabel>
         <TextField
           select
           size="small"
-          label="触发类型"
+          label={i18n.t("editor:EventBindingEditor.triggerType")}
           value={triggerSource}
           onChange={(e) => {
             setTriggerSource(e.target.value);
@@ -102,22 +103,22 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           }}
           fullWidth
         >
-          <MenuItem value="interaction">用户交互（点击/悬停）</MenuItem>
-          <MenuItem value="data">数据变化</MenuItem>
-          <MenuItem value="threshold">阈值越限</MenuItem>
-          <MenuItem value="timer">定时触发</MenuItem>
+          <MenuItem value="interaction">{i18n.t("editor:EventBindingEditor.interaction")}</MenuItem>
+          <MenuItem value="data">{i18n.t("editor:EventBindingEditor.dataChange")}</MenuItem>
+          <MenuItem value="threshold">{i18n.t("editor:EventBindingEditor.thresholdExceeded")}</MenuItem>
+          <MenuItem value="timer">{i18n.t("editor:EventBindingEditor.timerTrigger")}</MenuItem>
           {/* state 未实现（两端均无运行时）：存量绑定显示禁用项避免静默丢值，新建选不了 */}
-          {triggerSource === "state" && <MenuItem value="state" disabled>状态切换（未实现）</MenuItem>}
+          {triggerSource === "state" && <MenuItem value="state" disabled>{i18n.t("editor:EventBindingEditor.stateNotImplemented")}</MenuItem>}
         </TextField>
       </Box>
 
       {/* 触发条件 */}
       <Box>
-        <SectionLabel>触发条件</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.triggerCondition")}</SectionLabel>
         <TextField
           select
           size="small"
-          label="触发事件"
+          label={i18n.t("editor:EventBindingEditor.triggerEvent")}
           value={sourceEvent}
           onChange={(e) => setSourceEvent(e.target.value)}
           fullWidth
@@ -133,11 +134,11 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
 
       {/* 动作设置 */}
       <Box>
-        <SectionLabel>动作设置</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.actionSettings")}</SectionLabel>
         <TextField
           select
           size="small"
-          label="动作类型"
+          label={i18n.t("editor:EventBindingEditor.actionTypeLabel")}
           value={actionType}
           onChange={(e) => {
             const v = e.target.value as "target" | "callApi" | "sequence";
@@ -153,9 +154,9 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           fullWidth
           sx={{ mb: 1.5 }}
         >
-          <MenuItem value="target">目标组件动作</MenuItem>
-          <MenuItem value="callApi">调用接口</MenuItem>
-          <MenuItem value="sequence">动作序列</MenuItem>
+          <MenuItem value="target">{i18n.t("editor:EventBindingEditor.targetComponentAction")}</MenuItem>
+          <MenuItem value="callApi">{i18n.t("editor:EventBindingEditor.callApi")}</MenuItem>
+          <MenuItem value="sequence">{i18n.t("editor:EventBindingEditor.actionSequence")}</MenuItem>
         </TextField>
 
         {actionType === "callApi" ? (
@@ -178,7 +179,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
 
       {/* 条件表达式 */}
       <Box>
-        <SectionLabel>条件表达式（可选）</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.conditionExpr")}</SectionLabel>
         <TextField
           size="small"
           multiline
@@ -196,28 +197,28 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           }}
         />
         <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-          可用变量: payload（事件携带的数据）
+          {i18n.t("editor:EventBindingEditor.availableVars")}
         </Typography>
       </Box>
 
       {/* 运行时控制 */}
       <Box>
-        <SectionLabel>运行时控制</SectionLabel>
+        <SectionLabel>{i18n.t("editor:EventBindingEditor.runtimeControl")}</SectionLabel>
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
           <TextField
             select
             size="small"
-            label="启用状态"
+            label={i18n.t("editor:EventBindingEditor.enabledState")}
             value={enabled ? '1' : '0'}
             onChange={(e) => setEnabled(e.target.value === '1')}
             sx={{ flex: '1 1 120px' }}
           >
-            <MenuItem value="1">启用</MenuItem>
-            <MenuItem value="0">禁用</MenuItem>
+            <MenuItem value="1">{i18n.t("editor:EventBindingEditor.enabled")}</MenuItem>
+            <MenuItem value="0">{i18n.t("editor:EventBindingEditor.disabled")}</MenuItem>
           </TextField>
           <TextField
             size="small"
-            label="节流(ms)"
+            label={i18n.t("editor:EventBindingEditor.throttle")}
             value={throttle}
             onChange={(e) => setThrottle(e.target.value)}
             placeholder="0"
@@ -226,7 +227,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           />
           <TextField
             size="small"
-            label="防抖(ms)"
+            label={i18n.t("editor:EventBindingEditor.debounce")}
             value={debounce}
             onChange={(e) => setDebounce(e.target.value)}
             placeholder="0"
@@ -241,7 +242,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
   const actions = (
     <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, pt: 1.5 }}>
       <Button onClick={onCancel} size="small" sx={{ textTransform: "none" }}>
-        取消
+        {i18n.t("editor:EventBindingEditor.cancel")}
       </Button>
       <Button
         onClick={handleSave}
@@ -250,7 +251,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
         disabled={!isValid}
         sx={{ textTransform: "none", minWidth: 72 }}
       >
-        保存
+        {i18n.t("editor:EventBindingEditor.save")}
       </Button>
     </Box>
   );
@@ -308,7 +309,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           borderColor: "divider",
         }}
       >
-        编辑事件绑定
+        {i18n.t("editor:EventBindingEditor.editEventBinding")}
         <IconButton size="small" onClick={onCancel} sx={{ ml: 1 }}>
           <CloseIcon sx={{ fontSize: 18 }} />
         </IconButton>
@@ -336,7 +337,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
         }}
       >
         <Button onClick={onCancel} size="small" sx={{ textTransform: "none" }}>
-          取消
+          {i18n.t("editor:EventBindingEditor.cancel")}
         </Button>
         <Button
           onClick={handleSave}
@@ -345,7 +346,7 @@ export function EventBindingEditor({ binding, onSave, onCancel, embedded, onNavi
           disabled={!isValid}
           sx={{ textTransform: "none", minWidth: 72 }}
         >
-          保存
+          {i18n.t("editor:EventBindingEditor.save")}
         </Button>
       </DialogActions>
     </Dialog>

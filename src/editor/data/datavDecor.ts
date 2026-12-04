@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * datav 装饰族（13 个边框 + 12 个装饰）的**唯一取值口径**。
  *
@@ -33,37 +34,37 @@ export interface DatavMeta {
 
 /** 13 个 datav 边框 */
 export const DATAV_BORDER_META: DatavMeta[] = [
-  { idx: 1, name: "科技感角标边框", desc: "科技感角标边框", icon: "crop_free", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#4fd2dd", "#235fa7"], hasReverse: false, hasDur: false },
-  { idx: 2, name: "线段角标边框", desc: "线段角标边框", icon: "check_box_outline_blank", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#fff", "rgba(255,255,255,0.6)"], hasReverse: false, hasDur: false },
-  { idx: 3, name: "渐变线段边框", desc: "渐变线段边框", icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 80, height: 80 }, defaultColors: ["#2862b7", "#2862b7"], hasReverse: false, hasDur: false },
-  { idx: 4, name: "流星边框", desc: "流星边框", icon: "flare", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["red", "rgba(0,0,255,0.8)"], hasReverse: true, hasDur: false },
-  { idx: 5, name: "切角边框", desc: "切角边框", icon: "crop_square", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(255,255,255,0.35)", "rgba(255,255,255,0.20)"], hasReverse: true, hasDur: false },
-  { idx: 6, name: "三角角标边框", desc: "三角角标边框", icon: "change_history", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(255,255,255,0.35)", "gray"], hasReverse: false, hasDur: false },
-  { idx: 7, name: "光晕边框", desc: "光晕边框", icon: "blur_on", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(128,128,128,0.3)", "rgba(128,128,128,0.5)"], hasReverse: false, hasDur: false },
-  { idx: 8, name: "流光边框", desc: "流光边框", icon: "linear_scale", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#235fa7", "#4fd2dd"], hasReverse: true, hasDur: true, durDefault: 3 },
-  { idx: 9, name: "微光边框", desc: "微光边框", icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#11eefd", "#0078d2"], hasReverse: false, hasDur: false },
-  { idx: 10, name: "钻石角标边框", desc: "钻石角标边框", icon: "diamond", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#1d48c4", "#d3e1f8"], hasReverse: false, hasDur: false },
-  { idx: 11, name: "金箔雕花边框", desc: "四周带雕花卷曲装饰的标题边框（继承自 SVG 参考，标题位置可灵活调整）", icon: "auto_awesome", defaultSize: { width: 500, height: 320 }, minSize: { width: 240, height: 180 }, defaultColors: ["#e1b86c", "#8c5c00"], hasReverse: true, hasDur: false },
-  { idx: 12, name: "扫描边框", desc: "扫描边框", icon: "view_stream", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#2e6099", "#7ce7fd"], hasReverse: false, hasDur: false },
-  { idx: 13, name: "折线角标边框", desc: "折线角标边框", icon: "show_chart", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#6586ec", "#2cf7fe"], hasReverse: false, hasDur: false },
+  { idx: 1, name: i18n.t("editor:datavDecor.name_1"), desc: i18n.t("editor:datavDecor.desc_2"), icon: "crop_free", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#4fd2dd", "#235fa7"], hasReverse: false, hasDur: false },
+  { idx: 2, name: i18n.t("editor:datavDecor.name_3"), desc: i18n.t("editor:datavDecor.desc_4"), icon: "check_box_outline_blank", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#fff", "rgba(255,255,255,0.6)"], hasReverse: false, hasDur: false },
+  { idx: 3, name: i18n.t("editor:datavDecor.name_5"), desc: i18n.t("editor:datavDecor.desc_6"), icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 80, height: 80 }, defaultColors: ["#2862b7", "#2862b7"], hasReverse: false, hasDur: false },
+  { idx: 4, name: i18n.t("editor:datavDecor.name_7"), desc: i18n.t("editor:datavDecor.desc_8"), icon: "flare", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["red", "rgba(0,0,255,0.8)"], hasReverse: true, hasDur: false },
+  { idx: 5, name: i18n.t("editor:datavDecor.name_9"), desc: i18n.t("editor:datavDecor.desc_10"), icon: "crop_square", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(255,255,255,0.35)", "rgba(255,255,255,0.20)"], hasReverse: true, hasDur: false },
+  { idx: 6, name: i18n.t("editor:datavDecor.name_11"), desc: i18n.t("editor:datavDecor.desc_12"), icon: "change_history", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(255,255,255,0.35)", "gray"], hasReverse: false, hasDur: false },
+  { idx: 7, name: i18n.t("editor:datavDecor.name_13"), desc: i18n.t("editor:datavDecor.desc_14"), icon: "blur_on", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["rgba(128,128,128,0.3)", "rgba(128,128,128,0.5)"], hasReverse: false, hasDur: false },
+  { idx: 8, name: i18n.t("editor:datavDecor.name_15"), desc: i18n.t("editor:datavDecor.desc_16"), icon: "linear_scale", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#235fa7", "#4fd2dd"], hasReverse: true, hasDur: true, durDefault: 3 },
+  { idx: 9, name: i18n.t("editor:datavDecor.name_17"), desc: i18n.t("editor:datavDecor.desc_18"), icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#11eefd", "#0078d2"], hasReverse: false, hasDur: false },
+  { idx: 10, name: i18n.t("editor:datavDecor.name_19"), desc: i18n.t("editor:datavDecor.desc_20"), icon: "diamond", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#1d48c4", "#d3e1f8"], hasReverse: false, hasDur: false },
+  { idx: 11, name: i18n.t("editor:datavDecor.name_21"), desc: i18n.t("editor:datavDecor.desc_22"), icon: "auto_awesome", defaultSize: { width: 500, height: 320 }, minSize: { width: 240, height: 180 }, defaultColors: ["#e1b86c", "#8c5c00"], hasReverse: true, hasDur: false },
+  { idx: 12, name: i18n.t("editor:datavDecor.name_23"), desc: i18n.t("editor:datavDecor.desc_24"), icon: "view_stream", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#2e6099", "#7ce7fd"], hasReverse: false, hasDur: false },
+  { idx: 13, name: i18n.t("editor:datavDecor.name_25"), desc: i18n.t("editor:datavDecor.desc_26"), icon: "show_chart", defaultSize: { width: 400, height: 300 }, minSize: { width: 100, height: 80 }, defaultColors: ["#6586ec", "#2cf7fe"], hasReverse: false, hasDur: false },
 ];
 
 /** 12 个 datav 装饰 */
 export const DATAV_DECO_META: DatavMeta[] = [
-  { idx: 1, name: "点阵装饰", desc: "点阵装饰", icon: "blur_on", defaultSize: { width: 400, height: 50 }, minSize: { width: 100, height: 30 }, defaultColors: ["#fff", "#0de7c2"], hasReverse: false, hasDur: false },
-  { idx: 2, name: "扫描线装饰", desc: "扫描线装饰", icon: "linear_scale", defaultSize: { width: 400, height: 6 }, minSize: { width: 60, height: 4 }, defaultColors: ["#3faacb", "#fff"], hasReverse: true, hasDur: true, durDefault: 6 },
-  { idx: 3, name: "闪烁点阵装饰", desc: "闪烁点阵装饰", icon: "grid_on", defaultSize: { width: 400, height: 35 }, minSize: { width: 100, height: 20 }, defaultColors: ["#7acaec", "transparent"], hasReverse: false, hasDur: false },
-  { idx: 4, name: "渐变边框装饰", desc: "渐变边框装饰", icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 20, height: 60 }, defaultColors: ["rgba(255,255,255,0.3)", "rgba(255,255,255,0.3)"], hasReverse: true, hasDur: true, durDefault: 3 },
-  { idx: 5, name: "折线装饰", desc: "折线装饰", icon: "show_chart", defaultSize: { width: 400, height: 60 }, minSize: { width: 100, height: 30 }, defaultColors: ["#3f96a5", "#3f96a5"], hasReverse: false, hasDur: true, durDefault: 1.2 },
-  { idx: 6, name: "柱状跳动装饰", desc: "柱状跳动装饰", icon: "bar_chart", defaultSize: { width: 400, height: 35 }, minSize: { width: 100, height: 20 }, defaultColors: ["#7acaec", "#7acaec"], hasReverse: false, hasDur: false },
-  { idx: 7, name: "双翼装饰", desc: "双翼装饰（左右对角张开 + 中间弧形带）", icon: "arrow_outward", defaultSize: { width: 540, height: 180 }, minSize: { width: 360, height: 120 }, defaultColors: ["#FF0000", "#750000"], hasReverse: false, hasDur: false },
+  { idx: 1, name: i18n.t("editor:datavDecor.name_27"), desc: i18n.t("editor:datavDecor.desc_28"), icon: "blur_on", defaultSize: { width: 400, height: 50 }, minSize: { width: 100, height: 30 }, defaultColors: ["#fff", "#0de7c2"], hasReverse: false, hasDur: false },
+  { idx: 2, name: i18n.t("editor:datavDecor.name_29"), desc: i18n.t("editor:datavDecor.desc_30"), icon: "linear_scale", defaultSize: { width: 400, height: 6 }, minSize: { width: 60, height: 4 }, defaultColors: ["#3faacb", "#fff"], hasReverse: true, hasDur: true, durDefault: 6 },
+  { idx: 3, name: i18n.t("editor:datavDecor.name_31"), desc: i18n.t("editor:datavDecor.desc_32"), icon: "grid_on", defaultSize: { width: 400, height: 35 }, minSize: { width: 100, height: 20 }, defaultColors: ["#7acaec", "transparent"], hasReverse: false, hasDur: false },
+  { idx: 4, name: i18n.t("editor:datavDecor.name_33"), desc: i18n.t("editor:datavDecor.desc_34"), icon: "gradient", defaultSize: { width: 400, height: 300 }, minSize: { width: 20, height: 60 }, defaultColors: ["rgba(255,255,255,0.3)", "rgba(255,255,255,0.3)"], hasReverse: true, hasDur: true, durDefault: 3 },
+  { idx: 5, name: i18n.t("editor:datavDecor.name_35"), desc: i18n.t("editor:datavDecor.desc_36"), icon: "show_chart", defaultSize: { width: 400, height: 60 }, minSize: { width: 100, height: 30 }, defaultColors: ["#3f96a5", "#3f96a5"], hasReverse: false, hasDur: true, durDefault: 1.2 },
+  { idx: 6, name: i18n.t("editor:datavDecor.name_37"), desc: i18n.t("editor:datavDecor.desc_38"), icon: "bar_chart", defaultSize: { width: 400, height: 35 }, minSize: { width: 100, height: 20 }, defaultColors: ["#7acaec", "#7acaec"], hasReverse: false, hasDur: false },
+  { idx: 7, name: i18n.t("editor:datavDecor.name_39"), desc: i18n.t("editor:datavDecor.desc_40"), icon: "arrow_outward", defaultSize: { width: 540, height: 180 }, minSize: { width: 360, height: 120 }, defaultColors: ["#FF0000", "#750000"], hasReverse: false, hasDur: false },
   /* 缠枝纹饰带：CurlingBranchBand 不消费 reverse（徽章形对称，无反向语义）→ hasReverse 必须为 false，
      否则面板出现假开关（2026-09-20 诚实性扫描实证） */
-  { idx: 8, name: "缠枝纹饰带", desc: "缠枝纹饰带（徽章形双环 + 四角缠枝纹）", icon: "change_history", defaultSize: { width: 300, height: 50 }, minSize: { width: 60, height: 30 }, defaultColors: ["#C89F49", "#C89F49"], hasReverse: false, hasDur: false },
-  { idx: 9, name: "流光飘带", desc: "流光飘带（细弧放射 + 金色渐变上下水流动）", icon: "auto_awesome", defaultSize: { width: 300, height: 450 }, minSize: { width: 120, height: 180 }, defaultColors: ["#8C5C00", "#FFE680"], hasReverse: false, hasDur: true, durDefault: 3 },
-  { idx: 10, name: "雕花边框", desc: "雕花边框（4 角花 + 左/右各 3 边花，矩形装饰）", icon: "auto_awesome_motion", defaultSize: { width: 300, height: 450 }, minSize: { width: 120, height: 180 }, defaultColors: ["#00AEEF", "rgba(0,174,239,0.3)"], hasReverse: false, hasDur: false },
-  { idx: 11, name: "金色卷草花纹边框", desc: "金色卷草花纹边框（对角线 L 形饰带 + 右上左下卷草花纹，参考古典金箔雕花风格）", icon: "auto_awesome", defaultSize: { width: 400, height: 300 }, minSize: { width: 80, height: 40 }, defaultColors: ["#C89F49", "#8c5c00"], hasReverse: true, hasDur: false },
-  { idx: 12, name: "雷达装饰", desc: "雷达装饰", icon: "trip_origin", defaultSize: { width: 200, height: 200 }, minSize: { width: 80, height: 80 }, defaultColors: ["#2783ce", "#2cf7fe"], hasReverse: false, hasDur: false, hasScanDur: true },
+  { idx: 8, name: i18n.t("editor:datavDecor.name_41"), desc: i18n.t("editor:datavDecor.desc_42"), icon: "change_history", defaultSize: { width: 300, height: 50 }, minSize: { width: 60, height: 30 }, defaultColors: ["#C89F49", "#C89F49"], hasReverse: false, hasDur: false },
+  { idx: 9, name: i18n.t("editor:datavDecor.name_43"), desc: i18n.t("editor:datavDecor.desc_44"), icon: "auto_awesome", defaultSize: { width: 300, height: 450 }, minSize: { width: 120, height: 180 }, defaultColors: ["#8C5C00", "#FFE680"], hasReverse: false, hasDur: true, durDefault: 3 },
+  { idx: 10, name: i18n.t("editor:datavDecor.name_45"), desc: i18n.t("editor:datavDecor.desc_46"), icon: "auto_awesome_motion", defaultSize: { width: 300, height: 450 }, minSize: { width: 120, height: 180 }, defaultColors: ["#00AEEF", "rgba(0,174,239,0.3)"], hasReverse: false, hasDur: false },
+  { idx: 11, name: i18n.t("editor:datavDecor.name_47"), desc: i18n.t("editor:datavDecor.desc_48"), icon: "auto_awesome", defaultSize: { width: 400, height: 300 }, minSize: { width: 80, height: 40 }, defaultColors: ["#C89F49", "#8c5c00"], hasReverse: true, hasDur: false },
+  { idx: 12, name: i18n.t("editor:datavDecor.name_49"), desc: i18n.t("editor:datavDecor.desc_50"), icon: "trip_origin", defaultSize: { width: 200, height: 200 }, minSize: { width: 80, height: 80 }, defaultColors: ["#2783ce", "#2cf7fe"], hasReverse: false, hasDur: false, hasScanDur: true },
 ];
 
 export function datavMetaTable(kind: DatavKind): DatavMeta[] {

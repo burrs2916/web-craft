@@ -27,6 +27,7 @@
  *   - authEnabled:      是否注入认证 header，null = 跟随全局 apiConfig.authEnabled
  */
 
+import i18n from "../core/i18n";
 import type { ConfigField } from "../types/editor";
 import { authEnabledField } from "./data/authMode";
 
@@ -34,16 +35,16 @@ import { authEnabledField } from "./data/authMode";
  * 默认值 — 合并进每个组件的 defaultConfig
  * ────────────────────────────────────────────── */
 export const DATA_CONFIG_DEFAULTS: Record<string, unknown> = {
-  dataMode: "static",        // 默认静态模式，不影响现有组件行为
-  staticData: "",             // 静态数据默认空字符串
-  apiPath: "",                // API 路径
-  apiUrl: "",                 // 完整 URL（高级用户）
-  apiMethod: "GET",           // 请求方法
-  apiBody: "",                // POST 请求体
-  apiHeaders: "",             // 额外 headers（JSON 字符串）
-  apiInterval: 0,             // 轮询间隔（秒），0 = 只拉一次
-  apiDataPath: "",            // 响应取值路径
-  authEnabled: null,          // null = 跟随全局配置
+  dataMode: "static",           // 默认静态模式，不影响现有组件行为
+  staticData: "",                // 静态数据默认空字符串
+  apiPath: "",                   // API 路径
+  apiUrl: "",                    // 完整 URL（高级用户）
+  apiMethod: "GET",              // 请求方法
+  apiBody: "",                   // POST 请求体
+  apiHeaders: "",                // 额外 headers（JSON 字符串）
+  apiInterval: 0,                // 轮询间隔（秒），0 = 只拉一次
+  apiDataPath: "",               // 响应取值路径
+  authEnabled: null,             // null = 跟随全局配置
 };
 
 /* ──────────────────────────────────────────────
@@ -53,62 +54,62 @@ export const DATA_CONFIG_SCHEMA: ConfigField[] = [
   // ── 数据源分组标题 ──
   {
     key: "__dataGroupTitle",
-    label: "数据源",
+    label: i18n.t("editor:dataConfigMixin.label_1"),
     type: "group",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_2"),
   },
 
   // ── 数据模式切换 ──
   {
     key: "dataMode",
-    label: "数据模式",
+    label: i18n.t("editor:dataConfigMixin.label_3"),
     type: "select",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_4"),
     options: [
-      { label: "静态数据", value: "static" },
-      { label: "API 动态数据", value: "api" },
+      { label: i18n.t("editor:dataConfigMixin.label_5"), value: "static" },
+      { label: i18n.t("editor:dataConfigMixin.label_6"), value: "api" },
     ],
-    help: "静态模式使用固定数据；API 模式从服务端动态拉取数据",
+    help: i18n.t("editor:dataConfigMixin.help_7"),
   },
 
   // ── 静态数据输入（仅 static 模式显示） ──
   {
     key: "staticData",
-    label: "静态数据",
+    label: i18n.t("editor:dataConfigMixin.label_8"),
     type: "json-data",
-    group: "数据源",
-    placeholder: "输入静态数据（JSON / 文本 / 数字）",
+    group: i18n.t("editor:dataConfigMixin.group_9"),
+    placeholder: i18n.t("editor:dataConfigMixin.placeholder_10"),
     hidden: (config) => config.dataMode !== "static",
   },
 
   // ── API 路径（仅 api 模式显示） ──
   {
     key: "apiPath",
-    label: "API 路径",
+    label: i18n.t("editor:dataConfigMixin.label_11"),
     type: "text",
-    group: "数据源",
-    placeholder: "如 /dashboard/stats",
-    help: "与全局 Base URL 拼接。填写完整 URL（http 开头）时跳过拼接",
+    group: i18n.t("editor:dataConfigMixin.group_12"),
+    placeholder: i18n.t("editor:dataConfigMixin.placeholder_13"),
+    help: i18n.t("editor:dataConfigMixin.help_14"),
     hidden: (config) => config.dataMode !== "api",
   },
 
   // ── 完整 URL（可选，高级用户） ──
   {
     key: "apiUrl",
-    label: "完整 URL（覆盖 Base URL）",
+    label: i18n.t("editor:dataConfigMixin.label_15"),
     type: "text",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_16"),
     placeholder: "https://api.example.com/v1/stats",
-    help: "填写后忽略全局 Base URL 和 API 路径，直接使用此 URL",
+    help: i18n.t("editor:dataConfigMixin.help_17"),
     hidden: (config) => config.dataMode !== "api",
   },
 
   // ── 请求方法 ──
   {
     key: "apiMethod",
-    label: "请求方法",
+    label: i18n.t("editor:dataConfigMixin.label_18"),
     type: "select",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_19"),
     options: [
       { label: "GET", value: "GET" },
       { label: "POST", value: "POST" },
@@ -119,45 +120,45 @@ export const DATA_CONFIG_SCHEMA: ConfigField[] = [
   // ── POST 请求体 ──
   {
     key: "apiBody",
-    label: "请求体（JSON）",
+    label: i18n.t("editor:dataConfigMixin.label_20"),
     type: "json",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_21"),
     placeholder: '{"key": "value"}',
-    help: "POST 请求时发送的 JSON 数据",
+    help: i18n.t("editor:dataConfigMixin.help_22"),
     hidden: (config) => config.dataMode !== "api" || config.apiMethod !== "POST",
   },
 
   // ── 轮询间隔 ──
   {
     key: "apiInterval",
-    label: "轮询间隔（秒）",
+    label: i18n.t("editor:dataConfigMixin.label_23"),
     type: "number",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_24"),
     min: 0,
     step: 1,
-    help: "0 = 只拉取一次；>0 = 每隔指定秒数自动刷新数据",
+    help: i18n.t("editor:dataConfigMixin.help_25"),
     hidden: (config) => config.dataMode !== "api",
   },
 
   // ── 响应取值路径 ──
   {
     key: "apiDataPath",
-    label: "数据取值路径",
+    label: i18n.t("editor:dataConfigMixin.label_26"),
     type: "text",
-    group: "数据源",
-    placeholder: "如 data.metrics.cpu",
-    help: "从 API 响应 JSON 中按点号路径提取目标值，留空则使用完整响应",
+    group: i18n.t("editor:dataConfigMixin.group_27"),
+    placeholder: i18n.t("editor:dataConfigMixin.placeholder_28"),
+    help: i18n.t("editor:dataConfigMixin.help_29"),
     hidden: (config) => config.dataMode !== "api",
   },
 
   // ── 额外 Headers ──
   {
     key: "apiHeaders",
-    label: "额外请求头（JSON）",
+    label: i18n.t("editor:dataConfigMixin.label_30"),
     type: "json",
-    group: "数据源",
+    group: i18n.t("editor:dataConfigMixin.group_31"),
     placeholder: '{"X-Custom-Header": "value"}',
-    help: "组件级额外 headers，与全局默认 headers 合并",
+    help: i18n.t("editor:dataConfigMixin.help_32"),
     hidden: (config) => config.dataMode !== "api",
   },
 

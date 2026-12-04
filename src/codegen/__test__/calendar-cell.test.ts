@@ -729,7 +729,7 @@ describe("日历：标题今天完整日期 + 星期", () => {
 
   test("面板「今天日期」开关挂上（手写的 nav 组，与今天按钮并列）", () => {
     const basic = fs.readFileSync(path.resolve(__dirname, "../../editor/panels/EditorPropertyPanel/fields/CalendarBasicEditor.tsx"), "utf8");
-    expect(basic).toContain('label="今天日期"');
+    expect(basic).toContain('label={i18n.t("editor:CalendarBasicEditor.s_32")}');
     expect(basic).toContain('onChange("showTodayDate", e.target.checked)');
   });
 });

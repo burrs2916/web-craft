@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Box from "@mui/material/Box";
@@ -49,7 +50,7 @@ export function TreeSelectRenderer({ config }: ComponentRendererProps) {
   // 取数 / 展开 / 懒加载状态机下沉到共享 useTreeLazyLoad（15 个树变体共用，与发布端同口径）。
   // 选择器保留自身 expanded（搜索自动展开 + 手动展开），展开懒节点时触发 loadChildren。
   const { nodes: data, origin, lazyEnabled, loadChildren, isLoading, isFailed, retry } = useTreeLazyLoad({ config, expandLevel, disabled });
-  const placeholder = String(config.placeholder ?? "请选择");
+  const placeholder = String(config.placeholder ?? i18n.t("editor:TreeSelectRenderer.s_1"));
 
   // ── P2 表单回写（2026-10-22）：隐藏 input[name] 承载选中值 + 变更事件 ──
   // fieldName 回落链（与发布端 codegen 同口径）：显式 fieldName → 组件标签 → "tree-select"
@@ -657,7 +658,7 @@ export function TreeSelectRenderer({ config }: ComponentRendererProps) {
           <Box
             component="span"
             onClick={(e: React.MouseEvent) => { e.stopPropagation(); setSelected(new Set()); }}
-            title="清空"
+            title={i18n.t("editor:TreeSelectRenderer.s_2")}
             sx={{
               display: "inline-flex",
               color: s.iconColor,
@@ -783,7 +784,7 @@ export function TreeSelectRenderer({ config }: ComponentRendererProps) {
             </Box>
           ) : filtered.length === 0 ? (
             <Box sx={{ padding: "10px", textAlign: "center", fontSize: `${s.fontSize}px`, color: s.iconColor }}>
-              {kwl ? "无匹配结果" : "暂无数据"}
+              {kwl ? i18n.t("editor:TreeSelectRenderer.s_3") : i18n.t("editor:TreeSelectRenderer.s_4")}
             </Box>
           ) : (
             filtered.map((node, i) => renderNode(node, `${i}`, 0, i === filtered.length - 1))
@@ -806,7 +807,7 @@ export function TreeSelectRenderer({ config }: ComponentRendererProps) {
                 backgroundColor: s.panelBg,
               }}
             >
-              确定（已选 {checkOn ? leafKeys.size : selected.size} 项）
+              {i18n.t(`editor:TreeSelectRenderer.t_5`, { p0: checkOn ? leafKeys.size : selected.size })}
             </Box>
           )}
         </Paper>,

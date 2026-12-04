@@ -13,6 +13,7 @@
  * - 线条：`showGridLines`+`gridLineColor`（网格线）、`borderWidth`+`borderColor`+`borderRadius`（外框）
  * - 文字：`fontSize`+`weekdayFontSize`+`headerBgColor`+`weekdayColor`（星期栏）
  */
+import i18n from "../../../../core/i18n";
 import Box from "@mui/material/Box";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import MenuItem from "@mui/material/MenuItem";
@@ -26,11 +27,11 @@ import TextFieldsIcon from "@mui/icons-material/TextFields";
 
 /** 行高档位：值必须与 resolveCalendarStyle 的 CALENDAR_CELL_MAP + "fill"/"custom" 一致 */
 const SIZE_OPTIONS = [
-  { label: "自适应高度（铺满日历框）", value: "fill" },
-  { label: "小（每行 28px）", value: "small" },
-  { label: "中（每行 34px）", value: "medium" },
-  { label: "大（每行 42px）", value: "large" },
-  { label: "自定义", value: "custom" },
+  { label: i18n.t("editor:CalendarGridEditor.label_1"), value: "fill" },
+  { label: i18n.t("editor:CalendarGridEditor.label_2"), value: "small" },
+  { label: i18n.t("editor:CalendarGridEditor.label_3"), value: "medium" },
+  { label: i18n.t("editor:CalendarGridEditor.label_4"), value: "large" },
+  { label: i18n.t("editor:CalendarGridEditor.label_5"), value: "custom" },
 ];
 
 export function CalendarGridEditor({
@@ -60,12 +61,12 @@ export function CalendarGridEditor({
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
       {/* —— 尺寸 —— */}
-      <Card icon={<AspectRatioIcon fontSize="small" />} title="行高与尺寸">
+      <Card icon={<AspectRatioIcon fontSize="small" />} title={i18n.t("editor:CalendarGridEditor.s_6")}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.6 }}>
           <TextField
             select
             size="small"
-            label="每行高度"
+            label={i18n.t("editor:CalendarGridEditor.s_7")}
             value={size}
             onChange={(e) => pickSize(String(e.target.value))}
             slotProps={{ select: { displayEmpty: true } }}
@@ -79,7 +80,7 @@ export function CalendarGridEditor({
           </TextField>
           {isCustom && (
             <TextField
-              label="自定义行高(px)"
+              label={i18n.t("editor:CalendarGridEditor.s_8")}
               size="small"
               type="number"
               value={config.customCellSize ?? ""}
@@ -92,10 +93,10 @@ export function CalendarGridEditor({
             />
           )}
           {isFill && (
-            <Hint text="日历会随拖动框高度自动均分每一周；下面三档固定行高仅在关闭自适应时生效" />
+            <Hint text={i18n.t("editor:CalendarGridEditor.s_9")} />
           )}
           <TextField
-            label="圆角"
+            label={i18n.t("editor:CalendarGridEditor.s_10")}
             size="small"
             type="number"
             value={config.borderRadius ?? ""}
@@ -112,21 +113,21 @@ export function CalendarGridEditor({
       {/* —— 线条 —— */}
       <Card
         icon={<BorderOuterIcon fontSize="small" />}
-        title="边框与网格线"
-        toggleLabel="网格线"
+        title={i18n.t("editor:CalendarGridEditor.s_11")}
+        toggleLabel={i18n.t("editor:CalendarGridEditor.s_12")}
         toggleOn={gridLinesOn}
         onToggle={(v) => onChange("showGridLines", v)}
       >
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 0.75 }}>
           {gridLinesOn && (
             <ColorSlot
-              label="网格线色"
+              label={i18n.t("editor:CalendarGridEditor.s_13")}
               value={String(config.gridLineColor ?? "")}
               onChange={(v) => onChange("gridLineColor", v)}
             />
           )}
           <TextField
-            label="外框线宽"
+            label={i18n.t("editor:CalendarGridEditor.s_14")}
             size="small"
             type="number"
             value={borderWidth}
@@ -139,46 +140,46 @@ export function CalendarGridEditor({
           />
           {borderOn && (
             <ColorSlot
-              label="外框颜色"
+              label={i18n.t("editor:CalendarGridEditor.s_15")}
               value={String(config.borderColor ?? "")}
               onChange={(v) => onChange("borderColor", v)}
             />
           )}
         </Box>
-        {!gridLinesOn && !borderOn && <Hint text="网格线与外框都关了，日历会是一个没有分隔的纯色块" />}
+        {!gridLinesOn && !borderOn && <Hint text={i18n.t("editor:CalendarGridEditor.s_16")} />}
       </Card>
 
       {/* —— 文字 —— */}
-      <Card icon={<TextFieldsIcon fontSize="small" />} title="文字与星期栏">
+      <Card icon={<TextFieldsIcon fontSize="small" />} title={i18n.t("editor:CalendarGridEditor.s_17")}>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: 0.75 }}>
           <NumberSlot
-            label="日期字号"
+            label={i18n.t("editor:CalendarGridEditor.s_18")}
             value={config.fontSize}
             min={8}
             max={28}
             onChange={(v) => onChange("fontSize", v)}
           />
           <NumberSlot
-            label="星期字号"
+            label={i18n.t("editor:CalendarGridEditor.s_19")}
             value={config.weekdayFontSize}
             min={8}
             max={28}
             onChange={(v) => onChange("weekdayFontSize", v)}
           />
           <ColorSlot
-            label="星期栏背景"
+            label={i18n.t("editor:CalendarGridEditor.s_20")}
             value={String(config.headerBgColor ?? "")}
             onChange={(v) => onChange("headerBgColor", v)}
           />
           <ColorSlot
-            label="星期文字色"
+            label={i18n.t("editor:CalendarGridEditor.s_21")}
             value={String(config.weekdayColor ?? "")}
             onChange={(v) => onChange("weekdayColor", v)}
-            placeholder="跟随标题"
+            placeholder={i18n.t("editor:CalendarGridEditor.s_22")}
           />
         </Box>
         {!config.weekdayColor && (
-          <Hint text="星期文字色留空时会跟随上方「标题颜色」（解析器口径：weekdayColor → headerColor → 白）" />
+          <Hint text={i18n.t("editor:CalendarGridEditor.s_23")} />
         )}
       </Card>
     </Box>
@@ -210,7 +211,7 @@ function Card({
           <FormControlLabel
             labelPlacement="start"
             sx={{ margin: 0, "& .MuiFormControlLabel-label": { fontSize: 11, color: "text.secondary" } }}
-            label={toggleOn ? `${toggleLabel} 已开` : `${toggleLabel} 已关`}
+            label={toggleOn ? i18n.t(`editor:CalendarGridEditor.t_24`, { p0: toggleLabel }) : i18n.t(`editor:CalendarGridEditor.t_25`, { p0: toggleLabel })}
             control={
               <Switch size="small" checked={Boolean(toggleOn)} onChange={(e) => onToggle?.(e.target.checked)} />
             }
@@ -244,7 +245,7 @@ function ColorSlot({
   const isHex = /^#[0-9a-fA-F]{3,8}$/.test(value);
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
-      <Tooltip title={value || "未设置"}>
+      <Tooltip title={value || i18n.t("editor:CalendarGridEditor.s_26")}>
         <Box
           sx={{
             position: "relative",
@@ -279,7 +280,7 @@ function ColorSlot({
         <Box
           component="input"
           value={value}
-          placeholder={placeholder ?? "默认"}
+          placeholder={placeholder ?? i18n.t("editor:CalendarGridEditor.s_27")}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
           sx={{
             width: "100%",

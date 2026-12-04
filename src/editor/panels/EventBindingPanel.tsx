@@ -8,6 +8,7 @@ import AddIcon from "@mui/icons-material/Add";
 import BoltIcon from "@mui/icons-material/Bolt";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useEditorStore } from "../../store/editorStore";
+import i18n from "../../core/i18n";
 import type { EventBinding, EventTriggerSource } from "../../types/editor";
 import { DEFAULT_EVENT_BY_SOURCE } from "../../types/editor";
 import { EventBindingListItem } from "./EventBindingListItem";
@@ -25,11 +26,11 @@ interface EventBindingPanelProps {
 }
 
 export const TRIGGER_SOURCE_LABELS: Record<EventTriggerSource, { label: string; icon: string; color: string }> = {
-  interaction: { label: "用户交互", icon: "🖱️", color: "primary" },
-  data: { label: "数据变化", icon: "📊", color: "secondary" },
-  threshold: { label: "阈值越限", icon: "⚠️", color: "warning" },
-  timer: { label: "定时触发", icon: "⏱️", color: "info" },
-  state: { label: "状态切换", icon: "🔄", color: "success" },
+  interaction: { label: i18n.t("editor:EventBindingPanel.label_用户交互_1"), icon: "🖱️", color: "primary" },
+  data: { label: i18n.t("editor:EventBindingPanel.label_数据变化_2"), icon: "📊", color: "secondary" },
+  threshold: { label: i18n.t("editor:EventBindingPanel.label_阈值越限_3"), icon: "⚠️", color: "warning" },
+  timer: { label: i18n.t("editor:EventBindingPanel.label_定时触发_4"), icon: "⏱️", color: "info" },
+  state: { label: i18n.t("editor:EventBindingPanel.label_状态切换_5"), icon: "🔄", color: "success" },
 };
 
 /**
@@ -173,8 +174,7 @@ export function EventBindingPanel({
           icon={<InfoOutlinedIcon sx={{ fontSize: 16 }} />}
           sx={{ mb: 1.5, fontSize: "0.72rem", "& .MuiAlert-message": { py: 0.35 } }}
         >
-          当前未选中组件 — 展示整个场景的事件图谱（{eventBindings.length} 条绑定）。
-          选组件后自动切换到该组件的事件。
+          {i18n.t(`editor:EventBindingPanel.t_11`, { p0: eventBindings.length })}
         </Alert>
 
         {/* 新增 inline form（用户点了某分组的"+"后在这里展开） */}
@@ -222,7 +222,7 @@ export function EventBindingPanel({
                   disabled={isAddingInline()}
                   sx={{ fontSize: 10, textTransform: "none", minWidth: "auto", height: 22 }}
                 >
-                  添加
+                  {i18n.t("editor:EventBindingPanel.s_5")}
                 </Button>
               </Box>
 
@@ -240,7 +240,7 @@ export function EventBindingPanel({
                   "&:hover": { borderColor: "action.active", color: "text.primary" },
                 }} onClick={() => handleAddWithSource(src)}>
                   <Typography variant="caption" sx={{ fontSize: 11 }}>
-                    {meta.icon} 点击添加第一个{meta.label}事件
+                    {i18n.t(`editor:EventBindingPanel.t_13`, { p0: meta.icon, p1: meta.label })}
                   </Typography>
                 </Box>
               )}
@@ -268,7 +268,7 @@ export function EventBindingPanel({
                         onDelete={() => handleDelete(binding.id)}
                         sourceComponentName={
                           binding.sourceComponentId
-                            ? components.find((c) => c.id === binding.sourceComponentId)?.name ?? "(未知)"
+                            ? components.find((c) => c.id === binding.sourceComponentId)?.name ?? i18n.t("editor:EventBindingPanel.s_1")
                             : meta.label
                         }
                       />
@@ -290,15 +290,12 @@ export function EventBindingPanel({
       <EventDefinitionSection />
       {hasDeclarativeNav && (
         <Alert severity="info" sx={{ mb: 1.5, fontSize: "0.75rem", "& .MuiAlert-message": { py: 0.25 } }}>
-          该组件已在「属性」面板通过「跳转链接」声明式跳转（点击 →
-          {linkTypeRaw === "page" ? "切换视图" : linkTypeRaw === "anchor" ? "滚动到锚点" : "打开外部链接"}
-          ），无需再绑 onClick→navigate 事件。
+          {i18n.t(`editor:EventBindingPanel.t_15`, { p0: linkTypeRaw === "page" ? i18n.t("editor:EventBindingPanel.s_2") : linkTypeRaw === "anchor" ? i18n.t("editor:EventBindingPanel.s_3") : i18n.t("editor:EventBindingPanel.s_4") })}
         </Alert>
       )}
       {hasDeclarativeNav && hasNavBinding && (
         <Alert severity="warning" sx={{ mb: 1.5, fontSize: "0.75rem", "& .MuiAlert-message": { py: 0.25 } }}>
-          检测到「声明式跳转」与「onClick→navigate/switchView 事件」并存，点击会双触发。
-          建议：纯跳转保留属性面板的「跳转链接」，删除此处重复的事件绑定。
+          {i18n.t("editor:EventBindingPanel.t_16")}
         </Alert>
       )}
 
@@ -312,7 +309,7 @@ export function EventBindingPanel({
         }}
       >
         <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600 }}>
-          此组件触发的事件
+          {i18n.t("editor:EventBindingPanel.t_17")}
         </Typography>
         <Button
           size="small"
@@ -321,7 +318,7 @@ export function EventBindingPanel({
           disabled={isAddingInline()}
           sx={{ fontSize: 11, textTransform: "none", minWidth: "auto" }}
         >
-          添加
+          {i18n.t("editor:EventBindingPanel.s_5")}
         </Button>
       </Box>
 
@@ -377,10 +374,10 @@ export function EventBindingPanel({
         >
           <BoltIcon sx={{ fontSize: 20, color: "text.disabled" }} />
           <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
-            暂无触发事件绑定
+            {i18n.t("editor:EventBindingPanel.t_19")}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.65rem" }}>
-            点击"添加"配置组件的交互行为
+            {i18n.t("editor:EventBindingPanel.emptyStateAddHint")}
           </Typography>
         </Box>
       ) : null}
@@ -389,7 +386,7 @@ export function EventBindingPanel({
       {targetBindings.length > 0 && (
         <>
           <Typography variant="subtitle2" sx={{ fontSize: 13, fontWeight: 600, mb: 1 }}>
-            影响此组件的事件
+            {i18n.t("editor:EventBindingPanel.t_21")}
           </Typography>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
             {targetBindings.map((binding) => (

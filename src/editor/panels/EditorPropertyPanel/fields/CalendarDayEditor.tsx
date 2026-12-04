@@ -12,6 +12,7 @@
  *    和 list-editor 写的是同一个字段、同一套解析，改这里不会和那边打架。
  * 3. **只在编辑区有焦点时出现**（`focusedCell` 为空就整块不渲染，不占属性栏空间）。
  */
+import i18n from "../../../../core/i18n";
 import { useCallback, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -60,8 +61,8 @@ function humanDate(dateKey: string, locale: "zh" | "en"): string {
     const dowEn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dow] ?? "";
     return `${dowEn}, ${d} ${new Date(y, m - 1, d).toLocaleString("en-US", { month: "long" })} ${y}`;
   }
-  const dowZh = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][dow] ?? "";
-  return `${y} 年 ${m} 月 ${d} 日（${dowZh}）`;
+  const dowZh = [i18n.t("editor:CalendarDayEditor.s_1"), i18n.t("editor:CalendarDayEditor.s_2"), i18n.t("editor:CalendarDayEditor.s_3"), i18n.t("editor:CalendarDayEditor.s_4"), i18n.t("editor:CalendarDayEditor.s_5"), i18n.t("editor:CalendarDayEditor.s_6"), i18n.t("editor:CalendarDayEditor.s_7")][dow] ?? "";
+  return i18n.t(`editor:CalendarDayEditor.t_8`, { p0: y, p1: m, p2: d, p3: dowZh });
 }
 
 export function CalendarDayEditor({
@@ -130,13 +131,13 @@ export function CalendarDayEditor({
         <CalendarMonthIcon sx={{ fontSize: 15, color: "primary.main", flexShrink: 0 }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontSize: 10, color: "text.secondary", lineHeight: 1.3 }}>
-            正在配置这一天
+            {i18n.t(`editor:CalendarDayEditor.t_27`)}
           </Typography>
           <Typography noWrap sx={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.3 }}>
             {humanDate(date, locale)}
           </Typography>
         </Box>
-        <Tooltip title="前一天">
+        <Tooltip title={i18n.t("editor:CalendarDayEditor.s_9")}>
           <span>
             <Button
               size="small"
@@ -148,7 +149,7 @@ export function CalendarDayEditor({
             </Button>
           </span>
         </Tooltip>
-        <Tooltip title="后一天">
+        <Tooltip title={i18n.t("editor:CalendarDayEditor.s_10")}>
           <span>
             <Button
               size="small"
@@ -160,7 +161,7 @@ export function CalendarDayEditor({
             </Button>
           </span>
         </Tooltip>
-        <Tooltip title="取消选中（回到全部日期的列表）">
+        <Tooltip title={i18n.t("editor:CalendarDayEditor.s_11")}>
           <Button
             size="small"
             onClick={() => setFocusedCell(null)}
@@ -173,26 +174,26 @@ export function CalendarDayEditor({
 
       {intl && (
         <Typography sx={{ fontSize: 9.5, color: "text.disabled", lineHeight: 1.4 }}>
-          这天是「{intl.name}」，不配文字也会自动显示
+          {i18n.t(`editor:CalendarDayEditor.t_28`, { p0: intl.name })}
         </Typography>
       )}
 
       {/* ── 这一天的自定义样式 ── */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
         <TextField
-          label="提示文字"
+          label={i18n.t("editor:CalendarDayEditor.s_12")}
           size="small"
           value={override?.label ?? ""}
-          placeholder="如 Christmas"
+          placeholder={i18n.t("editor:CalendarDayEditor.s_13")}
           onChange={(e) => setOverride({ label: e.target.value })}
           slotProps={{ inputLabel: { shrink: true } }}
           sx={{ "& .MuiInputBase-input": { fontSize: 12 } }}
         />
         <TextField
-          label="副提示（小字）"
+          label={i18n.t("editor:CalendarDayEditor.s_14")}
           size="small"
           value={override?.subLabel ?? ""}
-          placeholder="显示在提示文字下方"
+          placeholder={i18n.t("editor:CalendarDayEditor.s_15")}
           onChange={(e) => setOverride({ subLabel: e.target.value })}
           slotProps={{ inputLabel: { shrink: true } }}
           sx={{ "& .MuiInputBase-input": { fontSize: 12 } }}
@@ -203,7 +204,7 @@ export function CalendarDayEditor({
           白名单 = CALENDAR_ICON_OPTIONS，三处同源：同一个控件、同一份候选。
         */}
         <IconTriggerRow
-          label="图标"
+          label={i18n.t("editor:CalendarDayEditor.s_16")}
           options={CALENDAR_ICON_OPTIONS}
           value={override?.icon ?? ""}
           onChange={(v) => setOverride({ icon: v || undefined })}
@@ -211,22 +212,22 @@ export function CalendarDayEditor({
 
         <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75 }}>
           <ColorField
-            label="格子背景"
+            label={i18n.t("editor:CalendarDayEditor.s_17")}
             value={override?.bgColor ?? ""}
             onChange={(v) => setOverride({ bgColor: v })}
           />
           <ColorField
-            label="文字颜色"
+            label={i18n.t("editor:CalendarDayEditor.s_18")}
             value={override?.textColor ?? ""}
             onChange={(v) => setOverride({ textColor: v })}
           />
           <ColorField
-            label="边框颜色"
+            label={i18n.t("editor:CalendarDayEditor.s_19")}
             value={override?.borderColor ?? ""}
             onChange={(v) => setOverride({ borderColor: v })}
           />
           <TextField
-            label="日号字号"
+            label={i18n.t("editor:CalendarDayEditor.s_20")}
             size="small"
             type="number"
             value={override?.fontSize ?? ""}
@@ -238,7 +239,7 @@ export function CalendarDayEditor({
             sx={{ "& .MuiInputBase-input": { fontSize: 12 } }}
           />
           <TextField
-            label="提示文字字号"
+            label={i18n.t("editor:CalendarDayEditor.s_21")}
             size="small"
             type="number"
             value={override?.labelFontSize ?? ""}
@@ -250,7 +251,7 @@ export function CalendarDayEditor({
             sx={{ "& .MuiInputBase-input": { fontSize: 12 } }}
           />
           <TextField
-            label="图标尺寸"
+            label={i18n.t("editor:CalendarDayEditor.s_22")}
             size="small"
             type="number"
             value={override?.iconSize ?? ""}
@@ -266,24 +267,24 @@ export function CalendarDayEditor({
 
       {/* ── 这一天的标记（小圆点/文字，可多条）── */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, pt: 0.5, borderTop: "1px solid", borderColor: "divider" }}>
-        <Typography sx={{ fontSize: 9.5, color: "text.disabled" }}>这天的标记（可加多条，每格最多显示 3 条）</Typography>
+        <Typography sx={{ fontSize: 9.5, color: "text.disabled" }}>{i18n.t("editor:CalendarDayEditor.s_23")}</Typography>
         {marksOfDay.map((mk, i) => (
           <Box key={`${mk.date}-${i}`} sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
             <Box sx={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, bgcolor: mk.color || "text.disabled" }} />
-            <Typography noWrap sx={{ flex: 1, fontSize: 11 }}>{mk.label || "（无文字）"}</Typography>
+            <Typography noWrap sx={{ flex: 1, fontSize: 11 }}>{mk.label || i18n.t("editor:CalendarDayEditor.s_24")}</Typography>
             <Button
               size="small"
               onClick={() => setMark({ label: "", color: "" }, i)}
               sx={{ minWidth: 0, p: 0.25, fontSize: 10, color: "error.main", textTransform: "none" }}
             >
-              清除
+              {i18n.t(`editor:CalendarDayEditor.t_29`)}
             </Button>
           </Box>
         ))}
         <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
           <TextField
             size="small"
-            placeholder="标记文字"
+            placeholder={i18n.t("editor:CalendarDayEditor.s_25")}
             value={markDraft?.label ?? ""}
             onChange={(e) => setMarkDraft({ label: e.target.value, color: markDraft?.color ?? "" })}
             slotProps={{ htmlInput: { style: { fontSize: 12, paddingTop: 6, paddingBottom: 6 } } }}
@@ -318,14 +319,14 @@ export function CalendarDayEditor({
             }}
             sx={{ flexShrink: 0, textTransform: "none", fontSize: 11 }}
           >
-            加一条
+            {i18n.t(`editor:CalendarDayEditor.t_30`)}
           </Button>
         </Box>
       </Box>
 
       {!override && marksOfDay.length === 0 && (
         <Typography sx={{ fontSize: 9.5, color: "text.disabled", lineHeight: 1.4 }}>
-          上面填的任何一项都会只作用在这一天；全部留空则这天的自定义会被清空
+          {i18n.t(`editor:CalendarDayEditor.t_31`)}
         </Typography>
       )}
     </Box>
@@ -370,7 +371,7 @@ function ColorField({
         label={label}
         size="small"
         value={value}
-        placeholder="留空"
+        placeholder={i18n.t("editor:CalendarDayEditor.s_26")}
         onChange={(e) => onChange(e.target.value)}
         slotProps={{ inputLabel: { shrink: true } }}
         sx={{ flex: 1, minWidth: 0, "& .MuiInputBase-input": { fontSize: 11.5, fontFamily: "monospace" } }}

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState, useCallback, useEffect } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -86,7 +87,7 @@ function ColorField({
         sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
       />
       {value && onClear && (
-        <Tooltip title="清除">
+        <Tooltip title={i18n.t("editor:MenuItemsEditor.s_1")}>
           <IconButton size="small" onClick={onClear} sx={{ p: 0.25, color: "text.disabled", "&:hover": { color: "error.main" } }}>
             <CloseIcon sx={{ fontSize: 13 }} />
           </IconButton>
@@ -155,7 +156,7 @@ export function MenuItemsEditor({
     const parsed = parseMenuItems(value);
     const item: MenuItem = isDividerItem
       ? { label: "", linkType: "none", isDivider: true }
-      : { label: "新菜单项", linkType: "none" };
+      : { label: i18n.t("editor:MenuItemsEditor.label_2"), linkType: "none" };
     if (parentKey === null) {
       parsed.push(item);
       commit(parsed);
@@ -234,9 +235,9 @@ export function MenuItemsEditor({
           <Collapse in={isEditing} unmountOnExit>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, pt: 1, pr: 1, pb: 1, pl: (depth + 1) * 1.75 + 1, mt: 0.5, mb: 0.5, border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <FormLabel>标题</FormLabel>
+                <FormLabel>{i18n.t("editor:MenuItemsEditor.s_3")}</FormLabel>
                 <TextField
-                  size="small" fullWidth placeholder="分组标题（可选）"
+                  size="small" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_4")}
                   value={item.groupTitle ?? ""}
                   onChange={(e) => updateItem(key, { groupTitle: e.target.value || undefined })}
                   sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
@@ -250,16 +251,16 @@ export function MenuItemsEditor({
 
     const linkLabel = item.linkType && item.linkType !== "none"
       ? (item.linkType === "page"
-        ? `页面: ${views.find((v) => v.id === item.href)?.name ?? "未选择"}`
+        ? i18n.t(`editor:MenuItemsEditor.t_6`, { p0: views.find((v) => v.id === item.href)?.name ?? i18n.t("editor:MenuItemsEditor.s_5") })
         : item.linkType === "pane"
-          ? `面板: ${availablePanes.find((p) => p.id === item.href)?.name ?? item.href ?? "未选择"}`
+          ? i18n.t(`editor:MenuItemsEditor.t_8`, { p0: availablePanes.find((p) => p.id === item.href)?.name ?? item.href ?? i18n.t("editor:MenuItemsEditor.s_7") })
           : item.linkType === "modal"
-            ? `弹出框: ${availableModals.find((m) => m.id === item.href)?.name ?? item.href ?? "未选择"}`
+            ? i18n.t(`editor:MenuItemsEditor.t_10`, { p0: availableModals.find((m) => m.id === item.href)?.name ?? item.href ?? i18n.t("editor:MenuItemsEditor.s_9") })
             : item.linkType === "drawer"
-              ? `抽屉: ${availableDrawers.find((d) => d.id === item.href)?.name ?? item.href ?? "未选择"}`
+              ? i18n.t(`editor:MenuItemsEditor.t_12`, { p0: availableDrawers.find((d) => d.id === item.href)?.name ?? item.href ?? i18n.t("editor:MenuItemsEditor.s_11") })
               : item.linkType === "anchor"
-              ? `锚点: ${item.href || "未填"}`
-              : item.href || "未填链接")
+              ? i18n.t(`editor:MenuItemsEditor.t_14`, { p0: item.href || i18n.t("editor:MenuItemsEditor.s_13") })
+              : item.href || i18n.t("editor:MenuItemsEditor.s_15"))
       : null;
     const contentPad = depth === 0 ? 0 : (depth + 1) * 1.75;
 
@@ -288,13 +289,13 @@ export function MenuItemsEditor({
             }}
           >
             {isActive && (
-              <Tooltip title="默认高亮项">
+              <Tooltip title={i18n.t("editor:MenuItemsEditor.s_16")}>
                 <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main", flexShrink: 0 }} />
               </Tooltip>
             )}
             {item.icon && <Box sx={{ display: "inline-flex", flexShrink: 0 }}>{resolveIcon(item.icon, undefined, 14)}</Box>}
             <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: isActive ? 600 : 400, color: item.disabled ? "text.disabled" : "text.primary", textDecoration: item.disabled ? "line-through" : "none" }}>
-              {item.label || "未命名"}
+              {item.label || i18n.t("editor:MenuItemsEditor.s_17")}
             </Typography>
             {/* 徽标指示器 */}
             {item.badge && (
@@ -339,19 +340,19 @@ export function MenuItemsEditor({
         <Collapse in={isEditing} unmountOnExit>
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1, pr: 1, pb: 1, pl: contentPad + 1, mt: 0.5, mb: 0.5, border: "1px solid", borderColor: "divider", borderRadius: 1 }}>
             {/* 基础 */}
-            <SectionTitle>基础</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_18")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>名称</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_19")}</FormLabel>
               <TextField size="small" fullWidth value={item.label} onChange={(e) => updateItem(key, { label: e.target.value })} sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }} />
             </Box>
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>颜色</FormLabel>
-              <ColorField value={item.color} onChange={(v) => updateItem(key, { color: v })} placeholder="跟随全局" onClear={() => updateItem(key, { color: undefined })} />
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_20")}</FormLabel>
+              <ColorField value={item.color} onChange={(v) => updateItem(key, { color: v })} placeholder={i18n.t("editor:MenuItemsEditor.s_21")} onClear={() => updateItem(key, { color: undefined })} />
             </Box>
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>图标</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_22")}</FormLabel>
               {/* 形态复用 IconTriggerRow（折叠式图标行）——与日历格子的图标入口同一个控件。
                   原来这里是就地复制的同一套 JSX（L428-450），两处各写一份必然漂移。 */}
               <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -360,9 +361,9 @@ export function MenuItemsEditor({
             </Box>
 
             {/* 链接 */}
-            <SectionTitle>链接</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_23")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>类型</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_24")}</FormLabel>
               <Select size="small" value={item.linkType ?? "none"} onChange={(e) => updateItem(key, { linkType: e.target.value as MenuLinkType })} sx={{ fontSize: 12.5, width: 110, flexShrink: 0 }}>
                 {(Object.keys(LINK_TYPE_LABELS) as MenuLinkType[]).map((t) => (
                   <MuiMenuItem key={t} value={t} sx={{ fontSize: 12.5 }}>{LINK_TYPE_LABELS[t]}</MuiMenuItem>
@@ -370,86 +371,86 @@ export function MenuItemsEditor({
               </Select>
               {item.linkType === "page" && (
                 <Select size="small" displayEmpty value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ fontSize: 12.5, flex: 1, minWidth: 0 }}>
-                  <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>选择页面…</MuiMenuItem>
+                  <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>{i18n.t("editor:MenuItemsEditor.s_25")}</MuiMenuItem>
                   {views.map((v) => (<MuiMenuItem key={v.id} value={v.id} sx={{ fontSize: 12.5 }}>{v.name}</MuiMenuItem>))}
                 </Select>
               )}
               {item.linkType === "pane" && (
                 availablePanes.length > 0 ? (
                   <Select size="small" displayEmpty value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ fontSize: 12.5, flex: 1, minWidth: 0 }}>
-                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>选择面板…</MuiMenuItem>
+                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>{i18n.t("editor:MenuItemsEditor.s_26")}</MuiMenuItem>
                     {availablePanes.map((p) => (<MuiMenuItem key={p.id} value={p.id} sx={{ fontSize: 12.5 }}>{p.name} ({p.compName})</MuiMenuItem>))}
                   </Select>
                 ) : (
-                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无内容面板组件</Typography>
+                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:MenuItemsEditor.s_27")}</Typography>
                 )
               )}
               {item.linkType === "modal" && (
                 availableModals.length > 0 ? (
                   <Select size="small" displayEmpty value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ fontSize: 12.5, flex: 1, minWidth: 0 }}>
-                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>选择弹出框…</MuiMenuItem>
+                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>{i18n.t("editor:MenuItemsEditor.s_28")}</MuiMenuItem>
                     {availableModals.map((m) => (<MuiMenuItem key={m.id} value={m.id} sx={{ fontSize: 12.5 }}>{m.name} ({m.compName})</MuiMenuItem>))}
                   </Select>
                 ) : (
-                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无弹出框组件</Typography>
+                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:MenuItemsEditor.s_29")}</Typography>
                 )
               )}
               {item.linkType === "drawer" && (
                 availableDrawers.length > 0 ? (
                   <Select size="small" displayEmpty value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ fontSize: 12.5, flex: 1, minWidth: 0 }}>
-                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>选择抽屉…</MuiMenuItem>
+                    <MuiMenuItem value="" disabled sx={{ fontSize: 12.5 }}>{i18n.t("editor:MenuItemsEditor.s_30")}</MuiMenuItem>
                     {availableDrawers.map((d) => (<MuiMenuItem key={d.id} value={d.id} sx={{ fontSize: 12.5 }}>{d.name} ({d.compName})</MuiMenuItem>))}
                   </Select>
                 ) : (
-                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>当前视图无抽屉组件</Typography>
+                  <Typography sx={{ flex: 1, fontSize: 11, color: "warning.main", fontStyle: "italic" }}>{i18n.t("editor:MenuItemsEditor.s_31")}</Typography>
                 )
               )}
               {item.linkType === "url" && (
                 <TextField size="small" fullWidth placeholder="https://..." value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }} />
               )}
               {item.linkType === "anchor" && (
-                <TextField size="small" fullWidth placeholder="元素 ID（如 section-about）" value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }} />
+                <TextField size="small" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_32")} value={item.href ?? ""} onChange={(e) => updateItem(key, { href: e.target.value })} sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }} />
               )}
               {(!item.linkType || item.linkType === "none") && (
-                <Typography sx={{ flex: 1, fontSize: 11, color: "text.disabled", fontStyle: "italic" }}>点击不跳转，可作分组标题</Typography>
+                <Typography sx={{ flex: 1, fontSize: 11, color: "text.disabled", fontStyle: "italic" }}>{i18n.t("editor:MenuItemsEditor.s_33")}</Typography>
               )}
             </Box>
 
             {/* 徽标 */}
-            <SectionTitle>徽标</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_34")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>文字</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_35")}</FormLabel>
               <TextField
-                size="small" fullWidth placeholder="如 3 / New / 99+"
+                size="small" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_36")}
                 value={item.badge ?? ""}
                 onChange={(e) => updateItem(key, { badge: e.target.value || undefined })}
                 sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
               />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>背景色</FormLabel>
-              <ColorField value={item.badgeBg} onChange={(v) => updateItem(key, { badgeBg: v })} placeholder="徽标背景" onClear={() => updateItem(key, { badgeBg: undefined })} />
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_37")}</FormLabel>
+              <ColorField value={item.badgeBg} onChange={(v) => updateItem(key, { badgeBg: v })} placeholder={i18n.t("editor:MenuItemsEditor.s_38")} onClear={() => updateItem(key, { badgeBg: undefined })} />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>文字色</FormLabel>
-              <ColorField value={item.badgeColor} onChange={(v) => updateItem(key, { badgeColor: v })} placeholder="徽标文字" onClear={() => updateItem(key, { badgeColor: undefined })} />
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_39")}</FormLabel>
+              <ColorField value={item.badgeColor} onChange={(v) => updateItem(key, { badgeColor: v })} placeholder={i18n.t("editor:MenuItemsEditor.s_40")} onClear={() => updateItem(key, { badgeColor: undefined })} />
             </Box>
 
             {/* 交互 */}
-            <SectionTitle>交互</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_41")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>快捷键</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_42")}</FormLabel>
               <TextField
-                size="small" fullWidth placeholder="如 Ctrl+K"
+                size="small" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_43")}
                 value={item.shortcut ?? ""}
                 onChange={(e) => updateItem(key, { shortcut: e.target.value || undefined })}
                 sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
               />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>禁用提示</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_44")}</FormLabel>
               <TextField
-                size="small" fullWidth placeholder="禁用时 tooltip 文案"
+                size="small" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_45")}
                 value={item.description ?? ""}
                 onChange={(e) => updateItem(key, { description: e.target.value || undefined })}
                 sx={{ "& .MuiInputBase-input": { fontSize: 12.5 } }}
@@ -457,11 +458,11 @@ export function MenuItemsEditor({
             </Box>
 
             {/* 样式 */}
-            <SectionTitle>样式</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_46")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>字号</FormLabel>
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_47")}</FormLabel>
               <TextField
-                size="small" type="number" fullWidth placeholder="跟随全局"
+                size="small" type="number" fullWidth placeholder={i18n.t("editor:MenuItemsEditor.s_48")}
                 value={item.fontSize ?? ""}
                 onChange={(e) => updateItem(key, { fontSize: e.target.value ? Number(e.target.value) : undefined })}
                 slotProps={{ htmlInput: { min: 10, max: 40 } }}
@@ -469,31 +470,31 @@ export function MenuItemsEditor({
               />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>图标色</FormLabel>
-              <ColorField value={item.iconColor} onChange={(v) => updateItem(key, { iconColor: v })} placeholder="跟随全局" onClear={() => updateItem(key, { iconColor: undefined })} />
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_49")}</FormLabel>
+              <ColorField value={item.iconColor} onChange={(v) => updateItem(key, { iconColor: v })} placeholder={i18n.t("editor:MenuItemsEditor.s_50")} onClear={() => updateItem(key, { iconColor: undefined })} />
             </Box>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              <FormLabel>hover底</FormLabel>
-              <ColorField value={item.hoverBg} onChange={(v) => updateItem(key, { hoverBg: v })} placeholder="跟随全局" onClear={() => updateItem(key, { hoverBg: undefined })} />
+              <FormLabel>{i18n.t("editor:MenuItemsEditor.s_51")}</FormLabel>
+              <ColorField value={item.hoverBg} onChange={(v) => updateItem(key, { hoverBg: v })} placeholder={i18n.t("editor:MenuItemsEditor.s_52")} onClear={() => updateItem(key, { hoverBg: undefined })} />
             </Box>
 
             {/* 选项 */}
-            <SectionTitle>选项</SectionTitle>
+            <SectionTitle>{i18n.t("editor:MenuItemsEditor.s_53")}</SectionTitle>
             <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, pl: "50px" }}>
               {onActiveKeyChange && (
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                   <Switch size="small" checked={isActive} onChange={() => toggleActive(key)} />
-                  <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>默认高亮</Typography>
+                  <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{i18n.t("editor:MenuItemsEditor.s_54")}</Typography>
                 </Box>
               )}
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <Switch size="small" checked={item.disabled === true} onChange={(e) => updateItem(key, { disabled: e.target.checked })} />
-                <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>禁用</Typography>
+                <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{i18n.t("editor:MenuItemsEditor.s_55")}</Typography>
               </Box>
               {item.linkType === "url" && (
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                   <Switch size="small" checked={item.newTab !== false} onChange={(e) => updateItem(key, { newTab: e.target.checked })} />
-                  <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>新窗口</Typography>
+                  <Typography sx={{ fontSize: 11.5, color: "text.secondary" }}>{i18n.t("editor:MenuItemsEditor.s_56")}</Typography>
                 </Box>
               )}
             </Box>
@@ -501,7 +502,7 @@ export function MenuItemsEditor({
             {nested && (
               <Box onClick={() => addItem(key)} sx={{ display: "flex", alignItems: "center", gap: 0.5, cursor: "pointer", pl: "50px", color: "primary.main", "&:hover": { opacity: 0.8 } }}>
                 <AddIcon sx={{ fontSize: 14 }} />
-                <Typography sx={{ fontSize: 11.5 }}>添加子菜单项</Typography>
+                <Typography sx={{ fontSize: 11.5 }}>{i18n.t("editor:MenuItemsEditor.s_57")}</Typography>
               </Box>
             )}
           </Box>
@@ -522,11 +523,11 @@ export function MenuItemsEditor({
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
       <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500, mb: 0.25 }}>
-        菜单项（点击行展开编辑）
+        {i18n.t(`editor:MenuItemsEditor.t_60`)}
       </Typography>
       {items.length === 0 && (
         <Typography sx={{ fontSize: 11.5, color: "text.disabled", fontStyle: "italic", py: 1, textAlign: "center" }}>
-          暂无菜单项
+          {i18n.t(`editor:MenuItemsEditor.t_61`)}
         </Typography>
       )}
       {items.map((item, i) => renderRow(item, String(i), 0, [], i === items.length - 1))}
@@ -541,7 +542,7 @@ export function MenuItemsEditor({
           }}
         >
           <AddIcon sx={{ fontSize: 15 }} />
-          <Typography sx={{ fontSize: 12 }}>添加菜单项</Typography>
+          <Typography sx={{ fontSize: 12 }}>{i18n.t("editor:MenuItemsEditor.s_58")}</Typography>
         </Box>
         <Box
           onClick={() => addItem(null, true)}
@@ -553,7 +554,7 @@ export function MenuItemsEditor({
           }}
         >
           <Divider sx={{ width: 15 }} />
-          <Typography sx={{ fontSize: 12 }}>分割线</Typography>
+          <Typography sx={{ fontSize: 12 }}>{i18n.t("editor:MenuItemsEditor.s_59")}</Typography>
         </Box>
       </Box>
     </Box>

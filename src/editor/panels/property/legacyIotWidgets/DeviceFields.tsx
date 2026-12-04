@@ -15,6 +15,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import { useDataSourceStore } from '../../../../store/datasourceStore';
 import { useDeviceStore } from '../../../../store/deviceStore';
+import i18n from '../../../../core/i18n';
 import type { ConfigField } from '../../../../types/editor';
 import { fieldSx, floatedLabelProps } from '../sharedStyles';
 
@@ -205,14 +206,14 @@ export function DeviceMultiSelectField({
 
   // 连接状态文案
   const statusInfo = (() => {
-    if (!dataSource) return { color: "error.main", text: "未找到边缘计算（http 类型）数据源", icon: "⚠" };
-    if (!connStatus) return { color: "warning.main", text: "未测试连接（点击刷新自动连接）", icon: "?" };
+    if (!dataSource) return { color: "error.main", text: i18n.t("editor:DeviceFields.text_1"), icon: "⚠" };
+    if (!connStatus) return { color: "warning.main", text: i18n.t("editor:DeviceFields.text_2"), icon: "?" };
     switch (connStatus.status) {
-      case "connected":    return { color: "success.main", text: `已连接 ${dataSource.connection.url}`, icon: "✓" };
-      case "connecting":   return { color: "info.main",    text: "正在连接...", icon: "⟳" };
-      case "disconnected": return { color: "warning.main", text: "未连接", icon: "○" };
+      case "connected":    return { color: "success.main", text: i18n.t(`editor:DeviceFields.t_1`, { p0: dataSource.connection.url }), icon: "✓" };
+      case "connecting":   return { color: "info.main",    text: i18n.t("editor:DeviceFields.text_4"), icon: "⟳" };
+      case "disconnected": return { color: "warning.main", text: i18n.t("editor:DeviceFields.text_5"), icon: "○" };
       case "failed":
-      case "error":        return { color: "error.main",   text: `连接失败: ${connStatus.message || "未知错误"}`, icon: "✕" };
+      case "error":        return { color: "error.main",   text: i18n.t(`editor:DeviceFields.t_7`, { p0: connStatus.message || i18n.t("editor:DeviceFields.s_6") }), icon: "✕" };
       default:             return { color: "text.secondary", text: connStatus.status, icon: "·" };
     }
   })();
@@ -233,7 +234,7 @@ export function DeviceMultiSelectField({
         <Typography sx={{ fontSize: 11, color: "text.secondary", fontWeight: 500 }}>{field.label}</Typography>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Typography sx={{ fontSize: 9, color: "text.disabled" }}>
-            已选 {selected.length}/{devices.length}
+            {i18n.t(`editor:DeviceFields.t_41`, { p0: selected.length, p1: devices.length })}
           </Typography>
           <Button
             size="small"
@@ -242,7 +243,7 @@ export function DeviceMultiSelectField({
             onClick={handleRefresh}
             sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }}
           >
-            {refreshing ? "刷新中..." : "刷新"}
+            {refreshing ? i18n.t("editor:DeviceFields.s_3") : i18n.t("editor:DeviceFields.s_4")}
           </Button>
         </Box>
       </Box>
@@ -265,10 +266,10 @@ export function DeviceMultiSelectField({
           {/* 操作栏 */}
           <Box sx={{ display: "flex", gap: 0.5, mb: 0.5 }}>
             <Button size="small" variant="text" sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }} onClick={() => onChange(field.key, devices.map(d => String(d.deviceId)))}>
-              全选
+              {i18n.t("editor:DeviceFields.t_42")}
             </Button>
             <Button size="small" variant="text" sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }} onClick={() => onChange(field.key, [])}>
-              清空
+              {i18n.t("editor:DeviceFields.t_43")}
             </Button>
           </Box>
 
@@ -277,7 +278,7 @@ export function DeviceMultiSelectField({
             {devices.length === 0 ? (
               <Box sx={{ p: 1.5, textAlign: "center" }}>
                 <Typography sx={{ fontSize: 11, color: "text.disabled" }}>
-                  {dataSource ? "暂无匹配设备，点击「刷新」重新加载" : "未配置边缘计算数据源"}
+                  {dataSource ? i18n.t("editor:DeviceFields.s_5") : i18n.t("editor:DeviceFields.s_11")}
                 </Typography>
               </Box>
             ) : (
@@ -307,14 +308,14 @@ export function DeviceMultiSelectField({
                     </Typography>
                     <Typography
                       sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0, fontFamily: "monospace" }}
-                      title={`设备编号: ${formatDeviceNo(d)}`}
+                      title={i18n.t(`editor:DeviceFields.t_11`, { p0: formatDeviceNo(d) })}
                     >
                       {formatDeviceNo(d)}
                     </Typography>
                     {d.online ? (
-                      <Typography sx={{ fontSize: 8, color: "success.main", flexShrink: 0 }}>在线</Typography>
+                      <Typography sx={{ fontSize: 8, color: "success.main", flexShrink: 0 }}>{i18n.t("editor:DeviceFields.s_13")}</Typography>
                     ) : (
-                      <Typography sx={{ fontSize: 8, color: "text.disabled", flexShrink: 0 }}>离线</Typography>
+                      <Typography sx={{ fontSize: 8, color: "text.disabled", flexShrink: 0 }}>{i18n.t("editor:DeviceFields.s_14")}</Typography>
                     )}
                   </Box>
                 );
@@ -329,7 +330,7 @@ export function DeviceMultiSelectField({
           <TextField
             size="small"
             fullWidth
-            placeholder="搜索 设备ID/名称/产品码/IP"
+            placeholder={i18n.t("editor:DeviceFields.s_15")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             sx={{
@@ -342,14 +343,14 @@ export function DeviceMultiSelectField({
           {/* 操作栏 */}
           <Box sx={{ display: "flex", gap: 0.5, mb: 0.5, alignItems: "center" }}>
             <Button size="small" variant="text" sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }} onClick={selectAll}>
-              全选
+              {i18n.t("editor:DeviceFields.t_42")}
             </Button>
             <Button size="small" variant="text" sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }} onClick={clearAll}>
-              清空
+              {i18n.t("editor:DeviceFields.t_43")}
             </Button>
             <Box sx={{ flex: 1 }} />
             <Typography sx={{ fontSize: 9, color: "text.disabled" }}>
-              集{groupStats.main} 分{groupStats.sub} 传{groupStats.sensor}
+              {i18n.t(`editor:DeviceFields.t_47`, { p0: groupStats.main, p1: groupStats.sub, p2: groupStats.sensor })}
             </Typography>
           </Box>
 
@@ -359,18 +360,18 @@ export function DeviceMultiSelectField({
               <Box sx={{ p: 1, textAlign: "center" }}>
                 <Typography sx={{ fontSize: 10, color: "text.disabled" }}>
                   {dataSource
-                    ? "点击「刷新」加载设备列表"
-                    : "未找到边缘计算数据源，请先在「数据源管理」中创建"}
+                    ? i18n.t("editor:DeviceFields.s_16")
+                    : i18n.t("editor:DeviceFields.s_17")}
                 </Typography>
                 {!activeProvider && dataSource && (
                   <Typography sx={{ fontSize: 9, color: "text.disabled", mt: 0.5 }}>
-                    提示：还需在「设备适配器」中创建并启用适配器（关联此数据源）
+                    {i18n.t("editor:DeviceFields.t_48")}
                   </Typography>
                 )}
               </Box>
             ) : filteredTree.length === 0 ? (
               <Box sx={{ p: 1, textAlign: "center" }}>
-                <Typography sx={{ fontSize: 10, color: "text.disabled" }}>无匹配设备</Typography>
+                <Typography sx={{ fontSize: 10, color: "text.disabled" }}>{i18n.t("editor:DeviceFields.s_18")}</Typography>
               </Box>
             ) : (
               // 树形结构：每个集控器是一棵独立的子树，子设备用虚线左缩进连接
@@ -408,7 +409,7 @@ export function DeviceMultiSelectField({
                       </Typography>
                       <Typography
                         sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0, fontFamily: "monospace" }}
-                        title={`设备编号: ${formatDeviceNo(d)}`}
+                        title={i18n.t(`editor:DeviceFields.t_11`, { p0: formatDeviceNo(d) })}
                       >
                         {formatDeviceNo(d)}
                       </Typography>
@@ -463,11 +464,11 @@ export function DeviceMultiSelectField({
                             <Typography sx={{ fontSize: 11, fontWeight: 600, color: "#4fc3f7", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {String(root.device.productName ?? formatDeviceNo(root.device))}
                             </Typography>
-                            <Typography sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0, fontFamily: "monospace" }} title={`设备编号: ${formatDeviceNo(root.device)}`}>
+                            <Typography sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0, fontFamily: "monospace" }} title={i18n.t(`editor:DeviceFields.t_11`, { p0: formatDeviceNo(root.device) })}>
                               {formatDeviceNo(root.device)}
                             </Typography>
                             <Typography sx={{ fontSize: 9, color: "text.disabled", flexShrink: 0 }}>
-                              {rootChildren > 0 ? `└ ${rootChildren} 个子设备` : "无子设备"}
+                              {rootChildren > 0 ? i18n.t(`editor:DeviceFields.t_13`, { p0: rootChildren }) : i18n.t("editor:DeviceFields.s_19")}
                             </Typography>
                           </Box>
                           {rootChildren > 0 && (
@@ -523,16 +524,16 @@ export function KeyValueMappingField({
 
     // 基础字段（固定）
     const baseFields: Array<{ label: string; value: string }> = [
-      { label: "设备ID (deviceId)", value: "deviceId" },
-      { label: "设备名 (productName)", value: "productName" },
-      { label: "产品码 (productCode)", value: "productCode" },
-      { label: "分类 (category)", value: "category" },
-      { label: "在线状态 (online)", value: "online" },
-      { label: "在线文字 (onlineText)", value: "onlineText" },
-      { label: "状态机 (stateName)", value: "stateName" },
-      { label: "IP地址 (ip)", value: "ip" },
-      { label: "MAC地址 (mac)", value: "mac" },
-      { label: "父设备 (parentDeviceId)", value: "parentDeviceId" },
+      { label: i18n.t("editor:DeviceFields.label_设备ID_deviceId_1"), value: "deviceId" },
+      { label: i18n.t("editor:DeviceFields.label_设备名_productName_2"), value: "productName" },
+      { label: i18n.t("editor:DeviceFields.label_产品码_productCode_3"), value: "productCode" },
+      { label: i18n.t("editor:DeviceFields.label_分类_category_4"), value: "category" },
+      { label: i18n.t("editor:DeviceFields.label_在线状态_online_5"), value: "online" },
+      { label: i18n.t("editor:DeviceFields.label_在线文字_onlineText_6"), value: "onlineText" },
+      { label: i18n.t("editor:DeviceFields.label_状态机_stateName_7"), value: "stateName" },
+      { label: i18n.t("editor:DeviceFields.label_IP地址_ip_8"), value: "ip" },
+      { label: i18n.t("editor:DeviceFields.label_MAC地址_mac_9"), value: "mac" },
+      { label: i18n.t("editor:DeviceFields.label_父设备_parentDeviceId_10"), value: "parentDeviceId" },
     ];
 
     // 从选中设备的 metadata 收集动态字段
@@ -565,8 +566,8 @@ export function KeyValueMappingField({
     return [...baseFields, ...dynamicFields];
   }, [field.valueOptions, config.selectedDeviceIds, devices]);
 
-  const keyLabel = field.keyLabel ?? "键";
-  const valueLabel = field.valueLabel ?? "值";
+  const keyLabel = field.keyLabel ?? i18n.t("editor:DeviceFields.s_30");
+  const valueLabel = field.valueLabel ?? i18n.t("editor:DeviceFields.s_31");
 
   const updatePair = (idx: number, patch: Partial<{ key: string; value: string }>) => {
     const next = pairs.map((p, i) => (i === idx ? { ...p, ...patch } : p));
@@ -587,12 +588,12 @@ export function KeyValueMappingField({
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.25 }}>
         <Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 500 }}>{field.label}</Typography>
         <Button size="small" variant="text" sx={{ fontSize: 9, py: 0, minWidth: 0, px: 0.5 }} onClick={addPair}>
-          + 添加
+          {i18n.t("editor:DeviceFields.t_49")}
         </Button>
       </Box>
       {pairs.length === 0 ? (
         <Box sx={{ p: 0.75, textAlign: "center", border: "1px dashed", borderColor: "divider", borderRadius: 0.75 }}>
-          <Typography sx={{ fontSize: 10, color: "text.disabled" }}>暂无映射，点击"添加"新增</Typography>
+          <Typography sx={{ fontSize: 10, color: "text.disabled" }}>{i18n.t("editor:DeviceFields.s_35")}</Typography>
         </Box>
       ) : (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
@@ -635,7 +636,7 @@ export function KeyValueMappingField({
                 onChange={(e) => updatePair(idx, { value: e.target.value })}
                 sx={{ ...fieldSx, flex: 1.5, '& .MuiInputBase-input': { fontSize: 10, py: 0.3, px: 0.75 } }}
               >
-                <MenuItem value="" sx={{ fontSize: 10 }}>-- 选择字段 --</MenuItem>
+                <MenuItem value="" sx={{ fontSize: 10 }}>{i18n.t("editor:DeviceFields.s_36")}</MenuItem>
                 {dynamicOptions.map((opt) => (
                   <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: 10 }}>
                     {opt.label}
@@ -688,7 +689,7 @@ export function DeviceSelectField({
         sx={fieldSx}
       >
         <MenuItem value="" sx={{ fontSize: 11 }}>
-          {productCode ? `-- 选择${productCode}设备 --` : '-- 请先填写产品识别码 --'}
+          {productCode ? i18n.t(`editor:DeviceFields.t_37`, { p0: productCode }) : i18n.t("editor:DeviceFields.s_38")}
         </MenuItem>
         {filteredDevices.map((d) => (
           <MenuItem
@@ -722,7 +723,7 @@ export function DeviceSelectField({
             }}
           />
           <Typography sx={{ fontSize: 9, color: 'text.disabled' }}>
-            {selectedDevice.online ? '在线' : '离线'} · {selectedDevice.deviceId}
+            {selectedDevice.online ? i18n.t("editor:DeviceFields.s_13") : i18n.t("editor:DeviceFields.s_14")} · {selectedDevice.deviceId}
           </Typography>
         </Box>
       )}

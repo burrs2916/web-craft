@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
@@ -56,19 +57,19 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
     const bg = state.canvasConfig.background;
 
     if (mode === "image" && bg.type === "image" && bg.imageUrl === assetPath) {
-      bindings.push("画布背景图片");
+      bindings.push(i18n.t("editor:AssetPicker.s_1"));
     }
     if (mode === "video" && bg.type === "video" && bg.videoUrl === assetPath) {
-      bindings.push("画布背景视频");
+      bindings.push(i18n.t("editor:AssetPicker.s_2"));
     }
 
     for (const layer of state.layers) {
       if (layer.background) {
         if (mode === "image" && layer.background.type === "image" && layer.background.imageUrl === assetPath) {
-          bindings.push(`图层「${layer.name}」背景图片`);
+          bindings.push(i18n.t(`editor:AssetPicker.t_3`, { p0: layer.name }));
         }
         if (mode === "video" && layer.background.type === "video" && layer.background.videoUrl === assetPath) {
-          bindings.push(`图层「${layer.name}」背景视频`);
+          bindings.push(i18n.t(`editor:AssetPicker.t_4`, { p0: layer.name }));
         }
       }
     }
@@ -77,7 +78,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
       const config = comp.config || {};
       for (const [key, value] of Object.entries(config)) {
         if (typeof value === "string" && value === assetPath) {
-          bindings.push(`组件「${comp.name}」属性 ${key}`);
+          bindings.push(i18n.t(`editor:AssetPicker.t_5`, { p0: comp.name, p1: key }));
         }
       }
     }
@@ -277,8 +278,8 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
   const selectedAsset = assets.find((a) => a.path === selectedPath);
 
   const acceptTypes = mode === "image" ? ".svg,.jpg,.jpeg,.png,.gif,.webp,.bmp,.ai,.eps,.psd,.tiff,.tif,image/*" : "video/*";
-  const title = mode === "image" ? "选择背景图片" : "选择背景视频";
-  const uploadLabel = mode === "image" ? "上传图片" : "上传视频";
+  const title = mode === "image" ? i18n.t("editor:AssetPicker.s_6") : i18n.t("editor:AssetPicker.s_7");
+  const uploadLabel = mode === "image" ? i18n.t("editor:AssetPicker.s_8") : i18n.t("editor:AssetPicker.s_9");
 
   return (
     <>
@@ -342,7 +343,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
           >
             <TextField
               size="small"
-              placeholder="搜索资源..."
+              placeholder={i18n.t("editor:AssetPicker.s_10")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               sx={{ flex: 1, "& .MuiInputBase-input": { fontSize: 12, py: 0.5 } }}
@@ -372,7 +373,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
             >
               {uploadLabel}
             </Button>
-            <Tooltip title="刷新">
+            <Tooltip title={i18n.t("editor:AssetPicker.s_11")}>
               <IconButton size="small" onClick={loadAssets} disabled={loading}>
                 <RefreshIcon sx={{ fontSize: 16 }} />
               </IconButton>
@@ -391,7 +392,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
             {loading && assets.length === 0 ? (
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
                 <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                  加载中...
+                  {i18n.t(`editor:AssetPicker.t_19`)}
                 </Typography>
               </Box>
             ) : filteredAssets.length === 0 ? (
@@ -402,7 +403,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
                   <VideoIcon sx={{ fontSize: 40, color: "text.disabled", opacity: 0.3 }} />
                 )}
                 <Typography variant="caption" sx={{ color: "text.secondary" }}>
-                  {search ? "未找到匹配的资源" : `暂无${mode === "image" ? "图片" : "视频"}资源，点击上方按钮上传`}
+                  {search ? i18n.t("editor:AssetPicker.s_15") : i18n.t(`editor:AssetPicker.t_14`, { p0: mode === "image" ? i18n.t("editor:AssetPicker.s_12") : i18n.t("editor:AssetPicker.s_13") })}
                 </Typography>
               </Box>
             ) : (
@@ -492,7 +493,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
                     whiteSpace: "nowrap",
                   }}
                 >
-                  已选择: {selectedAsset.name}
+                  {i18n.t(`editor:AssetPicker.t_20`, { p0: selectedAsset.name })}
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 9, color: "text.disabled", flexShrink: 0 }}>
                   ({formatFileSize(selectedAsset.size)})
@@ -500,14 +501,14 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
               </>
             ) : (
               <Typography variant="caption" sx={{ fontSize: 11, color: "text.disabled" }}>
-                请选择一个资源
+                {i18n.t(`editor:AssetPicker.t_21`)}
               </Typography>
             )}
           </Box>
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, flexShrink: 0 }}>
             {selectedAsset && (
               <>
-                <Tooltip title="重命名">
+                <Tooltip title={i18n.t("editor:AssetPicker.s_16")}>
                   <IconButton
                     size="small"
                     onClick={() => {
@@ -518,7 +519,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
                     <EditIcon sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="预览">
+                <Tooltip title={i18n.t("editor:AssetPicker.s_17")}>
                   <IconButton
                     size="small"
                     onClick={() => {
@@ -529,7 +530,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
                     <VisibilityIcon sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="删除">
+                <Tooltip title={i18n.t("editor:AssetPicker.s_18")}>
                   <IconButton
                     size="small"
                     onClick={() => handleDelete(selectedAsset)}
@@ -546,7 +547,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
               onClick={onClose}
               sx={{ fontSize: 11, textTransform: "none" }}
             >
-              取消
+              {i18n.t(`editor:AssetPicker.t_22`)}
             </Button>
             <Button
               size="small"
@@ -555,7 +556,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
               onClick={handleConfirm}
               sx={{ fontSize: 11, textTransform: "none" }}
             >
-              确认选择
+              {i18n.t(`editor:AssetPicker.t_23`)}
             </Button>
           </Box>
         </Box>
@@ -573,12 +574,12 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
         >
           <WarningIcon sx={{ fontSize: 20, color: "warning.main" }} />
           <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
-            确认删除资源
+            {i18n.t(`editor:AssetPicker.t_24`)}
           </Typography>
         </DialogTitle>
         <DialogContent sx={{ px: 2, py: 1 }}>
           <DialogContentText sx={{ fontSize: 12, color: "text.primary", mb: 1.5 }}>
-            资源「{deleteTarget?.name}」正在以下位置使用，删除后相关背景将重置为默认白色：
+            {i18n.t(`editor:AssetPicker.t_25`, { p0: deleteTarget?.name })}
           </DialogContentText>
           <Paper
             variant="outlined"
@@ -621,7 +622,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1.5 }}>
           <Button size="small" onClick={handleDeleteCancel} sx={{ fontSize: 11, textTransform: "none" }}>
-            取消
+            {i18n.t(`editor:AssetPicker.t_26`)}
           </Button>
           <Button
             size="small"
@@ -630,7 +631,7 @@ export function AssetPicker({ open, mode, onClose, onSelect, currentValue }: Ass
             onClick={handleDeleteConfirm}
             sx={{ fontSize: 11, textTransform: "none" }}
           >
-            确认删除
+            {i18n.t(`editor:AssetPicker.t_27`)}
           </Button>
         </DialogActions>
       </Dialog>

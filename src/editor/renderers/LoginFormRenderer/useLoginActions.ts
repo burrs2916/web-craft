@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useMemo, type KeyboardEvent } from "react";
 import { useWebsiteAuthStore, extractUserFromJwt, encodeAuthBody } from "../../../store/websiteAuthStore";
 import { useEditorStore } from "../../../store/editorStore";
@@ -55,14 +56,14 @@ export function useLoginActions(
 
   const handleLogin = async () => {
     if (!loginUrl) {
-      setError("未配置 API 地址");
+      setError(i18n.t("editor:useLoginActions.s_1"));
       return;
     }
 
     // SMS 模式
     if (showSmsMode) {
-      if (!smsPhone) { setError("请输入手机号"); return; }
-      if (!smsCode) { setError("请输入验证码"); return; }
+      if (!smsPhone) { setError(i18n.t("editor:useLoginActions.s_2")); return; }
+      if (!smsCode) { setError(i18n.t("editor:useLoginActions.s_3")); return; }
       setLoading(true);
       setError(null);
       try {
@@ -80,14 +81,14 @@ export function useLoginActions(
         });
         if (!response.ok) {
           const errText = await response.text().catch(() => "");
-          setError(`登录失败 (${response.status}): ${errText}`);
+          setError(i18n.t(`editor:useLoginActions.t_4`, { p0: response.status, p1: errText }));
           setLoading(false);
           return;
         }
         const data = await response.json().catch(() => ({}));
         const token = getNested(data, tokenField) as string | undefined;
         if (!token && authMode !== "session") {
-          setError("登录响应中未找到 token");
+          setError(i18n.t("editor:useLoginActions.s_5"));
           setLoading(false);
           return;
         }
@@ -104,7 +105,7 @@ export function useLoginActions(
         }
         setLoading(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "登录请求异常");
+        setError(err instanceof Error ? err.message: i18n.t("editor:useLoginActions.message_6"));
         setLoading(false);
       }
       return;
@@ -112,15 +113,15 @@ export function useLoginActions(
 
     // 密码模式
     if (!username || !password) {
-      setError("请输入用户名和密码");
+      setError(i18n.t("editor:useLoginActions.s_7"));
       return;
     }
     if (showCaptcha && captchaType === "image" && !captchaValue) {
-      setError("请输入验证码");
+      setError(i18n.t("editor:useLoginActions.s_8"));
       return;
     }
     if (showTenantField && tenantRequired && !tenant && !tenantDefaultValue) {
-      setError("请输入租户ID");
+      setError(i18n.t("editor:useLoginActions.s_9"));
       return;
     }
 
@@ -165,7 +166,7 @@ export function useLoginActions(
 
       if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        setError(`登录失败 (${response.status}): ${errText}`);
+        setError(i18n.t(`editor:useLoginActions.t_10`, { p0: response.status, p1: errText }));
         setLoading(false);
         return;
       }
@@ -186,7 +187,7 @@ export function useLoginActions(
         const user = getNested(data, userField);
 
         if (!token) {
-          setError("登录响应中未找到 token");
+          setError(i18n.t("editor:useLoginActions.s_11"));
           setLoading(false);
           return;
         }
@@ -202,7 +203,7 @@ export function useLoginActions(
       }
       setLoading(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "登录请求异常";
+      const msg = err instanceof Error ? err.message: i18n.t("editor:useLoginActions.message_12");
       setError(msg);
       setAuthError(msg);
       setLoading(false);
@@ -211,13 +212,13 @@ export function useLoginActions(
 
   // ─── v5 动态参数模式：从 authParams 构建请求 ───
   async function handleDynamicLogin() {
-    if (!loginUrl) { setError("未配置 API 地址"); return; }
+    if (!loginUrl) { setError(i18n.t("editor:useLoginActions.s_13")); return; }
 
     // 校验必填
     for (const p of authParams) {
       const val = dynamicValues[p.id] ?? p.value ?? "";
       if (p.required && !val) {
-        setError(`请输入${p.label}`);
+        setError(i18n.t(`editor:useLoginActions.t_14`, { p0: p.label }));
         return;
       }
     }
@@ -263,7 +264,7 @@ export function useLoginActions(
         const dynUsername = (bodyParams["username"] ?? bodyParams["user"] ?? bodyParams["email"] ?? queryParams["username"] ?? "") as string;
         const dynPassword = (bodyParams["password"] ?? bodyParams["passwd"] ?? bodyParams["pass"] ?? queryParams["password"] ?? "") as string;
         if (!dynUsername || !dynPassword) {
-          setError("请输入用户名和密码");
+          setError(i18n.t("editor:useLoginActions.s_15"));
           setLoading(false);
           return;
         }
@@ -291,7 +292,7 @@ export function useLoginActions(
 
       if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        setError(`登录失败 (${response.status}): ${errText}`);
+        setError(i18n.t(`editor:useLoginActions.t_16`, { p0: response.status, p1: errText }));
         setLoading(false);
         return;
       }
@@ -311,7 +312,7 @@ export function useLoginActions(
         const expiresAt = expiresInStr ? parseExpiresIn(expiresInStr) : undefined;
 
         if (!token) {
-          setError("登录响应中未找到 token");
+          setError(i18n.t("editor:useLoginActions.s_17"));
           setLoading(false);
           return;
         }
@@ -334,8 +335,8 @@ export function useLoginActions(
       }
       setLoading(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "登录请求异常");
-      setAuthError(err instanceof Error ? err.message : "登录请求异常");
+      setError(err instanceof Error ? err.message: i18n.t("editor:useLoginActions.message_18"));
+      setAuthError(err instanceof Error ? err.message: i18n.t("editor:useLoginActions.message_19"));
       setLoading(false);
     }
   }
@@ -349,8 +350,8 @@ export function useLoginActions(
 
   // ─── v5 短信验证码发送 ───
   const handleSendSms = async () => {
-    if (!smsPhone) { setError("请输入手机号"); return; }
-    if (!smsEndpoint) { setError("未配置短信发送 API"); return; }
+    if (!smsPhone) { setError(i18n.t("editor:useLoginActions.s_20")); return; }
+    if (!smsEndpoint) { setError(i18n.t("editor:useLoginActions.s_21")); return; }
     setSmsSending(true);
     setError(null);
     try {
@@ -366,7 +367,7 @@ export function useLoginActions(
       });
       if (!resp.ok) {
         const errText = await resp.text().catch(() => "");
-        setError(`发送验证码失败 (${resp.status}): ${errText}`);
+        setError(i18n.t(`editor:useLoginActions.t_22`, { p0: resp.status, p1: errText }));
         setSmsSending(false);
         return;
       }
@@ -379,7 +380,7 @@ export function useLoginActions(
         });
       }, 1000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "发送验证码异常");
+      setError(err instanceof Error ? err.message: i18n.t("editor:useLoginActions.message_23"));
     }
     setSmsSending(false);
   };

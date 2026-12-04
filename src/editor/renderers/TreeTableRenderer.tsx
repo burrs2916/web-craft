@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -100,13 +101,13 @@ export function TreeTableRenderer(props: ComponentRendererProps) {
   /* ─── 内置搜索过滤（2026-10-20 P1-4，与 tree-search 家族同口径）───
      搜索框隔离在 role=tree 键盘容器之外（避免打字时空格/回车误触树导航）；
      命中项保留整棵子树 + 父链保留 + 无关剪枝（filterTreeNodes 同口径）；
-     搜索时把展开集覆盖为命中键（collectMatchedKeys），保证"命中了看得见"；
+     搜索时把展开集覆盖为命中键（collectMatchedKeys），保证i18n.t("editor:TreeTableRenderer.s_1")；
      关键字为空 → 退回用户手动展开态（expanded 原样）。默认关闭（老实例无键）。 */
   const searchEnabled = config.searchable === true;
   // 展开/折叠全部工具条（P2-a）：老实例无 showToolbar 键 → 不渲染
   const showToolbar = config.showToolbar === true;
   const [keyword, setKeyword] = useState("");
-  const noMatchText = String(config.noMatchText ?? "无匹配结果");
+  const noMatchText = String(config.noMatchText ?? i18n.t("editor:TreeTableRenderer.s_2"));
   // 跨列搜索（2026-10-21 P1-搜索）：命中判据含所有数据列字段（fieldHit），按 type/size 等列值也能搜到
   const columnFields = useMemo(() => columns.map((c) => c.field), [columns]);
   // 富渲染（P2-c）：任一列 type=link 时行点击放过链接（点链接只导航，不连带选中/展开），
@@ -223,14 +224,14 @@ export function TreeTableRenderer(props: ComponentRendererProps) {
         if (rowExpandable(row) && !row.isOpen) {
           toggleExpand(row.key);
           if (lazyEnabled) loadChildren(row.node, row.key);
-        } else move(cur + 1); // 已展开 → 进入下一行
+        } else move(cur + 1);    // 已展开 → 进入下一行
         break;
       }
       case "ArrowLeft": {
         e.preventDefault();
         const row = viewRows[clamp(cur)];
         if (rowExpandable(row) && row.isOpen) toggleExpand(row.key);
-        else move(cur - 1); // 已折叠 → 回到上一行
+        else move(cur - 1);    // 已折叠 → 回到上一行
         break;
       }
       case "Enter":
@@ -448,7 +449,7 @@ export function TreeTableRenderer(props: ComponentRendererProps) {
           {/* 箭头 / 叶子圆点（与发布端同口径）：
               分支节点 → 有箭头位就画箭头，没箭头位（showIcon 关闭）就**什么都不画**；
               叶子节点 → 画 6×6 圆点。
-              ⚠️ 此前编辑端写成 `expandable && s.showIcon ? 箭头 : 圆点` → 分支节点在
+              ⚠️ 此前编辑端写成 i18n.t(`editor:TreeTableRenderer.t_3`) → 分支节点在
               showIcon 关闭时多画一个叶子圆点，发布端不画 → 两端缩进错位（探针实证）。
               家族 14 个编辑端都是这个写法，本轮只修 tree-table（同口径优先于家族惯性）。 */}
           {expandable ? (
@@ -635,7 +636,7 @@ export function TreeTableRenderer(props: ComponentRendererProps) {
       {/* 展开/折叠全部工具条（P2-a）：置于搜索框之前、表体之前；showToolbar 才渲染 */}
       {showToolbar && (
         <Box sx={{ display: "flex", gap: "6px", padding: "4px 6px", flexShrink: 0 }}>
-          {[{ label: "展开全部", act: "expand" }, { label: "折叠全部", act: "collapse" }].map((b) => (
+          {[{ label: i18n.t("editor:TreeTableRenderer.label_4"), act: "expand" }, { label: i18n.t("editor:TreeTableRenderer.label_5"), act: "collapse" }].map((b) => (
             <Box
               key={b.act}
               component="span"
@@ -742,7 +743,7 @@ export function TreeTableRenderer(props: ComponentRendererProps) {
                   )}
                 </Box>
               )}
-              {config.firstColumnHeader ? String(config.firstColumnHeader) : "名称"}
+              {config.firstColumnHeader ? String(config.firstColumnHeader) : i18n.t("editor:TreeTableRenderer.s_6")}
             </Box>
             {columns.map((col) => {
               // 排序（P1-2）：判据与表格组件同口径（col.sortable !== false）；
