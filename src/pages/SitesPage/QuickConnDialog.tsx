@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -150,8 +151,8 @@ export function QuickConnDialog({
     setQcTestResult(null);
     try {
       const config = buildSshConfig();
-      if (!config) throw new Error('请先填写服务器地址、端口和用户名');
-      if (qcAuth === 'private_key' && !qcKeyPath.trim()) throw new Error('请选择私钥文件');
+      if (!config) throw new Error(i18n.t("pages:QuickConnDialog.s_1"));
+      if (qcAuth === 'private_key' && !qcKeyPath.trim()) throw new Error(i18n.t("pages:QuickConnDialog.s_2"));
       await testConnection(config, 8000);
       setQcTestResult('ok');
     } catch (e) {
@@ -166,10 +167,10 @@ export function QuickConnDialog({
     setQcSaving(true);
     setQcError(null);
     try {
-      if (!qcHost.trim()) throw new Error('请输入服务器地址');
+      if (!qcHost.trim()) throw new Error(i18n.t("pages:QuickConnDialog.s_3"));
       const portNum = Number(qcPort);
-      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) throw new Error('端口号无效');
-      if (!qcUser.trim()) throw new Error('请输入用户名');
+      if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) throw new Error(i18n.t("pages:QuickConnDialog.s_4"));
+      if (!qcUser.trim()) throw new Error(i18n.t("pages:QuickConnDialog.s_5"));
 
       const base: SshConnectionInfo = {
         host: qcHost.trim(),
@@ -208,7 +209,7 @@ export function QuickConnDialog({
     const selected = await openFileDialog({
       multiple: false,
       filters: [{ name: 'SSH Key', extensions: ['pem', 'key', 'pub'] }],
-      title: '选择私钥文件',
+      title: i18n.t("pages:QuickConnDialog.title_6"),
     });
     if (typeof selected === 'string' && selected) setQcKeyPath(selected);
   }, []);
@@ -392,7 +393,7 @@ export function QuickConnDialog({
                   onChange={(e) => setQcName(e.target.value)}
                   size="small"
                   fullWidth
-                  placeholder="我的服务器"
+                  placeholder={i18n.t("pages:QuickConnDialog.s_7")}
                 />
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   <TextField

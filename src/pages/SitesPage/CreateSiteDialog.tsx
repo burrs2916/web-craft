@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -356,7 +357,7 @@ export function CreateSiteDialog({
 
         {formError && <Alert severity="error" sx={{ mt: 0.5 }}>{formError}</Alert>}
         {initError && <Alert severity="warning" sx={{ mt: 0.5 }}>
-          <strong>远程目录初始化失败：</strong>站点已创建，但服务器目录未初始化。你可以稍后在站点设置中重试。
+          <strong>{i18n.t("pages:CreateSiteDialog.s_1")}</strong>站点已创建，但服务器目录未初始化。你可以稍后在站点设置中重试。
           <Box sx={{ mt: 0.5, fontSize: 12, opacity: 0.8 }}>{initError}</Box>
         </Alert>}
 
@@ -377,7 +378,7 @@ export function CreateSiteDialog({
                   bgcolor: 'success.main',
                 }} />
                 <Typography variant="caption" color="text.primary">
-                  创建本地站点记录
+                  {i18n.t(`pages:CreateSiteDialog.t_2`)}
                 </Typography>
               </Box>
               {connectionId && remotePath.trim() && (
@@ -387,7 +388,7 @@ export function CreateSiteDialog({
                     bgcolor: initStep === 'init_remote' ? 'success.main' : 'grey.300',
                   }} />
                   <Typography variant="caption" color={initStep === 'init_remote' ? 'text.primary' : 'text.secondary'}>
-                    初始化远程目录：{remotePath.trim()}
+                    {i18n.t(`pages:CreateSiteDialog.t_3`, { p0: remotePath.trim() })}
                   </Typography>
                 </Box>
               )}

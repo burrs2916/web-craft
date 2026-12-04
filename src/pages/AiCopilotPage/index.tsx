@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { Box, Divider } from '@mui/material';
 import { RobotIcon } from '@phosphor-icons/react';
@@ -328,7 +329,7 @@ export function AiCopilotPage() {
           attachments={attachments}
           onAttachmentsChange={setAttachments}
           disabled={sessionDead || longRunningTask?.active}
-          disabledReason={sessionDead ? sessionDeadReason : longRunningTask?.active ? '⏳ 长耗时命令执行中，请等待倒计时结束或跳过等待' : undefined}
+          disabledReason={sessionDead ? sessionDeadReason : longRunningTask?.active ? i18n.t("pages:index.s_1") : undefined}
         />
         <ContextInstallCards
           t={t}

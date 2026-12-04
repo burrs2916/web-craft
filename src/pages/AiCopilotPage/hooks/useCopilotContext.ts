@@ -48,8 +48,8 @@ export function useCopilotContext() {
   const needsTerminalSession = isEnvFixScene || isOpsScene || isSrvEnvScene || hasRdContext;
   const sessionDead = needsTerminalSession && (sessionAlive === false || !ctxSessionId);
   const sessionDeadReason = !ctxSessionId
-    ? t('copilot.session_missing', '终端会话不存在，请从运维中心重新打开')
-    : t('copilot.session_lost', 'SSH 会话已断开，请从运维中心重新打开以建立新连接');
+    ? t('copilot.session_missing', i18n.t("pages:useCopilotContext.s_1"))
+    : t('copilot.session_lost', i18n.t("pages:useCopilotContext.s_2"));
 
   // 远程桌面设置指南携带的上下文：建会话时写入 metadata，供后端 run_agent 注入 system prompt。
   // lang 字段让后端按用户界面语言选择提示词版本（智能体提示词国际化）。
@@ -98,7 +98,7 @@ export function useCopilotContext() {
   useEffect(() => {
     if (!isEnvFixScene && !isOpsScene && !isSrvEnvScene) { setSessionAlive(null); return; }
     if (!ctxSessionId) { setSessionAlive(false); return; }
-    setSessionAlive(null); // 重置为检查中
+    setSessionAlive(null);  // 重置为检查中
     let cancelled = false;
     (async () => {
       const alive = await terminalSessionAlive(ctxSessionId);

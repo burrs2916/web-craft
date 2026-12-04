@@ -123,31 +123,58 @@ for (const relFile of files) {
       return `\x00${masked.length - 1}\x00`;
     });
 
-    // pass 1：ident: "中文"（任意标识符键的中文值）
-    line = line.replace(/(?<![\w$])([A-Za-z_][\w$]*)\s*:\s*"([^"]*[\u4e00-\u9fff][^"]*)"/g, (m, ident, val) => {
-      const key = `${ns}:${base}.${ident}_${++seq}`;
-      add(key, val);
-      count++;
-      return `${ident}: i18n.t("${key}")`;
-    });
+    // pass 1：ident: "中文" / ident: '中文'（任意标识符键的中文值）
+    const pass1 = (q) => new RegExp(`(?<![\\w$])([A-Za-z_][\\w$]*)\\s*:\\s*${q}([^${q}\\n]*[\\u4e00-\\u9fff][^${q}\\n]*)${q}`, 'g');
+    for (const q of ['"', "'"]) {
+      line = line.replace(pass1(q), (m, ident, val) => {
+        const key = `${ns}:${base}.${ident}_${++seq}`;
+        add(key, val);
+        count++;
+        return `${ident}: i18n.t("${key}")`;
+      });
+    }
 
-    // pass 2：裸 "中文"（调用参数/数组项/三元/返回值等表达式位置；不再有 "key:" 前缀）
-    line = line.replace(/"([^"\n]*[\u4e00-\u9fff][^"\n]*)"/g, (m, val, off) => {
-      if (isModuleSpecifier(line, off)) return m;
-      const key = `${ns}:${base}.s_${++seq}`;
-      add(key, val);
-      count++;
-      const call = `i18n.t("${key}")`;
-      return isJsxAttrPos(line, off, relFile.endsWith('.tsx')) ? `{${call}}` : call;
-    });
+    // pass 2：裸 "中文" / '中文'（调用参数/数组项/三元/返回值等表达式位置）
+    const pass2 = (q) => new RegExp(`${q}([^${q}\\n]*[\\u4e00-\\u9fff][^${q}\\n]*)${q}`, 'g');
+    for (const q of ['"', "'"]) {
+      line = line.replace(pass2(q), (m, val, off) => {
+        if (isModuleSpecifier(line, off)) return m;
+        const key = `${ns}:${base}.s_${++seq}`;
+        add(key, val);
+        count++;
+        const call = `i18n.t("${key}")`;
+        return isJsxAttrPos(line, off, relFile.endsWith('.tsx')) ? `{${call}}` : call;
+      });
+    }
 
     line = line.replace(/\x00(\d+)\x00/g, (_, n) => masked[Number(n)]);
     masked.length = 0;
+    // 恢复 pass0 摘出的行内注释（\x02 标记），否则控制字符泄漏进源码（TS1127）
+    line = line.replace(/\x02(\d+)\x02/g, (_, n) => comments[Number(n)] ?? '');
+    comments.length = 0;
 
     if (count > 0 || line !== lines[i]) lines[i] = line;
   }
 
-  const newSrc = lines.join('\n');
+  let newSrc = lines.join('\n');
+
+  // pass 0.7：跨行 JSX 文本节点 —— `>` 与 `<` 不在同一行时行级 pass0.5 覆盖不到。
+  // 形态：>\n  中文文本\n  <   或含 {expr} 插值的中文文本；注释块内文本跳过。
+  if (relFile.endsWith('.tsx')) {
+    const jsxText = />(\s*)\n(\s*)([^<>]*[\u4e00-\u9fff][^<>]*?)\n(\s*)</g;
+    newSrc = newSrc.replace(jsxText, (m, sp, ind1, text, ind2) => {
+      if (text.includes('/*') || text.includes('*/')) return m; // 注释块
+      const exprs = [];
+      const tpl = text.replace(/\{([^{}]*)\}/g, (_, e) => { exprs.push(e.trim()); return `{{p${exprs.length - 1}}}`; });
+      if (text.replace(/\{[^{}]*\}/g, '').includes('{')) { manual.push(`${relFile} 嵌套插值需人工: ${text.trim().slice(0, 80)}`); return m; }
+      const key = `${ns}:${base}.t_${++seq}`;
+      add(key, tpl.trim());
+      count++;
+      const params = exprs.length ? `, { ${exprs.map((e, n) => `p${n}: ${e}`).join(', ')} }` : '';
+      return `>\n${ind1}{i18n.t(\`${key}\`${params})}\n${ind2}<`;
+    });
+  }
+
   if (newSrc !== src) {
     // 确保 i18n import（插到首个 import 行之前）
     if (!/from ["'].*core\/i18n["']/.test(newSrc)) {

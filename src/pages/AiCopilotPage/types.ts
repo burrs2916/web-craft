@@ -17,12 +17,12 @@ export interface ToolCallPayload { conversationId: string; toolCall: ToolCallEve
 
 // 环境修复步骤追踪
 export interface EnvFixStep {
-  index: number;        // 序号，从 1 开始
-  total: number;        // 总步骤数
-  service: string;      // 服务名
-  description: string;  // 简短描述
+  index: number;         // 序号，从 1 开始
+  total: number;         // 总步骤数
+  service: string;       // 服务名
+  description: string;   // 简短描述
   status: 'pending' | 'running' | 'success' | 'failed';
-  errorReason?: string; // 失败原因
+  errorReason?: string;  // 失败原因
 }
 
 // Ollama 本地模型状态检测

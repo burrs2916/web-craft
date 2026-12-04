@@ -4363,5 +4363,8 @@
   "（空数组）": "(Empty Array)",
   "（缺失）": "(Missing)",
   "🔒 锁定（脚本+同源）": "🔒 Locked (scripts + same-origin)",
-  "🔓 开放（无限制）": "🔓 Open (unrestricted)"
+  "🔓 开放（无限制）": "🔓 Open (unrestricted)",
+  "当前": "Current",
+  "未命名页面": "Untitled Page",
+  "网站": "Website"
 }

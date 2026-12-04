@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -68,7 +69,7 @@ export function SiteOpsWindowPage() {
 
   // 更新窗口标题
   useEffect(() => {
-    const title = siteName ? `${siteName} · 运维中心` : '运维中心';
+    const title = siteName ? i18n.t(`pages:SiteOpsWindowPage.t_1`, { p0: siteName }) : i18n.t("pages:SiteOpsWindowPage.s_2");
     document.title = title;
   }, [siteName]);
 
@@ -96,7 +97,7 @@ export function SiteOpsWindowPage() {
           {t('title')}
         </Typography>
         <Alert severity="info" sx={{ maxWidth: 420 }}>
-          未指定服务器连接。请从站点卡片打开运维中心。
+          {i18n.t(`pages:SiteOpsWindowPage.t_3`)}
         </Alert>
       </Box>
     );

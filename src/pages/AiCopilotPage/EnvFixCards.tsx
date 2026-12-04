@@ -2,6 +2,7 @@
  * 环境修复流程卡片：需要修复 / 一切正常 / 修复中 / 全部成功 / 部分成功 / 全部失败。
  * 从 AiCopilotPage.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import { Box, Typography, Button, Accordion, AccordionSummary, AccordionDetails, LinearProgress, Alert } from '@mui/material';
 import {
   CheckCircleIcon, XCircleIcon, ClockIcon, CaretDownIcon, ArrowCounterClockwiseIcon,
@@ -48,17 +49,17 @@ export function EnvFixCards({
           bgcolor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
         }}>
           <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-            {t('copilot.env_fix_need_fix_title', '检测到环境问题需要修复')}
+            {t('copilot.env_fix_need_fix_title', i18n.t("pages:EnvFixCards.s_1"))}
           </Typography>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-            {t('copilot.env_fix_confirm_desc', '是否让 AI 助手自动修复环境问题？过程会修改远程服务器配置，需要 sudo 权限。')}
+            {t('copilot.env_fix_confirm_desc', i18n.t("pages:EnvFixCards.s_2"))}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button size="small" variant="text" onClick={onDecline} disabled={sessionDead}>
-              {t('copilot.env_fix_decline', '暂不修复')}
+              {t('copilot.env_fix_decline', i18n.t("pages:EnvFixCards.s_3"))}
             </Button>
             <Button size="small" variant="contained" onClick={onAgree} sx={{ bgcolor: agentColor }} disabled={sessionDead}>
-              {t('copilot.env_fix_agree', '同意，开始修复')}
+              {t('copilot.env_fix_agree', i18n.t("pages:EnvFixCards.s_4"))}
             </Button>
           </Box>
         </Box>
@@ -72,7 +73,7 @@ export function EnvFixCards({
           bgcolor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
         }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('copilot.env_fix_all_good', '环境检测一切正常，无需修复。')}
+            {t('copilot.env_fix_all_good', i18n.t("pages:EnvFixCards.s_5"))}
           </Typography>
         </Box>
       )}
@@ -86,7 +87,7 @@ export function EnvFixCards({
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, color: agentColor }}>
-              {t('copilot.env_fix_in_progress', '修复进行中')}
+              {t('copilot.env_fix_in_progress', i18n.t("pages:EnvFixCards.s_6"))}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {envFixSteps.filter(s => s.status === 'success' || s.status === 'failed').length} / {envFixSteps[0]?.total || '?'}
@@ -94,7 +95,7 @@ export function EnvFixCards({
           </Box>
           {currentFixStep && (
             <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-              {t('copilot.env_fix_current_step', '正在处理：')}{currentFixStep}
+              {t('copilot.env_fix_current_step', i18n.t("pages:EnvFixCards.s_7"))}{currentFixStep}
             </Typography>
           )}
           <LinearProgress
@@ -121,7 +122,7 @@ export function EnvFixCards({
               sx={{ minHeight: 32, '& .MuiAccordionSummary-content': { my: 0.5 } }}
             >
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                {t('copilot.env_fix_step_details', '修复步骤详情')}
+                {t('copilot.env_fix_step_details', i18n.t("pages:EnvFixCards.s_8"))}
               </Typography>
             </AccordionSummary>
             <AccordionDetails sx={{ pt: 0, pb: 1 }}>
@@ -161,15 +162,15 @@ export function EnvFixCards({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             <CheckCircleIcon size={18} color="success.main" />
             <Typography variant="body2" sx={{ fontWeight: 600, color: 'success.main' }}>
-              {t('copilot.env_fix_done', '环境修复完成')}
+              {t('copilot.env_fix_done', i18n.t("pages:EnvFixCards.s_9"))}
             </Typography>
           </Box>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-            {t('copilot.env_fix_done_desc', '所有环境问题已修复。建议返回环境检测页面重新检测确认。')}
+            {t('copilot.env_fix_done_desc', i18n.t("pages:EnvFixCards.s_10"))}
           </Typography>
           {envFixSteps.length > 0 && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {t('copilot.env_fix_success_count', '成功修复 {{count}} 项', { count: envFixSteps.filter(s => s.status === 'success').length })}
+              {t('copilot.env_fix_success_count', i18n.t("pages:EnvFixCards.s_11"), { count: envFixSteps.filter(s => s.status === 'success').length })}
             </Typography>
           )}
         </Box>
@@ -186,16 +187,16 @@ export function EnvFixCards({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             <Alert severity="warning" sx={{ p: 0, '& .MuiAlert-icon': { p: 0 }, '& .MuiAlert-message': { p: 0 } }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {t('copilot.env_fix_partial', '部分修复成功')}
+                {t('copilot.env_fix_partial', i18n.t("pages:EnvFixCards.s_12"))}
               </Typography>
             </Alert>
           </Box>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-            {t('copilot.env_fix_partial_desc', '部分环境问题已修复，但有一些项失败了。可以查看失败原因后重试。')}
+            {t('copilot.env_fix_partial_desc', i18n.t("pages:EnvFixCards.s_13"))}
           </Typography>
           {envFixSteps.length > 0 && (
             <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-              {t('copilot.env_fix_result_count', '成功 {{success}} 项，失败 {{failed}} 项', {
+              {t('copilot.env_fix_result_count', i18n.t("pages:EnvFixCards.s_14"), {
                 success: envFixSteps.filter(s => s.status === 'success').length,
                 failed: envFixSteps.filter(s => s.status === 'failed').length,
               })}
@@ -219,7 +220,7 @@ export function EnvFixCards({
                 sx={{ minHeight: 32, '& .MuiAccordionSummary-content': { my: 0.5 } }}
               >
                 <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 500 }}>
-                  {t('copilot.env_fix_failed_items', '失败项复盘')}
+                  {t('copilot.env_fix_failed_items', i18n.t("pages:EnvFixCards.s_15"))}
                 </Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ pt: 0, pb: 1 }}>
@@ -230,7 +231,7 @@ export function EnvFixCards({
                     </Typography>
                     {step.errorReason && (
                       <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.3 }}>
-                        {t('copilot.env_fix_error_reason', '失败原因：')}{step.errorReason}
+                        {t('copilot.env_fix_error_reason', i18n.t("pages:EnvFixCards.s_16"))}{step.errorReason}
                       </Typography>
                     )}
                   </Box>
@@ -247,7 +248,7 @@ export function EnvFixCards({
               sx={{ bgcolor: 'warning.main', color: '#fff', '&:hover': { bgcolor: 'warning.dark' } }}
               disabled={sessionDead}
             >
-              {t('copilot.env_fix_retry', '重新修复')}
+              {t('copilot.env_fix_retry', i18n.t("pages:EnvFixCards.s_17"))}
             </Button>
           </Box>
         </Box>
@@ -264,11 +265,11 @@ export function EnvFixCards({
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
             <XCircleIcon size={18} color="error.main" />
             <Typography variant="body2" sx={{ fontWeight: 600, color: 'error.main' }}>
-              {t('copilot.env_fix_failed', '修复失败')}
+              {t('copilot.env_fix_failed', i18n.t("pages:EnvFixCards.s_18"))}
             </Typography>
           </Box>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', mb: 1 }}>
-            {t('copilot.env_fix_failed_desc', '所有修复项都失败了。可以查看聊天记录中的详细错误信息，或尝试重新修复。')}
+            {t('copilot.env_fix_failed_desc', i18n.t("pages:EnvFixCards.s_19"))}
           </Typography>
           {/* 失败项列表 */}
           {envFixSteps.filter(s => s.status === 'failed').length > 0 && (
@@ -288,7 +289,7 @@ export function EnvFixCards({
                 sx={{ minHeight: 32, '& .MuiAccordionSummary-content': { my: 0.5 } }}
               >
                 <Typography variant="caption" sx={{ color: 'error.main', fontWeight: 500 }}>
-                  {t('copilot.env_fix_failed_items', '失败项复盘')}
+                  {t('copilot.env_fix_failed_items', i18n.t("pages:EnvFixCards.s_20"))}
                 </Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ pt: 0, pb: 1 }}>
@@ -299,7 +300,7 @@ export function EnvFixCards({
                     </Typography>
                     {step.errorReason && (
                       <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.3 }}>
-                        {t('copilot.env_fix_error_reason', '失败原因：')}{step.errorReason}
+                        {t('copilot.env_fix_error_reason', i18n.t("pages:EnvFixCards.s_21"))}{step.errorReason}
                       </Typography>
                     )}
                   </Box>
@@ -316,7 +317,7 @@ export function EnvFixCards({
               onClick={onRetry}
               disabled={sessionDead}
             >
-              {t('copilot.env_fix_retry', '重新修复')}
+              {t('copilot.env_fix_retry', i18n.t("pages:EnvFixCards.s_22"))}
             </Button>
           </Box>
         </Box>

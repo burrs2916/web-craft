@@ -200,7 +200,7 @@ export function WebsitesPage() {
   }, []);
 
   const handleCreate = useCallback(async () => {
-    const name = createName.trim() || '未命名网站';
+    const name = createName.trim() || i18n.t("pages:WebsitesPage.s_1");
     setCreating(true);
     try {
       // 第三十三轮：模板在新建时一次定死（四选一，无原生），写入单源
@@ -228,7 +228,7 @@ export function WebsitesPage() {
       setActiveScene(scene.id);
       navigate('/editor');
     } catch (err) {
-      showSnack(`创建失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_1`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     } finally {
       setCreating(false);
     }
@@ -265,10 +265,10 @@ export function WebsitesPage() {
         width: canvasW,
         height: canvasH,
       });
-      showSnack('预览已打开');
+      showSnack(i18n.t("pages:WebsitesPage.s_2"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      showSnack(`预览失败: ${msg}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_2`, { p0: msg }), 'error');
     } finally {
       setPreviewing(false);
       setPendingPreviewScene(null);
@@ -311,12 +311,12 @@ export function WebsitesPage() {
       // 2. 更新场景状态为已发布
       await publishScene(scene.id);
       // 提示真实产物目录名（工程名），不显示模板名——否则用户以为发布到了 react/
-      showSnack(`发布成功 → ${resolveProjectDirName(scene)}`);
+      showSnack(i18n.t(`pages:WebsitesPage.t_3`, { p0: resolveProjectDirName(scene) }));
     } catch (err) {
       if (isPublishCancelledError(err)) {
-        showSnack('已取消发布：你的项目文件未被改动');
+        showSnack(i18n.t("pages:WebsitesPage.s_3"));
       } else {
-        showSnack(`发布失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+        showSnack(i18n.t(`pages:WebsitesPage.t_4`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
       }
     } finally {
       setPublishing(false);
@@ -339,18 +339,18 @@ export function WebsitesPage() {
   const handleUnpublish = useCallback(async (scene: SceneDSL) => {
     try {
       await unpublishScene(scene.id);
-      showSnack('已取消发布');
+      showSnack(i18n.t("pages:WebsitesPage.s_4"));
     } catch (err) {
-      showSnack(`操作失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_5`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [unpublishScene, showSnack]);
 
   const handleDelete = useCallback(async (scene: SceneDSL) => {
     try {
       await deleteScene(scene.id);
-      showSnack('已删除');
+      showSnack(i18n.t("pages:WebsitesPage.s_5"));
     } catch (err) {
-      showSnack(`删除失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_6`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [deleteScene, showSnack]);
 
@@ -370,12 +370,12 @@ export function WebsitesPage() {
         try {
           disk = await sceneApi.readWorkdirScene(selected);
         } catch (err) {
-          showSnack(`该目录里的场景数据不可读，已取消绑定：${err instanceof Error ? err.message : String(err)}`, 'error');
+          showSnack(i18n.t(`pages:WebsitesPage.t_7`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
           return;
         }
         if (disk) {
           if (disk.sceneId !== scene.id) {
-            showSnack(`该目录属于另一个网站（${disk.sceneId}），已取消绑定`, 'error');
+            showSnack(i18n.t(`pages:WebsitesPage.t_8`, { p0: disk.sceneId }), 'error');
             return;
           }
           const stamp = new Date(disk.updatedAt * 1000).toLocaleString();
@@ -394,18 +394,18 @@ export function WebsitesPage() {
         let contractMsg = '';
         try {
           await writeAgentApiContract(selected);
-          contractMsg = '（已自动写入 Agent API 契约 agent-api/：本机 Cursor / Claude Desktop 等外部 AI 工具读它即可直接调用本软件接口 127.0.0.1:18755）';
+          contractMsg = i18n.t("pages:WebsitesPage.s_6");
         } catch (ce) {
-          contractMsg = `（⚠ Agent API 契约写入失败：${ce instanceof Error ? ce.message : String(ce)}，重新设置目录即可重试）`;
+          contractMsg = i18n.t(`pages:WebsitesPage.t_9`, { p0: ce instanceof Error ? ce.message : String(ce) });
         }
         showSnack(
           disk
-            ? `已按目录数据恢复画布：${selected}${contractMsg}`
-            : `本地工作目录已设置：${selected}${contractMsg}`,
+            ? i18n.t(`pages:WebsitesPage.t_10`, { p0: selected, p1: contractMsg })
+            : i18n.t(`pages:WebsitesPage.t_11`, { p0: selected, p1: contractMsg }),
         );
       }
     } catch (err) {
-      showSnack(`设置失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_12`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [setLocalWorkDir, showSnack]);
 
@@ -426,7 +426,7 @@ export function WebsitesPage() {
       domain: site?.domain,
       projectRoot: remembered?.projectRoot || undefined,
       outputDir: sceneWorkDir || site?.local_workdir?.trim() || remembered?.outputDir || undefined,
-    }).catch((err) => showSnack(`目录绑定窗口打开失败: ${err instanceof Error ? err.message : String(err)}`, "error"));
+    }).catch((err) => showSnack(i18n.t(`pages:WebsitesPage.t_13`, { p0: err instanceof Error ? err.message : String(err) }), "error"));
   };
 
   /// 解绑确认（M11 刀4）：清不清工作目录是破坏性差异，必须显式选择；
@@ -434,7 +434,7 @@ export function WebsitesPage() {
   const handleOpenUnbind = useCallback((scene: SceneDSL) => {
     const siteId = scene.metadata?.boundSiteId as string | undefined;
     if (!siteId) {
-      showSnack('该网站未绑定站点', 'error');
+      showSnack(i18n.t("pages:WebsitesPage.s_7"), 'error');
       return;
     }
     setUnbindClearDir(true);
@@ -455,12 +455,12 @@ export function WebsitesPage() {
       // 场景侧继承值同步已由命令侧落库（scene metadata），refresh 后 store 见新事实
       showSnack(
         unbindClearDir
-          ? '已解除项目绑定，工作目录一并清除（回到托管空态）'
-          : '已解除项目绑定（工作目录保留，回到托管模式）',
+          ? i18n.t("pages:WebsitesPage.s_8")
+          : i18n.t("pages:WebsitesPage.s_9"),
       );
       void refresh();
     } catch (err) {
-      showSnack(`解绑失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_14`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [unbindDialog.scene, unbindClearDir, showSnack, refresh]);
 
@@ -468,10 +468,10 @@ export function WebsitesPage() {
     if (!bindDialog.scene) return;
     try {
       await bindSite(bindDialog.scene.id, bindSiteId || null);
-      showSnack(bindSiteId ? '站点已绑定' : '已解绑站点');
+      showSnack(bindSiteId ? i18n.t("pages:WebsitesPage.s_10") : i18n.t("pages:WebsitesPage.s_11"));
       setBindDialog({ open: false, scene: null });
     } catch (err) {
-      showSnack(`绑定失败: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_15`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [bindDialog.scene, bindSiteId, bindSite, showSnack]);
 
@@ -550,7 +550,7 @@ export function WebsitesPage() {
           component="span"
           sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: isPublished ? '#10B981' : '#F59E0B' }}
         />
-        {isPublished ? '已发布' : '草稿'}
+        {isPublished ? i18n.t("pages:WebsitesPage.s_12") : i18n.t("pages:WebsitesPage.s_13")}
       </Box>
     );
 
@@ -568,7 +568,7 @@ export function WebsitesPage() {
       </Tooltip>
     );
 
-    const primaryLabel = isPublished ? '预览' : '发布';
+    const primaryLabel = isPublished ? i18n.t("pages:WebsitesPage.s_14") : i18n.t("pages:WebsitesPage.s_15");
     const primaryIcon = isPublished ? (
       <EyeIcon size={14} />
     ) : (
@@ -693,7 +693,7 @@ export function WebsitesPage() {
                   minHeight: 32,
                 }}
               >
-                {scene.description || '暂无描述'}
+                {scene.description || i18n.t("pages:WebsitesPage.s_16")}
               </Typography>
             </Box>
             {mode === 'list' && statusChip}
@@ -708,7 +708,7 @@ export function WebsitesPage() {
               const effective = explicit ? declared : inferSiteMode(scene);
               const isStatic = effective === 'static';
               return (
-                <Tooltip title={explicit ? '站点性质（创建/全局配置时声明）' : '站点性质（按内容自动识别）'}>
+                <Tooltip title={explicit ? i18n.t("pages:WebsitesPage.s_17") : i18n.t("pages:WebsitesPage.s_18")}>
                   <Box
                     component="span"
                     sx={{
@@ -725,8 +725,8 @@ export function WebsitesPage() {
                     }}
                   >
                     <BrowserIcon size={12} />
-                    {isStatic ? '静态站' : '动态站'}
-                    {!explicit && ' · 识别'}
+                    {isStatic ? i18n.t("pages:WebsitesPage.s_19") : i18n.t("pages:WebsitesPage.s_20")}
+                    {!explicit && i18n.t("pages:WebsitesPage.s_21")}
                   </Box>
                 </Tooltip>
               );
@@ -735,8 +735,8 @@ export function WebsitesPage() {
               <Tooltip
                 title={
                   adopted
-                    ? '接管模式：项目源码只读，工具只按清单管理自己生成的产物'
-                    : '托管模式：工作目录归工具管理，发布时按清单清理重建'
+                    ? i18n.t("pages:WebsitesPage.s_22")
+                    : i18n.t("pages:WebsitesPage.s_23")
                 }
               >
                 <Box
@@ -755,7 +755,7 @@ export function WebsitesPage() {
                   }}
                 >
                   {adopted ? <HardDrivesIcon size={12} /> : <FolderOpenIcon size={12} />}
-                  {adopted ? `接管${binding.detectedFramework ? ` · ${binding.detectedFramework}` : ''}` : '托管'}
+                  {adopted ? `接管${binding.detectedFramework ? ` · ${binding.detectedFramework}` : ''}` : i18n.t("pages:WebsitesPage.s_24")}
                 </Box>
               </Tooltip>
             )}
@@ -774,7 +774,7 @@ export function WebsitesPage() {
                   bgcolor: alpha(SAAS_ACCENT, 0.1),
                 }}
               >
-                已部署
+                {i18n.t(`pages:WebsitesPage.t_1`)}
               </Box>
             )}
           </Box>
@@ -782,7 +782,7 @@ export function WebsitesPage() {
           <Stack spacing={0.75} sx={{ mt: 1.25 }}>
             {boundSite && metaRow(<GlobeHemisphereWestIcon size={14} />, boundSite.domain || boundSite.name)}
             {workDir && metaRow(<FolderOpenIcon size={14} />, workDir)}
-            {metaRow(<CalendarBlankIcon size={14} />, `更新于 ${updatedAt}`)}
+            {metaRow(<CalendarBlankIcon size={14} />, i18n.t(`pages:WebsitesPage.t_16`, { p0: updatedAt }))}
           </Stack>
 
           <Box
@@ -813,7 +813,7 @@ export function WebsitesPage() {
                 fontSize: 12,
               }}
             >
-              编辑网站
+              {i18n.t(`pages:WebsitesPage.t_2`)}
             </Button>
 
             {/* AI 编辑 — 打开 AI 对话编辑窗口 */}
@@ -831,7 +831,7 @@ export function WebsitesPage() {
                 fontSize: 12,
               }}
             >
-              AI 编辑
+              {i18n.t(`pages:WebsitesPage.t_3`)}
             </Button>
 
             {/* 全局 API 配置 — 场景级 baseUrl / auth / headers / timeout */}
@@ -847,7 +847,7 @@ export function WebsitesPage() {
                 fontSize: 12,
               }}
             >
-              全局配置
+              {i18n.t(`pages:WebsitesPage.t_4`)}
             </Button>
 
             {/* 动态主按钮：发布 / 预览（部署统一走「站点」页面） */}
@@ -868,7 +868,7 @@ export function WebsitesPage() {
             </Button>
 
             {/* 更多操作 — 只留低频 */}
-            <Tooltip title="更多操作">
+            <Tooltip title={i18n.t("pages:WebsitesPage.s_17")}>
               <IconButton
                 size="small"
                 onClick={(e) => setMenuAnchor({ el: e.currentTarget, sceneId: scene.id })}
@@ -954,14 +954,14 @@ export function WebsitesPage() {
               Site Workspace
             </Typography>
             <Typography sx={{ fontSize: { xs: 22, md: 26 }, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.02em' }}>
-              我的网站
+              {i18n.t(`pages:WebsitesPage.t_5`)}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 13, mt: 0.5 }}>
-              集中管理网站创建、编辑、发布与部署 —— 每个网站都有独立的工程目录和发布链路。
+              {i18n.t(`pages:WebsitesPage.t_6`)}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Tooltip title="刷新">
+            <Tooltip title={i18n.t("pages:WebsitesPage.s_18")}>
               <IconButton
                 size="small"
                 onClick={() => void refresh()}
@@ -983,7 +983,7 @@ export function WebsitesPage() {
                 boxShadow: '0 8px 20px rgba(99,102,241,0.25)',
               }}
             >
-              新建网站
+              {i18n.t(`pages:WebsitesPage.t_7`)}
             </Button>
           </Box>
         </Box>
@@ -999,10 +999,10 @@ export function WebsitesPage() {
         }}
       >
         {[
-          { label: '全部网站', value: scenes.length, icon: <StackIcon size={19} />, color: SAAS_ACCENT },
-          { label: '已发布', value: publishedCount, icon: <CheckCircleIcon size={19} />, color: '#10B981' },
-          { label: '草稿', value: draftCount, icon: <CalendarBlankIcon size={19} />, color: '#F59E0B' },
-          { label: '已绑定站点', value: boundCount, icon: <LinkSimpleIcon size={19} />, color: '#3B82F6' },
+          { label: i18n.t("pages:WebsitesPage.label_25"), value: scenes.length, icon: <StackIcon size={19} />, color: SAAS_ACCENT },
+          { label: i18n.t("pages:WebsitesPage.label_26"), value: publishedCount, icon: <CheckCircleIcon size={19} />, color: '#10B981' },
+          { label: i18n.t("pages:WebsitesPage.label_27"), value: draftCount, icon: <CalendarBlankIcon size={19} />, color: '#F59E0B' },
+          { label: i18n.t("pages:WebsitesPage.label_28"), value: boundCount, icon: <LinkSimpleIcon size={19} />, color: '#3B82F6' },
         ].map((stat) => (
           <Paper
             key={stat.label}
@@ -1049,7 +1049,7 @@ export function WebsitesPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
         <TextField
           size="small"
-          placeholder="搜索网站、域名或目录…"
+          placeholder={i18n.t("pages:WebsitesPage.s_19")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           slotProps={{
@@ -1068,10 +1068,10 @@ export function WebsitesPage() {
         />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
           {([
-            { id: 'all', label: '全部', count: scenes.length },
-            { id: 'published', label: '已发布', count: publishedCount },
-            { id: 'draft', label: '草稿', count: draftCount },
-            { id: 'bound', label: '已绑定', count: boundCount },
+            { id: 'all', label: i18n.t("pages:WebsitesPage.label_29"), count: scenes.length },
+            { id: 'published', label: i18n.t("pages:WebsitesPage.label_30"), count: publishedCount },
+            { id: 'draft', label: i18n.t("pages:WebsitesPage.label_31"), count: draftCount },
+            { id: 'bound', label: i18n.t("pages:WebsitesPage.label_32"), count: boundCount },
           ] as const).map((filter) => {
             const active = statusFilter === filter.id;
             return (
@@ -1105,7 +1105,7 @@ export function WebsitesPage() {
         </Box>
         <Box sx={{ flex: 1 }} />
         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-          显示 {filteredScenes.length} / {scenes.length} 个网站
+          {i18n.t(`pages:WebsitesPage.t_1`, { p0: filteredScenes.length, p1: scenes.length })}
         </Typography>
         <ToggleButtonGroup
           value={viewMode}
@@ -1123,10 +1123,10 @@ export function WebsitesPage() {
             },
           }}
         >
-          <ToggleButton value="grid" aria-label="网格视图">
+          <ToggleButton value="grid" aria-label={i18n.t("pages:WebsitesPage.s_20")}>
             <SquaresFourIcon size={16} />
           </ToggleButton>
-          <ToggleButton value="list" aria-label="列表视图">
+          <ToggleButton value="list" aria-label={i18n.t("pages:WebsitesPage.s_21")}>
             <ListIcon size={16} />
           </ToggleButton>
         </ToggleButtonGroup>
@@ -1149,7 +1149,7 @@ export function WebsitesPage() {
         >
           <CircularProgress size={30} />
           <Typography variant="body2" color="text.secondary">
-            正在加载网站…
+            {i18n.t(`pages:WebsitesPage.t_8`)}
           </Typography>
         </Paper>
       )}
@@ -1185,9 +1185,9 @@ export function WebsitesPage() {
           >
             <BrowserIcon size={40} weight="light" />
           </Box>
-          <Typography sx={{ fontSize: 19, fontWeight: 800, mb: 0.75 }}>创建你的第一个网站</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, mb: 0.75 }}>{i18n.t("pages:WebsitesPage.s_22")}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 460, lineHeight: 1.7 }}>
-            选择代码模板后即可进入可视化编辑。点击预览时会自动把画布映射到本地工程目录，发布与部署都基于同一份产物。
+            {i18n.t(`pages:WebsitesPage.t_9`)}
           </Typography>
           <Box
             sx={{
@@ -1200,9 +1200,9 @@ export function WebsitesPage() {
             }}
           >
             {[
-              { step: '01', title: '选择代码模板', desc: 'React / Vue / Angular / Svelte，一次选定。' },
-              { step: '02', title: '可视化编辑', desc: '拖拽组件、配置属性，实时预览效果。' },
-              { step: '03', title: '发布与部署', desc: '生成工程产物，一键部署到绑定站点。' },
+              { step: '01', title: i18n.t("pages:WebsitesPage.title_33"), desc: i18n.t("pages:WebsitesPage.desc_34") },
+              { step: '02', title: i18n.t("pages:WebsitesPage.title_35"), desc: i18n.t("pages:WebsitesPage.desc_36") },
+              { step: '03', title: i18n.t("pages:WebsitesPage.title_37"), desc: i18n.t("pages:WebsitesPage.desc_38") },
             ].map((item) => (
               <Box
                 key={item.step}
@@ -1229,7 +1229,7 @@ export function WebsitesPage() {
             onClick={() => setCreateOpen(true)}
             sx={{ mt: 3, borderRadius: 2, textTransform: 'none', fontWeight: 700 }}
           >
-            新建网站
+            {i18n.t(`pages:WebsitesPage.t_10`)}
           </Button>
         </Paper>
       )}
@@ -1250,9 +1250,9 @@ export function WebsitesPage() {
           }}
         >
           <MagnifyingGlassIcon size={40} weight="light" color="#94A3B8" />
-          <Typography sx={{ fontWeight: 700 }}>没有匹配的网站</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_23")}</Typography>
           <Typography variant="body2" color="text.secondary">
-            换个关键词，或清除当前筛选条件。
+            {i18n.t(`pages:WebsitesPage.t_11`)}
           </Typography>
           <Button
             size="small"
@@ -1263,7 +1263,7 @@ export function WebsitesPage() {
             }}
             sx={{ borderRadius: 2, textTransform: 'none' }}
           >
-            清除筛选
+            {i18n.t(`pages:WebsitesPage.t_12`)}
           </Button>
         </Paper>
       )}
@@ -1334,11 +1334,11 @@ export function WebsitesPage() {
               {/* 卡片上已有的按钮（AI 编辑 / 预览 / 发布）不再重复进菜单 */}
               <MenuItem onClick={() => runSceneAction(handleEdit)}>
                 <ListItemIcon><PencilSimpleIcon size={16} /></ListItemIcon>
-                <ListItemText primary="编辑信息" />
+                <ListItemText primary={i18n.t("pages:WebsitesPage.s_24")} />
               </MenuItem>
               <MenuItem disabled={!published} onClick={() => runSceneAction(handleOpenBind)}>
                 <ListItemIcon><LinkIcon size={16} /></ListItemIcon>
-                <ListItemText primary={site ? '更换绑定站点' : '绑定站点'} />
+                <ListItemText primary={site ? i18n.t("pages:WebsitesPage.s_39") : i18n.t("pages:WebsitesPage.s_40")} />
               </MenuItem>
               {/* 站点运维：与「绑定站点」同族 —— 绑定的 CMS 站点即云端真源（domain / connection_id /
                   deploy_config_json.remote_path），运维中心据此开环境检测 / 部署 / 脚本 / 终端。
@@ -1349,7 +1349,7 @@ export function WebsitesPage() {
                     const st = getBoundSite(s);
                     if (!st) return;
                     if (!st.connection_id) {
-                      showSnack('该站点未关联服务器连接，请先在「站点」页为它配置连接', 'error');
+                      showSnack(i18n.t("pages:WebsitesPage.s_41"), 'error');
                       return;
                     }
                     void openSiteOpsWindow({
@@ -1361,29 +1361,29 @@ export function WebsitesPage() {
                   })}
                 >
                   <ListItemIcon><WrenchIcon size={16} /></ListItemIcon>
-                  <ListItemText primary="站点运维" />
+                  <ListItemText primary={i18n.t("pages:WebsitesPage.s_25")} />
                 </MenuItem>
               )}
               {published && (
                 <MenuItem onClick={() => runSceneAction((s) => { void handleUnpublish(s); })}>
                   <ListItemIcon><UnpublishIcon size={16} /></ListItemIcon>
-                  <ListItemText primary="取消发布" />
+                  <ListItemText primary={i18n.t("pages:WebsitesPage.s_26")} />
                 </MenuItem>
               )}
               <Divider sx={{ my: 0.75, mx: 1 }} />
               <MenuItem onClick={() => runSceneAction((s) => { void handleSetWorkDir(s); })}>
                 <ListItemIcon><FolderOpenIcon size={16} /></ListItemIcon>
-                <ListItemText primary="设置工作目录" />
+                <ListItemText primary={i18n.t("pages:WebsitesPage.s_27")} />
               </MenuItem>
               {adopted && (
                 <MenuItem onClick={() => runSceneAction(handleOpenUnbind)}>
                   <ListItemIcon><LinkBreakIcon size={16} color="#F59E0B" /></ListItemIcon>
-                  <ListItemText primary="解除项目绑定" />
+                  <ListItemText primary={i18n.t("pages:WebsitesPage.s_28")} />
                 </MenuItem>
               )}
               <MenuItem onClick={() => runSceneAction((s) => openStudioForScene(s.id))}>
                 <ListItemIcon><BrainIcon size={16} color="#A855F7" /></ListItemIcon>
-                <ListItemText primary="参考项目与工作目录" />
+                <ListItemText primary={i18n.t("pages:WebsitesPage.s_29")} />
               </MenuItem>
               <Divider sx={{ my: 0.75, mx: 1 }} />
               <MenuItem
@@ -1392,7 +1392,7 @@ export function WebsitesPage() {
                 onClick={() => runSceneAction((s) => setDeleteDialog({ open: true, scene: s }))}
               >
                 <ListItemIcon><TrashIcon size={16} color="#EF4444" /></ListItemIcon>
-                <ListItemText primary="删除网站" />
+                <ListItemText primary={i18n.t("pages:WebsitesPage.s_30")} />
               </MenuItem>
             </>
           );
@@ -1404,7 +1404,7 @@ export function WebsitesPage() {
         open={editDialog.open}
         scene={editDialog.scene}
         onClose={() => setEditDialog({ open: false, scene: null })}
-        onSaved={() => showSnack('网站信息已更新')}
+        onSaved={() => showSnack(i18n.t("pages:WebsitesPage.s_42"))}
       />
 
       {/* 全局 API 配置对话框 */}
@@ -1415,7 +1415,7 @@ export function WebsitesPage() {
           const sceneId = apiConfigDialog.scene?.id;
           if (sceneId) {
             void updateScene(sceneId, { apiConfig: config });
-            showSnack('全局 API 配置已保存');
+            showSnack(i18n.t("pages:WebsitesPage.s_43"));
           }
         }}
         onClose={() => setApiConfigDialog({ open: false, scene: null })}
@@ -1423,41 +1423,41 @@ export function WebsitesPage() {
 
       {/* 新建网站对话框 */}
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>新建网站</DialogTitle>
+        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_31")}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: '20px !important' }}>
           <FloatingLabelField
-            label="网站名称"
+            label={i18n.t("pages:WebsitesPage.s_32")}
             value={createName}
             onChange={setCreateName}
-            placeholder="给网站起个中文名称"
+            placeholder={i18n.t("pages:WebsitesPage.s_33")}
             autoFocus
             onKeyDown={(e) => { if (e.key === 'Enter' && !creating) void handleCreate(); }}
           />
           <FloatingLabelField
-            label="英文名称（项目标识）"
+            label={i18n.t("pages:WebsitesPage.s_34")}
             value={createSlug}
             onChange={setCreateSlug}
-            placeholder="英文标识，如 my-website（生成项目时使用）"
+            placeholder={i18n.t("pages:WebsitesPage.s_35")}
             onKeyDown={(e) => { if (e.key === 'Enter' && !creating) void handleCreate(); }}
           />
           <FloatingLabelField
-            label="网站描述（可选）"
+            label={i18n.t("pages:WebsitesPage.s_36")}
             value={createDesc}
             onChange={setCreateDesc}
-            placeholder="简单描述这个网站是做什么的"
+            placeholder={i18n.t("pages:WebsitesPage.s_37")}
             multiline
             rows={2}
           />
           {/* 站点性质：创建时声明，决定 API 全局配置怎么填、事件能不能取数 */}
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-              站点性质（创建后可在「API 配置」中修改）
+              {i18n.t(`pages:WebsitesPage.t_13`)}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 1 }}>
               {([
-                { id: 'auto', label: '自动判定', hint: '按组件是否有接口数据源自动判断' },
-                { id: 'static', label: '纯静态', hint: '数据内联、离线可发布，无需后端' },
-                { id: 'dynamic', label: '动态', hint: '依赖 API 取数，需配基地址' },
+                { id: 'auto', label: i18n.t("pages:WebsitesPage.label_44"), hint: i18n.t("pages:WebsitesPage.hint_45") },
+                { id: 'static', label: i18n.t("pages:WebsitesPage.label_46"), hint: i18n.t("pages:WebsitesPage.hint_47") },
+                { id: 'dynamic', label: i18n.t("pages:WebsitesPage.label_48"), hint: i18n.t("pages:WebsitesPage.hint_49") },
               ] as const).map((opt) => {
                 const selected = createSiteMode === opt.id;
                 return (
@@ -1488,7 +1488,7 @@ export function WebsitesPage() {
           {/* 第三十三轮：模板新建时一次定死（四选一，无原生），创建后不再变更 */}
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 1 }}>
-              选择代码模板（创建后固定，不可更改）
+              {i18n.t(`pages:WebsitesPage.t_14`)}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
               {FRAMEWORK_CARD_OPTIONS.map((fw) => {
@@ -1543,7 +1543,7 @@ export function WebsitesPage() {
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCreateOpen(false)} size="small">取消</Button>
+          <Button onClick={() => setCreateOpen(false)} size="small">{i18n.t("pages:WebsitesPage.s_38")}</Button>
           <Button
             onClick={() => void handleCreate()}
             variant="contained"
@@ -1551,14 +1551,14 @@ export function WebsitesPage() {
             disabled={creating}
             startIcon={creating ? <CircularProgress size={14} color="inherit" /> : null}
           >
-            创建并编辑
+            {i18n.t(`pages:WebsitesPage.t_15`)}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* 绑定站点对话框 */}
       <Dialog open={bindDialog.open} onClose={() => setBindDialog({ open: false, scene: null })} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>绑定站点</DialogTitle>
+        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_39")}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
           {(() => {
             // 只显示已部署过的站点（有 last_deployed_at）
@@ -1571,10 +1571,10 @@ export function WebsitesPage() {
             if (deployedSites.length === 0) {
               return (
                 <Alert severity="info">
-                  暂无已部署的站点。请先在「站点」页面创建站点并完成首次部署。
+                  {i18n.t("pages:WebsitesPage.undeployedEmpty")}
                   {hasActiveButUndeployed && (
                     <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
-                      （有 {sites.filter((s) => s.status === 'active' && !s.last_deployed_at).length} 个站点尚未部署）
+                      {i18n.t("pages:WebsitesPage.undeployedCount", { p0: sites.filter((s) => s.status === 'active' && !s.last_deployed_at).length })}
                     </Typography>
                   )}
                 </Alert>
@@ -1585,14 +1585,14 @@ export function WebsitesPage() {
                 <TextField
                   select
                   autoFocus
-                  label="选择站点"
+                  label={i18n.t("pages:WebsitesPage.s_40")}
                   value={bindSiteId}
                   onChange={(e) => setBindSiteId(e.target.value)}
                   size="small"
                   fullWidth
                   sx={{ mt: 0.5 }}
                 >
-                  <MenuItem value="">不绑定</MenuItem>
+                  <MenuItem value="">{i18n.t("pages:WebsitesPage.s_41")}</MenuItem>
                   {deployedSites.map((site) => (
                     <MenuItem key={site.id} value={site.id}>
                       {site.name}{site.domain ? ` (${site.domain})` : ''}
@@ -1601,7 +1601,7 @@ export function WebsitesPage() {
                 </TextField>
                 {hasActiveButUndeployed && (
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    仅显示已部署的站点，还有 {sites.filter((s) => s.status === 'active' && !s.last_deployed_at).length} 个站点尚未部署
+                    {i18n.t("pages:WebsitesPage.onlyDeployedHint", { p0: sites.filter((s) => s.status === 'active' && !s.last_deployed_at).length })}
                   </Typography>
                 )}
               </>
@@ -1609,13 +1609,13 @@ export function WebsitesPage() {
           })()}
           {bindDialog.scene && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              网站：{bindDialog.scene.name}
+              {i18n.t(`pages:WebsitesPage.t_2`, { p0: bindDialog.scene.name })}
             </Typography>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setBindDialog({ open: false, scene: null })} size="small">取消</Button>
-          <Button onClick={() => void handleConfirmBind()} variant="contained" size="small">确认</Button>
+          <Button onClick={() => setBindDialog({ open: false, scene: null })} size="small">{i18n.t("pages:WebsitesPage.s_42")}</Button>
+          <Button onClick={() => void handleConfirmBind()} variant="contained" size="small">{i18n.t("pages:WebsitesPage.s_43")}</Button>
         </DialogActions>
       </Dialog>
 
@@ -1623,11 +1623,11 @@ export function WebsitesPage() {
 
       {/* 解除项目绑定确认（M11 刀4）：清/留工作目录是破坏性差异，显式选择后再落库 */}
       <Dialog open={unbindDialog.open} onClose={() => setUnbindDialog({ open: false, scene: null })} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>解除项目绑定</DialogTitle>
+        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_44")}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: '12px !important' }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            站点将回到托管模式。<Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>项目文件本身不会有任何改动</Box>
-            ——这里决定的只是站点还继不继续把这个目录当工作目录用。
+            站点将回到托管模式。<Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>{i18n.t("pages:WebsitesPage.s_45")}</Box>
+            {i18n.t(`pages:WebsitesPage.t_16`)}
           </Typography>
           {unbindDialog.scene && (() => {
             const siteId = unbindDialog.scene?.metadata?.boundSiteId as string | undefined;
@@ -1636,26 +1636,25 @@ export function WebsitesPage() {
               || '';
             return dir ? (
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                当前工作目录：<Box component="code" sx={{ fontSize: 11, wordBreak: 'break-all' }}>{dir}</Box>
+                {i18n.t("pages:WebsitesPage.currentWorkdir")}<Box component="code" sx={{ fontSize: 11, wordBreak: 'break-all' }}>{dir}</Box>
               </Typography>
             ) : null;
           })()}
           <FormControlLabel
             control={<Checkbox size="small" checked={unbindClearDir} onChange={(e) => setUnbindClearDir(e.target.checked)} />}
-            label={<Typography variant="body2">同时清除站点与场景的工作目录（推荐）</Typography>}
+            label={<Typography variant="body2">{i18n.t("pages:WebsitesPage.s_46")}</Typography>}
             sx={{ m: 0 }}
           />
           {!unbindClearDir && (
             <Alert severity="warning" sx={{ py: 0.5, fontSize: 12 }}>
-              不清除时，站点将以托管模式继续把原项目根当作输出目录：后续发布会按工具清单
-              管理/清理其中内容。仅当你确认要把该目录转为全权托管时再这样选。
+              {i18n.t(`pages:WebsitesPage.t_1`)}
             </Alert>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setUnbindDialog({ open: false, scene: null })} size="small">取消</Button>
+          <Button onClick={() => setUnbindDialog({ open: false, scene: null })} size="small">{i18n.t("pages:WebsitesPage.s_47")}</Button>
           <Button onClick={() => void handleConfirmUnbind()} variant="contained" size="small" color="warning">
-            确认解绑
+            {i18n.t(`pages:WebsitesPage.t_17`)}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1663,20 +1662,19 @@ export function WebsitesPage() {
       {/* 删除网站确认（2026-11-20）：非物理删除，后果与可恢复路径显式披露 */}
       <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, scene: null })} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>
-          删除网站{deleteDialog.scene ? `“${deleteDialog.scene.name}”` : ''}？
+          {i18n.t("pages:WebsitesPage.deleteSceneConfirm", { p0: deleteDialog.scene ? `“${deleteDialog.scene.name}”` : '' })}
         </DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: '12px !important' }}>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            该网站将从系统移除：页面、组件、图层与发布配置不再可见；场景记录与检查点
-            <Box component="span" sx={{ fontWeight: 600, color: 'error.main' }}>删除后不可恢复</Box>。
+            {i18n.t(`pages:WebsitesPage.t_18`)}
+            <Box component="span" sx={{ fontWeight: 600, color: 'error.main' }}>{i18n.t("pages:WebsitesPage.s_48")}</Box>。
           </Typography>
           <Alert severity="info" sx={{ py: 0.5, fontSize: 12 }}>
-            这不是物理删除：绑定的目录源文件与已发布的产物都保留在磁盘上。以后想找回，
-            可通过「新建网站 → 绑定该目录」重新导入。
+            {i18n.t(`pages:WebsitesPage.t_2`)}
           </Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteDialog({ open: false, scene: null })} size="small">取消</Button>
+          <Button onClick={() => setDeleteDialog({ open: false, scene: null })} size="small">{i18n.t("pages:WebsitesPage.s_49")}</Button>
           <Button
             onClick={() => {
               const scene = deleteDialog.scene;
@@ -1687,7 +1685,7 @@ export function WebsitesPage() {
             size="small"
             color="error"
           >
-            删除
+            {i18n.t(`pages:WebsitesPage.t_19`)}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1720,7 +1718,7 @@ export function WebsitesPage() {
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 4 }}>
           <CircularProgress size={48} />
           <Typography variant="body2" color="text.secondary">
-            正在生成预览...
+            {i18n.t(`pages:WebsitesPage.t_20`)}
           </Typography>
         </Box>
       </Dialog>
@@ -1749,7 +1747,7 @@ export function WebsitesPage() {
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, py: 4 }}>
           <CircularProgress size={48} />
           <Typography variant="body2" color="text.secondary">
-            正在发布...
+            {i18n.t(`pages:WebsitesPage.t_21`)}
           </Typography>
         </Box>
       </Dialog>

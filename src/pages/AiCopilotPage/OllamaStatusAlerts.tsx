@@ -2,6 +2,7 @@
  * Ollama 本地服务状态提示条（无法连接 / 模型未加载）。
  * 从 AiCopilotPage.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import type { Dispatch, SetStateAction } from 'react';
 import { Box, Typography, Alert, Button } from '@mui/material';
 import { WarningCircleIcon, ClockIcon } from '@phosphor-icons/react';
@@ -65,16 +66,15 @@ export function OllamaStatusAlerts({
                   }
                 }}
               >
-                重新检测
+                {i18n.t(`pages:OllamaStatusAlerts.t_2`)}
               </Button>
             }
           >
             <Typography variant="caption" sx={{ fontWeight: 600, display: 'block' }}>
-              无法连接到 Ollama 本地服务
+              {i18n.t(`pages:OllamaStatusAlerts.t_3`)}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-              请确保 Ollama 已启动（运行 <code style={{ fontFamily: 'monospace', fontSize: 10 }}>ollama serve</code>），
-              并确认模型 <strong>{boundModel?.name}</strong> 已通过 <code style={{ fontFamily: 'monospace', fontSize: 10 }}>ollama pull {boundModel?.refKey}</code> 下载。
+              {i18n.t("pages:OllamaStatusAlerts.ensureStarted")}<code style={{ fontFamily: 'monospace', fontSize: 10 }}>ollama serve</code>{i18n.t("pages:OllamaStatusAlerts.ensureModel")}<strong>{boundModel?.name}</strong>{i18n.t("pages:OllamaStatusAlerts.s_1")}<code style={{ fontFamily: 'monospace', fontSize: 10 }}>ollama pull {boundModel?.refKey}</code>{i18n.t("pages:OllamaStatusAlerts.ensureDownload")}
             </Typography>
           </Alert>
         </Box>
@@ -92,10 +92,10 @@ export function OllamaStatusAlerts({
             }}
           >
             <Typography variant="caption" sx={{ fontWeight: 500, display: 'block' }}>
-              Ollama 服务正常（v{ollamaStatus.version}）
+              {i18n.t(`pages:OllamaStatusAlerts.t_4`, { p0: ollamaStatus.version })}
             </Typography>
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.25 }}>
-              模型 <strong>{boundModel?.name}</strong> 尚未加载到内存，首次对话可能需要较长加载时间。
+              {i18n.t("pages:OllamaStatusAlerts.modelNotLoaded")}<strong>{boundModel?.name}</strong>{i18n.t("pages:OllamaStatusAlerts.modelNotLoadedAfter")}
             </Typography>
           </Alert>
         </Box>

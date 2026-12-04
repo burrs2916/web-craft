@@ -2,6 +2,7 @@
  * AI Copilot 左侧会话列表（可折叠）。
  * 从 AiCopilotPage.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import { Box, Typography, IconButton, Tooltip, TextField, InputAdornment } from '@mui/material';
 import { PlusIcon, TrashIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
@@ -56,7 +57,7 @@ export function ConversationSidebar({
         <TextField
           size="small"
           fullWidth
-          placeholder="搜索会话..."
+          placeholder={i18n.t("pages:ConversationSidebar.s_1")}
           value={searchKeyword}
           onChange={(e) => onSearchChange(e.target.value)}
           slotProps={{
@@ -77,7 +78,7 @@ export function ConversationSidebar({
       <Box sx={{ flex: 1, overflow: 'auto', p: 1 }}>
         {conversations.length === 0 ? (
           <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', textAlign: 'center', mt: 2, fontSize: 11 }}>
-            {searchKeyword.trim() ? '没有匹配的会话' : t('copilot.no_sessions')}
+            {searchKeyword.trim() ? i18n.t("pages:ConversationSidebar.s_2") : t('copilot.no_sessions')}
           </Typography>
         ) : (
           conversations.map((c) => (

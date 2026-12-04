@@ -5,6 +5,7 @@
  * 从 AiCopilotPage/index.tsx 迁出，仅做代码搬迁。
  * sendMessage 通过 ref 注入，避免与流式 hook 形成循环依赖。
  */
+import i18n from "../../../core/i18n";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { appendEnvOpsLog } from '../../../core/services/agent.service';
@@ -19,7 +20,7 @@ export function useLongRunningCountdown({
 }) {
   const [longRunningTask, setLongRunningTask] = useState<LongRunningTask | null>(null);
   const longRunningTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const longRunningDetectedRef = useRef(false); // 流式检测去重
+  const longRunningDetectedRef = useRef(false);  // 流式检测去重
 
   // 倒计时 debug log 便捷函数
   const logCountdown = useCallback((event: string, detail: string) => {
@@ -30,12 +31,12 @@ export function useLongRunningCountdown({
 
   // 从消息中检测 LONG_RUNNING 标记
   const detectLongRunning = useCallback((content: string, source: 'stream' | 'final' = 'final') => {
-    if (longRunningDetectedRef.current) return; // 已经检测到过，跳过
+    if (longRunningDetectedRef.current) return;  // 已经检测到过，跳过
     const match = content.match(/LONG_RUNNING:\s*wait\s+(\d+)\s+(.+)/i);
     if (match) {
       const seconds = parseInt(match[1], 10);
       const description = match[2].trim();
-      if (seconds > 0 && seconds < 3600) { // 合理范围：1秒~1小时
+      if (seconds > 0 && seconds < 3600) {  // 合理范围：1秒~1小时
         longRunningDetectedRef.current = true;
         logCountdown('detected', `source=${source} seconds=${seconds} description=${description}`);
         setLongRunningTask({
@@ -67,7 +68,7 @@ export function useLongRunningCountdown({
           }
           logCountdown('completed', `description=${prev.description} totalSeconds=${prev.totalSeconds}`);
           // 自动发送消息让 Agent 检查结果并继续
-          const autoMsg = `⏱️ 等待时间已到（${prev.totalSeconds}秒）。请检查「${prev.description}」的执行结果，确认是否成功。如果成功了就继续下一步；如果失败了，分析原因并修复。`;
+          const autoMsg = i18n.t(`pages:useLongRunningCountdown.t_1`, { p0: prev.totalSeconds, p1: prev.description });
           setTimeout(() => sendMessageRef.current?.(autoMsg), 100);
           return { ...prev, remainingSeconds: 0, active: false };
         }
@@ -91,9 +92,9 @@ export function useLongRunningCountdown({
     }
     if (longRunningTask) {
       logCountdown('skipped', `description=${longRunningTask.description} remaining=${longRunningTask.remainingSeconds}s`);
-      const autoMsg = `⏭️ 用户跳过了等待。请检查「${longRunningTask.description}」的执行结果，确认是否成功。如果成功了就继续下一步；如果失败了，分析原因并修复。`;
+      const autoMsg = i18n.t(`pages:useLongRunningCountdown.t_2`, { p0: longRunningTask.description });
       setLongRunningTask(null);
-      longRunningDetectedRef.current = false; // 重置检测标记，允许后续再次检测
+      longRunningDetectedRef.current = false;  // 重置检测标记，允许后续再次检测
       setTimeout(() => sendMessageRef.current?.(autoMsg), 100);
     }
   }, [longRunningTask, logCountdown]);

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -116,10 +117,10 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
     try {
       await bindSite(sceneId, siteId);
       setPickingScene(false);
-      setToast('已绑定到选定的网站');
+      setToast(i18n.t("pages:SiteContentDialog.s_1"));
       onChanged?.();
     } catch (e) {
-      setError(`绑定场景失败: ${e}`);
+      setError(i18n.t(`pages:SiteContentDialog.t_2`, { p0: e }));
     }
   }, [siteId, bindSite, onChanged]);
 
@@ -127,10 +128,10 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
     if (!boundScene) return;
     try {
       await bindSite(boundScene.id, null);
-      setToast('已解绑场景');
+      setToast(i18n.t("pages:SiteContentDialog.s_3"));
       onChanged?.();
     } catch (e) {
-      setError(`解绑失败: ${e}`);
+      setError(i18n.t(`pages:SiteContentDialog.t_4`, { p0: e }));
     }
   }, [boundScene, bindSite, onChanged]);
 
@@ -150,14 +151,14 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
           { overwriteConfirmed: confirmed },
         ),
       );
-      setToast('网站部署完成');
+      setToast(i18n.t("pages:SiteContentDialog.s_5"));
       onChanged?.();
       getSite(siteId).then(setSiteDetail).catch(() => undefined);
     } catch (e) {
       if (isPublishCancelledError(e)) {
-        setToast('已取消发布：你的项目文件未被改动');
+        setToast(i18n.t("pages:SiteContentDialog.s_6"));
       } else {
-        setError(`网站部署失败: ${e}`);
+        setError(i18n.t(`pages:SiteContentDialog.t_7`, { p0: e }));
         logger.error('SiteContentDialog', `publishBuildAndDeploy failed: ${e}`);
       }
     } finally {
@@ -175,7 +176,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
       if (preview) {
         await previewStop(siteId);
         setPreview(null);
-        setToast('预览已停止');
+        setToast(i18n.t("pages:SiteContentDialog.s_8"));
       } else {
         try {
           const info = await previewStart(siteId);
@@ -187,20 +188,20 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
             errMsg.includes('dist not found') ||
             errMsg.includes('please build first') ||
             errMsg.includes('No such file') ||
-            errMsg.includes('本地构建产物不存在') ||
-            errMsg.includes('先完成站点构建')
+            errMsg.includes(i18n.t("pages:SiteContentDialog.s_9")) ||
+            errMsg.includes(i18n.t("pages:SiteContentDialog.s_10"))
           ) {
-            if (!boundScene) throw new Error('请先绑定网站，再预览');
-            setPreviewBuildProgress({ message: '生成工程脚手架...', percent: 5 });
+            if (!boundScene) throw new Error(i18n.t("pages:SiteContentDialog.s_11"));
+            setPreviewBuildProgress({ message: i18n.t("pages:SiteContentDialog.message_12"), percent: 5 });
             const framework = resolveSceneFramework(boundScene);
             await publishConflict.guard((confirmed) =>
               publishScene(boundScene, { framework, overwriteConfirmed: confirmed }),
             );
-            setPreviewBuildProgress({ message: '正在构建...', percent: 15 });
+            setPreviewBuildProgress({ message: i18n.t("pages:SiteContentDialog.message_13"), percent: 15 });
             const result = await buildProject(boundScene, framework, (p) => {
               setPreviewBuildProgress({ message: p.message, percent: 15 + Math.round(p.percent * 0.8) });
             });
-            if (!result.success) throw new Error(`构建失败: ${result.error ?? '未知错误'}`);
+            if (!result.success) throw new Error(i18n.t(`pages:SiteContentDialog.t_15`, { p0: result.error ?? i18n.t('pages:SiteContentDialog.s_14') }));
             setPreviewBuildProgress(null);
             const info = await previewStart(siteId);
             setPreview({ baseUrl: info.baseUrl, port: info.port });
@@ -212,7 +213,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
       }
     } catch (e) {
       if (isPublishCancelledError(e)) {
-        setToast('已取消：你的项目文件未被改动');
+        setToast(i18n.t("pages:SiteContentDialog.s_16"));
       } else {
         setError(String(e));
       }
@@ -223,7 +224,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
   }, [preview, previewBusy, siteId, boundScene, publishConflict.guard]);
 
   const handleClose = useCallback(() => {
-    if (deployBusy || previewBusy) return; // 忙时不允许关，避免状态悬挂
+    if (deployBusy || previewBusy) return;  // 忙时不允许关，避免状态悬挂
     onClose();
   }, [deployBusy, previewBusy, onClose]);
 
@@ -239,7 +240,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
             </IconButton>
           )}
           <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {pickingScene ? '选择网站' : site.name}
+            {pickingScene ? i18n.t("pages:SiteContentDialog.s_17") : site.name}
           </Typography>
           {!pickingScene && site.domain ? (
             <Chip label={site.domain} size="small" variant="outlined" sx={{ height: 20, fontSize: 10.5, maxWidth: 160 }} />
@@ -255,7 +256,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
             publishedScenes.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>
                 <Typography variant="body2" color="text.secondary">
-                  暂无已发布的网站，请先在编辑器中发布场景
+                  {i18n.t(`pages:SiteContentDialog.t_27`)}
                 </Typography>
               </Box>
             ) : (
@@ -273,10 +274,10 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                     </ListItemAvatar>
                     <ListItemText
                       primary={scene.name || scene.id}
-                      secondary={scene.description || `更新于 ${new Date(scene.updatedAt).toLocaleDateString('zh-CN')}`}
+                      secondary={scene.description || i18n.t(`pages:SiteContentDialog.t_18`, { p0: new Date(scene.updatedAt).toLocaleDateString('zh-CN') })}
                     />
                     {boundScene?.id === scene.id ? (
-                      <Chip label="当前" size="small" color="primary" variant="outlined" />
+                      <Chip label={i18n.t("pages:SiteContentDialog.s_19")} size="small" color="primary" variant="outlined" />
                     ) : null}
                   </ListItemButton>
                 ))}
@@ -291,19 +292,19 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                   {boundScene.name || boundScene.id}
                 </Typography>
                 {boundScene.status === 'published' ? (
-                  <Chip label="已发布" size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+                  <Chip label={i18n.t("pages:SiteContentDialog.s_20")} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
                 ) : (
-                  <Chip label="草稿" size="small" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+                  <Chip label={i18n.t("pages:SiteContentDialog.s_21")} size="small" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
                 )}
               </Box>
               {siteDetail?.local_workdir ? (
                 <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  工作目录：{siteDetail.local_workdir}
+                  {i18n.t(`pages:SiteContentDialog.t_28`, { p0: siteDetail.local_workdir })}
                 </Typography>
               ) : null}
               {remotePath ? (
                 <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                  服务器路径：{remotePath}
+                  {i18n.t(`pages:SiteContentDialog.t_29`, { p0: remotePath })}
                 </Typography>
               ) : null}
 
@@ -333,7 +334,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                   disabled={deployBusy || !hasServer}
                   sx={{ fontWeight: 600 }}
                 >
-                  {deployBusy ? '部署中…' : '部署到服务器'}
+                  {deployBusy ? i18n.t("pages:SiteContentDialog.s_22") : i18n.t("pages:SiteContentDialog.s_23")}
                 </Button>
                 <Button
                   variant="outlined"
@@ -344,19 +345,19 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                   disabled={previewBusy || deployBusy}
                   sx={{ textTransform: 'none' }}
                 >
-                  {previewBuildProgress ? `构建中 ${previewBuildProgress.percent}%` : preview ? '停止预览' : '本地预览'}
+                  {previewBuildProgress ? i18n.t(`pages:SiteContentDialog.t_24`, { p0: previewBuildProgress.percent }) : preview ? i18n.t("pages:SiteContentDialog.s_25") : i18n.t("pages:SiteContentDialog.s_26")}
                 </Button>
                 <Box sx={{ flex: 1 }} />
                 <Button variant="text" size="small" onClick={() => setPickingScene(true)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
-                  更换
+                  {i18n.t(`pages:SiteContentDialog.t_30`)}
                 </Button>
                 <Button variant="text" size="small" onClick={handleUnbindScene} sx={{ textTransform: 'none', color: 'text.disabled' }}>
-                  解绑
+                  {i18n.t(`pages:SiteContentDialog.t_31`)}
                 </Button>
               </Box>
               {!hasServer && (
                 <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>
-                  ※ 部署需要先给站点绑定服务器（编辑站点里设置）
+                  {i18n.t(`pages:SiteContentDialog.t_32`)}
                 </Typography>
               )}
             </>
@@ -367,7 +368,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                 <GlobeHemisphereWestIcon size={26} weight="thin" style={{ color: 'text.secondary' }} />
               </Box>
               <Typography variant="body2" color="text.secondary">
-                尚未绑定网站 — 选择一个已发布的场景到此站点
+                {i18n.t(`pages:SiteContentDialog.t_33`)}
               </Typography>
               <Button
                 variant="outlined"
@@ -375,7 +376,7 @@ export function SiteContentDialog({ open, site, onClose, onChanged }: SiteConten
                 startIcon={<PlusIcon size={14} weight="bold" />}
                 onClick={() => setPickingScene(true)}
               >
-                选择网站
+                {i18n.t(`pages:SiteContentDialog.t_34`)}
               </Button>
             </Box>
           )}

@@ -240,13 +240,13 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
         await bindSite(urlSceneId, siteId);
         logger.info('SiteDetailPage', `Scene ${urlSceneId} bound to site ${siteId}`);
         if (!cancelled) {
-          setToast('场景已绑定到当前站点');
+          setToast(i18n.t("pages:SiteDetailPage.s_1"));
           navigate(`/sites/${siteId}`, { replace: true });
         }
       } catch (e) {
         if (!cancelled) {
           logger.error('SiteDetailPage', `bindSite failed: ${e}`);
-          setError(`绑定场景失败: ${e}`);
+          setError(i18n.t(`pages:SiteDetailPage.t_2`, { p0: e }));
         }
       }
     })();
@@ -275,13 +275,13 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
           { overwriteConfirmed: confirmed },
         ),
       );
-      setToast('网站部署完成');
+      setToast(i18n.t("pages:SiteDetailPage.s_3"));
       refreshSite();
     } catch (e) {
       if (isPublishCancelledError(e)) {
-        setToast('已取消发布：你的项目文件未被改动');
+        setToast(i18n.t("pages:SiteDetailPage.s_4"));
       } else {
-        setError(`网站部署失败: ${e}`);
+        setError(i18n.t(`pages:SiteDetailPage.t_5`, { p0: e }));
         logger.error('SiteDetailPage', `publishBuildAndDeploy failed: ${e}`);
       }
     } finally {
@@ -306,9 +306,9 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
         await bindSite(sceneId, siteId);
         logger.info('SiteDetailPage', `Scene ${sceneId} bound to site ${siteId}`);
         setSceneSelectOpen(false);
-        setToast('已绑定到选定的网站');
+        setToast(i18n.t("pages:SiteDetailPage.s_6"));
       } catch (e) {
-        setError(`绑定场景失败: ${e}`);
+        setError(i18n.t(`pages:SiteDetailPage.t_7`, { p0: e }));
       }
     },
     [site, bindSite, siteId],
@@ -320,9 +320,9 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
     try {
       await bindSite(boundScene.id, null);
       logger.info('SiteDetailPage', `Scene ${boundScene.id} unbound from site ${siteId}`);
-      setToast('已解绑场景');
+      setToast(i18n.t("pages:SiteDetailPage.s_8"));
     } catch (e) {
-      setError(`解绑失败: ${e}`);
+      setError(i18n.t(`pages:SiteDetailPage.t_9`, { p0: e }));
     }
   }, [boundScene, bindSite, siteId]);
 
@@ -349,27 +349,27 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
             errMsg.includes('dist not found') ||
             errMsg.includes('please build first') ||
             errMsg.includes('No such file') ||
-            errMsg.includes('本地构建产物不存在') ||
-            errMsg.includes('先完成站点构建')
+            errMsg.includes(i18n.t("pages:SiteDetailPage.s_10")) ||
+            errMsg.includes(i18n.t("pages:SiteDetailPage.s_11"))
           ) {
             if (!boundScene) {
-              throw new Error('请先绑定网站，再预览');
+              throw new Error(i18n.t("pages:SiteDetailPage.s_12"));
             }
             // Phase 1: 生成脚手架（guard：接管项目冲突 → diff 确认后才写入，刀 2d）
             // 框架跟随场景锁定模板（2026-11-23：产物目录=英文工程名，一个场景一个
             // 产物目录；写死 static-html 会让另一条链路挤进同一目录并清掉真产物）。
-            setPreviewBuildProgress({ message: '生成工程脚手架...', percent: 5 });
+            setPreviewBuildProgress({ message: i18n.t("pages:SiteDetailPage.message_13"), percent: 5 });
             const lockedFramework = resolveSceneFramework(boundScene);
             await publishConflict.guard((confirmed) =>
               publishScene(boundScene, { framework: lockedFramework, overwriteConfirmed: confirmed }),
             );
             // Phase 2: 构建
-            setPreviewBuildProgress({ message: '正在构建...', percent: 15 });
+            setPreviewBuildProgress({ message: i18n.t("pages:SiteDetailPage.message_14"), percent: 15 });
             const buildResult = await buildProject(boundScene, lockedFramework, (p) => {
               setPreviewBuildProgress({ message: p.message, percent: 15 + Math.round(p.percent * 0.8) });
             });
             if (!buildResult.success) {
-              throw new Error(`构建失败: ${buildResult.error ?? '未知错误'}`);
+              throw new Error(i18n.t(`pages:SiteDetailPage.t_16`, { p0: buildResult.error ?? i18n.t('pages:SiteDetailPage.s_15') }));
             }
             setPreviewBuildProgress(null);
             // 构建完成 → 重试预览
@@ -384,7 +384,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
     } catch (e) {
       // 用户在 diff 确认弹窗点了「取消」：不是故障，一句话回执即可
       if (isPublishCancelledError(e)) {
-        setToast('已取消：你的项目文件未被改动');
+        setToast(i18n.t("pages:SiteDetailPage.s_17"));
       } else {
         setError(String(e));
       }
@@ -429,7 +429,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
               </Typography>
             ) : (
               <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>
-                未绑定服务器
+                {i18n.t(`pages:SiteDetailPage.t_32`)}
               </Typography>
             )}
           </Box>
@@ -455,12 +455,12 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 12.5 }}>
-            网站
+            {i18n.t(`pages:SiteDetailPage.t_33`)}
           </Typography>
           {boundScene?.status === 'published' ? (
-            <Chip label="已发布" size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+            <Chip label={i18n.t("pages:SiteDetailPage.s_18")} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
           ) : boundScene ? (
-            <Chip label="草稿" size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
+            <Chip label={i18n.t("pages:SiteDetailPage.s_19")} size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: 10.5 }} />
           ) : null}
         </Box>
 
@@ -474,7 +474,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                 {boundScene.name || boundScene.id}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                工作目录：{site.local_workdir}
+                {i18n.t(`pages:SiteDetailPage.t_34`, { p0: site.local_workdir })}
               </Typography>
             </Box>
 
@@ -498,7 +498,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                 disabled={siteDeployBusy || !sshInfo}
                 sx={{ fontWeight: 600 }}
               >
-                {siteDeployBusy ? '部署中…' : '部署到服务器'}
+                {siteDeployBusy ? i18n.t("pages:SiteDetailPage.s_20") : i18n.t("pages:SiteDetailPage.s_21")}
               </Button>
               <Button
                 variant="outlined"
@@ -511,20 +511,20 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
               >
                 {previewBusy ? <CircularProgress size={14} sx={{ mr: 0.5 }} /> : null}
                 {previewBuildProgress
-                  ? `构建中 ${previewBuildProgress.percent}%`
-                  : preview ? '停止预览' : '本地预览'}
+                  ? i18n.t(`pages:SiteDetailPage.t_22`, { p0: previewBuildProgress.percent })
+                  : preview ? i18n.t("pages:SiteDetailPage.s_23") : i18n.t("pages:SiteDetailPage.s_24")}
               </Button>
               <Box sx={{ flex: 1 }} />
               <Button variant="text" size="small" onClick={() => setSceneSelectOpen(true)} sx={{ textTransform: 'none', color: 'text.secondary' }}>
-                更换网站
+                {i18n.t(`pages:SiteDetailPage.t_35`)}
               </Button>
               <Button variant="text" size="small" onClick={handleUnbindScene} sx={{ textTransform: 'none', color: 'text.disabled' }}>
-                解绑
+                {i18n.t(`pages:SiteDetailPage.t_36`)}
               </Button>
             </Box>
             {!sshInfo && (
               <Typography variant="caption" color="text.disabled" sx={{ fontSize: 11, mt: 1, display: 'block' }}>
-                ※ 部署需要先在「服务器」卡片绑定远程服务器
+                {i18n.t(`pages:SiteDetailPage.t_37`)}
               </Typography>
             )}
           </Box>
@@ -534,7 +534,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
               <GlobeIcon size={18} weight="bold" style={{ color: 'text.secondary' }} />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
-              尚未绑定网站 — 选择一个已发布的场景到此站点
+              {i18n.t(`pages:SiteDetailPage.t_38`)}
             </Typography>
             <Button
               variant="outlined"
@@ -542,7 +542,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
               startIcon={<PlusIcon size={14} weight="bold" />}
               onClick={() => setSceneSelectOpen(true)}
             >
-              选择网站
+              {i18n.t(`pages:SiteDetailPage.t_39`)}
             </Button>
           </Box>
         )}
@@ -566,13 +566,13 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
         }}>
           <ServerIcon size={14} weight="bold" style={{ color: 'primary.main' }} />
           <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: 12.5 }}>
-            服务器
+            {i18n.t(`pages:SiteDetailPage.t_40`)}
           </Typography>
         </Box>
         <Box sx={{ p: 2 }}>
           {sshInfo ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-              <Tooltip title="打开 SSH 终端" arrow>
+              <Tooltip title={i18n.t("pages:SiteDetailPage.s_25")} arrow>
                 <span>
                   <Button
                     variant="outlined"
@@ -581,11 +581,11 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                     onClick={openServerTerminal}
                     sx={{ textTransform: 'none' }}
                   >
-                    SSH 终端
+                    {i18n.t(`pages:SiteDetailPage.t_41`)}
                   </Button>
                 </span>
               </Tooltip>
-              <Tooltip title="浏览远程文件系统" arrow>
+              <Tooltip title={i18n.t("pages:SiteDetailPage.s_26")} arrow>
                 <span>
                   <Button
                     variant="outlined"
@@ -594,11 +594,11 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                     onClick={openServerFiles}
                     sx={{ textTransform: 'none' }}
                   >
-                    文件管理
+                    {i18n.t(`pages:SiteDetailPage.t_42`)}
                   </Button>
                 </span>
               </Tooltip>
-              <Tooltip title="AI 助手探测并准备 nginx/systemd 环境" arrow>
+              <Tooltip title={i18n.t("pages:SiteDetailPage.s_27")} arrow>
                 <span>
                   <Button
                     variant="outlined"
@@ -609,7 +609,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                     sx={{ textTransform: 'none' }}
                   >
                     {envBusy ? <CircularProgress size={14} sx={{ mr: 0.5 }} /> : null}
-                    准备环境
+                    {i18n.t("pages:SiteDetailPage.prepareEnv")}
                   </Button>
                 </span>
               </Tooltip>
@@ -621,13 +621,13 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                 onClick={() => setDeployOpen(true)}
                 sx={{ textTransform: 'none' }}
               >
-                旧版部署向导
+                {i18n.t(`pages:SiteDetailPage.t_43`)}
               </Button>
             </Box>
           ) : (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Typography variant="body2" color="text.secondary">
-                未绑定服务器 — 请先在设置里添加 SSH 连接
+                {i18n.t(`pages:SiteDetailPage.t_44`)}
               </Typography>
             </Box>
           )}
@@ -636,12 +636,12 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
 
       {/* 场景选择对话框 */}
       <Dialog open={sceneSelectOpen} onClose={() => setSceneSelectOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>选择已发布网站</DialogTitle>
+        <DialogTitle>{i18n.t("pages:SiteDetailPage.s_28")}</DialogTitle>
         <DialogContent dividers>
           {publishedScenes.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>
               <Typography variant="body2" color="text.secondary">
-                暂无已发布的网站，请先在编辑器中发布场景
+                {i18n.t(`pages:SiteDetailPage.t_45`)}
               </Typography>
             </Box>
           ) : (
@@ -659,10 +659,10 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
                   </ListItemAvatar>
                   <ListItemText
                     primary={scene.name || scene.id}
-                    secondary={scene.description || `更新于 ${new Date(scene.updatedAt).toLocaleDateString('zh-CN')}`}
+                    secondary={scene.description || i18n.t(`pages:SiteDetailPage.t_29`, { p0: new Date(scene.updatedAt).toLocaleDateString('zh-CN') })}
                   />
                   {boundScene?.id === scene.id ? (
-                    <Chip label="当前" size="small" color="primary" variant="outlined" />
+                    <Chip label={i18n.t("pages:SiteDetailPage.s_30")} size="small" color="primary" variant="outlined" />
                   ) : null}
                 </ListItemButton>
               ))}
@@ -670,7 +670,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSceneSelectOpen(false)}>取消</Button>
+          <Button onClick={() => setSceneSelectOpen(false)}>{i18n.t("pages:SiteDetailPage.s_31")}</Button>
         </DialogActions>
       </Dialog>
 

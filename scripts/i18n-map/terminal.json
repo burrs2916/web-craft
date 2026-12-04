@@ -1,0 +1,8 @@
+{
+  "上传到当前目录": "Upload to Current Directory",
+  "保存": "Save",
+  "刷新": "Refresh",
+  "当前工作目录未知": "Current Working Directory Unknown",
+  "文件已传输到当前目录": "File Transferred to the Current Directory",
+  "无法读取远端目录，已跳过同名去重，重名文件可能被覆盖": "Unable to read the remote directory; duplicate-name filtering was skipped, so files with the same name may be overwritten"
+}

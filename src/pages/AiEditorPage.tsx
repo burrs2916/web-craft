@@ -71,7 +71,7 @@ export function setAiEditorAgentId(id: string | null) {
 export function AiEditorPage() {
   const [searchParams] = useSearchParams();
   const sceneId = searchParams.get('sceneId');
-  const sceneName = searchParams.get('sceneName') || '未命名';
+  const sceneName = searchParams.get('sceneName') || i18n.t("pages:AiEditorPage.s_1");
 
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
@@ -117,7 +117,7 @@ export function AiEditorPage() {
       const canvasConfig = scene.canvasConfig ? { ...scene.canvasConfig } : undefined;
       const views: SceneView[] = [{
         id: 'default',
-        name: scene.name || '未命名页面',
+        name: scene.name || i18n.t("pages:AiEditorPage.s_2"),
         components: scene.editorComponents || [],
         layers: defaultLayer,
         canvasConfig,
@@ -130,7 +130,7 @@ export function AiEditorPage() {
       const canvasConfig = scene.canvasConfig ? { ...scene.canvasConfig } : undefined;
       const views: SceneView[] = [{
         id: 'default',
-        name: scene.name || '未命名页面',
+        name: scene.name || i18n.t("pages:AiEditorPage.s_3"),
         components: [],
         layers: [defaultLayer],
         canvasConfig,
@@ -166,10 +166,10 @@ export function AiEditorPage() {
       if (updatedData.eventDefinitions) state.setEventDefinitions(updatedData.eventDefinitions);
 
       useDirtyStore.getState().markDirty();
-      setApplyStatus({ type: 'success', msg: '场景已更新' });
+      setApplyStatus({ type: 'success', msg: i18n.t("pages:AiEditorPage.msg_4") });
     } catch (e) {
       logger.error('AiEditorPage', 'Failed to parse scene DSL update', { error: e });
-      setApplyStatus({ type: 'error', msg: '场景更新解析失败' });
+      setApplyStatus({ type: 'error', msg: i18n.t("pages:AiEditorPage.msg_5") });
     }
   }, []);
 
@@ -221,7 +221,7 @@ export function AiEditorPage() {
     setNoAgent(false);
 
     // 3. 创建新会话
-    createConversation(aid, `AI 编辑: ${sceneName}`, { lang: 'zh-CN' })
+    createConversation(aid, i18n.t(`pages:AiEditorPage.t_6`, { p0: sceneName }), { lang: 'zh-CN' })
       .then((conv: ConversationDto) => {
         setConversationId(conv.id);
       })
@@ -443,10 +443,10 @@ ${messageText.trim()}`;
         activeViewId,
       });
       useDirtyStore.getState().markClean();
-      setApplyStatus({ type: 'success', msg: '保存成功' });
+      setApplyStatus({ type: 'success', msg: i18n.t("pages:AiEditorPage.msg_7") });
     } catch (err) {
       logger.error('AiEditorPage', 'save failed', { error: err });
-      setApplyStatus({ type: 'error', msg: '保存失败' });
+      setApplyStatus({ type: 'error', msg: i18n.t("pages:AiEditorPage.msg_8") });
     }
   }, [sceneId]);
 
@@ -491,12 +491,12 @@ ${messageText.trim()}`;
       >
         <SparkleIcon size={20} weight="fill" color={agentColor} />
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-          AI 编辑器 — {sceneName}
+          {i18n.t(`pages:AiEditorPage.t_17`, { p0: sceneName })}
         </Typography>
         {boundSiteId ? (
           <Chip
             size="small"
-            label={`已绑定站点`}
+            label={i18n.t(`pages:AiEditorPage.t_9`)}
             color="success"
             variant="outlined"
             sx={{ ml: 0.5, height: 22, fontSize: 11 }}
@@ -504,7 +504,7 @@ ${messageText.trim()}`;
         ) : (
           <Chip
             size="small"
-            label="未绑定站点"
+            label={i18n.t("pages:AiEditorPage.s_10")}
             color="warning"
             sx={{ ml: 0.5, height: 22, fontSize: 11 }}
           />
@@ -521,7 +521,7 @@ ${messageText.trim()}`;
           />
         )}
         <Box sx={{ flex: 1 }} />
-        <Tooltip title="保存场景">
+        <Tooltip title={i18n.t("pages:AiEditorPage.s_11")}>
           <span>
             <Button
               size="small"
@@ -530,7 +530,7 @@ ${messageText.trim()}`;
               onClick={handleSave}
               disabled={!isDirty}
             >
-              保存
+              {i18n.t(`pages:AiEditorPage.t_18`)}
             </Button>
           </span>
         </Tooltip>
@@ -566,7 +566,7 @@ ${messageText.trim()}`;
               bgcolor: 'background.paper',
             }}
           >
-            <Tooltip title="刷新预览">
+            <Tooltip title={i18n.t("pages:AiEditorPage.s_12")}>
               <IconButton size="small" onClick={handleRefresh} disabled={loading}>
                 <RefreshIcon fontSize="small" />
               </IconButton>
@@ -630,7 +630,7 @@ ${messageText.trim()}`;
           {noAgent ? (
             <Box sx={{ p: 3, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                尚未配置 AI Agent。请先在 AI 设置中创建一个 Agent。
+                {i18n.t(`pages:AiEditorPage.t_19`)}
               </Typography>
             </Box>
           ) : (
@@ -647,8 +647,8 @@ ${messageText.trim()}`;
                   userColor={userColor}
                   isDark={isDark}
                   conversationId={conversationId ?? undefined}
-                  emptyText="描述你想要的修改，AI 会自动调整场景…"
-                  thinkingText="AI 正在分析场景结构…"
+                  emptyText={i18n.t("pages:AiEditorPage.s_13")}
+                  thinkingText={i18n.t("pages:AiEditorPage.s_14")}
                   agentStatus={agentStatus}
                 />
               </Box>
@@ -660,11 +660,11 @@ ${messageText.trim()}`;
                   handleKeyDown={handleKeyDown}
                   loading={loading}
                   conversationId={conversationId}
-                  agentName="AI 编辑助手"
+                  agentName={i18n.t("pages:AiEditorPage.s_15")}
                   agentColor={agentColor}
                   userColor={userColor}
                   isDark={isDark}
-                  placeholder="描述你想要的修改…"
+                  placeholder={i18n.t("pages:AiEditorPage.s_16")}
                   onStop={handleStop}
                   hasFileTool={false}
                 />

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
@@ -97,7 +98,7 @@ export function EditSiteDialog({
         const list = await listSiteDomains(site.id);
         if (!cancelled) setDomains(list);
       } catch (e) {
-        console.error('加载域名列表失败:', e);
+        console.error(i18n.t("pages:EditSiteDialog.s_1"), e);
       }
     })();
     return () => { cancelled = true; };
@@ -215,13 +216,13 @@ export function EditSiteDialog({
               placeholder="example.com"
               fullWidth
               size="small"
-              helperText="主域名（保存后生效）。附加域名可在下方管理"
+              helperText={i18n.t("pages:EditSiteDialog.s_2")}
             />
             {/* 域名管理 */}
             {domains.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  域名列表 ({domains.length})
+                  {i18n.t(`pages:EditSiteDialog.t_10`, { p0: domains.length })}
                 </Typography>
                 {domains.map((d) => {
                   const dns = dnsResults.find(r => r.domain === d.domain);
@@ -229,7 +230,7 @@ export function EditSiteDialog({
                   return (
                     <Box key={d.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.25 }}>
                       {d.is_primary && (
-                        <Tooltip title="主域名">
+                        <Tooltip title={i18n.t("pages:EditSiteDialog.s_3")}>
                           <CheckCircleIcon size={14} weight="fill" color="#4caf50" />
                         </Tooltip>
                       )}
@@ -239,7 +240,7 @@ export function EditSiteDialog({
                       {dns && (
                         <Chip
                           size="small"
-                          label={dns.status === 'matched' ? 'DNS 匹配' : dns.status === 'mismatch' ? 'IP 不匹配' : dns.status === 'unresolved' ? '未解析' : '未检测'}
+                          label={dns.status === 'matched' ? i18n.t("pages:EditSiteDialog.s_4") : dns.status === 'mismatch' ? i18n.t("pages:EditSiteDialog.s_5") : dns.status === 'unresolved' ? i18n.t("pages:EditSiteDialog.s_6") : i18n.t("pages:EditSiteDialog.s_7")}
                           color={dnsColor as any}
                           variant="outlined"
                           sx={{ height: 20 }}
@@ -257,14 +258,14 @@ export function EditSiteDialog({
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <TextField
                 size="small"
-                placeholder="添加域名..."
+                placeholder={i18n.t("pages:EditSiteDialog.s_8")}
                 value={newDomain}
                 onChange={(e) => setNewDomain(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddDomain(); } }}
                 sx={{ flex: 1 }}
               />
               <Button size="small" onClick={handleAddDomain} disabled={domainLoading || !newDomain.trim()} startIcon={<PlusIcon size={14} />}>
-                添加
+                {i18n.t(`pages:EditSiteDialog.t_11`)}
               </Button>
               <Button size="small" variant="outlined" onClick={handleDnsCheck} disabled={dnsLoading || domains.length === 0} startIcon={dnsLoading ? <CircularProgress size={14} /> : <GlobeHemisphereWestIcon size={14} />}>
                 DNS
@@ -274,7 +275,7 @@ export function EditSiteDialog({
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 {dnsResults.filter(r => r.domain).map((r) => (
                   <Typography key={r.domain} variant="caption" color="text.secondary">
-                    {r.domain}: {r.resolved_ip || '未解析'} {r.server_ip ? `→ ${r.server_ip}` : ''} — {r.detail}
+                    {r.domain}: {r.resolved_ip || i18n.t("pages:EditSiteDialog.s_9")} {r.server_ip ? `→ ${r.server_ip}` : ''} — {r.detail}
                   </Typography>
                 ))}
               </Box>

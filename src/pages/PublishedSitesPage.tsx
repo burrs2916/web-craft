@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useCallback, useEffect, useState } from 'react';
 import {
   Box,
@@ -60,18 +61,18 @@ export function PublishedSitesPage() {
   const handleUnpublish = async (scene: SceneDSL) => {
     try {
       await unpublishScene(scene.id);
-      setSnack({ msg: `已取消发布：${scene.name}`, severity: 'success' });
+      setSnack({ msg: i18n.t(`pages:PublishedSitesPage.t_1`, { p0: scene.name }), severity: 'success' });
     } catch (err) {
-      setSnack({ msg: `取消发布失败：${err}`, severity: 'error' });
+      setSnack({ msg: i18n.t(`pages:PublishedSitesPage.t_2`, { p0: err }), severity: 'error' });
     }
   };
 
   const handleDelete = async (scene: SceneDSL) => {
     try {
       await deleteScene(scene.id);
-      setSnack({ msg: `已删除：${scene.name}`, severity: 'success' });
+      setSnack({ msg: i18n.t(`pages:PublishedSitesPage.t_3`, { p0: scene.name }), severity: 'success' });
     } catch (err) {
-      setSnack({ msg: `删除失败：${err}`, severity: 'error' });
+      setSnack({ msg: i18n.t(`pages:PublishedSitesPage.t_4`, { p0: err }), severity: 'error' });
     }
   };
 
@@ -88,7 +89,7 @@ export function PublishedSitesPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 3 }}>
         <PublishIcon sx={{ fontSize: 28, color: '#34D399' }} />
         <Typography variant="h5" sx={{ fontWeight: 700 }}>
-          已发布网站
+          {i18n.t(`pages:PublishedSitesPage.t_10`)}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ ml: 1 }}>
           ({publishedScenes.length})
@@ -100,7 +101,7 @@ export function PublishedSitesPage() {
           size="small"
           variant="outlined"
         >
-          刷新
+          {i18n.t(`pages:PublishedSitesPage.t_11`)}
         </Button>
       </Box>
 
@@ -117,10 +118,10 @@ export function PublishedSitesPage() {
         >
           <PublishIcon sx={{ fontSize: 48, color: '#94A3B8' }} />
           <Typography variant="body1" color="text.secondary" sx={{ mt: 2 }}>
-            还没有已发布的网站
+            {i18n.t(`pages:PublishedSitesPage.t_12`)}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            在编辑器中设计完成后，点击「发布」按钮即可在此查看
+            {i18n.t(`pages:PublishedSitesPage.t_13`)}
           </Typography>
           <Button
             variant="contained"
@@ -128,7 +129,7 @@ export function PublishedSitesPage() {
             onClick={() => navigate('/editor')}
             sx={{ mt: 2 }}
           >
-            前往编辑器
+            {i18n.t(`pages:PublishedSitesPage.t_14`)}
           </Button>
         </Paper>
       ) : (
@@ -164,7 +165,7 @@ export function PublishedSitesPage() {
                     <GlobeHemisphereWestIcon size={48} color="#475569" weight="fill" />
                   )}
                   <Chip
-                    label="已发布"
+                    label={i18n.t("pages:PublishedSitesPage.s_5")}
                     size="small"
                     sx={{
                       position: 'absolute',
@@ -194,7 +195,7 @@ export function PublishedSitesPage() {
                   )}
                   {scene.publishedAt && (
                     <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      发布于 {new Date(scene.publishedAt * 1000).toLocaleString('zh-CN')}
+                      {i18n.t(`pages:PublishedSitesPage.t_15`, { p0: new Date(scene.publishedAt * 1000).toLocaleString('zh-CN') })}
                     </Typography>
                   )}
                 </CardContent>
@@ -212,20 +213,20 @@ export function PublishedSitesPage() {
                       fontSize: 12,
                     }}
                   >
-                    编辑网站
+                    {i18n.t(`pages:PublishedSitesPage.t_16`)}
                   </Button>
-                  <Tooltip title="取消发布（下线后回到编辑器，网站不再出现在此列表）">
+                  <Tooltip title={i18n.t("pages:PublishedSitesPage.s_6")}>
                     <IconButton size="small" onClick={() => handleUnpublish(scene)}>
                       <UnpublishIcon size={20} />
                     </IconButton>
                   </Tooltip>
                   <Box sx={{ flexGrow: 1, minWidth: 0 }} />
-                  <Tooltip title="编辑信息">
+                  <Tooltip title={i18n.t("pages:PublishedSitesPage.s_7")}>
                     <IconButton size="small" onClick={() => handleEdit(scene)}>
                       <PencilSimpleIcon size={18} />
                     </IconButton>
                   </Tooltip>
-                  <Tooltip title="删除">
+                  <Tooltip title={i18n.t("pages:PublishedSitesPage.s_8")}>
                     <IconButton size="small" color="error" onClick={() => handleDelete(scene)}>
                       <TrashIcon size={18} />
                     </IconButton>
@@ -242,7 +243,7 @@ export function PublishedSitesPage() {
         open={editDialog.open}
         scene={editDialog.scene}
         onClose={() => setEditDialog({ open: false, scene: null })}
-        onSaved={() => setSnack({ msg: '网站信息已更新', severity: 'success' })}
+        onSaved={() => setSnack({ msg: i18n.t("pages:PublishedSitesPage.msg_9"), severity: 'success' })}
       />
 
       <Snackbar

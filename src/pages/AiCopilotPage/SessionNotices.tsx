@@ -2,6 +2,7 @@
  * 会话断开警告横幅与长耗时命令倒计时等待。
  * 从 AiCopilotPage.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../core/i18n";
 import { Box, Typography, Alert, Button, LinearProgress } from '@mui/material';
 import { WarningCircleIcon, ClockIcon } from '@phosphor-icons/react';
 import type { TFunction } from 'i18next';
@@ -36,13 +37,13 @@ export function SessionNotices({
           sx={{ mx: 2, mt: 1.5, mb: 1, borderRadius: 2 }}
         >
           <Typography variant="body2" sx={{ fontWeight: 600 }}>
-            {t('copilot.session_lost_title', '终端会话已丢失')}
+            {t('copilot.session_lost_title', i18n.t("pages:SessionNotices.s_1"))}
           </Typography>
           <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
             {sessionDeadReason}
           </Typography>
           <Typography variant="caption" sx={{ display: 'block', mt: 0.5, opacity: 0.8 }}>
-            {t('copilot.session_lost_hint', '请从运维中心重新打开环境修复/部署工具，系统会自动建立新的 SSH 连接。')}
+            {t('copilot.session_lost_hint', i18n.t("pages:SessionNotices.s_2"))}
           </Typography>
         </Alert>
       )}
@@ -69,10 +70,10 @@ export function SessionNotices({
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
             <Typography variant="caption" sx={{ opacity: 0.7 }}>
-              正在等待命令执行完成，请勿关闭窗口
+              {i18n.t(`pages:SessionNotices.t_3`)}
             </Typography>
             <Button size="small" variant="text" onClick={onSkipWait} sx={{ minWidth: 'auto', py: 0, fontSize: 12 }}>
-              跳过等待
+              {i18n.t(`pages:SessionNotices.t_4`)}
             </Button>
           </Box>
         </Box>

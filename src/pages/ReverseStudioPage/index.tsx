@@ -13,6 +13,7 @@
  *
  * 底层反推管线、Agent API、跨窗执行端应答器全部保留，与本窗口的 UI 剥离开。
  */
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -108,7 +109,7 @@ export function ReverseStudioPage() {
       setContractPlaced(true);
     } catch (e) {
       setContractPlaced(false);
-      console.warn("[reverse-studio] 落 Agent API 契约失败（已忽略）：", e);
+      console.warn(i18n.t("pages:index.s_1"), e);
     }
     if (ref) {
       try {
@@ -116,7 +117,7 @@ export function ReverseStudioPage() {
         setBindingPlaced(true);
       } catch (e) {
         setBindingPlaced(false);
-        console.warn("[reverse-studio] 写参考项目绑定失败（已忽略）：", e);
+        console.warn(i18n.t("pages:index.s_2"), e);
       }
     }
   }, []);
@@ -140,7 +141,7 @@ export function ReverseStudioPage() {
   const pickDir = useCallback(async () => {
     try {
       const picked = await openDirectoryDialog({
-        directory: true, multiple: false, title: "选择参考项目目录（源 · 只读）",
+        directory: true, multiple: false, title: i18n.t("pages:index.title_3"),
       });
       if (typeof picked === "string" && picked.trim()) {
         setProjectRoot(picked.trim());
@@ -150,7 +151,7 @@ export function ReverseStudioPage() {
         });
       }
     } catch (err) {
-      setNotice({ msg: `目录选择失败：${err instanceof Error ? err.message : String(err)}`, error: true });
+      setNotice({ msg: i18n.t(`pages:index.t_4`, { p0: err instanceof Error ? err.message : String(err) }), error: true });
     }
   }, [ctx.siteId, ctx.siteName, ctx.domain, ctx.sceneId]);
 
@@ -165,7 +166,7 @@ export function ReverseStudioPage() {
         });
       }
     } catch (err) {
-      setNotice({ msg: `输出目录选择失败：${err instanceof Error ? err.message : String(err)}`, error: true });
+      setNotice({ msg: i18n.t(`pages:index.t_5`, { p0: err instanceof Error ? err.message : String(err) }), error: true });
     }
   }, [ctx.siteId, ctx.siteName, ctx.domain, ctx.sceneId]);
 
@@ -184,31 +185,30 @@ export function ReverseStudioPage() {
   return (
     <Box sx={{ height: "100vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <Box sx={{ px: 2, py: 1.25, display: "flex", alignItems: "center", gap: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>参考项目与工作目录</Typography>
-        <Chip size="small" variant="outlined" label={`站点：${ctx.siteName || ctx.domain || "未选"}`} />
+        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{i18n.t("pages:index.s_6")}</Typography>
+        <Chip size="small" variant="outlined" label={i18n.t(`pages:index.t_8`, { p0: ctx.siteName || ctx.domain || i18n.t("pages:index.s_7") })} />
         <Box sx={{ flex: 1 }} />
-        {contractPlaced && <Chip size="small" color="success" variant="outlined" label="契约已写入" />}
-        {bindingPlaced && <Chip size="small" color="success" variant="outlined" label="参考项目已绑定" />}
+        {contractPlaced && <Chip size="small" color="success" variant="outlined" label={i18n.t("pages:index.s_9")} />}
+        {bindingPlaced && <Chip size="small" color="success" variant="outlined" label={i18n.t("pages:index.s_10")} />}
       </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 2.5 }}>
         <Box sx={{ maxWidth: 720, mx: "auto", display: "flex", flexDirection: "column", gap: 2 }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>把参考项目交给外部 AI 助手</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>{i18n.t("pages:index.s_11")}</Typography>
             <Typography variant="body2" color="text.secondary">
-              这里只登记两个目录，不再由平台内置模型复刻。外部 AI 助手（Cursor、Claude Desktop 等）读输出目录里的
-              Agent API 契约，自己读取参考项目、自己通过 canvas_ops 把站点搭进编辑器。参考项目全程只读。
+              {i18n.t(`pages:index.t_25`)}
             </Typography>
           </Box>
 
           {/* ① 参考项目（源 · 只读） */}
           <Box sx={{ p: 2, borderRadius: 1.5, border: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", gap: 1.25 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700 }}>① 参考项目（源 · 只读）</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>{i18n.t("pages:index.s_12")}</Typography>
               <Lock sx={{ fontSize: 13, color: "text.disabled" }} />
             </Box>
             <Typography variant="caption" color="text.secondary">
-              你已有的项目（什么技术栈都行），外部 AI 要复刻的对象。平台在文件系统层只读使用，绝不修改它。
+              {i18n.t(`pages:index.t_26`)}
             </Typography>
             {projectRoot ? (
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, p: 1, borderRadius: 1, border: "1px solid", borderColor: "primary.light" }}>
@@ -222,7 +222,7 @@ export function ReverseStudioPage() {
                   </Typography>
                 </Box>
                 <Button size="small" color="inherit" onClick={() => void pickDir()} sx={{ px: 1, minWidth: 0, fontSize: 12, color: "text.secondary" }}>
-                  更换
+                  {i18n.t(`pages:index.t_27`)}
                 </Button>
               </Box>
             ) : null}
@@ -230,13 +230,13 @@ export function ReverseStudioPage() {
               <input
                 value={projectRoot}
                 onChange={(e) => setProjectRoot(e.target.value)}
-                placeholder="粘贴参考项目根目录，或点右侧选择"
+                placeholder={i18n.t("pages:index.s_13")}
                 style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "inherit", font: "inherit", fontSize: 12.5, padding: "8px 10px" }}
               />
               <Box
                 component="button"
                 onClick={() => void pickDir()}
-                title="选择参考项目（只读源）"
+                title={i18n.t("pages:index.s_14")}
                 sx={{ border: "none", borderLeft: "1px solid", borderColor: "divider", bgcolor: "action.hover", px: 1.25, cursor: "pointer", color: "text.secondary", display: "flex", alignItems: "center", "&:hover": { bgcolor: "action.selected", color: "text.primary" } }}
               >
                 <FolderOpen sx={{ fontSize: 15 }} />
@@ -244,32 +244,32 @@ export function ReverseStudioPage() {
             </Box>
             {bindingPlaced ? (
               <Typography variant="caption" sx={{ color: "success.main", display: "block" }}>
-                ✓ 已绑定：外部 AI 读 project.json 时拿到的 referenceDir 就是这个目录（confidence=explicit）。
+                {i18n.t(`pages:index.t_28`)}
               </Typography>
             ) : (
               <Typography variant="caption" color="text.secondary">
-                两个目录都填好后，绑定会自动写入工作目录的 .webcraft/reverse/source.json。
+                {i18n.t(`pages:index.t_29`)}
               </Typography>
             )}
           </Box>
 
           {/* ② 输出目录（工作目录） */}
           <Box sx={{ p: 2, borderRadius: 1.5, border: "1px solid", borderColor: "divider", display: "flex", flexDirection: "column", gap: 1.25 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>② 输出目录（工作目录 · 可写）</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>{i18n.t("pages:index.s_15")}</Typography>
             <Typography variant="caption" color="text.secondary">
-              Agent API 契约与目录上下文写进这里；外部 AI 生成的代码也落这里。参考项目永远不会被写入。
+              {i18n.t(`pages:index.t_30`)}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "stretch", border: "1px solid", borderColor: "divider", borderRadius: 1, overflow: "hidden", "&:focus-within": { borderColor: "primary.main" } }}>
               <input
                 value={outputDir}
                 onChange={(e) => setOutputDir(e.target.value)}
-                placeholder="/path/to/输出目录（默认取站点工作目录）"
+                placeholder={i18n.t("pages:index.s_16")}
                 style={{ flex: 1, minWidth: 0, border: "none", outline: "none", background: "transparent", color: "inherit", font: "inherit", fontSize: 12.5, padding: "7px 10px" }}
               />
               <Box
                 component="button"
                 onClick={() => void pickOutputDir()}
-                title="浏览选择输出目录"
+                title={i18n.t("pages:index.s_17")}
                 sx={{ border: "none", borderLeft: "1px solid", borderColor: "divider", bgcolor: "action.hover", px: 1.25, cursor: "pointer", color: "text.secondary", display: "flex", alignItems: "center", "&:hover": { bgcolor: "action.selected", color: "text.primary" } }}
               >
                 <FolderOpen sx={{ fontSize: 15 }} />
@@ -277,31 +277,30 @@ export function ReverseStudioPage() {
             </Box>
             {contractPlaced ? (
               <Typography variant="caption" sx={{ color: "success.main", display: "block" }}>
-                ✓ 已写入 Agent API 契约：{contractDir}
+                {i18n.t(`pages:index.t_31`, { p0: contractDir })}
               </Typography>
             ) : outputDir.trim() ? (
               <Typography variant="caption" sx={{ color: "warning.main", display: "block" }}>
-                ⚠ 尚未写入 Agent API 契约（可能权限或路径问题）。重新设置输出目录即可重试。
+                {i18n.t(`pages:index.t_32`)}
               </Typography>
             ) : (
               <Typography variant="caption" color="text.secondary">
-                选定后自动写入 agent-api/ 契约，外部 AI 工具一进目录就知道怎么调用本软件。
+                {i18n.t(`pages:index.t_33`)}
               </Typography>
             )}
           </Box>
 
           {/* ③ 外部 Agent 接入说明 */}
           <Box sx={{ p: 2, borderRadius: 1.5, border: "1px solid", borderColor: "divider", bgcolor: "action.hover", display: "flex", flexDirection: "column", gap: 0.75 }}>
-            <Typography variant="body2" sx={{ fontWeight: 700 }}>③ 让外部 AI 助手开工</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>{i18n.t("pages:index.s_18")}</Typography>
             <Typography variant="caption" color="text.secondary" component="div">
-              1. 用 Cursor / Claude Desktop 等打开上面的<strong>输出目录</strong>；<br />
-              2. 读 <code>agent-api/project.json</code>：里面有真实端点 <code>endpoint.baseUrl</code>、
-              只读源 <code>referenceDir</code>、工作根 <code>workDir</code>；<br />
-              3. 读 <code>agent-api/actions.json</code> / <code>README.md</code> 了解 canvas_ops 动作，
-              之后由外部 AI 自己读参考项目、自己把站点搭进网站编辑器。
+              1. 用 Cursor / Claude Desktop 等打开上面的<strong>{i18n.t("pages:index.s_19")}</strong>；<br />
+              2. 读 <code>agent-api/project.json</code>{i18n.t("pages:index.s_20")}<code>endpoint.baseUrl</code>、
+              只读源 <code>referenceDir</code>{i18n.t("pages:index.s_21")}<code>workDir</code>；<br />
+              {i18n.t("pages:index.step3Read")}<code>agent-api/actions.json</code> / <code>README.md</code>{i18n.t("pages:index.step3After")}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              本机 Agent API 默认监听 127.0.0.1:18755；端口被占用会自动顺延，以 project.json 的 endpoint.baseUrl 为准。
+              {i18n.t(`pages:index.t_34`)}
             </Typography>
           </Box>
 
@@ -311,17 +310,17 @@ export function ReverseStudioPage() {
               onClick={() => setDiagnosticsOpen(!diagnosticsOpen)}
               sx={{ px: 1.5, py: 1, cursor: "pointer", display: "flex", alignItems: "center", gap: 1, bgcolor: "action.hover", "&:hover": { bgcolor: "action.selected" } }}
             >
-              <Typography variant="body2" sx={{ flex: 1, fontWeight: 600, color: "text.secondary" }}>诊断（执行端自检 · 通常不用展开）</Typography>
+              <Typography variant="body2" sx={{ flex: 1, fontWeight: 600, color: "text.secondary" }}>{i18n.t("pages:index.s_22")}</Typography>
               <ExpandMore sx={{ fontSize: 16, transform: diagnosticsOpen ? "rotate(180deg)" : "none", transition: "0.15s" }} />
             </Box>
             {diagnosticsOpen && (
               <Box sx={{ px: 1.5, py: 1.25, borderTop: "1px solid", borderColor: "divider" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
                   <Typography variant="overline" color="text.secondary" sx={{ flex: 1 }}>
-                    只读自检 · 不发模型、不改画布
+                    {i18n.t(`pages:index.t_35`)}
                   </Typography>
                   <Button size="small" variant="outlined" startIcon={probing ? <CircularProgress size={12} /> : <Refresh sx={{ fontSize: 15 }} />} disabled={probing} onClick={() => void runSelfCheck()}>
-                    {probing ? "自检中…" : "自检一次"}
+                    {probing ? i18n.t("pages:index.s_23") : i18n.t("pages:index.s_24")}
                   </Button>
                 </Box>
                 <SelfCheckRow
@@ -332,7 +331,7 @@ export function ReverseStudioPage() {
                   traceNote={probeTraceNote(probeOut)}
                 />
                 <Typography variant="caption" color="text.disabled" sx={{ display: "block", mt: 1 }}>
-                  自检只回答「现在发 canvas_ops 有没有人接住」。跨窗就位编排与开工前置闸门保留在内部模块，供其他入口调用。
+                  {i18n.t(`pages:index.t_36`)}
                 </Typography>
               </Box>
             )}

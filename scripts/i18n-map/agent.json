@@ -1,0 +1,10 @@
+{
+  "保存": "Save",
+  "保存成功": "Saved Successfully",
+  "同意，开始修复": "Agree, Start Repair",
+  "是否让 AI 助手自动修复环境问题？过程会修改远程服务器配置，需要 sudo 权限。": "Let the AI assistant automatically repair the environment issues? The process will modify the remote server configuration and requires sudo privileges.",
+  "暂不修复": "Don't Repair for Now",
+  "未知错误": "Unknown Error",
+  "检测到环境问题需要修复": "Environment Issues Detected That Need Repair",
+  "环境检测一切正常，无需修复。": "All environment checks are normal; no repair is needed."
+}

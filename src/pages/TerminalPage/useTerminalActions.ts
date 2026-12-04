@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
@@ -125,7 +126,7 @@ export function useTerminalActions({
     if (!activeTab) return;
     const isSsh = activeTab.connectionType === 'ssh' && !!activeTab.ssh;
     if (!isSsh && !activeCwd) {
-      notify(t('no_cwd') || '当前工作目录未知', 'warning');
+      notify(t('no_cwd') || i18n.t("pages:useTerminalActions.s_1"), 'warning');
       return;
     }
     const startTransfer = (paths: string[]) => {
@@ -139,7 +140,7 @@ export function useTerminalActions({
           password: activeTab.ssh.password,
         };
         // 大文件期间终端页没有进度 UI，先给一条"上传中"提示，完成/失败再补一条。
-        notify(t('upload_to_cwd_started', { count: paths.length }) || '正在上传…', 'info');
+        notify(t('upload_to_cwd_started', { count: paths.length }) || i18n.t("pages:useTerminalActions.s_2"), 'info');
         // 列远端目录拿现有文件名，逐个生成不冲突的远端名（report.pdf → report (1).pdf）。
         // 若列目录失败（权限/网络），降级为「无去重」上传，但必须明确告知用户，
         // 否则成功提示会掩盖「远端同名文件被静默覆盖」的风险。
@@ -150,11 +151,11 @@ export function useTerminalActions({
             return sftpUpload(ssh, paths, '.', newTransferId(), remoteNames);
           })
           .catch(() => {
-            notify(t('upload_dedup_failed') || '无法读取远端目录，已跳过同名去重，重名文件可能被覆盖', 'warning');
+            notify(t('upload_dedup_failed') || i18n.t("pages:useTerminalActions.s_3"), 'warning');
             return sftpUpload(ssh, paths, '.', newTransferId(), undefined);
           })
           .then(() => {
-            notify(t('upload_to_cwd_done') || '文件已传输到当前目录', 'success');
+            notify(t('upload_to_cwd_done') || i18n.t("pages:useTerminalActions.s_4"), 'success');
             // 实时反馈：广播远端目录已变化（dir='.'，由传输窗口换算成 home），
             // 已打开的 SFTP 窗口若在看该目录会自动重列——与窗口内上传同一通道。
             void emit('sftp-remote-changed', {
@@ -167,12 +168,12 @@ export function useTerminalActions({
           .catch((e) => notify(localizeBackendError(e), 'error'));
       } else {
         invoke('local_copy_files', { localPaths: paths, destDir: activeCwd })
-          .then(() => notify(t('upload_to_cwd_done') || '文件已复制到当前目录', 'success'))
+          .then(() => notify(t('upload_to_cwd_done') || i18n.t("pages:useTerminalActions.s_5"), 'success'))
           .catch((e) => notify(localizeBackendError(e), 'error'));
       }
     };
     const startPick = () => {
-      openFileDialog({ multiple: true, title: t('upload_to_cwd') || '上传到当前目录' })
+      openFileDialog({ multiple: true, title: t('upload_to_cwd') || i18n.t("pages:useTerminalActions.s_6") })
         .then((picked) => {
           if (!picked) return;
           const paths = Array.isArray(picked) ? picked : [picked];
@@ -191,7 +192,7 @@ export function useTerminalActions({
 
   const handleRevealCwd = useCallback(() => {
     if (!activeCwd) {
-      notify(t('no_cwd') || '当前工作目录未知', 'warning');
+      notify(t('no_cwd') || i18n.t("pages:useTerminalActions.s_7"), 'warning');
       return;
     }
     revealItemInDir(activeCwd).catch((e) => notify(localizeBackendError(e), 'error'));

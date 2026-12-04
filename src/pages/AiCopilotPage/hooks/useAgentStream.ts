@@ -5,6 +5,7 @@
  *
  * 从 AiCopilotPage/index.tsx 迁出，仅做代码搬迁。
  */
+import i18n from "../../../core/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { listen, emit } from '@tauri-apps/api/event';
@@ -219,7 +220,7 @@ export function useAgentStream({
       // 后端命令 panic 时 invoke Promise 永远不会 resolve/reject，
       // 必须靠此事件解除 loading，否则界面永远"思考中"。
       const msgId = streamingMsgIdRef.current;
-      const panicText = `❌ 后端内部错误（已恢复）：${event.payload.location || '未知位置'}`;
+      const panicText = i18n.t(`pages:useAgentStream.t_2`, { p0: event.payload.location || i18n.t('pages:useAgentStream.s_1') });
       if (msgId) {
         setMessages((prev) => prev.map((m) => m.id === msgId ? { ...m, content: panicText } : m));
       }
@@ -314,7 +315,7 @@ export function useAgentStream({
     setStreamingContent('');
     setStreamingReasoning('');
     setStreamingToolCalls([]);
-    longRunningDetectedRef.current = false; // 新对话重置检测标记
+    longRunningDetectedRef.current = false;  // 新对话重置检测标记
 
     try {
       await runAgent(boundAgentId, messageText.trim(), conversationId);
