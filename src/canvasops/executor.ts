@@ -49,6 +49,12 @@ export interface OpsRect {
 /** 组件的执行器视角形状（SceneComponent 的结构子集，避免 import 编辑器类型造成耦合） */
 export interface OpsComponent {
   id: string;
+  /**
+   * 组件专属代号（形如 "C-01"，全场景唯一、只增不复用）。
+   * 用户在画布悬浮看到它，向外部 AI 描述问题时直接报编号；
+   * `component_get` 的 id 参数同时接受 id 与 code（realCtx.getComponent 双解析）。
+   */
+  code?: string;
   type: string;
   name: string;
   transform: OpsRect & { rotation?: number; scale?: { x: number; y: number } };
@@ -1741,6 +1747,7 @@ function refsByDefinition(
 function brief(c: OpsComponent, withConfig = false): Record<string, unknown> {
   const out: Record<string, unknown> = {
     id: c.id,
+    code: c.code,
     type: c.type,
     name: c.name,
     transform: {
@@ -1802,6 +1809,7 @@ export const LAYER_TREE_MAX_ITEMS = 200;
 function compTreeRow(c: OpsComponent): Record<string, unknown> {
   return {
     id: c.id,
+    code: c.code,
     name: c.name,
     type: c.type,
     zIndex: c.zIndex ?? 0,
@@ -3316,7 +3324,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             ].filter((b) => ["navigate", "switchView", "navigateToScene"].includes(String(b.targetAction ?? ""))).length;
             const dualNavigation = hasDeclarativeNav && navBindingCount > 0;
             const row = {
-              id: c.id, type: c.type, name: c.name,
+              id: c.id, code: c.code, type: c.type, name: c.name,
               requiresInteraction, draggable,
               editorEvents: defEvents, editorActions: defActions,
               linkTypes, bindings: (c.bindings ?? []).length,
@@ -3397,6 +3405,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           walk(c.style, visual);
           return {
             id: c.id,
+            code: c.code,
             type: c.type,
             name: c.name,
             visible: c.visible !== false,

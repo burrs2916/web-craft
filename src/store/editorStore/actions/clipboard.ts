@@ -3,6 +3,8 @@ import type { EditorState, EditorActions } from "../types";
 import type { EditorSet, EditorGet } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
 import type { SceneComponent } from "../../../types/editor";
+import { nextComponentCode } from "../../../types/editor";
+import { allSceneComponents } from "./components";
 
 export function createClipboardActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "copySelected" | "pasteClipboard"> {
   return {
@@ -42,6 +44,8 @@ export function createClipboardActions(set: EditorSet, get: EditorGet): Pick<Edi
     const newComps: SceneComponent[] = state.clipboard.map((c: SceneComponent) => ({
       ...JSON.parse(JSON.stringify(c)),
       id: idMap.get(c.id)!,
+      // 代号不随粘贴走：剥离后在下方重新分配（编号只增不复用）
+      code: undefined,
       name: i18n.t(`store:clipboard.t_1`, { p0: c.name }),
       transform: {
         ...c.transform,
@@ -63,6 +67,8 @@ export function createClipboardActions(set: EditorSet, get: EditorGet): Pick<Edi
     get().pushHistory("add");
 
     set((draft: EditorState) => {
+      const scope = allSceneComponents(draft);
+      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps]);
       draft.components.push(...newComps);
       draft.selection.selectedIds = newComps.map(c => c.id);
       useDirtyStore.getState().markDirty();

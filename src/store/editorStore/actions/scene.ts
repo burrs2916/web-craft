@@ -3,7 +3,7 @@ import type { EditorSet, EditorGet } from "../shared";
 import { deepClone, DEFAULT_VIEWPORT } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
 import { generateResponsiveCSS } from "../../../editor/utils/responsiveCSS";
-import { createDefaultLayer } from "../../../types/editor";
+import { createDefaultLayer, ensureComponentCodes } from "../../../types/editor";
 import { createDefaultApiConfig } from "../../../types/scene";
 import { DEFAULT_CANVAS_CONFIG, normalizeCanvasConfig } from "../../../types/canvasConfig";
 import logger from "../../../utils/logger";
@@ -16,6 +16,8 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
     set((draft: EditorState) => {
       const layerIds = new Set(layers.map((l) => l.id));
       const validComponents = components.filter((c) => layerIds.has(c.layerId));
+      // 代号懒迁移：旧场景缺 code 的组件补号（已有 code 不动，外部 AI 引用保持稳定）
+      ensureComponentCodes(validComponents);
       draft.components = validComponents;
       draft.layers = layers;
       draft.selection = { selectedIds: [], hoveredId: null, isMultiSelect: false };
@@ -91,6 +93,8 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       activeViewId,
     });
     set((draft: EditorState) => {
+      // 代号懒迁移：跨所有视图 + 全局组件统一扫最大序号补号（元素是引用，合扫保证视图间不重号）
+      ensureComponentCodes(views.flatMap((v) => v.components ?? []).concat(globalComponents));
       draft.views = views;
       draft.globalComponents = globalComponents;
       draft.activeViewId = activeViewId;

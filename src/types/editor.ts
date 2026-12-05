@@ -261,6 +261,15 @@ export interface SceneComponent {
   type: string;
   name: string;
 
+  /**
+   * 组件专属代号（人类可读、全场景唯一，形如 "C-01"）。
+   * 用途：用户悬浮画布组件看到编号后，可直接向第三方 AI 描述"C-01 出了什么问题"，
+   * AI 用 canvas_ops `component_get {id:"C-01"}` 精确定位（realCtx.getComponent 支持 id/code 双解析）。
+   * 分配：创建/复制/粘贴时写入；旧场景 loadScene 时懒迁移补齐（ensureComponentCodes）。
+   * codegen 不消费本字段（纯编辑期/Agent 协作标识）。
+   */
+  code?: string;
+
   transform: Transform;
   layerId: string;
   zIndex: number;
@@ -768,6 +777,39 @@ export function createDefaultSceneComponent(
     parentId: parentId ?? null,
     children: [],
   };
+}
+
+/**
+ * 组件代号分配：扫现有 code 取最大序号 +1，形如 C-01、C-02 … C-99、C-100。
+ * 编号只增不复用（删除组件不回收号段），保证外部 AI 引用过的代号永不指向别的组件。
+ */
+export function nextComponentCode(existing: Array<{ code?: string }>): string {
+  let max = 0;
+  for (const c of existing) {
+    const m = /^C-(\d+)$/.exec(c.code ?? "");
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `C-${String(max + 1).padStart(2, "0")}`;
+}
+
+/**
+ * 懒迁移：给缺 code 的组件补号（旧场景 / 反推物化 / 粘贴等未走分配入口的路径）。
+ * 已有 code 原样保留 —— 迁移只补不改，外部 AI 引用过的代号稳定。
+ * 返回是否发生了变更（调用方据此决定要不要标脏）。
+ */
+export function ensureComponentCodes(components: SceneComponent[]): boolean {
+  const missing = components.filter((c) => !c.code);
+  if (missing.length === 0) return false;
+  let seq = 0;
+  for (const c of components) {
+    const m = /^C-(\d+)$/.exec(c.code ?? "");
+    if (m) seq = Math.max(seq, Number(m[1]));
+  }
+  for (const c of missing) {
+    seq += 1;
+    c.code = `C-${String(seq).padStart(2, "0")}`;
+  }
+  return true;
 }
 
 export function createDefaultLayer(

@@ -3,12 +3,35 @@ import type { EditorState, EditorActions } from "../types";
 import type { EditorSet, EditorGet } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
 import { componentRegistry } from "../../../editor/registry";
-import { createDefaultSceneComponent, getLayerDescendants } from "../../../types/editor";
+import { createDefaultSceneComponent, getLayerDescendants, nextComponentCode } from "../../../types/editor";
 import type { SceneComponent } from "../../../types/editor";
 
 let _configHistoryTimer: ReturnType<typeof setTimeout> | null = null;
 let _transformHistoryTimer: ReturnType<typeof setTimeout> | null = null;
 const TRANSFORM_HISTORY_DELAY = 400;
+
+/**
+ * 代号分配的扫描范围 = 全场景（活动视图 + 其余视图 + 全局组件），按 id 去重。
+ * 只扫活动视图会跨视图重号：视图 A 已有 C-04 时在视图 B 加件又分到 C-04，
+ * 外部 AI 报 "C-04" 就有两个候选。活动视图的 draft.components 与
+ * views[active].components 通常是同一引用，去重后不会重复计数。
+ */
+export function allSceneComponents(draft: EditorState): SceneComponent[] {
+  const seen = new Set<string>();
+  const out: SceneComponent[] = [];
+  const push = (list: SceneComponent[] | undefined) => {
+    for (const c of list ?? []) {
+      if (!seen.has(c.id)) {
+        seen.add(c.id);
+        out.push(c);
+      }
+    }
+  };
+  push(draft.components);
+  for (const v of draft.views ?? []) push(v.components);
+  push(draft.globalComponents);
+  return out;
+}
 
 export function createComponentActions(set: EditorSet, get: EditorGet): Pick<EditorActions, "addComponent" | "removeComponent" | "updateComponent" | "updateComponentTransform" | "updateComponentConfig" | "updateComponentConfigPatch" | "batchUpdateComponent" | "applyRealtimeData" | "moveComponentToLayer" | "reorderComponent" | "duplicateComponent" | "getComponentsByLayer" | "getComponent" | "reparentComponent"> {
   return {
@@ -60,6 +83,7 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
         .filter((c: SceneComponent) => c.layerId === targetLayerId)
         .reduce((max: number, c: SceneComponent) => Math.max(max, c.zIndex), 0);
       component.zIndex = maxZ + 1;
+      component.code = nextComponentCode(allSceneComponents(draft));
       draft.components.push(component);
         
       // If has parent, add to parent's children array
@@ -90,6 +114,7 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
           child.transform.width = contentW;
           child.transform.height = height;
           child.config = JSON.parse(JSON.stringify({ ...childDef.defaultConfig, ...tpl.config }));
+          child.code = nextComponentCode(allSceneComponents(draft));
           draft.components.push(child);
           if (!component.children) component.children = [];
           component.children.push(child.id);
@@ -347,6 +372,8 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
     const newComps: SceneComponent[] = subtree.map(c => ({
       ...JSON.parse(JSON.stringify(c)),
       id: idMap.get(c.id)!,
+      // 代号不随复制走：剥离后在下方按场景现状重新分配（编号只增不复用）
+      code: undefined,
       name: c.id === id ? i18n.t(`store:components.t_1`, { p0: c.name }) : c.name,
       transform: {
         ...c.transform,
@@ -360,6 +387,8 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
     get().pushHistory("add");
 
     set((draft: EditorState) => {
+      const scope = allSceneComponents(draft);
+      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps]);
       draft.components.push(...newComps);
       draft.selection.selectedIds = [newComps[0].id];
       useDirtyStore.getState().markDirty();

@@ -620,6 +620,54 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
           <ComponentFrame frameConfig={component.config?.frame as Record<string, unknown> | undefined} componentId={component.id} width={width} height={height} />
         </Box>
 
+        {/* 悬浮时显示组件信息（专属代号 + 名称 + 类型）——
+            用户悬浮看到编号（如 C-01）后，可直接向第三方 AI 描述"C-01 出了什么问题"，
+            AI 用 canvas_ops component_get {id:"C-01"} 精确定位（id/code 双解析）。
+            选中标签仍在下方（top -22），本浮层在选中态上移到 -44 避免重叠。 */}
+        {!previewMode && isHovered && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: isSelected ? -44 : -22,
+              left: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: 0.75,
+              fontSize: 11,
+              color: "#fff",
+              backgroundColor: "rgba(33,33,33,0.92)",
+              px: 0.75,
+              py: 0.25,
+              borderRadius: 0.5,
+              whiteSpace: "nowrap",
+              maxWidth: width,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              pointerEvents: "none",
+              zIndex: 6,
+            }}
+          >
+            {component.code && (
+              <Box
+                component="span"
+                sx={{
+                  fontWeight: 700,
+                  color: "#ffd54f",
+                  fontFamily: "ui-monospace, monospace",
+                }}
+              >
+                {component.code}
+              </Box>
+            )}
+            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+              {component.name}
+            </Box>
+            <Box component="span" sx={{ color: "rgba(255,255,255,0.55)", fontSize: 10 }}>
+              {component.type}
+            </Box>
+          </Box>
+        )}
+
         {/* 选中时显示组件名称 */}
         {!previewMode && isSelected && (
           <Box

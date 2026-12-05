@@ -68,6 +68,7 @@ export interface CanvasOpsHostProps {
 function toOps(c: SceneComponent): OpsComponent {
   return {
     id: c.id,
+    code: c.code,
     type: c.type,
     name: c.name,
     transform: {
@@ -352,7 +353,13 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
     },
     getComponent: (id) => {
       const found = st().getComponent(id);
-      return found ? toOps(found) : undefined;
+      if (found) return toOps(found);
+      // id/code 双解析：外部 AI 报组件代号（用户悬浮看到的 "C-01"）也能精确定位。
+      // 优先精确 id，再按 code 大小写不敏感匹配 —— component_get/update/remove 等
+      // 所有走 ctx.getComponent 的 action 都因此同时接受代号。
+      const needle = id.trim().toUpperCase();
+      const byCode = (st().components ?? []).find((c) => c.code?.toUpperCase() === needle);
+      return byCode ? toOps(byCode) : undefined;
     },
     // 刀 47C：活动视图的图层树原料。state.layers 就是活动视图的层（switchView 时从视图装载，
     // scene.ts:141），这里只做窄映射 —— 形状见 layerToOps。
