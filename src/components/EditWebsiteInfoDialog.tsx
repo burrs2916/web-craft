@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useState, useEffect, useCallback } from 'react';
 import {
   Dialog,
@@ -225,14 +226,14 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>编辑网站信息</DialogTitle>
+      <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("components:EditWebsiteInfoDialog.s_1")}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: '20px !important' }}>
           {/* 网站名称 */}
           <FloatingLabelField
-            label="网站名称"
+            label={i18n.t("components:EditWebsiteInfoDialog.s_2")}
             value={name}
             onChange={setName}
-            placeholder="网站的中文名称"
+            placeholder={i18n.t("components:EditWebsiteInfoDialog.s_3")}
             autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !saving) void handleSubmit();
@@ -241,10 +242,10 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
 
           {/* 英文标识（项目名）：与代码模板名彻底解耦，用户自定义 */}
           <FloatingLabelField
-            label="英文名称（项目标识）"
+            label={i18n.t("components:EditWebsiteInfoDialog.s_4")}
             value={slug}
             onChange={setSlug}
-            placeholder="英文标识，如 my-website（留空沿用名称）"
+            placeholder={i18n.t("components:EditWebsiteInfoDialog.s_5")}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !saving) void handleSubmit();
             }}
@@ -252,10 +253,10 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
 
           {/* 网站描述 */}
           <FloatingLabelField
-            label="网站描述"
+            label={i18n.t("components:EditWebsiteInfoDialog.s_6")}
             value={description}
             onChange={setDescription}
-            placeholder="简单描述这个网站是做什么的"
+            placeholder={i18n.t("components:EditWebsiteInfoDialog.s_7")}
             multiline
             rows={2}
           />
@@ -263,7 +264,7 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
           {/* 代码模板回显（只读单卡；新建对话框是四选一，严格区分） */}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
-              代码模板（创建时已锁定，不可更改）
+              {i18n.t(`components:EditWebsiteInfoDialog.t_11`)}
             </Typography>
             <Box
               sx={{
@@ -303,17 +304,17 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
                   </Typography>
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                  {lockedFramework ? '已锁定 · 预览/发布固定使用此模板' : '未显式锁定 · 默认按此模板生成'}
+                  {lockedFramework ? i18n.t("components:EditWebsiteInfoDialog.s_8") : i18n.t("components:EditWebsiteInfoDialog.s_9")}
                 </Typography>
               </Box>
-              {!lockedFramework && <Chip size="small" label="默认" sx={{ fontSize: 10, height: 20 }} />}
+              {!lockedFramework && <Chip size="small" label={i18n.t("components:EditWebsiteInfoDialog.s_10")} sx={{ fontSize: 10, height: 20 }} />}
             </Box>
           </Box>
 
           {/* 封面预览 */}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
-              封面预览
+              {i18n.t(`components:EditWebsiteInfoDialog.t_12`)}
             </Typography>
             <Box
               sx={{
@@ -330,7 +331,7 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
           {/* 渐变封面选择 */}
           <Box>
             <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>
-              选择配色
+              {i18n.t(`components:EditWebsiteInfoDialog.t_13`)}
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {COVER_GRADIENTS.map((g) => (
@@ -360,7 +361,7 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} size="small" disabled={saving}>
-          取消
+          {i18n.t(`components:EditWebsiteInfoDialog.t_14`)}
         </Button>
         <Button
           onClick={() => void handleSubmit()}
@@ -369,7 +370,7 @@ export function EditWebsiteInfoDialog({ open, scene, onClose, onSaved }: EditWeb
           disabled={saving || !name.trim()}
           startIcon={saving ? <CircularProgress size={14} color="inherit" /> : null}
         >
-          保存
+          {i18n.t(`components:EditWebsiteInfoDialog.t_15`)}
         </Button>
       </DialogActions>
     </Dialog>

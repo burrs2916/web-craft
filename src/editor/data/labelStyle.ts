@@ -19,6 +19,7 @@
  * - 星号色默认 #f44336，与表单族其它控件的默认 errorColor 一致。
  */
 
+import i18n from "../../core/i18n";
 import type { CssDecls } from "./cssDecls";
 import { STAGE_ALIGN_DEFAULT, STAGE_VALIGN_DEFAULT } from "./scaleFit";
 import { SHAPE_RADIUS } from "./fieldStyle";
@@ -102,7 +103,7 @@ export function resolveLabelStyle(c: Record<string, unknown>): LabelStyle {
     ? (rawDeco as LabelStyle["textDecoration"])
     : "none";
   return {
-    text: String(c.text ?? "标签"),
+    text: String(c.text ?? i18n.t("editor:labelStyle.s_1")),
     suffix: String(c.suffix ?? ""),
     required: c.required === true,
     textColor: String(c.textColor ?? "") || "#333333",

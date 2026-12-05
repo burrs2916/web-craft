@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -79,7 +80,7 @@ function fmtStepSummary(step: TaskStep): string {
     case 'delay':
       return `sleep ${step.seconds ?? 0}s`;
     case 'deploy':
-      return `部署站点 ${step.siteId ?? ''}`;
+      return i18n.t(`components:TaskEditor.t_1`, { p0: step.siteId ?? '' });
     default:
       return '';
   }
@@ -211,7 +212,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
   const duplicateStep = (index: number) => {
     setSteps((s) => {
       const original = s[index];
-      const copy: TaskStep = { ...original, id: newStepId(), name: `${original.name} 副本` };
+      const copy: TaskStep = { ...original, id: newStepId(), name: i18n.t(`components:TaskEditor.t_2`, { p0: original.name }) };
       const next = [...s];
       next.splice(index + 1, 0, copy);
       return next;
@@ -417,27 +418,27 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
               <MenuItem onClick={() => addStepFromTemplate('local_shell')}>
                 <TerminalWindowIcon size={16} style={{ marginRight: 8 }} /> 本地命令
               </MenuItem>
-              <MenuItem onClick={() => addStepFromTemplate('sftp_transfer', { direction: 'upload', name: 'SFTP 上传文件' })}>
+              <MenuItem onClick={() => addStepFromTemplate('sftp_transfer', { direction: 'upload', name: i18n.t("components:TaskEditor.name_3") })}>
                 <ArrowsLeftRightIcon size={16} style={{ marginRight: 8 }} /> SFTP 上传
               </MenuItem>
-              <MenuItem onClick={() => addStepFromTemplate('sftp_transfer', { direction: 'download', name: 'SFTP 下载文件' })}>
+              <MenuItem onClick={() => addStepFromTemplate('sftp_transfer', { direction: 'download', name: i18n.t("components:TaskEditor.name_4") })}>
                 <ArrowsLeftRightIcon size={16} style={{ marginRight: 8 }} /> SFTP 下载
               </MenuItem>
-              <MenuItem onClick={() => addStepFromTemplate('delay', { seconds: 5, name: '等待 5 秒' })}>
+              <MenuItem onClick={() => addStepFromTemplate('delay', { seconds: 5, name: i18n.t("components:TaskEditor.name_5") })}>
                 <HourglassIcon size={16} style={{ marginRight: 8 }} /> 延时等待
               </MenuItem>
-              <MenuItem onClick={() => addStepFromTemplate('local_build', { timeoutSecs: 600, name: '本地构建（绑定项目）' })}>
+              <MenuItem onClick={() => addStepFromTemplate('local_build', { timeoutSecs: 600, name: i18n.t("components:TaskEditor.name_6") })}>
                 <CpuIcon size={16} style={{ marginRight: 8 }} /> 本地构建
               </MenuItem>
               {sites.length > 0 && (
-                <MenuItem onClick={() => addStepFromTemplate('deploy', { siteId: sites[0]?.id, name: '部署站点' })}>
+                <MenuItem onClick={() => addStepFromTemplate('deploy', { siteId: sites[0]?.id, name: i18n.t("components:TaskEditor.name_7") })}>
                   <RocketLaunchIcon size={16} style={{ marginRight: 8 }} /> 部署站点
                 </MenuItem>
               )}
-              <MenuItem onClick={() => addStepFromTemplate('http', { httpMethod: 'GET', name: 'HTTP 请求' })}>
+              <MenuItem onClick={() => addStepFromTemplate('http', { httpMethod: 'GET', name: i18n.t("components:TaskEditor.name_8") })}>
                 <GlobeIcon size={16} style={{ marginRight: 8 }} /> HTTP 请求
               </MenuItem>
-              <MenuItem onClick={() => addStepFromTemplate('agent_task', { timeoutSecs: 1800, name: 'AI 助手执行' })}>
+              <MenuItem onClick={() => addStepFromTemplate('agent_task', { timeoutSecs: 1800, name: i18n.t("components:TaskEditor.name_9") })}>
                 <RobotIcon size={16} style={{ marginRight: 8 }} /> AI 助手执行
               </MenuItem>
               <Divider sx={{ my: 0.5 }} />
@@ -494,7 +495,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
                       </Typography>
                     </Box>
                     <Box sx={{ order: 4, display: 'flex', gap: 0.5 }}>
-                      <IconButton size="small" title="复制步骤" onClick={() => duplicateStep(i)}>
+                      <IconButton size="small" title={i18n.t("components:TaskEditor.s_10")} onClick={() => duplicateStep(i)}>
                         <CopyIcon size={16} />
                       </IconButton>
                       <IconButton size="small" title={t('editor.editStep')} onClick={() => setEditingStep({ ...s })}>
@@ -548,13 +549,13 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle sx={{ pb: 1 }}>从脚本库选择</DialogTitle>
+        <DialogTitle sx={{ pb: 1 }}>{i18n.t("components:TaskEditor.s_11")}</DialogTitle>
         <DialogContent dividers sx={{ p: 0 }}>
           <Box sx={{ p: 1.5, pb: 1, position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 1 }}>
             <TextField
               size="small"
               fullWidth
-              placeholder="搜索脚本..."
+              placeholder={i18n.t("components:TaskEditor.s_12")}
               value={scriptSearch}
               onChange={(e) => setScriptSearch(e.target.value)}
             />
@@ -596,7 +597,7 @@ export function TaskEditor({ open, task, connections, sites, scripts, onClose, o
               ))}
             {scripts.filter((s) => !scriptSearch || s.name.includes(scriptSearch) || (s.description || '').includes(scriptSearch)).length === 0 && (
               <Box sx={{ p: 3, textAlign: 'center', color: 'text.secondary', fontSize: 12 }}>
-                没有找到匹配的脚本
+                {i18n.t(`components:TaskEditor.t_13`)}
               </Box>
             )}
           </Box>

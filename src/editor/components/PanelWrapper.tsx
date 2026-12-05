@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
@@ -64,7 +65,7 @@ export function PanelWrapper({
             gap: 0.5,
           }}
         >
-          <Tooltip title="展开" placement={position === "left" ? "right" : "left"}>
+          <Tooltip title={i18n.t("editor:PanelWrapper.s_1")} placement={position === "left" ? "right" : "left"}>
             <IconButton
               size="small"
               onClick={onToggle}
@@ -91,7 +92,7 @@ export function PanelWrapper({
       ) : (
         <>
           {children}
-          <Tooltip title="收起" placement={position === "left" ? "right" : "left"}>
+          <Tooltip title={i18n.t("editor:PanelWrapper.s_2")} placement={position === "left" ? "right" : "left"}>
             <IconButton
               size="small"
               onClick={onToggle}

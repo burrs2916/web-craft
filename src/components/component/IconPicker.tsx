@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import React, { useState, useEffect, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -73,93 +74,93 @@ export const ICON_CATEGORIES: Array<{
   items: Array<{ key: string; label: string; Icon: React.ComponentType<any> }>;
 }> = [
   {
-    label: "通用",
+    label: i18n.t("components:IconPicker.label_1"),
     items: [
-      { key: "folder", label: "文件夹", Icon: FolderIcon },
-      { key: "category", label: "分类", Icon: CategoryIcon },
-      { key: "widgets", label: "组件", Icon: WidgetsIcon },
-      { key: "extension", label: "扩展", Icon: ExtensionIcon },
-      { key: "settings", label: "设置", Icon: SettingsIcon },
-      { key: "dashboard", label: "仪表盘", Icon: DashboardIcon },
-      { key: "layers", label: "图层", Icon: LayersIcon },
-      { key: "grid_on", label: "网格", Icon: GridOnIcon },
-      { key: "search", label: "搜索", Icon: SearchIcon },
-      { key: "add", label: "添加", Icon: AddIcon },
-      { key: "edit", label: "编辑", Icon: EditIcon },
-      { key: "delete", label: "删除", Icon: DeleteIcon },
-      { key: "refresh", label: "刷新", Icon: RefreshIcon },
-      { key: "check", label: "确认", Icon: CheckIcon },
-      { key: "check_circle", label: "完成", Icon: CheckCircleIcon },
-      { key: "info", label: "信息", Icon: InfoIcon },
-      { key: "warning", label: "警告", Icon: WarningIcon },
-      { key: "error", label: "错误", Icon: ErrorIcon },
-      { key: "help", label: "帮助", Icon: HelpIcon },
-      { key: "star", label: "收藏", Icon: StarIcon },
-      { key: "visibility", label: "可见", Icon: VisibilityIcon },
-      { key: "close", label: "关闭", Icon: CloseIcon },
-      { key: "arrow_back", label: "后退", Icon: ArrowBackIcon },
-      { key: "arrow_forward", label: "前进", Icon: ArrowForwardIcon },
+      { key: "folder", label: i18n.t("components:IconPicker.label_2"), Icon: FolderIcon },
+      { key: "category", label: i18n.t("components:IconPicker.label_3"), Icon: CategoryIcon },
+      { key: "widgets", label: i18n.t("components:IconPicker.label_4"), Icon: WidgetsIcon },
+      { key: "extension", label: i18n.t("components:IconPicker.label_5"), Icon: ExtensionIcon },
+      { key: "settings", label: i18n.t("components:IconPicker.label_6"), Icon: SettingsIcon },
+      { key: "dashboard", label: i18n.t("components:IconPicker.label_7"), Icon: DashboardIcon },
+      { key: "layers", label: i18n.t("components:IconPicker.label_8"), Icon: LayersIcon },
+      { key: "grid_on", label: i18n.t("components:IconPicker.label_9"), Icon: GridOnIcon },
+      { key: "search", label: i18n.t("components:IconPicker.label_10"), Icon: SearchIcon },
+      { key: "add", label: i18n.t("components:IconPicker.label_11"), Icon: AddIcon },
+      { key: "edit", label: i18n.t("components:IconPicker.label_12"), Icon: EditIcon },
+      { key: "delete", label: i18n.t("components:IconPicker.label_13"), Icon: DeleteIcon },
+      { key: "refresh", label: i18n.t("components:IconPicker.label_14"), Icon: RefreshIcon },
+      { key: "check", label: i18n.t("components:IconPicker.label_15"), Icon: CheckIcon },
+      { key: "check_circle", label: i18n.t("components:IconPicker.label_16"), Icon: CheckCircleIcon },
+      { key: "info", label: i18n.t("components:IconPicker.label_17"), Icon: InfoIcon },
+      { key: "warning", label: i18n.t("components:IconPicker.label_18"), Icon: WarningIcon },
+      { key: "error", label: i18n.t("components:IconPicker.label_19"), Icon: ErrorIcon },
+      { key: "help", label: i18n.t("components:IconPicker.label_20"), Icon: HelpIcon },
+      { key: "star", label: i18n.t("components:IconPicker.label_21"), Icon: StarIcon },
+      { key: "visibility", label: i18n.t("components:IconPicker.label_22"), Icon: VisibilityIcon },
+      { key: "close", label: i18n.t("components:IconPicker.label_23"), Icon: CloseIcon },
+      { key: "arrow_back", label: i18n.t("components:IconPicker.label_24"), Icon: ArrowBackIcon },
+      { key: "arrow_forward", label: i18n.t("components:IconPicker.label_25"), Icon: ArrowForwardIcon },
     ],
   },
   {
-    label: "数据可视化",
+    label: i18n.t("components:IconPicker.label_26"),
     items: [
-      { key: "bar_chart", label: "柱状图", Icon: BarChartIcon },
-      { key: "insert_chart", label: "插入图表", Icon: InsertChartIcon },
-      { key: "pie_chart", label: "饼图", Icon: PieChartIcon },
-      { key: "show_chart", label: "折线图", Icon: ShowChartIcon },
-      { key: "timeline", label: "时间线", Icon: TimelineIcon },
-      { key: "bubble_chart", label: "气泡图", Icon: BubbleChartIcon },
-      { key: "scatter_plot", label: "散点图", Icon: ScatterPlotIcon },
-      { key: "donut_large", label: "环形图", Icon: DonutLargeIcon },
-      { key: "stacked_bar_chart", label: "堆叠图", Icon: StackedBarChartIcon },
-      { key: "waterfall_chart", label: "瀑布图", Icon: WaterfallChartIcon },
-      { key: "table_chart", label: "表格", Icon: TableChartIcon },
-      { key: "speed", label: "仪表", Icon: SpeedIcon },
+      { key: "bar_chart", label: i18n.t("components:IconPicker.label_27"), Icon: BarChartIcon },
+      { key: "insert_chart", label: i18n.t("components:IconPicker.label_28"), Icon: InsertChartIcon },
+      { key: "pie_chart", label: i18n.t("components:IconPicker.label_29"), Icon: PieChartIcon },
+      { key: "show_chart", label: i18n.t("components:IconPicker.label_30"), Icon: ShowChartIcon },
+      { key: "timeline", label: i18n.t("components:IconPicker.label_31"), Icon: TimelineIcon },
+      { key: "bubble_chart", label: i18n.t("components:IconPicker.label_32"), Icon: BubbleChartIcon },
+      { key: "scatter_plot", label: i18n.t("components:IconPicker.label_33"), Icon: ScatterPlotIcon },
+      { key: "donut_large", label: i18n.t("components:IconPicker.label_34"), Icon: DonutLargeIcon },
+      { key: "stacked_bar_chart", label: i18n.t("components:IconPicker.label_35"), Icon: StackedBarChartIcon },
+      { key: "waterfall_chart", label: i18n.t("components:IconPicker.label_36"), Icon: WaterfallChartIcon },
+      { key: "table_chart", label: i18n.t("components:IconPicker.label_37"), Icon: TableChartIcon },
+      { key: "speed", label: i18n.t("components:IconPicker.label_38"), Icon: SpeedIcon },
     ],
   },
   {
-    label: "地图与空间",
+    label: i18n.t("components:IconPicker.label_39"),
     items: [
-      { key: "map", label: "地图", Icon: MapIcon },
-      { key: "architecture", label: "CAD图纸", Icon: ArchitectureIcon },
-      { key: "wallpaper", label: "蓝图", Icon: WallpaperIcon },
-      { key: "public", label: "地球", Icon: PublicIcon },
-      { key: "whatshot", label: "热力图", Icon: WhatshotIcon },
-      { key: "layers", label: "图层", Icon: LayersIcon },
-      { key: "view_in_ar", label: "3D视图", Icon: ViewInArIcon },
+      { key: "map", label: i18n.t("components:IconPicker.label_40"), Icon: MapIcon },
+      { key: "architecture", label: i18n.t("components:IconPicker.label_41"), Icon: ArchitectureIcon },
+      { key: "wallpaper", label: i18n.t("components:IconPicker.label_42"), Icon: WallpaperIcon },
+      { key: "public", label: i18n.t("components:IconPicker.label_43"), Icon: PublicIcon },
+      { key: "whatshot", label: i18n.t("components:IconPicker.label_44"), Icon: WhatshotIcon },
+      { key: "layers", label: i18n.t("components:IconPicker.label_45"), Icon: LayersIcon },
+      { key: "view_in_ar", label: i18n.t("components:IconPicker.label_46"), Icon: ViewInArIcon },
     ],
   },
   {
-    label: "媒体与内容",
+    label: i18n.t("components:IconPicker.label_47"),
     items: [
-      { key: "text_fields", label: "文本", Icon: TextFieldsIcon },
-      { key: "image", label: "图片", Icon: ImageIcon },
-      { key: "crop_square", label: "形状", Icon: CropSquareIcon },
-      { key: "videocam", label: "视频", Icon: VideocamIcon },
-      { key: "music_note", label: "音乐", Icon: MusicNoteIcon },
-      { key: "palette", label: "调色板", Icon: PaletteIcon },
-      { key: "auto_awesome", label: "特效", Icon: AutoAwesomeIcon },
-      { key: "timer", label: "计时器", Icon: TimerIcon },
+      { key: "text_fields", label: i18n.t("components:IconPicker.label_48"), Icon: TextFieldsIcon },
+      { key: "image", label: i18n.t("components:IconPicker.label_49"), Icon: ImageIcon },
+      { key: "crop_square", label: i18n.t("components:IconPicker.label_50"), Icon: CropSquareIcon },
+      { key: "videocam", label: i18n.t("components:IconPicker.label_51"), Icon: VideocamIcon },
+      { key: "music_note", label: i18n.t("components:IconPicker.label_52"), Icon: MusicNoteIcon },
+      { key: "palette", label: i18n.t("components:IconPicker.label_53"), Icon: PaletteIcon },
+      { key: "auto_awesome", label: i18n.t("components:IconPicker.label_54"), Icon: AutoAwesomeIcon },
+      { key: "timer", label: i18n.t("components:IconPicker.label_55"), Icon: TimerIcon },
     ],
   },
   {
-    label: "文件与传输",
+    label: i18n.t("components:IconPicker.label_56"),
     items: [
-      { key: "upload", label: "上传", Icon: UploadIcon },
-      { key: "download", label: "下载", Icon: DownloadIcon },
+      { key: "upload", label: i18n.t("components:IconPicker.label_57"), Icon: UploadIcon },
+      { key: "download", label: i18n.t("components:IconPicker.label_58"), Icon: DownloadIcon },
     ],
   },
 ];
 
 const EMOJI_CATEGORIES: Array<{ label: string; items: string[] }> = [
-  { label: "身份认证", items: ["🔑", "🚪", "🔄", "✅", "👤", "🛡️", "🔒", "🔓", "🔐", "🔏", "📜", "🪪", "🗝️"] },
-  { label: "系统工具", items: ["⚙️", "🔧", "📊", "📈", "📉", "📋", "📁", "📂", "🗂️", "📅", "📆", "⏰", "⏱️", "🔔", "📢", "📣"] },
-  { label: "通信信息", items: ["📧", "💬", "📱", "💻", "🌐", "📡", "🔔", "📌", "📮", "✉️", "💌", "📨", "📤", "📥", "📫", "📪"] },
-  { label: "商务机构", items: ["🏢", "🏬", "🏦", "🏪", "🏭", "🏛️", "🏠", "🏗️", "🏘️", "🏨", "🏫", "🏬", "🏭"] },
-  { label: "目标用户", items: ["🎯", "👥", "👤", "👨‍💼", "👩‍💼", "👨‍💻", "👩‍💻", "👨‍🎨", "👩‍🎨", "👨‍🔬", "👩‍🔬", "👨‍🏫", "👩‍🏫", "👨‍⚕️", "👩‍⚕️", "👨‍🚀"] },
-  { label: "自然物品", items: ["🌟", "⭐", "☀️", "🌤️", "⛅", "🌥️", "☁️", "🌦️", "🌧️", "⛈️", "🌩️", "🌪️", "🌫️", "🌬️", "🌀", "🌈"] },
-  { label: "手势动作", items: ["👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👋", "🖐️", "✋", "🖖", "👏", "🙌", "👐", "🤲"] },
+  { label: i18n.t("components:IconPicker.label_59"), items: ["🔑", "🚪", "🔄", "✅", "👤", "🛡️", "🔒", "🔓", "🔐", "🔏", "📜", "🪪", "🗝️"] },
+  { label: i18n.t("components:IconPicker.label_60"), items: ["⚙️", "🔧", "📊", "📈", "📉", "📋", "📁", "📂", "🗂️", "📅", "📆", "⏰", "⏱️", "🔔", "📢", "📣"] },
+  { label: i18n.t("components:IconPicker.label_61"), items: ["📧", "💬", "📱", "💻", "🌐", "📡", "🔔", "📌", "📮", "✉️", "💌", "📨", "📤", "📥", "📫", "📪"] },
+  { label: i18n.t("components:IconPicker.label_62"), items: ["🏢", "🏬", "🏦", "🏪", "🏭", "🏛️", "🏠", "🏗️", "🏘️", "🏨", "🏫", "🏬", "🏭"] },
+  { label: i18n.t("components:IconPicker.label_63"), items: ["🎯", "👥", "👤", "👨‍💼", "👩‍💼", "👨‍💻", "👩‍💻", "👨‍🎨", "👩‍🎨", "👨‍🔬", "👩‍🔬", "👨‍🏫", "👩‍🏫", "👨‍⚕️", "👩‍⚕️", "👨‍🚀"] },
+  { label: i18n.t("components:IconPicker.label_64"), items: ["🌟", "⭐", "☀️", "🌤️", "⛅", "🌥️", "☁️", "🌦️", "🌧️", "⛈️", "🌩️", "🌪️", "🌫️", "🌬️", "🌀", "🌈"] },
+  { label: i18n.t("components:IconPicker.label_65"), items: ["👍", "👎", "👌", "✌️", "🤞", "🤟", "🤘", "🤙", "👋", "🖐️", "✋", "🖖", "👏", "🙌", "👐", "🤲"] },
 ];
 
 /**
@@ -363,7 +364,7 @@ export function IconPicker({
     }
     if (value.startsWith("custom-")) {
       const icon = customIcons.find((i) => i.id === value.replace("custom-", ""));
-      return icon?.name || "自定义图标";
+      return icon?.name || i18n.t("components:IconPicker.s_66");
     }
     // data URL / 网络图片：绝不渲染原始字符串（几 KB base64 会拖爆面板）
     if (/^data:image\//i.test(value)) return "自定义图片（上传）";
@@ -390,10 +391,10 @@ export function IconPicker({
    * custom- 值显示图标名；data:/https: 显示形态描述；其余短值原样展示。
    */
   const getValueSummary = (): string => {
-    if (!value) return "未设置";
+    if (!value) return i18n.t("components:IconPicker.s_67");
     if (value.startsWith("custom-")) {
       const icon = customIcons.find((i) => i.id === value.replace("custom-", ""));
-      return icon?.name || "自定义图标";
+      return icon?.name || i18n.t("components:IconPicker.s_68");
     }
     if (/^data:image\//i.test(value)) return "自定义图片（上传）";
     if (/^https?:\/\//i.test(value)) return "网络图片";
@@ -427,7 +428,7 @@ export function IconPicker({
     <Box>
       {!hideCaption && (
         <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary", mb: 0.5, display: "block" }}>
-          图标
+          {i18n.t(`components:IconPicker.t_72`)}
         </Typography>
       )}
       {/* 当前选中预览 + 重置（内嵌模式隐藏，外层触发行已展示） */}
@@ -468,7 +469,7 @@ export function IconPicker({
             </Typography>
           </Box>
           {value !== defaultValue && (
-            <Tooltip title="恢复默认图标">
+            <Tooltip title={i18n.t("components:IconPicker.s_69")}>
               <IconButton size="small" onClick={() => onChange(defaultValue)} sx={{ p: 0.5 }}>
                 <RestartAltIcon sx={{ fontSize: 14 }} />
               </IconButton>
@@ -490,7 +491,7 @@ export function IconPicker({
           startIcon={<CloseIcon sx={{ fontSize: 13 }} />}
           sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 10, mb: 0.5, minHeight: 22, py: 0 }}
         >
-          清除图标
+          {i18n.t(`components:IconPicker.t_73`)}
         </Button>
       )}
 
@@ -498,7 +499,7 @@ export function IconPicker({
       <TextField
         size="small"
         fullWidth
-        placeholder="搜索图标名称或关键词..."
+        placeholder={i18n.t("components:IconPicker.s_70")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         sx={{ mb: 1, "& .MuiInputBase-input": { fontSize: 11, py: 0.5 } }}
@@ -526,7 +527,7 @@ export function IconPicker({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
             <SearchIcon sx={{ fontSize: 11, color: "text.secondary" }} />
             <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-              搜索结果（{searchResults.material.length + searchResults.emoji.length}）
+              {i18n.t(`components:IconPicker.t_74`, { p0: searchResults.material.length + searchResults.emoji.length })}
             </Typography>
           </Box>
           <Box
@@ -592,7 +593,7 @@ export function IconPicker({
             ))}
             {searchResults.material.length === 0 && searchResults.emoji.length === 0 && (
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.disabled", gridColumn: `span ${recentCols(compact)}`, textAlign: "center", py: 1 }}>
-                未找到匹配图标
+                {i18n.t(`components:IconPicker.t_75`)}
               </Typography>
             )}
           </Box>
@@ -605,7 +606,7 @@ export function IconPicker({
           <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 0.5 }}>
             <HistoryIcon sx={{ fontSize: 11, color: "text.secondary" }} />
             <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-              最近使用
+              {i18n.t(`components:IconPicker.t_76`)}
             </Typography>
           </Box>
           <Box
@@ -668,7 +669,7 @@ export function IconPicker({
       >
         <Tab label="Emoji" />
         <Tab label="Material" />
-        <Tab label="自定义" />
+        <Tab label={i18n.t("components:IconPicker.s_71")} />
       </Tabs>
       )}
 

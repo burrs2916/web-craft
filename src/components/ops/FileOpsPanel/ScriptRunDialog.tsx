@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -74,7 +75,7 @@ export function ScriptRunDialog({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {activeScript && (
             <Chip
-              label={activeScript.dangerLevel === 'safe' ? '安全' : activeScript.dangerLevel === 'careful' ? '谨慎' : '危险'}
+              label={activeScript.dangerLevel === 'safe' ? i18n.t("components:ScriptRunDialog.s_1") : activeScript.dangerLevel === 'careful' ? i18n.t("components:ScriptRunDialog.s_2") : i18n.t("components:ScriptRunDialog.s_3")}
               size="small"
               sx={{
                 height: 20,
@@ -98,9 +99,9 @@ export function ScriptRunDialog({
         variant="fullWidth"
         sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 36 }}
       >
-        <Tab label="运行" sx={{ minHeight: 36, py: 0.5, fontSize: 13 }} />
+        <Tab label={i18n.t("components:ScriptRunDialog.s_4")} sx={{ minHeight: 36, py: 0.5, fontSize: 13 }} />
         <Tab
-          label={`历史 ${runHistory.length > 0 ? `(${runHistory.length})` : ''}`}
+          label={i18n.t("components:ScriptRunDialog.history", { p0: runHistory.length > 0 ? `(${runHistory.length})` : '' })}
           sx={{ minHeight: 36, py: 0.5, fontSize: 13 }}
         />
       </Tabs>
@@ -111,15 +112,15 @@ export function ScriptRunDialog({
             {activeScript && activeScript.dangerLevel !== 'safe' && !runConfirmed && (
               <Alert severity={activeScript.dangerLevel === 'dangerous' ? 'error' : 'warning'} sx={{ mb: 2 }}>
                 {activeScript.dangerLevel === 'dangerous'
-                  ? '⚠️ 此为危险级别操作，可能造成数据丢失或服务中断，请确认后再执行'
-                  : '此操作为谨慎级别，请确认后再执行'}
+                  ? i18n.t("components:ScriptRunDialog.s_5")
+                  : i18n.t("components:ScriptRunDialog.s_6")}
               </Alert>
             )}
 
             {activeScript && activeScript.parameters.length > 0 && (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Typography variant="overline" color="text.secondary" sx={{ mb: -1 }}>
-                  脚本参数
+                  {i18n.t(`components:ScriptRunDialog.t_20`)}
                 </Typography>
                 {activeScript.parameters.map((p) => (
                   <ScriptParamField
@@ -142,25 +143,25 @@ export function ScriptRunDialog({
                     ? <CheckCircleIcon size={18} color="#66BB6A" weight="fill" />
                     : <XCircleIcon size={18} color="#EF5350" weight="fill" />}
                   <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    {scriptResult.success ? '执行成功' : '执行失败'}
+                    {scriptResult.success ? i18n.t("components:ScriptRunDialog.s_7") : i18n.t("components:ScriptRunDialog.s_8")}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    · 退出码 {scriptResult.exitCode}
+                    {i18n.t(`components:ScriptRunDialog.t_21`, { p0: scriptResult.exitCode })}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    · 用时 {scriptResult.durationMs >= 1000 ? `${(scriptResult.durationMs / 1000).toFixed(1)}s` : `${scriptResult.durationMs}ms`}
+                    {i18n.t("components:ScriptRunDialog.duration")} {scriptResult.durationMs >= 1000 ? `${(scriptResult.durationMs / 1000).toFixed(1)}s` : `${scriptResult.durationMs}ms`}
                   </Typography>
                 </Box>
                 <Box sx={{ p: 1.5 }}>
                   {scriptResult.stdout && (
                     <Box sx={{ mb: 1 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                        <Typography variant="caption" color="text.secondary">标准输出</Typography>
+                        <Typography variant="caption" color="text.secondary">{i18n.t("components:ScriptRunDialog.s_9")}</Typography>
                         <IconButton
                           size="small"
                           sx={{ p: 0.2 }}
                           onClick={() => onCopyText(scriptResult.stdout)}
-                          title="复制输出"
+                          title={i18n.t("components:ScriptRunDialog.s_10")}
                         >
                           <CopyIcon size={13} />
                         </IconButton>
@@ -186,12 +187,12 @@ export function ScriptRunDialog({
                   {scriptResult.stderr && !scriptResult.merged && (
                     <Box>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                        <Typography variant="caption" color="text.secondary">错误输出</Typography>
+                        <Typography variant="caption" color="text.secondary">{i18n.t("components:ScriptRunDialog.s_11")}</Typography>
                         <IconButton
                           size="small"
                           sx={{ p: 0.2 }}
                           onClick={() => onCopyText(scriptResult.stderr)}
-                          title="复制错误"
+                          title={i18n.t("components:ScriptRunDialog.s_12")}
                         >
                           <CopyIcon size={13} />
                         </IconButton>
@@ -229,7 +230,7 @@ export function ScriptRunDialog({
             ) : runHistory.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
                 <ClockIcon size={36} weight="light" />
-                <Typography variant="body2" sx={{ mt: 1 }}>暂无执行历史</Typography>
+                <Typography variant="body2" sx={{ mt: 1 }}>{i18n.t("components:ScriptRunDialog.s_13")}</Typography>
               </Box>
             ) : (
               <Box sx={{ maxHeight: 400, overflowY: 'auto' }}>
@@ -263,11 +264,11 @@ export function ScriptRunDialog({
                           })}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
-                          {item.connectionName} · 用时 {item.durationMs >= 1000 ? `${(item.durationMs / 1000).toFixed(1)}s` : `${item.durationMs}ms`}
+                          {item.connectionName} {i18n.t("components:ScriptRunDialog.duration")} {item.durationMs >= 1000 ? `${(item.durationMs / 1000).toFixed(1)}s` : `${item.durationMs}ms`}
                         </Typography>
                       </Box>
                       <Chip
-                        label={item.status === 'success' ? '成功' : '失败'}
+                        label={item.status === 'success' ? i18n.t("components:ScriptRunDialog.s_14") : i18n.t("components:ScriptRunDialog.s_15")}
                         size="small"
                         sx={{
                           height: 18,
@@ -283,7 +284,7 @@ export function ScriptRunDialog({
                         {item.stdout && (
                           <Box sx={{ mb: 1 }}>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                              <Typography variant="caption" color="text.secondary">标准输出</Typography>
+                              <Typography variant="caption" color="text.secondary">{i18n.t("components:ScriptRunDialog.s_16")}</Typography>
                               <IconButton
                                 size="small"
                                 sx={{ p: 0.2 }}
@@ -313,7 +314,7 @@ export function ScriptRunDialog({
                         {item.stderr && !item.merged && (
                           <Box>
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                              <Typography variant="caption" color="text.secondary">错误输出</Typography>
+                              <Typography variant="caption" color="text.secondary">{i18n.t("components:ScriptRunDialog.s_17")}</Typography>
                               <IconButton
                                 size="small"
                                 sx={{ p: 0.2 }}
@@ -347,7 +348,7 @@ export function ScriptRunDialog({
                             startIcon={<PlayIcon size={13} />}
                             onClick={() => onRerunWithParams(item)}
                           >
-                            用此参数重跑
+                            {i18n.t(`components:ScriptRunDialog.t_22`)}
                           </Button>
                         </Box>
                       </Box>
@@ -363,7 +364,7 @@ export function ScriptRunDialog({
 
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button disabled={scriptRunning} onClick={onClose}>
-          关闭
+          {i18n.t(`components:ScriptRunDialog.t_23`)}
         </Button>
         {activeScript && activeScript.dangerLevel !== 'safe' && !runConfirmed ? (
           <Button
@@ -371,7 +372,7 @@ export function ScriptRunDialog({
             color={activeScript.dangerLevel === 'dangerous' ? 'error' : 'warning'}
             onClick={onConfirm}
           >
-            确认执行
+            {i18n.t(`components:ScriptRunDialog.t_24`)}
           </Button>
         ) : (
           <Button
@@ -381,7 +382,7 @@ export function ScriptRunDialog({
             startIcon={scriptRunning ? <CircularProgress size={16} color="inherit" /> : <PlayIcon size={16} />}
             onClick={onRun}
           >
-            {scriptRunning ? '执行中...' : '运行脚本'}
+            {scriptRunning ? i18n.t("components:ScriptRunDialog.s_18") : i18n.t("components:ScriptRunDialog.s_19")}
           </Button>
         )}
       </DialogActions>

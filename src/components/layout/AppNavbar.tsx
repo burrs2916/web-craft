@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { styled, alpha } from "@mui/material/styles";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
@@ -75,14 +76,14 @@ const ALARM_LABELS: Record<
   NonNullable<AlarmRecord["sensorType"]>,
   { label: string; color: string }
 > = {
-  smoke: { label: "烟雾报警", color: "error.main" },
-  touch: { label: "触控/急停", color: "warning.main" },
-  infrared: { label: "红外对射", color: "warning.main" },
-  dustAlarm: { label: "粉尘报警", color: "error.main" },
-  dust: { label: "粉尘浓度", color: "info.main" },
-  alarm: { label: "通用报警", color: "warning.main" },
-  numeric: { label: "数值越限", color: "info.main" },
-  unknown: { label: "未知报警", color: "text.secondary" },
+  smoke: { label: i18n.t("components:AppNavbar.label_1"), color: "error.main" },
+  touch: { label: i18n.t("components:AppNavbar.label_2"), color: "warning.main" },
+  infrared: { label: i18n.t("components:AppNavbar.label_3"), color: "warning.main" },
+  dustAlarm: { label: i18n.t("components:AppNavbar.label_4"), color: "error.main" },
+  dust: { label: i18n.t("components:AppNavbar.label_5"), color: "info.main" },
+  alarm: { label: i18n.t("components:AppNavbar.label_6"), color: "warning.main" },
+  numeric: { label: i18n.t("components:AppNavbar.label_7"), color: "info.main" },
+  unknown: { label: i18n.t("components:AppNavbar.label_8"), color: "text.secondary" },
 };
 
 export default function AppNavbar(props: AppNavbarProps) {
@@ -154,7 +155,7 @@ export default function AppNavbar(props: AppNavbarProps) {
       }}
     >
       <Toolbar>
-        <Tooltip title={sidebarCollapsed ? "展开菜单" : "收起菜单"}>
+        <Tooltip title={sidebarCollapsed ? i18n.t("components:AppNavbar.s_9") : i18n.t("components:AppNavbar.s_10")}>
           <IconButton
             edge="start"
             color="inherit"
@@ -170,7 +171,7 @@ export default function AppNavbar(props: AppNavbarProps) {
             <SearchIcon />
           </SearchIconWrapper>
           <StyledInputBase
-            placeholder="搜索..."
+            placeholder={i18n.t("components:AppNavbar.s_11")}
             inputProps={{ "aria-label": "search" }}
           />
         </Search>
@@ -179,17 +180,17 @@ export default function AppNavbar(props: AppNavbarProps) {
 
         <Box sx={{ display: { xs: "none", md: "flex" }, gap: 1 }}>
           {/* 目录绑定独立入口：无参打开自动恢复上次登记的参考项目 / 输出目录。 */}
-          <Tooltip title="参考项目与工作目录（绑定只读源 + 输出目录，交给外部 AI 助手）">
+          <Tooltip title={i18n.t("components:AppNavbar.s_12")}>
             <IconButton color="inherit" onClick={() => { void openReverseStudioWindow(); }}>
               <PsychologyRoundedIcon />
             </IconButton>
           </Tooltip>
-          <Tooltip title="全屏">
+          <Tooltip title={i18n.t("components:AppNavbar.s_13")}>
             <IconButton color="inherit" onClick={handleFullscreen}>
               <FullscreenRoundedIcon />
             </IconButton>
           </Tooltip>
-          <Tooltip title={unreadCount > 0 ? `通知（${unreadCount} 条未读）` : "通知"}>
+          <Tooltip title={unreadCount > 0 ? i18n.t(`components:AppNavbar.t_14`, { p0: unreadCount }) : i18n.t("components:AppNavbar.s_15")}>
             <IconButton
               size="large"
               aria-label="show notifications"
@@ -201,7 +202,7 @@ export default function AppNavbar(props: AppNavbarProps) {
               </Badge>
             </IconButton>
           </Tooltip>
-          <Tooltip title="设置">
+          <Tooltip title={i18n.t("components:AppNavbar.s_16")}>
             <IconButton color="inherit" onClick={onSettingsClick}>
               <SettingsRoundedIcon />
             </IconButton>
@@ -221,7 +222,7 @@ export default function AppNavbar(props: AppNavbarProps) {
               通知
               {unreadCount > 0 && (
                 <Typography component="span" variant="caption" sx={{ ml: 0.5, color: "error.main" }}>
-                  {unreadCount} 条未读
+                  {i18n.t(`components:AppNavbar.t_17`, { p0: unreadCount })}
                 </Typography>
               )}
             </Typography>
@@ -234,13 +235,13 @@ export default function AppNavbar(props: AppNavbarProps) {
                 closeNotif();
               }}
             >
-              全部已读
+              {i18n.t(`components:AppNavbar.t_18`)}
             </Button>
           </Box>
           <Divider />
           {unreadPreview.length === 0 ? (
             <Typography variant="body2" sx={{ px: 2, py: 4, textAlign: "center", color: "text.secondary" }}>
-              暂无未读通知
+              {i18n.t(`components:AppNavbar.t_19`)}
             </Typography>
           ) : (
             <List sx={{ py: 0 }}>
@@ -271,7 +272,7 @@ export default function AppNavbar(props: AppNavbarProps) {
           <Divider />
           <Box sx={{ p: 1 }}>
             <Button fullWidth size="small" onClick={handleViewAll}>
-              查看全部
+              {i18n.t(`components:AppNavbar.t_20`)}
             </Button>
           </Box>
         </Popover>

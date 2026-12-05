@@ -29,7 +29,7 @@ export function registerSpace(): void {
       radius: 0,
       // 占位提示
       showPlaceholder: false,
-      placeholderText: "间距",
+      placeholderText: i18n.t("editor:space.placeholderText_1"),
       placeholderColor: "rgba(255,255,255,0.3)",
       placeholderFontSize: 12,
       placeholderBgColor: "rgba(255,255,255,0.08)",

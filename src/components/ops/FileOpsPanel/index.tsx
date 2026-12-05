@@ -109,14 +109,14 @@ export default function FileOpsPanel({
         const slugShort = slug.slice(0, 8);
         const confName = `webcraft-${slugShort}.conf`;
         const items: NginxQuickItem[] = [
-          { name: 'nginx.conf', path: '/etc/nginx/nginx.conf', type: 'file', desc: 'Nginx 主配置' },
-          { name: 'conf.d 目录', path: '/etc/nginx/conf.d', type: 'dir', desc: 'CentOS/RHEL 配置目录' },
-          { name: 'sites-available', path: '/etc/nginx/sites-available', type: 'dir', desc: 'Debian/Ubuntu 可用站点' },
-          { name: 'sites-enabled', path: '/etc/nginx/sites-enabled', type: 'dir', desc: 'Debian/Ubuntu 已启用站点' },
+          { name: 'nginx.conf', path: '/etc/nginx/nginx.conf', type: 'file', desc: i18n.t("components:index.desc_1") },
+          { name: i18n.t("components:index.name_2"), path: '/etc/nginx/conf.d', type: 'dir', desc: i18n.t("components:index.desc_3") },
+          { name: 'sites-available', path: '/etc/nginx/sites-available', type: 'dir', desc: i18n.t("components:index.desc_4") },
+          { name: 'sites-enabled', path: '/etc/nginx/sites-enabled', type: 'dir', desc: i18n.t("components:index.desc_5") },
         ];
         if (slugShort) {
-          items.push({ name: `${confName}`, path: `/etc/nginx/conf.d/${confName}`, type: 'file', desc: '本站点配置 (conf.d)' });
-          items.push({ name: `${confName}`, path: `/etc/nginx/sites-enabled/${confName}`, type: 'file', desc: '本站点配置 (sites-enabled)' });
+          items.push({ name: `${confName}`, path: `/etc/nginx/conf.d/${confName}`, type: 'file', desc: i18n.t("components:index.desc_6") });
+          items.push({ name: `${confName}`, path: `/etc/nginx/sites-enabled/${confName}`, type: 'file', desc: i18n.t("components:index.desc_7") });
         }
         setNginxQuickItems(items);
       } else if (category === 'cert') {
@@ -391,8 +391,8 @@ export default function FileOpsPanel({
     }
     // 2. 兜底：内置脚本基本信息（最小可用对象）
     const builtinFallback: Record<string, Partial<OpsScript> & { name: string; dangerLevel: OpsDanger; description: string; category: string }> = {
-      'ops-web-nginx-test': { name: '测试 Nginx 配置', dangerLevel: 'safe', description: '检查 Nginx 配置语法是否正确', category: 'web' },
-      'ops-web-nginx-reload': { name: '重启/重载 Nginx', dangerLevel: 'careful', description: '平滑重载 Nginx 配置', category: 'web' },
+      'ops-web-nginx-test': { name: i18n.t("components:index.name_8"), dangerLevel: 'safe', description: i18n.t("components:index.description_9"), category: 'web' },
+      'ops-web-nginx-reload': { name: i18n.t("components:index.name_10"), dangerLevel: 'careful', description: i18n.t("components:index.description_11"), category: 'web' },
     };
     const info = builtinFallback[scriptId];
     if (info) {
@@ -495,7 +495,7 @@ export default function FileOpsPanel({
     setAutoRenewBusy(true);
     try {
       const site = await getSite(siteId);
-      if (!site) throw new Error('站点不存在');
+      if (!site) throw new Error(i18n.t("components:index.s_12"));
       let cfg: Record<string, unknown> = {};
       try { cfg = JSON.parse(site.deploy_config_json || '{}'); } catch { /* 配置损坏时重置为空对象 */ }
       cfg.autoRenewSsl = !autoRenew;
@@ -667,7 +667,7 @@ export default function FileOpsPanel({
         open={copyOk}
         autoHideDuration={1500}
         onClose={() => setCopyOk(false)}
-        message="已复制到剪贴板"
+        message={i18n.t("components:index.s_13")}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
 
@@ -676,7 +676,7 @@ export default function FileOpsPanel({
         open={saveOk}
         autoHideDuration={2000}
         onClose={() => setSaveOk(false)}
-        message="保存成功"
+        message={i18n.t("components:index.s_14")}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
 

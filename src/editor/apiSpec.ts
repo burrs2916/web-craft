@@ -1125,7 +1125,7 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   L(i18n.t("editor:apiSpec.s_128"));
   for (const a of spec.actions) {
     if (a.argsHint) {
-      L(`- \`${mdCell(a.action)}\`：${mdCell(a.argsHint)}`);
+      L(i18n.t(`editor:apiSpec.t_1`, { p0: mdCell(a.action), p1: mdCell(a.argsHint) }));
       if (a.example) {
         L("  ```json");
         L(JSON.stringify(a.example, null, 2));

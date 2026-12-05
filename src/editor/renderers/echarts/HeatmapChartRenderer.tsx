@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -65,7 +66,7 @@ export function HeatmapChartRenderer({ config, width, height }: ComponentRendere
       textStyle: { color: isDark ? "rgba(255,255,255,0.6)" : "#666", fontSize: fs.subtitle },
     },
     series: [{
-      name: "热力",
+      name: i18n.t("editor:HeatmapChartRenderer.name_1"),
       type: "heatmap",
       data,
       label: {

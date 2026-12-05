@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -30,7 +31,7 @@ export function ImageRenderer({ config, mode }: ComponentRendererProps) {
   // 编辑态裁剪：与 iframe/video 渲染器同一约定——编辑画布中内容层不接收指针事件，
   // 点击落入组件根（选中/拖拽），发布预览（mode === "preview"）才让链接可点击。
   const isEdit = mode !== "preview";
-  const s = resolveMediaStyle(config, { emptyText: "暂无图片" });
+  const s = resolveMediaStyle(config, { emptyText: i18n.t("editor:ImageRenderer.emptyText_1") });
 
   const alt = String(config.alt ?? "").trim();
   const cardLink = normalizeCardLink(config);

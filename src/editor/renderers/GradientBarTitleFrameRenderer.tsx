@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
 import { DecorationWrapper } from "./DecorationWrapper";
@@ -50,7 +51,7 @@ export function GradientBarTitleFrameRenderer({ config }: ComponentRendererProps
             <rect x={98 - barWidth} y={8} width={barWidth} height={84} rx="0.3" fill={fc.stroke} />
           )}
           {(() => {
-            const text = (config.text as string) ?? "标题";
+            const text = (config.text as string) ?? i18n.t("editor:GradientBarTitleFrameRenderer.s_1");
             const color = (config.color as string) || "#ffffff";
             const fontSize = (config.fontSize as number) ?? 20;
             return (

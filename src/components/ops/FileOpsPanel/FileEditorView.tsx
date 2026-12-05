@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useMemo, useRef } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -71,7 +72,7 @@ export function FileEditorView({
         bgcolor: 'background.paper',
         flexShrink: 0,
       }}>
-        <Tooltip title="返回">
+        <Tooltip title={i18n.t("components:FileEditorView.s_1")}>
           <IconButton size="small" onClick={onBack}>
             <ArrowLeftIcon size={16} />
           </IconButton>
@@ -91,7 +92,7 @@ export function FileEditorView({
           }}>
             {isDirty && (
               <Chip
-                label="未保存"
+                label={i18n.t("components:FileEditorView.s_2")}
                 size="small"
                 color="warning"
                 sx={{ height: 18, '& .MuiChip-label': { px: 1, py: 0, fontSize: 10 } }}
@@ -104,10 +105,10 @@ export function FileEditorView({
               {formatSize(file.size)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              权限 {file.permissions || '---'}
+              {i18n.t(`components:FileEditorView.t_8`, { p0: file.permissions || '---' })}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              修改于 {formatDate(file.modifiedAt)}
+              {i18n.t(`components:FileEditorView.t_9`, { p0: formatDate(file.modifiedAt) })}
             </Typography>
           </Box>
         </Box>
@@ -124,7 +125,7 @@ export function FileEditorView({
                   startIcon={<CheckSquareIcon size={13} />}
                   onClick={() => onOpenScriptById('ops-web-nginx-test')}
                 >
-                  测试配置
+                  {i18n.t(`components:FileEditorView.t_10`)}
                 </Button>
                 <Button
                   size="small"
@@ -133,7 +134,7 @@ export function FileEditorView({
                   startIcon={<ArrowClockwiseIcon size={13} />}
                   onClick={() => onOpenScriptById('ops-web-nginx-reload')}
                 >
-                  重载 Nginx
+                  {i18n.t(`components:FileEditorView.t_11`)}
                 </Button>
               </>
             )}
@@ -142,7 +143,7 @@ export function FileEditorView({
               onClick={onCancelEdit}
               disabled={saving}
             >
-              取消
+              {i18n.t(`components:FileEditorView.t_12`)}
             </Button>
             <Button
               size="small"
@@ -151,7 +152,7 @@ export function FileEditorView({
               disabled={saving || !isDirty}
               startIcon={saving ? <CircularProgress size={14} /> : <FloppyDiskIcon size={14} />}
             >
-              保存
+              {i18n.t(`components:FileEditorView.t_13`)}
             </Button>
           </>
         ) : (
@@ -166,7 +167,7 @@ export function FileEditorView({
                   startIcon={<CheckSquareIcon size={13} />}
                   onClick={() => onOpenScriptById('ops-web-nginx-test')}
                 >
-                  测试配置
+                  {i18n.t(`components:FileEditorView.t_14`)}
                 </Button>
                 <Button
                   size="small"
@@ -175,16 +176,16 @@ export function FileEditorView({
                   startIcon={<ArrowClockwiseIcon size={13} />}
                   onClick={() => onOpenScriptById('ops-web-nginx-reload')}
                 >
-                  重载 Nginx
+                  {i18n.t(`components:FileEditorView.t_15`)}
                 </Button>
               </>
             )}
-            <Tooltip title="复制路径">
+            <Tooltip title={i18n.t("components:FileEditorView.s_3")}>
               <IconButton size="small" onClick={() => onCopyPath(file.path)}>
                 <CopyIcon size={15} />
               </IconButton>
             </Tooltip>
-            <Tooltip title="刷新">
+            <Tooltip title={i18n.t("components:FileEditorView.s_4")}>
               <IconButton size="small" onClick={onRefresh}>
                 <ArrowCounterClockwiseIcon size={15} />
               </IconButton>
@@ -196,7 +197,7 @@ export function FileEditorView({
               disabled={!file.isText}
               startIcon={<PencilSimpleIcon size={14} />}
             >
-              {file.isText ? '编辑' : '二进制文件'}
+              {file.isText ? i18n.t("components:FileEditorView.s_5") : i18n.t("components:FileEditorView.s_6")}
             </Button>
           </>
         )}
@@ -264,7 +265,7 @@ export function FileEditorView({
               flex: 1,
             }}
           >
-            {file.isText ? file.content : '[ 二进制文件，无法显示 ]'}
+            {file.isText ? file.content: i18n.t("components:FileEditorView.content_7")}
           </pre>
         )}
       </Box>

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -32,7 +33,7 @@ export function AudioRenderer({ config, mode }: ComponentRendererProps) {
   const s = resolveMediaStyle(config, {
     radius: 4,
     bgColor: "rgba(255,255,255,0.06)",
-    emptyText: "未设置音频",
+    emptyText: i18n.t("editor:AudioRenderer.emptyText_1"),
   });
 
   // ── 数据源（与发布端同源：全局数据源覆盖 → 统一取数骨架） ──

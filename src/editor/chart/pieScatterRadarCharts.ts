@@ -370,7 +370,7 @@ export function registerPieScatterRadarCharts(): void {
       // 雷达的标签落在每个指标顶点上，ECharts 出厂就把该顶点的**单个数值**打出来（SSR 实测：
       // 两项指标 [80,60] → 打出 80 与 60）→ 内容确定，不需要「标签内容」档，与散点/极坐标不同。
       // 也不给位置档：落点由指标轴几何决定，手动改会把数字挤进辐轴线。
-      ...chartLabelFields({ toggleLabel: "显示各指标数值", colorLabel: "数值颜色", fontSizeLabel: "数值字号" }),
+      ...chartLabelFields({ toggleLabel: i18n.t("editor:pieScatterRadarCharts.toggleLabel_1"), colorLabel: i18n.t("editor:pieScatterRadarCharts.colorLabel_2"), fontSizeLabel: i18n.t("editor:pieScatterRadarCharts.fontSizeLabel_3") }),
       // ─── 辅助元素：标题 / 图例 / 提示框 ───
       { key: "title", label: i18n.t("editor:pieScatterRadarCharts.label_标题_184"), type: "text", group: i18n.t("editor:pieScatterRadarCharts.group_辅助元素_328") },
       { key: "showTitle", label: i18n.t("editor:pieScatterRadarCharts.label_显示标题_185"), type: "toggle", group: i18n.t("editor:pieScatterRadarCharts.group_辅助元素_329") },

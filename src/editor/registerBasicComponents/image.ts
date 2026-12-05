@@ -25,7 +25,7 @@ export function registerImage(): void {
       fit: "cover",
       objectPosition: "center center",
       lazyLoading: false,
-      emptyText: "未设置图片",
+      emptyText: i18n.t("editor:image.emptyText_1"),
       emptyBg: "",
       emptyColor: "",
       // —— 链接 ——
@@ -92,7 +92,7 @@ export function registerImage(): void {
         help: i18n.t("editor:image.help_叠在图片底部的说明文字_71") },
       { key: "emptyText", label: i18n.t("editor:image.label_空态提示_21"), type: "text", group: i18n.t("editor:image.group_内容_50"), help: i18n.t("editor:image.help_未设置图片或加载失败时显示_72") },
       // ─── 链接（cardLink 四键契约，与 card / link-button / container 逐字同词汇）───
-      ...cardLinkFieldsWithGroup("链接"),
+      ...cardLinkFieldsWithGroup(i18n.t("editor:image.s_2")),
       // ─── 数据源（接口动态取图） ───
       ...dataSourceSchemaFieldsNoStatic,
       { key: "apiSrcField", label: i18n.t("editor:image.label_图片地址字段_22"), type: "text", group: i18n.t("editor:image.group_数据源_51"), placeholder: i18n.t("editor:image.placeholder_如_data_cover_42"),

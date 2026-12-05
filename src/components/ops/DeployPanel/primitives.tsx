@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ReactNode } from 'react';
 import type { SxProps } from '@mui/material/styles';
 import Box from '@mui/material/Box';
@@ -163,7 +164,7 @@ export function ConfigRow({
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          color: value === '未设置' ? 'text.disabled' : 'text.primary',
+          color: value === i18n.t("components:primitives.s_1") ? 'text.disabled' : 'text.primary',
         }}
       >
         {value}

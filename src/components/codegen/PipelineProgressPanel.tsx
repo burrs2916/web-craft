@@ -5,6 +5,7 @@
  * 分阶段展示进度条、步骤名称和日志。
  */
 
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
@@ -56,9 +57,9 @@ const PHASE_ICONS: Record<Phase, React.ReactNode> = {
 };
 
 const PHASE_LABELS: Record<Phase, string> = {
-  publish: "生成脚手架",
-  build: "构建工程",
-  deploy: "部署上线",
+  publish: i18n.t("components:PipelineProgressPanel.publish_1"),
+  build: i18n.t("components:PipelineProgressPanel.build_2"),
+  deploy: i18n.t("components:PipelineProgressPanel.deploy_3"),
 };
 
 export function PipelineProgressPanel({
@@ -67,9 +68,9 @@ export function PipelineProgressPanel({
   onComplete,
 }: PipelineProgressPanelProps) {
   const [phases, setPhases] = useState<Record<Phase, PhaseState>>({
-    publish: { step: "pending", message: "等待开始", percent: 0, done: false },
-    build: { step: "pending", message: "等待开始", percent: 0, done: false },
-    deploy: { step: "pending", message: "等待开始", percent: 0, done: false },
+    publish: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_4"), percent: 0, done: false },
+    build: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_5"), percent: 0, done: false },
+    deploy: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_6"), percent: 0, done: false },
   });
   const [logs, setLogs] = useState<string[]>([]);
   const [showLogs, setShowLogs] = useState(false);
@@ -135,10 +136,10 @@ export function PipelineProgressPanel({
   // 模拟 publish 阶段完成（publish 是同步的，瞬间完成）
   useEffect(() => {
     if (open && phases.publish.step === "pending") {
-      addLog("[Publish] 生成工程脚手架...");
+      addLog(i18n.t("components:PipelineProgressPanel.s_7"));
       setPhases((prev) => ({
         ...prev,
-        publish: { step: "done", message: "脚手架生成完成", percent: 100, done: true },
+        publish: { step: "done", message: i18n.t("components:PipelineProgressPanel.message_8"), percent: 100, done: true },
       }));
     }
   }, [open, phases.publish.step, addLog]);
@@ -149,9 +150,9 @@ export function PipelineProgressPanel({
 
   const handleFinish = () => {
     setPhases({
-      publish: { step: "pending", message: "等待开始", percent: 0, done: false },
-      build: { step: "pending", message: "等待开始", percent: 0, done: false },
-      deploy: { step: "pending", message: "等待开始", percent: 0, done: false },
+      publish: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_9"), percent: 0, done: false },
+      build: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_10"), percent: 0, done: false },
+      deploy: { step: "pending", message: i18n.t("components:PipelineProgressPanel.message_11"), percent: 0, done: false },
     });
     setLogs([]);
     setFinished(false);
@@ -175,13 +176,13 @@ export function PipelineProgressPanel({
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, pb: 1 }}>
         <CloudUpload color="primary" />
         <Box component="span" sx={{ fontWeight: 700 }}>
-          构建部署管线
+          {i18n.t(`components:PipelineProgressPanel.t_16`)}
         </Box>
         {(finished || hasError) && (
           <Chip
             size="small"
             color={hasError ? "error" : "success"}
-            label={hasError ? "失败" : "完成"}
+            label={hasError ? i18n.t("components:PipelineProgressPanel.s_12") : i18n.t("components:PipelineProgressPanel.s_13")}
             sx={{ ml: "auto" }}
           />
         )}
@@ -191,7 +192,7 @@ export function PipelineProgressPanel({
         <Box sx={{ mb: 3 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
             <Typography variant="body2" component="span" color="text.secondary">
-              总进度
+              {i18n.t(`components:PipelineProgressPanel.t_17`)}
             </Typography>
             <Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>
               {overallPercent}%
@@ -278,7 +279,7 @@ export function PipelineProgressPanel({
               onClick={() => setShowLogs(!showLogs)}
             >
               <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-                构建日志 ({logs.length} 条)
+                {i18n.t(`components:PipelineProgressPanel.t_18`, { p0: logs.length })}
               </Typography>
               <IconButton size="small">
                 {showLogs ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
@@ -311,7 +312,7 @@ export function PipelineProgressPanel({
       <DialogActions sx={{ px: 3, pb: 2 }}>
         {(finished || hasError) && (
           <Button onClick={handleFinish} variant="contained" sx={{ borderRadius: 2 }}>
-            {hasError ? "关闭" : "完成"}
+            {hasError ? i18n.t("components:PipelineProgressPanel.s_14") : i18n.t("components:PipelineProgressPanel.s_15")}
           </Button>
         )}
       </DialogActions>

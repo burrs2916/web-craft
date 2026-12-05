@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -37,9 +38,9 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
         >
           <CheckCircleIcon size={32} weight="fill" color="#66BB6A" />
         </Box>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>部署成功</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>{i18n.t("components:DeploySuccessSection.s_1")}</Typography>
         <Typography variant="caption" color="text.secondary">
-          二进制已上传并拉起 · 总耗时 {(result.durationMs / 1000).toFixed(0)} 秒
+          {i18n.t(`components:DeploySuccessSection.t_7`, { p0: (result.durationMs / 1000).toFixed(0) })}
         </Typography>
       </Box>
 
@@ -55,7 +56,7 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
         }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary">访问地址</Typography>
+          <Typography variant="caption" color="text.secondary">{i18n.t("components:DeploySuccessSection.s_2")}</Typography>
           <Typography
             variant="body2"
             sx={{
@@ -75,7 +76,7 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
           startIcon={<RocketIcon size={14} />}
           onClick={() => openUrl(result.baseUrl).catch(() => {})}
         >
-          打开
+          {i18n.t(`components:DeploySuccessSection.t_8`)}
         </Button>
       </Box>
 
@@ -88,13 +89,13 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
         }}
       >
         <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'action.hover' }}>
-          <Typography variant="caption" color="text.secondary">已上传文件</Typography>
+          <Typography variant="caption" color="text.secondary">{i18n.t("components:DeploySuccessSection.s_3")}</Typography>
           <Typography variant="body2" sx={{ fontFamily: 'monospace', mt: 0.25 }}>
-            {result.uploadedCount} 个
+            {i18n.t(`components:DeploySuccessSection.t_9`, { p0: result.uploadedCount })}
           </Typography>
         </Box>
         <Box sx={{ p: 1.25, borderRadius: 1.5, bgcolor: 'action.hover' }}>
-          <Typography variant="caption" color="text.secondary">传输体积</Typography>
+          <Typography variant="caption" color="text.secondary">{i18n.t("components:DeploySuccessSection.s_4")}</Typography>
           <Typography variant="body2" sx={{ fontFamily: 'monospace', mt: 0.25 }}>
             {(result.totalBytes / 1024 / 1024).toFixed(1)} MB
           </Typography>
@@ -110,7 +111,7 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
           onClick={onToggleLog}
           sx={{ flex: 1 }}
         >
-          {showLog ? '收起日志' : '部署日志'}
+          {showLog ? i18n.t("components:DeploySuccessSection.s_5") : i18n.t("components:DeploySuccessSection.s_6")}
         </Button>
         <Button
           size="small"
@@ -119,7 +120,7 @@ export function DeploySuccessSection({ result, showLog, onToggleLog, onViewServi
           onClick={onViewService}
           sx={{ flex: 1 }}
         >
-          查看服务
+          {i18n.t(`components:DeploySuccessSection.t_10`)}
         </Button>
       </Box>
 

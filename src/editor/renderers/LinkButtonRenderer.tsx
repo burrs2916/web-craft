@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import type { MouseEvent } from "react";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -16,7 +17,7 @@ import { resolveLinkButtonLook } from "./linkButtonShared";
 export function LinkButtonRenderer({ config, mode }: ComponentRendererProps) {
   const c = config ?? {};
   const look = resolveLinkButtonLook(c);
-  const text = String(c.text ?? "按钮");
+  const text = String(c.text ?? i18n.t("editor:LinkButtonRenderer.s_1"));
   const isEdit = mode === "edit";
   const isPage = look.linkType === "page";
   const isAnchor = look.linkType === "anchor";

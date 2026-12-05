@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../../types/editor";
@@ -90,7 +91,7 @@ export function LoginFormRenderer({ config, mode, onConfigChange }: ComponentRen
         codePath: String(config.codeField ?? ""),
         msgPath: String(config.msgField ?? "msg"),
         successCodes: parseSuccessCodes(config.successCodes),
-        msgFallback: String(config.msgFallback ?? "请求失败"),
+        msgFallback: String(config.msgFallback ?? i18n.t("editor:index.s_1")),
       },
       responseMappings: [
         { sourcePath: cfg.tokenField, targetKey: cfg.tokenKey, saveToCache: true },

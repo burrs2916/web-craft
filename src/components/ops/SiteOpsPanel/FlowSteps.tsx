@@ -1,12 +1,13 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { MonitorIcon, RocketIcon, ListChecksIcon } from '@phosphor-icons/react';
 import type { OpsTab } from './constants';
 
 const FLOW_STEPS: { key: string; label: string; tab: OpsTab; icon: typeof MonitorIcon }[] = [
-  { key: 'env', label: '环境检测', tab: 'env', icon: MonitorIcon },
-  { key: 'deploy', label: '部署服务', tab: 'deploy', icon: RocketIcon },
-  { key: 'scripts', label: '运维脚本', tab: 'scripts', icon: ListChecksIcon },
+  { key: 'env', label: i18n.t("components:FlowSteps.label_1"), tab: 'env', icon: MonitorIcon },
+  { key: 'deploy', label: i18n.t("components:FlowSteps.label_2"), tab: 'deploy', icon: RocketIcon },
+  { key: 'scripts', label: i18n.t("components:FlowSteps.label_3"), tab: 'scripts', icon: ListChecksIcon },
 ];
 
 /** 流程步骤指示器：环境检测 → 部署服务 → 运维脚本。 */

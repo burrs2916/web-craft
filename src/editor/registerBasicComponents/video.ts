@@ -42,7 +42,7 @@ export function registerVideo(): void {
       captionColor: "rgba(255,255,255,0.92)",
       captionBg: "rgba(0,0,0,0.40)",
       captionFontSize: 13,
-      emptyText: "暂无视频",
+      emptyText: i18n.t("editor:video.emptyText_1"),
       emptyBg: "",
       emptyColor: "",
       // —— 链接 ——
@@ -75,7 +75,7 @@ export function registerVideo(): void {
         help: i18n.t("editor:video.help_留空则显示视频首帧_部分浏览器显示为_83") },
       { key: "caption", label: i18n.t("editor:video.label_题注_3"), type: "text", group: i18n.t("editor:video.group_内容_48"), placeholder: i18n.t("editor:video.placeholder_留空不显示_42") },
       // ─── 链接（cardLink 四键契约，与 card / link-button / container 逐字同词汇）───
-      ...cardLinkFieldsWithGroup("链接"),
+      ...cardLinkFieldsWithGroup(i18n.t("editor:video.s_2")),
       { key: "fit", label: i18n.t("editor:video.label_填充模式_4"), type: "select", group: i18n.t("editor:video.group_内容_49"), options: [
         { label: i18n.t("editor:video.label_包含_完整显示_5"), value: "contain" },
         { label: i18n.t("editor:video.label_覆盖_裁剪填满_6"), value: "cover" },

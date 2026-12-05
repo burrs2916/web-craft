@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -60,7 +61,7 @@ export function TagRenderer({ config, mode, height }: ComponentRendererProps) {
   const [closed, setClosed] = useState(false);
 
   // —— 静态配置 ——
-  const text = (config.text as string) ?? "标签";
+  const text = (config.text as string) ?? i18n.t("editor:TagRenderer.s_1");
   const colorPreset = (config.colorPreset as string) ?? "default";
   const variant = (config.variant as string) ?? "light";
   const size = (config.size as string) ?? "medium";

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -34,7 +35,7 @@ export function BadgeRenderer({ config, width, height }: ComponentRendererProps)
   const max = (config.max as number) ?? 99;
   const offsetX = (config.offsetX as number) ?? 0;
   const offsetY = (config.offsetY as number) ?? 0;
-  const triggerText = (config.triggerText as string) ?? "消息";
+  const triggerText = (config.triggerText as string) ?? i18n.t("editor:BadgeRenderer.s_1");
   const triggerColor = (config.triggerColor as string) || "rgba(255,255,255,0.7)";
   const triggerFontSize = (config.triggerFontSize as number) ?? 14;
 

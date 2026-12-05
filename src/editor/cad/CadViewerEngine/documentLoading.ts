@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { invoke } from '@tauri-apps/api/core';
 import { logger } from '../../../utils/logger';
 import { CadbinReader } from '../cad_runtime/cadbin_reader';
@@ -62,7 +63,7 @@ export const documentLoadingMethods = {
       });
 
       if (!result.success || !result.document) {
-        const err = new Error(result.error || '解析失败');
+        const err = new Error(result.error || i18n.t("editor:documentLoading.s_1"));
         logger.error(`CadViewerEngine:${f._id}`, 'Failed to parse document', { error: result.error });
         f._emit('error', { error: err, fileName });
         throw err;
@@ -132,7 +133,7 @@ export const documentLoadingMethods = {
       });
 
       if (!result.success || !result.document) {
-        const err = new Error(result.error || '解析失败');
+        const err = new Error(result.error || i18n.t("editor:documentLoading.s_2"));
         f._emit('error', { error: err, fileName: name });
         throw err;
       }

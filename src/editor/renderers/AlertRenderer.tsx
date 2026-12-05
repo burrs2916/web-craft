@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -91,7 +92,7 @@ export function AlertRenderer({ config, mode }: ComponentRendererProps) {
   const descriptionField = (config.descriptionField as string) || "description";
   const fetchedTitle = useFetched ? deepGet(fetchedData, titleField) : undefined;
   const fetchedDescription = useFetched ? deepGet(fetchedData, descriptionField) : undefined;
-  const title = (fetchedTitle !== undefined ? toText(fetchedTitle) : "") || String(config.title ?? "") || "提示";
+  const title = (fetchedTitle !== undefined ? toText(fetchedTitle) : "") || String(config.title ?? "") || i18n.t("editor:AlertRenderer.s_1");
   const description = (fetchedDescription !== undefined ? toText(fetchedDescription) : "") || String(config.description ?? "");
 
   // 图标：类型自动 或 自定义

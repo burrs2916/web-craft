@@ -20,6 +20,7 @@
  *       data.cats          → 本身已是数组则原样返回（适合已结构化的字段）
  */
 
+import i18n from "../../core/i18n";
 import {
   assembleShape,
   roleConfigKey,
@@ -199,7 +200,7 @@ export function applyChartMapping(raw: unknown, map: ChartDataMap): ChartMappedD
     : [];
   if (categories.length < len) {
     const pad: string[] = [];
-    for (let i = categories.length; i < len; i++) pad.push(`项${i + 1}`);
+    for (let i = categories.length; i < len; i++) pad.push(i18n.t(`editor:applyChartMapping.t_1`, { p0: i + 1 }));
     categories = categories.concat(pad);
   } else if (categories.length > len) {
     categories = categories.slice(0, len);

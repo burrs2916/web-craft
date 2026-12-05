@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState } from 'react';
 import {
   Dialog,
@@ -41,7 +42,7 @@ export const FRAMEWORK_CARD_OPTIONS: FrameworkOption[] = [
     id: 'react',
     name: 'React',
     version: '18.x',
-    description: '组件化 UI 库，Babel 浏览器编译，生态最丰富',
+    description: i18n.t("components:FrameworkSelectDialog.description_1"),
     color: '#61dafb',
     logo: 'R',
   },
@@ -49,7 +50,7 @@ export const FRAMEWORK_CARD_OPTIONS: FrameworkOption[] = [
     id: 'vue',
     name: 'Vue',
     version: '3.x',
-    description: '渐进式 JavaScript 框架，CDN 即时渲染，适合轻量预览',
+    description: i18n.t("components:FrameworkSelectDialog.description_2"),
     color: '#42b883',
     logo: 'V',
   },
@@ -57,7 +58,7 @@ export const FRAMEWORK_CARD_OPTIONS: FrameworkOption[] = [
     id: 'angular',
     name: 'Angular',
     version: '14.x',
-    description: '企业级框架，SystemJS JIT 编译，功能最完整',
+    description: i18n.t("components:FrameworkSelectDialog.description_3"),
     color: '#dd0031',
     logo: 'A',
   },
@@ -65,7 +66,7 @@ export const FRAMEWORK_CARD_OPTIONS: FrameworkOption[] = [
     id: 'svelte',
     name: 'Svelte',
     version: '4.x',
-    description: '编译时框架，无虚拟 DOM，产物最小运行最快',
+    description: i18n.t("components:FrameworkSelectDialog.description_4"),
     color: '#ff3e00',
     logo: 'S',
   },
@@ -78,11 +79,11 @@ export function FrameworkSelectDialog({ open, onClose, onSelect, currentFramewor
   const isDark = theme.palette.mode === 'dark';
   const [hovered, setHovered] = useState<CodegenFramework | null>(null);
   const subtitle = mode === 'deploy'
-    ? '选择一个前端框架来构建并部署到服务器'
+    ? i18n.t("components:FrameworkSelectDialog.s_5")
     : mode === 'publish'
-    ? '选择一个前端框架来生成发布文件'
-    : '选择一个前端框架来渲染你的网站预览';
-  const titleText = mode === 'deploy' ? '构建并部署' : '选择预览框架';
+    ? i18n.t("components:FrameworkSelectDialog.s_6")
+    : i18n.t("components:FrameworkSelectDialog.s_7");
+  const titleText = mode === 'deploy' ? i18n.t("components:FrameworkSelectDialog.s_8") : i18n.t("components:FrameworkSelectDialog.s_9");
 
   return (
     <Dialog
@@ -186,7 +187,7 @@ export function FrameworkSelectDialog({ open, onClose, onSelect, currentFramewor
                         border: `1px solid ${fw.color}`,
                       }}
                     >
-                      当前模板
+                      {i18n.t(`components:FrameworkSelectDialog.t_10`)}
                     </Typography>
                   ) : null}
                   {/* Description */}
@@ -209,7 +210,7 @@ export function FrameworkSelectDialog({ open, onClose, onSelect, currentFramewor
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'center', pb: 3 }}>
         <Button onClick={onClose} color="inherit" sx={{ borderRadius: 2 }}>
-          取消
+          {i18n.t(`components:FrameworkSelectDialog.t_11`)}
         </Button>
       </DialogActions>
     </Dialog>

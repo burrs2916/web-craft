@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 请求扩展字段（自定义请求头 / 请求体）的**唯一编码口径**。
  *
@@ -79,6 +80,6 @@ export function jsonTextError(v: unknown): string | null {
     JSON.parse(t);
     return null;
   } catch {
-    return "JSON 格式无效，发布端会忽略该配置";
+    return i18n.t("editor:requestExtras.s_1");
   }
 }

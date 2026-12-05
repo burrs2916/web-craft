@@ -17,7 +17,7 @@ export function registerNavbarHorizontal(): void {
     defaultConfig: {
       horizontalAlign: "center",
       itemTextAlign: "center",
-      menuItems: '[\n  { "label": "首页" },\n  { "label": "产品", "children": [\n    { "label": "产品 A" },\n    { "label": "产品 B" }\n  ]},\n  { "label": "方案" },\n  { "label": "关于" }\n]',
+      menuItems: i18n.t("editor:navbar.menuItems_1"),
       menuColor: "rgba(255,255,255,0.85)",
       menuFontSize: 14,
       menuFontWeight: "normal",

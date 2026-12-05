@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import EChartsReact from "echarts-for-react";
 import { useTheme } from "@mui/material/styles";
 import type { PieChartWidgetProps } from "../types";
@@ -51,7 +52,7 @@ export default function PieChartWidget({
     },
     series: [
       {
-        name: title || "数据",
+        name: title || i18n.t("components:PieChartWidget.s_1"),
         type: "pie",
         radius: ["40%", "70%"],
         center: ["60%", "50%"],

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 开关（switch）动态状态取数口径（零依赖纯函数）
  *
@@ -17,11 +18,11 @@
  */
 const SWITCH_TRUE_WORDS = new Set([
   "true", "1", "on", "open", "opened", "yes", "run", "running", "active",
-  "开", "开启", "打开", "运行", "运行中", "启动", "启用", "在线",
+  i18n.t("editor:switchData.s_1"), i18n.t("editor:switchData.s_2"), i18n.t("editor:switchData.s_3"), i18n.t("editor:switchData.s_4"), i18n.t("editor:switchData.s_5"), i18n.t("editor:switchData.s_6"), i18n.t("editor:switchData.s_7"), i18n.t("editor:switchData.s_8"),
 ]);
 const SWITCH_FALSE_WORDS = new Set([
   "false", "0", "off", "close", "closed", "no", "stop", "stopped", "inactive",
-  "关", "关闭", "停止", "停机", "停用", "离线",
+  i18n.t("editor:switchData.s_9"), i18n.t("editor:switchData.s_10"), i18n.t("editor:switchData.s_11"), i18n.t("editor:switchData.s_12"), i18n.t("editor:switchData.s_13"), i18n.t("editor:switchData.s_14"),
 ]);
 
 export function coerceSwitchState(

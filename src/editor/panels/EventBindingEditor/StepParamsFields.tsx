@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -73,7 +74,7 @@ export function StepParamsFields({
             multiline={isJson}
             minRows={isJson ? 1 : undefined}
             fullWidth
-            helperText={field.type === "scene" ? "填场景 ID" : field.type === "view" ? "填视图 ID" : undefined}
+            helperText={field.type === "scene" ? i18n.t("editor:StepParamsFields.s_1") : field.type === "view" ? i18n.t("editor:StepParamsFields.s_2") : undefined}
           />
         );
       })}

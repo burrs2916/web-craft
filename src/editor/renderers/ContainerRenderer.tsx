@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -58,7 +59,7 @@ export function ContainerRenderer({ config, width, height }: ComponentRendererPr
   const overflow = (config.overflow as string) || "hidden";
 
   const showLabel = (config.showLabel as boolean) ?? false;
-  const labelText = (config.labelText as string) || "容器";
+  const labelText = (config.labelText as string) || i18n.t("editor:ContainerRenderer.s_1");
 
   // 随框等比缩放：以基准 400×300 为 100%，拖框（拖拽过程 store props 滞后，用 ResizeObserver 取真实尺寸）
   const scaleFit = (config.scaleFit as boolean) ?? true;

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import i18n from "../../core/i18n";
 import { useState, useCallback, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -51,20 +52,20 @@ const layerTypeIcons: Record<string, React.ReactNode> = {
 };
 
 const layerTypeLabels: Record<string, string> = {
-  tile: "瓦片地图",
-  vector: "矢量数据",
+  tile: i18n.t("components:SceneCanvas.tile_1"),
+  vector: i18n.t("components:SceneCanvas.vector_2"),
   geojson: "GeoJSON",
-  cad: "工程图纸",
-  image: "图片叠加",
-  "3d-model": "三维模型",
-  devices: "设备标注",
-  topology: "拓扑网络",
-  heatmap: "热力图",
-  chart: "图表",
-  metric: "指标",
-  table: "表格",
-  text: "文本",
-  video: "视频",
+  cad: i18n.t("components:SceneCanvas.cad_3"),
+  image: i18n.t("components:SceneCanvas.image_4"),
+  "3d-model": i18n.t("components:SceneCanvas.s_5"),
+  devices: i18n.t("components:SceneCanvas.devices_6"),
+  topology: i18n.t("components:SceneCanvas.topology_7"),
+  heatmap: i18n.t("components:SceneCanvas.heatmap_8"),
+  chart: i18n.t("components:SceneCanvas.chart_9"),
+  metric: i18n.t("components:SceneCanvas.metric_10"),
+  table: i18n.t("components:SceneCanvas.table_11"),
+  text: i18n.t("components:SceneCanvas.text_12"),
+  video: i18n.t("components:SceneCanvas.video_13"),
 };
 
 export default function SceneCanvas({
@@ -129,7 +130,7 @@ export default function SceneCanvas({
 
   const handleAddLayer = useCallback(() => {
     const newLayer = createDefaultSceneLayer({
-      name: `图层 ${scene.layers.length + 1}`,
+      name: i18n.t(`components:SceneCanvas.t_14`, { p0: scene.layers.length + 1 }),
       zIndex: scene.layers.length,
     });
     onLayerAdd?.(newLayer);
@@ -181,11 +182,11 @@ export default function SceneCanvas({
               <ThreeDRotationRoundedIcon sx={{ fontSize: 14, mr: 0.3 }} /> 3D
             </ToggleButton>
             <ToggleButton value="mixed" sx={{ py: 0.3, px: 1 }}>
-              混合
+              {i18n.t(`components:SceneCanvas.t_18`)}
             </ToggleButton>
           </ToggleButtonGroup>
 
-          <Tooltip title="全屏">
+          <Tooltip title={i18n.t("components:SceneCanvas.s_15")}>
             <IconButton size="small">
               <FullscreenRoundedIcon fontSize="small" />
             </IconButton>
@@ -221,11 +222,11 @@ export default function SceneCanvas({
               )}
               <Typography variant="body2" sx={{ mt: 1 }}>
                 {viewMode === "mixed"
-                  ? `2D/3D 混合视图 · ${visibleLayers.length}/${scene.layers.length} 图层`
-                  : `${viewMode} 视图 · ${viewMode === "2D" ? layers2D.filter((l) => l.visible).length : layers3D.filter((l) => l.visible).length} 可见图层`}
+                  ? i18n.t(`components:SceneCanvas.t_16`, { p0: visibleLayers.length, p1: scene.layers.length })
+                  : i18n.t(`components:SceneCanvas.t_17`, { p0: viewMode, p1: viewMode === "2D" ? layers2D.filter((l) => l.visible).length : layers3D.filter((l) => l.visible).length })}
               </Typography>
               <Typography variant="caption" color="text.disabled">
-                坐标系: {crsConfig.name} ({crsConfig.type})
+                {i18n.t(`components:SceneCanvas.t_19`, { p0: crsConfig.name, p1: crsConfig.type })}
               </Typography>
             </Box>
           </Box>
@@ -280,7 +281,7 @@ export default function SceneCanvas({
               }}
             >
               <Typography variant="caption" color="text.secondary">
-                图层管理 ({scene.layers.length})
+                {i18n.t(`components:SceneCanvas.t_20`, { p0: scene.layers.length })}
               </Typography>
               {editable && (
                 <IconButton size="small" onClick={handleAddLayer}>
@@ -352,14 +353,14 @@ export default function SceneCanvas({
                 <Divider />
                 <Box sx={{ p: 1.5 }}>
                   <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: "block" }}>
-                    图层属性
+                    {i18n.t(`components:SceneCanvas.t_21`)}
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 500 }}>
                     {selectedLayer.name}
                   </Typography>
                   <Box sx={{ mt: 1 }}>
                     <Typography variant="caption" color="text.secondary">
-                      透明度: {Math.round((selectedLayer.opacity ?? 1) * 100)}%
+                      {i18n.t(`components:SceneCanvas.t_22`, { p0: Math.round((selectedLayer.opacity ?? 1) * 100) })}
                     </Typography>
                     <Slider
                       size="small"

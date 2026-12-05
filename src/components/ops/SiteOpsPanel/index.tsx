@@ -204,7 +204,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
       if (!result.success) {
         void appendEnvOpsLog('ERROR', runId, 'env_check', 'script_failed',
           `stderr=${result.stderr.slice(0, 300)}`);
-        throw new Error(result.stderr || result.stdout || '检测失败');
+        throw new Error(result.stderr || result.stdout || i18n.t("components:index.s_1"));
       }
       // 从 stdout 解析 JSON
       const stdout = result.stdout.trim();
@@ -214,7 +214,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
       if (firstBrace === -1 || lastBrace === -1) {
         void appendEnvOpsLog('ERROR', runId, 'env_check', 'parse_failed',
           `no JSON found in stdout, preview=${stdout.slice(0, 200)}`);
-        throw new Error('无法解析检测结果');
+        throw new Error(i18n.t("components:index.s_2"));
       }
       const jsonStr = stdout.slice(firstBrace, lastBrace + 1);
       const data = JSON.parse(jsonStr) as EnvCheckResult;
@@ -292,7 +292,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Tabs value={tab} onChange={(_, v: OpsTab) => setTab(v)} sx={{ minHeight: 44 }}>
             <Tab icon={<MonitorIcon size={16} />} iconPosition="start" label={t('tab.envCheck')} value="env" sx={{ minHeight: 44 }} />
-            <Tab icon={<RocketIcon size={16} />} iconPosition="start" label="部署管理" value="deploy" sx={{ minHeight: 44 }} />
+            <Tab icon={<RocketIcon size={16} />} iconPosition="start" label={i18n.t("components:index.s_3")} value="deploy" sx={{ minHeight: 44 }} />
             <Tab icon={<ListChecksIcon size={16} />} iconPosition="start" label={t('tab.scripts')} value="scripts" sx={{ minHeight: 44 }} />
             <Tab icon={<TrayIcon size={16} />} iconPosition="start" label={t('tab.tasks')} value="tasks" sx={{ minHeight: 44 }} />
             <Tab icon={<ListMagnifyingGlassIcon size={16} />} iconPosition="start" label={t('tab.history')} value="history" sx={{ minHeight: 44 }} />
@@ -428,7 +428,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
               <Tab icon={<TerminalWindowIcon size={15} />} iconPosition="start" label={t('history.tabScripts')} value="scripts" sx={{ minHeight: 44 }} />
             </Tabs>
             {/* display:flex 是必须的：下方 RunHistory/ScriptRunHistory 的 flex:1/height:100%
-                高度约束依赖本容器是 flex column —— 缺了它内容撑高后被外层裁掉（窗口小则"下面被遮住"） */}
+                高度约束依赖本容器是 flex column —— 缺了它内容撑高后被外层裁掉（窗口小则i18n.t("components:index.s_4")） */}
             <Box sx={{ flex: 1, minHeight: 0, mt: 1.5, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               {historyKind === 'tasks' ? (
                 <RunHistory

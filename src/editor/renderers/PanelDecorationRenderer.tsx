@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useId } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -7,7 +8,7 @@ export function PanelDecorationRenderer({ config }: ComponentRendererProps) {
   const stroke = (config.stroke as string) || "#2196F3";
   const fill = (config.fill as string) || "rgba(33, 150, 243, 0.05)";
   const strokeWidth = (config.strokeWidth as number) ?? 1.5;
-  const title = (config.title as string) || "面板";
+  const title = (config.title as string) || i18n.t("editor:PanelDecorationRenderer.s_1");
   const fontSize = (config.fontSize as number) ?? 12;
   const cornerSize = (config.cornerSize as number) ?? 12;
   const opacity = (config.opacity as number) ?? 1;

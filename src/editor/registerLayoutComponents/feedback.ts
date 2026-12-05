@@ -115,7 +115,7 @@ export function registerTooltip(): void {
       padding: 6,
       borderRadius: 4,
       maxWidth: 200,
-      triggerText: "悬停查看",
+      triggerText: i18n.t("editor:feedback.triggerText_1"),
       triggerColor: "rgba(255,255,255,0.7)",
       triggerUnderline: true,
       textField: "text",

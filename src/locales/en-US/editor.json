@@ -999,7 +999,10 @@
     "addItemLabel_添加刻度_1": "Add Tick",
     "seriesName_散点_2": "Scatter",
     "seriesName_预算_376": "Budget",
-    "seriesName_实际_377": "Actual"
+    "seriesName_实际_377": "Actual",
+    "toggleLabel_1": "Show the value of each metric",
+    "colorLabel_2": "Value Color",
+    "fontSizeLabel_3": "Value Font Size"
   },
   "relationCharts": {
     "label_数值网格_1": "Value Grid",
@@ -3397,7 +3400,8 @@
     "t_extra_keys": "> **These config keys can also be written directly** (the panel's composite editor / API mapping writes exactly these; they do not appear as field names in the table above): {{keys}}",
     "t_virtual_keys": "> **The following are panel field names, not config keys** (writing them has no consumer): {{keys}}",
     "t_events_line": "**Events**: {{list}}",
-    "t_actions_line": "**Actions**: {{list}}"
+    "t_actions_line": "**Actions**: {{list}}",
+    "t_1": "- \\`{{p0}}\\`: {{p1}}"
   },
   "registerTableComponents": {
     "label_显示表头_1": "Show header",
@@ -5168,7 +5172,8 @@
     "group_样式_53": "Style",
     "group_样式_54": "Style",
     "description_数字_文字_圆点徽标_支持四角定位_55": "Number/text/dot badge with four-corner positioning, standalone display, and borders",
-    "name_徽标_56": "Badge"
+    "name_徽标_56": "Badge",
+    "triggerText_1": "Message"
   },
   "checkList": {
     "label_标题_1": "Title",
@@ -5439,7 +5444,10 @@
     "help_留空用风格预设底_62": "Leave empty to use the style preset background",
     "help_留空用风格预设文字色_63": "Leave empty to use the style preset text color",
     "help_描边风格默认用色_粗细_0_无描边_64": "Default color for the stroke style; thickness 0 = no stroke",
-    "help_发布产物带_CSS_transiti_65": "The published output carries a CSS transition; scroll-following (sticky-bottom float) is a runtime behavior and not in this component's vocabulary (event_bind fix channel)"
+    "help_发布产物带_CSS_transiti_65": "The published output carries a CSS transition; scroll-following (sticky-bottom float) is a runtime behavior and not in this component's vocabulary (event_bind fix channel)",
+    "s_1": "Circle",
+    "s_2": "Square",
+    "s_3": "Corner Radius"
   },
   "galleryGrid": {
     "label_标题_1": "Title",
@@ -5685,7 +5693,9 @@
     "help_完整_CSS_box_shadow_76": "Full CSS box-shadow value; leave empty for no shadow",
     "help_1_表示不放大_1_05_表示指针悬_77": "1 means no scaling; 1.05 scales up 5% on pointer hover",
     "help_秒_78": "Seconds",
-    "help_任意_CSS_background_79": "Any CSS background value (gradients supported); leave empty to fall back to a solid color"
+    "help_任意_CSS_background_79": "Any CSS background value (gradients supported); leave empty to fall back to a solid color",
+    "emptyText_1": "Image not set",
+    "s_2": "Links"
   },
   "linkButton": {
     "label_按钮文字_1": "Button Text",
@@ -5853,7 +5863,10 @@
     "help_留空随主题令牌_var_wc_sur_75": "Empty = theme token var(--wc-surface); fill rgba(…,0.5) for a translucent panel feel",
     "help_标题_引导语的水平位置_跑马灯带随内_76": "Horizontal position of the title/lead; the marquee band is content-width and fills the row",
     "help_与_section_band_同尺_77": "Same sizing as section-band: full-width placement, content centered with a max width (the marquee viewport stays within the max width)",
-    "addItemLabel_添加品牌_78": "Add Brand"
+    "addItemLabel_添加品牌_78": "Add Brand",
+    "left_1": "Left",
+    "right_2": "Right",
+    "defaultValue_3": "Brand"
   },
   "metric": {
     "label_数据模式_1": "Data Mode",
@@ -6298,7 +6311,9 @@
     "help_留空随主题令牌_var_wc_sur_48": "Empty = theme token var(--wc-surface); fill rgba(…,0.5) for a translucent panel feel",
     "help_标题_引导语的水平位置_数字格内容恒_49": "Horizontal position of the title/lead; number cell content is always centered (stats band convention, follows the shared rule)",
     "help_与_section_band_同尺_50": "Same sizing as section-band: full-bleed placement with centered, width-capped content",
-    "addItemLabel_添加统计_51": "Add Stat"
+    "addItemLabel_添加统计_51": "Add Stat",
+    "lead_1": "A set of key figures that builds trust at a glance.",
+    "defaultValue_2": "Statistics Label"
   },
   "switch": {
     "label_设备电源_1": "Device Power",
@@ -6666,7 +6681,9 @@
     "help_从响应中取视频地址的字段_支持_da_89": "Field to take the video URL from the response (supports data.x.y dot paths); leave empty to try url → src → video → videoUrl → path in order",
     "help_从响应中取封面图地址的字段_留空依次_90": "Field to take the cover image URL from the response; leave empty to try poster → cover → image → thumbnail in order",
     "help_面板值_主题圆角基数_10_与表单_91": "Panel value × theme radius base (10) — the same convention as the entire form/media family",
-    "help_任意_CSS_background_92": "Any CSS background value (gradients supported); leave empty to fall back to a solid color"
+    "help_任意_CSS_background_92": "Any CSS background value (gradients supported); leave empty to fall back to a solid color",
+    "emptyText_1": "No videos yet",
+    "s_2": "Links"
   },
   "formButton": {
     "label_按钮文字_1": "Button Text",
@@ -6725,7 +6742,8 @@
     "help_开_按钮铺满拖动框_宽高都随框拉伸_54": "On: the button fills the drag frame (both width and height stretch with the frame); the alignment/scaling settings below do not apply;",
     "help_图标与文字之间的距离_像素_55": "Distance between icon and text (pixels)",
     "help_仅显示图标_隐藏按钮文字_56": "Show only the icon, hide the button text",
-    "help_配置按钮点击后触发的行为_跳转_打开_57": "Configure what happens when the button is clicked (navigate / open a link / show a modal / call an API, etc.), mapped to an event binding"
+    "help_配置按钮点击后触发的行为_跳转_打开_57": "Configure what happens when the button is clicked (navigate / open a link / show a modal / call an API, etc.), mapped to an event binding",
+    "s_1": "Off: display at natural content size, centered in the drag box and scalable proportionally"
   },
   "formCascader": {
     "label_所在地区_1": "Region",
@@ -8035,7 +8053,9 @@
     "help_接口返回对象的显示字段作为选项文字_68": "Display field of the API response object used as the option text; when empty, falls back to name → label → text → value",
     "help_留空为透明_底色挂在缩放内层_会随拖_69": "Leave empty for transparent; the background sits on the scaling inner layer and scales with the drag frame",
     "help_留空无边框_配合下方圆角使用_70": "Leave empty for no border; used together with the corner radius below",
-    "help_面板值_10_实际像素_与表单组其它_71": "Panel value × 10 = actual pixels (same convention as the other controls in the form group); requires a background color or border to be visible"
+    "help_面板值_10_实际像素_与表单组其它_71": "Panel value × 10 = actual pixels (same convention as the other controls in the form group); requires a background color or border to be visible",
+    "s_1": "Off: always display at original size",
+    "s_2": "Off: fixed font size"
   },
   "accordion": {
     "label_面板列表_1": "Panel List",
@@ -8273,7 +8293,9 @@
     "description_内容卡片_支持标题_副标题_正文_图_103": "Content card supporting title, subtitle, body, image, corner radius, shadow, and other styles",
     "name_卡片_104": "Card",
     "help_0_不限制_105": "0 = no limit",
-    "content_这里是卡片正文内容_可以放置描述信息_106": "This is the card body content; descriptive information can go here."
+    "content_这里是卡片正文内容_可以放置描述信息_106": "This is the card body content; descriptive information can go here.",
+    "subtitle_1": "Subtitle",
+    "s_2": "Links"
   },
   "carousel": {
     "label_幻灯片数据_1": "Slide Data",
@@ -8511,7 +8533,8 @@
     "help_流式栅格_子件按_CSS_grid_70": "Fluid grid: children auto-flow into columns via CSS grid (auto-fit), losing columns on narrow screens and gaining them on wide screens, fixing the non-responsive absolute pixel positioning problem. Reverse-engineering rules for multi-column grids will land on this item automatically.",
     "help_链接类型_站内页面时填视图_id_如_71": "When the link type is an internal page, enter the view id (e.g. view_home); leave empty = the whole card is not clickable (pure container)",
     "help_反推源站整卡_a_href_时自动落_72": "Automatically set when reverse-inferring a whole card's <a href> from the source site; in-site pages and the navbar use the same mechanism",
-    "help_反推保留的原始站内地址_目标视图未生_73": "The original in-site address retained by reverse inference; when the target view has not been generated, the publishing side falls back to this address"
+    "help_反推保留的原始站内地址_目标视图未生_73": "The original in-site address retained by reverse inference; when the target view has not been generated, the publishing side falls back to this address",
+    "labelText_1": "Container"
   },
   "divider": {
     "label_样式_1": "Style",
@@ -8697,7 +8720,8 @@
     "description_悬浮_点击展示提示文字_支持四方向_105": "Show tooltip text on hover/click; supports four directions, arrows, and theme colors",
     "text_这是一段提示文字_106": "This is a hint text",
     "name_警告提示_107": "Warning Alert",
-    "name_文字提示_108": "Text Hint"
+    "name_文字提示_108": "Text Hint",
+    "triggerText_1": "View on Hover"
   },
   "grid": {
     "label_列模式_1": "Column Mode",
@@ -9096,7 +9120,17 @@
     "description_顶部_底部水平导航栏_支持下拉子菜单_212": "Top/bottom horizontal navbar supporting dropdown submenus, underline highlights, icons, frosted glass, and more",
     "description_垂直侧边栏菜单_支持多级展开折叠_层_213": "Vertical sidebar menu with multi-level expand/collapse, hierarchical indent, left indicator lines, dividers, etc.",
     "name_水平导航栏_214": "Horizontal Navbar",
-    "name_侧边栏菜单_215": "Sidebar Menu"
+    "name_侧边栏菜单_215": "Sidebar Menu",
+    "menuItems_1": "[\\n  { \"label\": \"Home\" },\\n  { \"label\": \"Products\", \"children\": [\\n    { \"label\": \"Product A\" },\\n    { \"label\": \"Product B\" }\\n  ]},\\n  { \"label\": \"Solutions\" },\\n  { \"label\": \"About\" }\\n]",
+    "s_2": "Dashboard\\",
+    "s_3": "Overview\\",
+    "s_4": "Analysis\\",
+    "s_5": "User Management\\",
+    "s_6": "Order Management\\",
+    "s_7": "All Orders\\",
+    "s_8": "Pending\\",
+    "s_9": "Completed\\",
+    "s_10": "Settings\\"
   },
   "pageHeader": {
     "label_标题_1": "Title",
@@ -9175,7 +9209,9 @@
     "description_页面标题区域_支持标题_副标题_返回_74": "Page title area supporting a title, subtitle, back button, and horizontal/vertical layouts",
     "name_页头_75": "Page Header",
     "help_从接口响应取标题_点路径取值_76": "Take the title from the API response via a dot path",
-    "help_从接口响应取副标题_点路径取值_77": "Take the subtitle from the API response via a dot path"
+    "help_从接口响应取副标题_点路径取值_77": "Take the subtitle from the API response via a dot path",
+    "subtitle_1": "This is the page subtitle description",
+    "backText_2": "Back"
   },
   "space": {
     "label_类型_1": "Type",
@@ -9225,7 +9261,8 @@
     "group_分隔线_45": "Separator Line",
     "group_分隔线_46": "Separator Line",
     "description_间距组件_支持空白留白和分隔线两种类_47": "Spacing component supporting two types — blank space and divider; dividers support horizontal/vertical orientation and optional label text",
-    "name_间距_48": "Spacing"
+    "name_间距_48": "Spacing",
+    "placeholderText_1": "Spacing"
   },
   "steps": {
     "label_步骤数据_1": "Step Data",
@@ -9334,7 +9371,8 @@
     "group_内容区_48": "Content Area",
     "group_内容区_49": "Content Area",
     "description_标签页组件_支持多标签切换内容_4种_50": "Tabs component with multi-tab content switching, 4 styles + 4 directions, content area can embed any component",
-    "name_标签页_51": "Tabs"
+    "name_标签页_51": "Tabs",
+    "tabs_1": "[{\"id\":\"tab-0\",\"label\":\"Tab 1\"},{\"id\":\"tab-1\",\"label\":\"Tab 2\"},{\"id\":\"tab-2\",\"label\":\"Tab 3\"}]"
   },
   "timeline": {
     "label_时间线数据_1": "Timeline Data",
@@ -9486,7 +9524,9 @@
     "help_启用后_JWT_模式下检查_toke_49": "When enabled, in JWT mode check token expiration and attempt refresh when expired",
     "help_开启时自动跟随登录表单的_Token_50": "When enabled, automatically follows the login form's Token storage method and key name",
     "help_必须与登录组件的_Token_键名一_51": "Must match the Token key name of the login component",
-    "help_内存模式仅限单页应用_多页面站点请用_52": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage"
+    "help_内存模式仅限单页应用_多页面站点请用_52": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage",
+    "fallbackText_1": "Please log in first to view the content",
+    "fallbackButtonText_2": "Go to Login"
   },
   "logoutButton": {
     "label_按钮文字_1": "Button Text",
@@ -9528,7 +9568,8 @@
     "name_退出登录_37": "Log Out",
     "help_开启时自动跟随登录表单的_Token_38": "When enabled, automatically follows the login form's Token storage method and key name",
     "help_必须与登录组件的_Token_键名一_39": "Must match the Token key name of the login component, otherwise the correct token cannot be cleared on logout",
-    "help_内存模式仅限单页应用_多页面站点请用_40": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage"
+    "help_内存模式仅限单页应用_多页面站点请用_40": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage",
+    "confirmText_1": "Are you sure you want to sign out?"
   },
   "oauthButton": {
     "label_按钮文字_1": "Button Text",
@@ -9709,7 +9750,8 @@
     "help_必须与登录组件的_Token_键名一_82": "Must match the Token key name of the login component",
     "help_内存模式仅限单页应用_多页面站点请用_83": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage",
     "addItemLabel_添加字段_84": "Add Field",
-    "buttonText_注册_85": "Sign Up"
+    "buttonText_注册_85": "Sign Up",
+    "successText_1": "Registration successful"
   },
   "ssoButton": {
     "label_按钮文字_1": "Button Text",
@@ -9833,7 +9875,8 @@
     "help_开启时自动跟随登录表单的_Token_56": "When enabled, automatically follows the login form's Token storage method and key name",
     "help_必须与登录组件的_Token_键名一_57": "Must match the Token key name of the login component, used to read cached user data",
     "help_内存模式仅限单页应用_多页面站点请用_58": "Memory mode is only for single-page apps; for multi-page sites use localStorage/sessionStorage",
-    "addItemLabel_添加映射_59": "Add Mapping"
+    "addItemLabel_添加映射_59": "Add Mapping",
+    "placeholderName_1": "Not Logged In"
   },
   "datavBorders": {
     "label_背景色_1": "Background Color",
@@ -10326,7 +10369,8 @@
     "help_完整_CSS_box_shadow_109": "Full CSS box-shadow value; leave empty for no shadow",
     "help_1_表示不放大_1_05_表示指针悬_110": "1 means no scaling; 1.05 scales up 5% on pointer hover",
     "help_秒_111": "Seconds",
-    "help_任意_CSS_background_112": "Any CSS background value (gradients supported); leave empty to fall back to a solid color"
+    "help_任意_CSS_background_112": "Any CSS background value (gradients supported); leave empty to fall back to a solid color",
+    "emptyText_1": "No embed URL set"
   },
   "ConfigFieldRenderer": {
     "label_不引用_手填地址_1": "Do not reference (enter the address manually)",
@@ -11931,7 +11975,7 @@
     "t_12": "Other Versions (New → Old)"
   },
   "index": {
-    "s_1": "Submit To Address",
+    "s_1": "Request Failed",
     "s_2": "Event Definition",
     "s_3": "No Reference (Inline Binding)",
     "s_4": "Do not reference",
@@ -13090,7 +13134,8 @@
   },
   "MapEditor": {
     "s_1": "Field Name",
-    "s_2": "Value"
+    "s_2": "Value",
+    "t_3": "Add Item"
   },
   "SceneTabBar": {
     "t_1": "View {{p0}}",
@@ -14715,11 +14760,81 @@
   "core": {
     "t_1": "Container size is zero ({{p0}}x{{p1}}), cannot initialize the CAD viewer",
     "t_2": "Invalid entityId: {{p0}}",
-    "t_3": "Engine not initialized (cannot {{p0}})"
+    "t_3": "Engine not initialized (cannot {{p0}})",
+    "s_1": "[CadRenderer] Invariant violated: BatchedText has been detached from the scene and the text will be invisible. It has been automatically re-mounted. Please check recent changes to clearScene / scene.remove."
   },
   "breakpoint": {
     "desktop": "Desktop",
     "tablet": "Tablet",
     "mobile": "Mobile"
+  },
+  "BlueprintMapRenderer": {
+    "t_1": "Please configure the image URL and coordinate range",
+    "t_2": "Loading blueprint..."
+  },
+  "switchData": {
+    "s_1": "On",
+    "s_2": "Enabled",
+    "s_3": "Open",
+    "s_4": "Run",
+    "s_5": "Running",
+    "s_6": "Start",
+    "s_7": "Enable",
+    "s_8": "Online",
+    "s_9": "Off",
+    "s_10": "Off",
+    "s_11": "Stop",
+    "s_12": "Shutdown",
+    "s_13": "Disable",
+    "s_14": "Offline"
+  },
+  "applyChartMapping": {
+    "t_1": "Item {{p0}}",
+    "s_2": "items"
+  },
+  "EventExecutionOverlay": {
+    "s_1": "Page Level",
+    "t_2": "{{p0}} · Event {{p1}} has been triggered"
+  },
+  "documentLoading": {
+    "s_1": "Parse Failed",
+    "s_2": "Parse Failed"
+  },
+  "staticSiteAuthGate": {
+    "t_1": "Static Site · Authentication is disabled"
+  },
+  "TileMapRenderer": {
+    "t_1": "Loading map..."
+  },
+  "GlobeMapRenderer": {
+    "t_1": "Loading 3D globe..."
+  },
+  "FallbackRenderer": {
+    "t_1": "({{p0}})"
+  },
+  "empty": {
+    "s_1": "Loading…"
+  },
+  "requestExtras": {
+    "s_1": "Invalid JSON format; the publish side will ignore this configuration"
+  },
+  "mediaStyle": {
+    "s_1": "No images yet"
+  },
+  "labelStyle": {
+    "s_1": "Label"
+  },
+  "endpointRef": {
+    "s_1": "Path not set",
+    "t_2": "{{p0}} ({{p1}} {{p2}})"
+  },
+  "CanvasErrorBoundary": {
+    "t_1": "Render Error ({{p0}})"
+  },
+  "DrawingManager": {
+    "content_1": "Text"
+  },
+  "CalibrationStore": {
+    "t_1": "Control Point {{p0}}"
   }
 }

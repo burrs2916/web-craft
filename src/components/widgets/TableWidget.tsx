@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import i18n from "../../core/i18n";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -21,7 +22,7 @@ export default function TableWidget({
   rows,
   title: _title,
   searchable = true,
-  searchPlaceholder = "搜索...",
+  searchPlaceholder = i18n.t("components:TableWidget.searchPlaceholder"),
   pagination = true,
   rowsPerPageOptions = [10, 25, 50],
   defaultRowsPerPage = 10,
@@ -159,9 +160,9 @@ export default function TableWidget({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          labelRowsPerPage="每页行数:"
+          labelRowsPerPage={i18n.t("components:TableWidget.rowsPerPage")}
           labelDisplayedRows={({ from, to, count }) =>
-            `${from}-${to} 共 ${count !== -1 ? count : `超过 ${to}`} 条`
+            i18n.t("components:TableWidget.displayedRows", { p0: from, p1: to, p2: count !== -1 ? count : i18n.t("components:TableWidget.overLimit", { p0: to }) })
           }
         />
       )}

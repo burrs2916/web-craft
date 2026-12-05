@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
@@ -16,10 +17,10 @@ export function NginxQuickView({ items, onOpenFile, onOpenDir }: NginxQuickViewP
   return (
     <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
       <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600, mb: 0.5 }}>
-        Nginx 配置
+        {i18n.t(`components:NginxQuickView.t_1`)}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        快速访问常用的 Nginx 配置文件和目录
+        {i18n.t(`components:NginxQuickView.t_2`)}
       </Typography>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 1.5 }}>

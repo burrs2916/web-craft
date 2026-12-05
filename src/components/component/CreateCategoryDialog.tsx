@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -68,7 +69,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
         if (name.trim() && !saving) handleSave();
       }
     }}>
-      <DialogTitle sx={{ fontSize: 13, pb: 1 }}>创建组件组</DialogTitle>
+      <DialogTitle sx={{ fontSize: 13, pb: 1 }}>{i18n.t("components:CreateCategoryDialog.s_1")}</DialogTitle>
       <DialogContent sx={{ pt: "8px !important" }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           {/* 实时预览 */}
@@ -85,7 +86,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
             }}
           >
             <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0 }}>
-              预览
+              {i18n.t(`components:CreateCategoryDialog.t_4`)}
             </Typography>
             <Box
               sx={{
@@ -103,13 +104,13 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
               {renderCategoryIcon(icon, 18)}
             </Box>
             <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {name || "（未命名分组）"}
+              {name || i18n.t("components:CreateCategoryDialog.s_2")}
             </Typography>
           </Box>
 
           <TextField
             size="small"
-            label="组名称"
+            label={i18n.t("components:CreateCategoryDialog.s_3")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             fullWidth
@@ -121,7 +122,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
           <Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-                颜色
+                {i18n.t(`components:CreateCategoryDialog.t_5`)}
               </Typography>
               {canRevertDefaults && (
                 <Button
@@ -129,7 +130,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
                   onClick={handleResetDefaults}
                   sx={{ fontSize: 9, textTransform: "none", minWidth: 0, p: 0.25, color: "text.secondary" }}
                 >
-                  重置图标和颜色
+                  {i18n.t(`components:CreateCategoryDialog.t_6`)}
                 </Button>
               )}
             </Box>
@@ -186,7 +187,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1 }}>
         <Button size="small" onClick={handleClose} sx={{ fontSize: 11, textTransform: "none" }}>
-          取消
+          {i18n.t(`components:CreateCategoryDialog.t_7`)}
         </Button>
         <Button
           size="small"
@@ -195,7 +196,7 @@ export function CreateCategoryDialog({ open, onClose, categoryCount }: CreateCat
           onClick={handleSave}
           sx={{ fontSize: 11, textTransform: "none" }}
         >
-          创建
+          {i18n.t(`components:CreateCategoryDialog.t_8`)}
         </Button>
       </DialogActions>
     </Dialog>

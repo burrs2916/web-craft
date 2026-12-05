@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -37,33 +38,33 @@ export function DeleteConfirmDialog({
   return (
     <Dialog open={open} onClose={() => !deleting && onClose()} maxWidth="xs" fullWidth>
       <DialogTitle>
-        {mode === 'single' && '确认删除部署记录？'}
-        {mode === 'batch' && `确认删除 ${selectedCount} 条部署记录？`}
-        {mode === 'cleanup' && '清理旧部署记录'}
-        {mode === 'failed' && '清理失败部署记录'}
+        {mode === 'single' && i18n.t("components:DeleteConfirmDialog.s_1")}
+        {mode === 'batch' && i18n.t(`components:DeleteConfirmDialog.t_2`, { p0: selectedCount })}
+        {mode === 'cleanup' && i18n.t("components:DeleteConfirmDialog.s_3")}
+        {mode === 'failed' && i18n.t("components:DeleteConfirmDialog.s_4")}
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary">
-          {mode === 'single' && '删除后无法恢复，确定要删除这条部署记录吗？'}
-          {mode === 'batch' && '删除后无法恢复，确定要删除选中的部署记录吗？'}
-          {mode === 'cleanup' && '将删除所有站点中除最近 N 条以外的部署记录，此操作不可恢复。'}
-          {mode === 'failed' && '将删除所有状态为"失败"的部署记录，此操作不可恢复。'}
+          {mode === 'single' && i18n.t("components:DeleteConfirmDialog.s_5")}
+          {mode === 'batch' && i18n.t("components:DeleteConfirmDialog.s_6")}
+          {mode === 'cleanup' && i18n.t("components:DeleteConfirmDialog.s_7")}
+          {mode === 'failed' && i18n.t("components:DeleteConfirmDialog.s_9")}
         </Typography>
         {mode === 'cleanup' && (
           <Box sx={{ mt: 2 }}>
             <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-              保留最近的记录数：
+              {i18n.t(`components:DeleteConfirmDialog.t_17`)}
             </Typography>
             <FormControl size="small" fullWidth>
               <Select
                 value={keepCount}
                 onChange={(e) => onKeepCountChange(Number(e.target.value))}
               >
-                <MenuItem value={5}>保留最近 5 条</MenuItem>
-                <MenuItem value={10}>保留最近 10 条</MenuItem>
-                <MenuItem value={20}>保留最近 20 条</MenuItem>
-                <MenuItem value={50}>保留最近 50 条</MenuItem>
-                <MenuItem value={100}>保留最近 100 条</MenuItem>
+                <MenuItem value={5}>{i18n.t("components:DeleteConfirmDialog.s_10")}</MenuItem>
+                <MenuItem value={10}>{i18n.t("components:DeleteConfirmDialog.s_11")}</MenuItem>
+                <MenuItem value={20}>{i18n.t("components:DeleteConfirmDialog.s_12")}</MenuItem>
+                <MenuItem value={50}>{i18n.t("components:DeleteConfirmDialog.s_13")}</MenuItem>
+                <MenuItem value={100}>{i18n.t("components:DeleteConfirmDialog.s_14")}</MenuItem>
               </Select>
             </FormControl>
           </Box>
@@ -71,7 +72,7 @@ export function DeleteConfirmDialog({
       </DialogContent>
       <DialogActions>
         <Button disabled={deleting} onClick={onClose}>
-          取消
+          {i18n.t(`components:DeleteConfirmDialog.t_18`)}
         </Button>
         <Button
           variant="contained"
@@ -80,7 +81,7 @@ export function DeleteConfirmDialog({
           startIcon={deleting ? <CircularProgress size={16} color="inherit" /> : <TrashIcon size={16} />}
           onClick={onConfirm}
         >
-          {deleting ? '删除中...' : '确认删除'}
+          {deleting ? i18n.t("components:DeleteConfirmDialog.s_15") : i18n.t("components:DeleteConfirmDialog.s_16")}
         </Button>
       </DialogActions>
     </Dialog>

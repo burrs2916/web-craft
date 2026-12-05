@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -100,13 +101,13 @@ export function DeployIdleSection({
           <Typography variant="caption" color="text.secondary" noWrap>
             {domains.length > 0
               ? `${domains.map(d => d.domain).join(', ')} · ${configPreview?.remotePath}`
-              : `${configPreview?.domain || '未绑定域名'} · ${configPreview?.remotePath}`}
+              : i18n.t(`components:DeployIdleSection.t_2`, { p0: configPreview?.domain || i18n.t('components:DeployIdleSection.s_1'), p1: configPreview?.remotePath })}
           </Typography>
         </Box>
         <Chip
           size="small"
           color="primary"
-          label="完整版"
+          label={i18n.t("components:DeployIdleSection.s_3")}
         />
       </Box>
 
@@ -133,18 +134,18 @@ export function DeployIdleSection({
         >
             <CheckCircleIcon size={14} color={envReadiness?.isReady ? '#66BB6A' : '#94A3B8'} />
             <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12, flex: 1 }}>
-              环境检测
+              {i18n.t(`components:DeployIdleSection.t_22`)}
             </Typography>
             {envCheckLoading ? (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <CircularProgress size={12} thickness={3} />
-                <Typography variant="caption" color="text.secondary">检测中...</Typography>
+                <Typography variant="caption" color="text.secondary">{i18n.t("components:DeployIdleSection.s_4")}</Typography>
               </Box>
             ) : envReadiness ? (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Chip
                   size="small"
-                  label={`${envReadiness.score} 分`}
+                  label={i18n.t(`components:DeployIdleSection.t_5`, { p0: envReadiness.score })}
                   sx={{
                     height: 18,
                     fontSize: 10,
@@ -161,13 +162,13 @@ export function DeployIdleSection({
                         : '#FFA726',
                   }}
                 />
-                <IconButton size="small" onClick={onRunEnvCheck} title="重新检测">
+                <IconButton size="small" onClick={onRunEnvCheck} title={i18n.t("components:DeployIdleSection.s_6")}>
                   <ArrowsClockwiseIcon size={12} />
                 </IconButton>
               </Box>
             ) : (
               <Button size="small" onClick={onRunEnvCheck}>
-                开始检测
+                {i18n.t(`components:DeployIdleSection.t_23`)}
               </Button>
             )}
           </Box>
@@ -183,9 +184,9 @@ export function DeployIdleSection({
           {envReadiness && (
             <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <MiniStat label="通过" value={envReadiness.passed} color="#66BB6A" />
-                <MiniStat label="警告" value={envReadiness.warning} color="#FFA726" />
-                <MiniStat label="失败" value={envReadiness.failed} color="#EF5350" />
+                <MiniStat label={i18n.t("components:DeployIdleSection.s_7")} value={envReadiness.passed} color="#66BB6A" />
+                <MiniStat label={i18n.t("components:DeployIdleSection.s_8")} value={envReadiness.warning} color="#FFA726" />
+                <MiniStat label={i18n.t("components:DeployIdleSection.s_9")} value={envReadiness.failed} color="#EF5350" />
               </Box>
               <Box sx={{ display: 'flex', gap: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -201,7 +202,7 @@ export function DeployIdleSection({
                 <Alert severity="warning" sx={{ py: 0.5 }} icon={<WarningCircleIcon size={14} />}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                     <Typography variant="caption">
-                      环境未满足部署要求
+                      {i18n.t(`components:DeployIdleSection.t_24`)}
                     </Typography>
                     {onGoToEnvCheck && (
                       <Button
@@ -214,7 +215,7 @@ export function DeployIdleSection({
                         }}
                         sx={{ py: 0, fontSize: 11, minWidth: 'auto' }}
                       >
-                        去修复
+                        {i18n.t(`components:DeployIdleSection.t_25`)}
                       </Button>
                     )}
                   </Box>
@@ -229,7 +230,7 @@ export function DeployIdleSection({
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, fontSize: 12 }}>
-              部署配置
+              {i18n.t(`components:DeployIdleSection.t_26`)}
             </Typography>
             {!configEditing ? (
               <Button
@@ -238,7 +239,7 @@ export function DeployIdleSection({
                 onClick={() => onConfigEditingChange(true)}
                 sx={{ textTransform: 'none', fontSize: 11, py: 0, minWidth: 'auto' }}
               >
-                编辑
+                {i18n.t(`components:DeployIdleSection.t_27`)}
               </Button>
             ) : (
               <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -249,7 +250,7 @@ export function DeployIdleSection({
                   disabled={configSaving}
                   sx={{ textTransform: 'none', fontSize: 11, py: 0, minWidth: 'auto' }}
                 >
-                  取消
+                  {i18n.t(`components:DeployIdleSection.t_28`)}
                 </Button>
                 <Button
                   size="small"
@@ -259,7 +260,7 @@ export function DeployIdleSection({
                   startIcon={configSaving ? <CircularProgress size={12} color="inherit" /> : <CheckIcon size={12} weight="bold" />}
                   sx={{ textTransform: 'none', fontSize: 11, py: 0, minWidth: 'auto' }}
                 >
-                  保存
+                  {i18n.t(`components:DeployIdleSection.t_29`)}
                 </Button>
               </Box>
             )}
@@ -278,16 +279,16 @@ export function DeployIdleSection({
               }}
             >
               {/* 基础配置 */}
-              <ConfigGroup title="基础配置" icon={
+              <ConfigGroup title={i18n.t("components:DeployIdleSection.s_10")} icon={
                 <svg width="14" height="14" viewBox="0 0 256 256" fill="none"><path d="M128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Zm93.13-59.42a8,8,0,0,0-7-5.66l-28.19-4.1-12.6-25.53a8,8,0,0,0-10.33-3.77l-25.23,10.6a88.36,88.36,0,0,0-29.52,0L82.99,53.62a8,8,0,0,0-10.33,3.77L60.06,82.82,31.87,86.92a8,8,0,0,0-6.39,13.65L45,120.7,25.48,140.87a8,8,0,0,0,5.31,13.7l28.27,4.11,12.6,25.53a8,8,0,0,0,11.3,4.18l24.12-10.13a88.46,88.46,0,0,0,29.52,0l24.12,10.13a8,8,0,0,0,11.3-4.18l12.6-25.53,28.27-4.11a8,8,0,0,0,5.31-13.7L211,120.7l19.51-20.13A8,8,0,0,0,221.13,92.58ZM195.3,147.78a8,8,0,0,0-2.49,1.81l-.18.18-23.13,20.75a8,8,0,0,0-1.87,6.9l3.83,27.85a8,8,0,0,0-12.34,7l-4-27.74a8,8,0,0,0-3.08-5.67l-23.58-17.27a8,8,0,0,0-7.72-.69l-27.34,9.79a8,8,0,0,0-5.69,5.13l-7.6,26.48a8,8,0,0,0-15.11-4.34l7.55-26.31a8,8,0,0,0-3.81-5.35L68.58,147a8,8,0,0,0-9-.13L38.32,158.16,56.56,140a8,8,0,0,0,2.49-1.81l.18-.18,23.13-20.75a8,8,0,0,0,1.87-6.9l-3.83-27.85a8,8,0,0,0,12.34-7l4,27.74a8,8,0,0,0,3.08,5.67l23.58,17.27a8,8,0,0,0,7.72.69l27.34-9.79a8,8,0,0,0,5.69-5.13l7.6-26.48a8,8,0,0,0,15.11,4.34l-7.55,26.31a8,8,0,0,0,3.81,5.35l22.57,16.54a8,8,0,0,0,9,.13l21.26-11.29L199.44,140A8,8,0,0,0,195.3,147.78Z" fill="currentColor"/></svg>
               }>
                 <Box>
-                  <ConfigRow label="远程路径" value={configPreview.remotePath} mono />
+                  <ConfigRow label={i18n.t("components:DeployIdleSection.s_11")} value={configPreview.remotePath} mono />
                 </Box>
               </ConfigGroup>
 
               {/* Nginx & 域名 */}
-              <ConfigGroup title="Nginx & 域名" icon={
+              <ConfigGroup title={i18n.t("components:DeployIdleSection.s_12")} icon={
                 <svg width="14" height="14" viewBox="0 0 256 256" fill="none"><circle cx="128" cy="128" r="96" style={{fill:'none',stroke:'currentColor',strokeWidth:'16'}}/><path d="M92,148l36-72,36,72" style={{fill:'none',stroke:'currentColor',strokeWidth:'16',strokeLinecap:'round',strokeLinejoin:'round'}}/><line x1="100" y1="128" x2="156" y2="128" style={{fill:'none',stroke:'currentColor',strokeWidth:'16',strokeLinecap:'round'}}/></svg>
               }>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 2, alignItems: 'center' }}>
@@ -299,18 +300,18 @@ export function DeployIdleSection({
                       size="small"
                       variant="filled"
                       color={configPreview.enableNginx ? 'success' : 'default'}
-                      label={configPreview.enableNginx ? '已启用' : '已禁用'}
+                      label={configPreview.enableNginx ? i18n.t("components:DeployIdleSection.s_13") : i18n.t("components:DeployIdleSection.s_14")}
                       sx={{ height: 20, fontSize: 10, '& .MuiChip-label': { px: 1, py: 0 } }}
                     />
                   </Box>
-                  <ConfigRow label="域名" value={
+                  <ConfigRow label={i18n.t("components:DeployIdleSection.s_15")} value={
                     domains.length > 0
-                      ? domains.map(d => d.domain + (d.is_primary ? ' (主)' : '')).join(', ')
-                      : (configPreview.domain || '未设置')
+                      ? domains.map(d => d.domain + (d.is_primary ? i18n.t("components:DeployIdleSection.s_16") : '')).join(', ')
+                      : (configPreview.domain || i18n.t("components:DeployIdleSection.s_17"))
                   } mono={!!configPreview.domain} />
                   {domains.length > 1 && (
                     <Typography variant="caption" color="text.secondary" sx={{ fontSize: 10, pl: 1 }}>
-                      共 {domains.length} 个域名，Nginx server_name 将包含全部域名
+                      {i18n.t(`components:DeployIdleSection.t_30`, { p0: domains.length })}
                     </Typography>
                   )}
                 </Box>
@@ -319,7 +320,7 @@ export function DeployIdleSection({
               {/* 提示 */}
               <Alert severity="info" sx={{ py: 0.5, '& .MuiAlert-message': { py: 0 } }}>
                 <Typography variant="caption" sx={{ lineHeight: 1.4 }}>
-                  以上配置将在<strong>下次部署</strong>时生效，修改后点击「开始部署」即可应用
+                  以上配置将在<strong>{i18n.t("components:DeployIdleSection.s_18")}</strong>时生效，修改后点击「开始部署」即可应用
                 </Typography>
               </Alert>
             </Box>
@@ -339,7 +340,7 @@ export function DeployIdleSection({
               {/* 基础配置 */}
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <TextField
-                  label="远程路径"
+                  label={i18n.t("components:DeployIdleSection.s_19")}
                   value={editRemotePath}
                   onChange={(e) => onEditRemotePathChange(e.target.value)}
                   size="small"
@@ -357,10 +358,10 @@ export function DeployIdleSection({
                       size="small"
                     />
                   }
-                  label={<Typography variant="body2">启用 Nginx</Typography>}
+                  label={<Typography variant="body2">{i18n.t("components:DeployIdleSection.s_20")}</Typography>}
                 />
                 <TextField
-                  label="域名"
+                  label={i18n.t("components:DeployIdleSection.s_21")}
                   value={editDomain}
                   onChange={(e) => onEditDomainChange(e.target.value)}
                   size="small"

@@ -35,7 +35,7 @@ export function registerBadge(): void {
       max: 99,
       offsetX: 0,
       offsetY: 0,
-      triggerText: "消息",
+      triggerText: i18n.t("editor:badge.triggerText_1"),
       triggerColor: "rgba(255,255,255,0.7)",
       triggerFontSize: 14,
     },

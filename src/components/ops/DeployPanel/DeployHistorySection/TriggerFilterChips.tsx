@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import { TRIGGER_LABEL, type TriggerCounts, type TriggerFilter } from '../shared';
@@ -12,7 +13,7 @@ export function TriggerFilterChips({ triggerFilter, triggerCounts, onTriggerFilt
   return (
     <Box sx={{ display: 'flex', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
       {(['all', 'manual', 'scheduled', 'rollback'] as const).map((t) => {
-        const label = t === 'all' ? '全部' : TRIGGER_LABEL[t];
+        const label = t === 'all' ? i18n.t("components:TriggerFilterChips.s_1") : TRIGGER_LABEL[t];
         const count = t === 'all' ? triggerCounts.all : triggerCounts[t];
         const active = triggerFilter === t;
         return (

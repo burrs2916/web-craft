@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Card from "@mui/material/Card";
@@ -32,10 +33,10 @@ function levelColor(level: string): "error" | "warning" | "info" | "default" {
 }
 
 function levelLabel(level: string): string {
-  if (level === "error") return "错误";
-  if (level === "warn" || level === "warning") return "警告";
-  if (level === "info") return "信息";
-  return level || "默认";
+  if (level === "error") return i18n.t("components:RecentLogsCard.s_1");
+  if (level === "warn" || level === "warning") return i18n.t("components:RecentLogsCard.s_2");
+  if (level === "info") return i18n.t("components:RecentLogsCard.s_3");
+  return level || i18n.t("components:RecentLogsCard.s_4");
 }
 
 export default function RecentLogsCard({ limit = 6 }: { limit?: number }) {
@@ -99,7 +100,7 @@ export default function RecentLogsCard({ limit = 6 }: { limit?: number }) {
             sx={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 0.5 }}
           >
             <ArticleRoundedIcon fontSize="small" />
-            最近日志
+            {i18n.t(`components:RecentLogsCard.t_8`)}
           </Typography>
           <Box
             component="button"
@@ -115,7 +116,7 @@ export default function RecentLogsCard({ limit = 6 }: { limit?: number }) {
               p: 0,
             }}
           >
-            全部
+            {i18n.t(`components:RecentLogsCard.t_9`)}
             <ChevronRightRoundedIcon fontSize="small" />
           </Box>
         </Box>
@@ -126,13 +127,13 @@ export default function RecentLogsCard({ limit = 6 }: { limit?: number }) {
           </Box>
         ) : error ? (
           <Typography variant="caption" color="text.secondary" sx={{ py: 2, display: "block" }}>
-            {error.includes("未配置数据源")
-              ? "未配置激活的 HTTP 数据源，无法加载日志"
-              : `加载失败：${error}`}
+            {error.includes(i18n.t("components:RecentLogsCard.s_5"))
+              ? i18n.t("components:RecentLogsCard.s_6")
+              : i18n.t(`components:RecentLogsCard.t_7`, { p0: error })}
           </Typography>
         ) : items.length === 0 ? (
           <Typography variant="caption" color="text.secondary" sx={{ py: 2, display: "block" }}>
-            近 24 小时暂无系统/设备事件
+            {i18n.t(`components:RecentLogsCard.t_10`)}
           </Typography>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25, overflow: "auto" }}>

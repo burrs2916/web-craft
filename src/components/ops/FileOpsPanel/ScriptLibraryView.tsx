@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { RefObject } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -52,14 +53,14 @@ export function ScriptLibraryView({
         flexShrink: 0,
       }}>
         <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600, mb: 0.5 }}>
-          运维脚本库
+          {i18n.t(`components:ScriptLibraryView.t_8`)}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          内置运维脚本，一键执行，安全可控
+          {i18n.t(`components:ScriptLibraryView.t_9`)}
         </Typography>
         <TextField
           size="small"
-          placeholder="搜索脚本...（按 / 快速聚焦）"
+          placeholder={i18n.t("components:ScriptLibraryView.s_1")}
           fullWidth
           value={scriptSearch}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -103,7 +104,7 @@ export function ScriptLibraryView({
           return (
             <Box sx={{ mt: 1.5 }}>
               <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block', fontSize: 11 }}>
-                🕐 最近运行
+                {i18n.t(`components:ScriptLibraryView.t_10`)}
               </Typography>
               <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
                 {recentScripts.map((s) => {
@@ -175,7 +176,7 @@ export function ScriptLibraryView({
                   <Box sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 10, color: 'text.secondary' }}>
                     {keyword ? <MagnifyingGlassIcon size={40} weight="light" /> : <TerminalIcon size={40} weight="light" />}
                     <Typography variant="body2" sx={{ mt: 1 }}>
-                      {keyword ? '没有找到匹配的脚本' : '暂无脚本'}
+                      {keyword ? i18n.t("components:ScriptLibraryView.s_2") : i18n.t("components:ScriptLibraryView.s_3")}
                     </Typography>
                   </Box>
                 );
@@ -228,7 +229,7 @@ export function ScriptLibraryView({
                           </Typography>
                         </Box>
                         <Chip
-                          label={`${groupScripts.length} 项`}
+                          label={i18n.t(`components:ScriptLibraryView.t_4`, { p0: groupScripts.length })}
                           size="small"
                           sx={{
                             height: 20,
@@ -285,7 +286,7 @@ export function ScriptLibraryView({
                                   bgcolor: dangerColor,
                                   flexShrink: 0,
                                 }}
-                                title={s.dangerLevel === 'careful' ? '谨慎' : '危险'}
+                                title={s.dangerLevel === 'careful' ? i18n.t("components:ScriptLibraryView.s_5") : i18n.t("components:ScriptLibraryView.s_6")}
                               />
                             )}
                             <Button
@@ -302,7 +303,7 @@ export function ScriptLibraryView({
                                 fontWeight: 500,
                               }}
                             >
-                              运行
+                              {i18n.t(`components:ScriptLibraryView.t_11`)}
                             </Button>
                           </Box>
                         );
@@ -350,14 +351,14 @@ export function ScriptLibraryView({
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="subtitle1" sx={{ fontWeight: 600, fontSize: 15, lineHeight: 1.2 }}>
-                          自定义脚本
+                          {i18n.t(`components:ScriptLibraryView.t_12`)}
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-                          您创建的自定义运维脚本
+                          {i18n.t(`components:ScriptLibraryView.t_13`)}
                         </Typography>
                       </Box>
                       <Chip
-                        label={`${filtered.length} 项`}
+                        label={i18n.t(`components:ScriptLibraryView.t_7`, { p0: filtered.length })}
                         size="small"
                         sx={{
                           height: 20,
@@ -403,7 +404,7 @@ export function ScriptLibraryView({
                             onClick={() => runnable && onOpenScript(s)}
                             sx={{ minWidth: 0, px: 1, py: 0.25, fontSize: 12 }}
                           >
-                            运行
+                            {i18n.t(`components:ScriptLibraryView.t_14`)}
                           </Button>
                         </Box>
                       );

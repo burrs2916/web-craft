@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -6,7 +7,7 @@ import { DecorationWrapper } from "./DecorationWrapper";
 export function BadgeDecorationRenderer({ config, onConfigChange }: ComponentRendererProps) {
   const stroke = (config.stroke as string) || "#2196F3";
   const fill = (config.fill as string) || "rgba(33, 150, 243, 0.2)";
-  const text = (config.text as string) || "标签";
+  const text = (config.text as string) || i18n.t("editor:BadgeDecorationRenderer.s_1");
   const fontSize = (config.fontSize as number) ?? 11;
   const style = (config.style as string) || "rounded";
   const opacity = (config.opacity as number) ?? 1;

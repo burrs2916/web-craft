@@ -1,4 +1,5 @@
 // TaskEditor 拆分：步骤编辑子对话框（原 TaskEditor.tsx 内部组件，仅主文件消费）。
+import i18n from "../../core/i18n";
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -198,10 +199,10 @@ export function StepEditor({
     }
     // local_build：构建根二选一（显式路径 或 站点工作目录），都不给就让它必然空转 → 前端拦下
     if (payload.type === 'local_build' && !payload.localPath?.trim() && !payload.siteId?.trim()) {
-      return setError('本地构建需要项目根目录，或选择已设置工作目录的站点');
+      return setError(i18n.t("components:StepEditor.s_1"));
     }
     if (payload.type === 'http' && !payload.httpUrl) {
-      return setError('请填写请求 URL');
+      return setError(i18n.t("components:StepEditor.s_2"));
     }
     const varErr = validateStepVars(outputDrafts, inputDrafts, priorSteps.map((s) => s.id));
     if (varErr) return setError(t(varErr));
@@ -352,8 +353,8 @@ export function StepEditor({
                   label={t('editor.localPath')}
                   value={draft.localPath ?? ''}
                   onChange={(e) => set('localPath', e.target.value)}
-                  placeholder="/path/to/project 或 {{build_dir.localPath}}"
-                  helperText="项目根目录（支持 {{var}} 注入）"
+                  placeholder={i18n.t("components:StepEditor.s_3")}
+                  helperText={i18n.t("components:StepEditor.s_4")}
                 />
                 <Autocomplete
                   size="small"
@@ -362,7 +363,7 @@ export function StepEditor({
                   getOptionLabel={(o) => o.name}
                   onChange={(_, val) => set('siteId', val ? val.id : '')}
                   renderInput={(params) => (
-                    <TextField {...params} label="站点（可选：未填路径时用其工作目录）" />
+                    <TextField {...params} label={i18n.t("components:StepEditor.s_5")} />
                   )}
                 />
               </Box>
@@ -370,11 +371,11 @@ export function StepEditor({
                 size="small"
                 multiline
                 minRows={2}
-                label="自定义构建命令（可选）"
+                label={i18n.t("components:StepEditor.s_6")}
                 value={draft.command ?? ''}
                 onChange={(e) => set('command', e.target.value)}
-                placeholder="留空 = 按锁文件自动选择 pnpm/yarn/bun/npm run build"
-                helperText="产物目录自动探测（dist/build/out 等，与反推 M9 同一推荐序）；下游用 outputs(type=json, path=outputDir) 抽产物"
+                placeholder={i18n.t("components:StepEditor.s_7")}
+                helperText={i18n.t("components:StepEditor.s_8")}
                 sx={{ '& .MuiInputBase-root': { fontFamily: 'Menlo, Monaco, Consolas, monospace' } }}
               />
             </>
@@ -466,7 +467,7 @@ export function StepEditor({
                 <TextField
                   size="small"
                   select
-                  label="请求方法"
+                  label={i18n.t("components:StepEditor.s_9")}
                   value={draft.httpMethod || 'GET'}
                   onChange={(e) => set('httpMethod', e.target.value)}
                 >
@@ -484,7 +485,7 @@ export function StepEditor({
               </Box>
               <Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontSize: 11 }}>
-                  请求头 (JSON 格式，可选)
+                  {i18n.t(`components:StepEditor.t_11`)}
                 </Typography>
                 <textarea
                   value={draft.httpHeaders ?? ''}
@@ -509,7 +510,7 @@ export function StepEditor({
               </Box>
               <Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontSize: 11 }}>
-                  请求体 (可选)
+                  {i18n.t(`components:StepEditor.t_12`)}
                 </Typography>
                 <textarea
                   value={draft.httpBody ?? ''}
@@ -535,7 +536,7 @@ export function StepEditor({
               <TextField
                 size="small"
                 type="number"
-                label="期望状态码 (0=2xx/3xx 均视为成功)"
+                label={i18n.t("components:StepEditor.s_10")}
                 value={draft.expectStatusCode ?? 0}
                 onChange={(e) => set('expectStatusCode', parseInt(e.target.value) || 0)}
               />

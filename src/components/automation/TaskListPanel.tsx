@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { Suspense, lazy, memo, useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -230,7 +231,7 @@ export function TaskListPanel({ connections, sites, scripts, onViewHistory }: Ta
       {editorOpen && (
         <Suspense fallback={
           <Dialog open={true} fullWidth maxWidth="md">
-            <DialogTitle>加载中...</DialogTitle>
+            <DialogTitle>{i18n.t("components:TaskListPanel.s_1")}</DialogTitle>
             <DialogContent sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
               <CircularProgress />
             </DialogContent>
@@ -326,7 +327,7 @@ const TaskCard = memo(function TaskCard({ task, onEdit, onToggle, onDelete, onRu
               {statusColor && (
                 <Box
                   component="span"
-                  title={`上次运行: ${task.last_run_status}`}
+                  title={i18n.t(`components:TaskListPanel.t_2`, { p0: task.last_run_status })}
                   sx={{
                     width: 7,
                     height: 7,

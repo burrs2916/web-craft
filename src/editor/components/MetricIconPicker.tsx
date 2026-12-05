@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -61,10 +62,10 @@ export function MetricIconPicker({
           )}
         </Box>
         <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: 11.5, color: isSet ? "text.primary" : "text.disabled" }}>
-          {isSet ? value : "点击选择指标图标"}
+          {isSet ? value: i18n.t("editor:MetricIconPicker.value_1")}
         </Typography>
         {isSet && (
-          <Tooltip title="清除图标">
+          <Tooltip title={i18n.t("editor:MetricIconPicker.s_2")}>
             <IconButton
               size="small"
               onClick={(e) => { e.stopPropagation(); onChange(""); }}

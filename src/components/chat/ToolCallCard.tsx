@@ -1,5 +1,6 @@
 // ChatComponents 拆分：流式工具调用卡片（ToolCallDisplay -> 卡片）
 // 主文件 ChatComponents.tsx 再导出 ToolCallCard 以保持 import 路径不变。
+import i18n from "../../core/i18n";
 import { useState } from 'react';
 import {
   Box, Paper, Typography, CircularProgress, Collapse, Tooltip,
@@ -90,7 +91,7 @@ export function ToolCallCard({ toolCall }: { toolCall: ToolCallDisplay }) {
           {(isStreaming || isRunning) ? statusLabel : '▼'}
         </Typography>
         {toolCall.durationMs != null && toolCall.durationMs > 0 && (
-          <Tooltip title={`执行耗时: ${formatDuration(toolCall.durationMs)}`}>
+          <Tooltip title={i18n.t(`components:ToolCallCard.t_1`, { p0: formatDuration(toolCall.durationMs) })}>
             <Typography variant="caption" sx={{
               color: 'text.disabled', fontSize: 10, fontFamily: 'monospace',
               ml: 0.5, cursor: 'help',

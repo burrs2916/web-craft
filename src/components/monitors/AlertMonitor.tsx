@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -39,58 +40,58 @@ export const sensorMeta: Record<
   NonNullable<import("../../store/alarmHistoryStore").AlarmRecord["sensorType"]>,
   { label: string; severity: AlertSeverity }
 > = {
-  smoke: { label: "烟雾报警", severity: "error" },
-  touch: { label: "触控/急停", severity: "warning" },
-  infrared: { label: "红外对射", severity: "warning" },
-  dustAlarm: { label: "粉尘报警", severity: "error" },
-  dust: { label: "粉尘浓度", severity: "info" },
-  alarm: { label: "通用报警", severity: "warning" },
-  numeric: { label: "数值越限", severity: "info" },
-  unknown: { label: "未知报警", severity: "info" },
+  smoke: { label: i18n.t("components:AlertMonitor.label_1"), severity: "error" },
+  touch: { label: i18n.t("components:AlertMonitor.label_2"), severity: "warning" },
+  infrared: { label: i18n.t("components:AlertMonitor.label_3"), severity: "warning" },
+  dustAlarm: { label: i18n.t("components:AlertMonitor.label_4"), severity: "error" },
+  dust: { label: i18n.t("components:AlertMonitor.label_5"), severity: "info" },
+  alarm: { label: i18n.t("components:AlertMonitor.label_6"), severity: "warning" },
+  numeric: { label: i18n.t("components:AlertMonitor.label_7"), severity: "info" },
+  unknown: { label: i18n.t("components:AlertMonitor.label_8"), severity: "info" },
 };
 
 const severityConfig = {
   error: {
     color: "error" as const,
     icon: <ErrorRoundedIcon />,
-    label: "严重",
+    label: i18n.t("components:AlertMonitor.label_9"),
   },
   warning: {
     color: "warning" as const,
     icon: <WarningRoundedIcon />,
-    label: "警告",
+    label: i18n.t("components:AlertMonitor.label_10"),
   },
   info: {
     color: "info" as const,
     icon: <InfoRoundedIcon />,
-    label: "信息",
+    label: i18n.t("components:AlertMonitor.label_11"),
   },
   success: {
     color: "success" as const,
     icon: <CheckCircleRoundedIcon />,
-    label: "正常",
+    label: i18n.t("components:AlertMonitor.label_12"),
   },
 };
 
 // 级别 tab：全部 / 严重 / 警告 / 信息
 const TAB_DEFS: { key: AlertSeverity | "all"; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "error", label: "严重" },
-  { key: "warning", label: "警告" },
-  { key: "info", label: "信息" },
+  { key: "all", label: i18n.t("components:AlertMonitor.label_13") },
+  { key: "error", label: i18n.t("components:AlertMonitor.label_14") },
+  { key: "warning", label: i18n.t("components:AlertMonitor.label_15") },
+  { key: "info", label: i18n.t("components:AlertMonitor.label_16") },
 ];
 
 // 确认状态 tab：全部 / 未确认 / 已确认
 const ACK_TAB_DEFS: { key: "all" | "unread" | "acknowledged"; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "unread", label: "未确认" },
-  { key: "acknowledged", label: "已确认" },
+  { key: "all", label: i18n.t("components:AlertMonitor.label_17") },
+  { key: "unread", label: i18n.t("components:AlertMonitor.label_18") },
+  { key: "acknowledged", label: i18n.t("components:AlertMonitor.label_19") },
 ];
 
 const PAGE_SIZE = 10;
 
 export default function AlertMonitor({
-  title = "告警中心",
+  title = i18n.t("components:AlertMonitor.s_20"),
   visible = true,
   style,
   className,
@@ -123,10 +124,10 @@ export default function AlertMonitor({
         return {
           id: r.id,
           title: `${meta.label} · ${devName}`,
-          description: `设备 ${r.deviceId} 触发${meta.label}`,
+          description: i18n.t(`components:AlertMonitor.t_21`, { p0: r.deviceId, p1: meta.label }),
           severity: meta.severity,
           timestamp: new Date(r.timestamp).toLocaleTimeString("zh-CN"),
-          source: "设备报警",
+          source: i18n.t("components:AlertMonitor.source_22"),
           ts: r.timestamp,
           acknowledged: r.acknowledged,
         };
@@ -190,8 +191,8 @@ export default function AlertMonitor({
           <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Typography variant="body2" color="text.secondary">
               {deviceCount === 0
-                ? "等待设备数据 · 运行时 edge-conductor 推送后显示真实报警"
-                : `已加载 ${deviceCount} 台设备，当前无触发报警`}
+                ? i18n.t("components:AlertMonitor.s_23")
+                : i18n.t(`components:AlertMonitor.t_24`, { p0: deviceCount })}
             </Typography>
           </Box>
         </CardContent>
@@ -233,7 +234,7 @@ export default function AlertMonitor({
                   onClick={() => acknowledgeAll()}
                   disabled={ackCounts.unread === 0}
                 >
-                  全部确认
+                  {i18n.t(`components:AlertMonitor.t_33`)}
                 </Button>
                 <Button
                   size="small"
@@ -242,11 +243,11 @@ export default function AlertMonitor({
                   onClick={() => clear()}
                   disabled={enterItems.length === 0}
                 >
-                  清空
+                  {i18n.t(`components:AlertMonitor.t_34`)}
                 </Button>
               </>
             )}
-            <Tooltip title="刷新">
+            <Tooltip title={i18n.t("components:AlertMonitor.s_25")}>
               <IconButton size="small" onClick={() => void loadFromBackend()}>
                 <RefreshRoundedIcon fontSize="small" />
               </IconButton>
@@ -301,10 +302,10 @@ export default function AlertMonitor({
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", py: 4 }}>
               <Typography variant="body2" color="text.secondary">
                 {ackFilter === "unread"
-                  ? "未确认报警已全部处理"
+                  ? i18n.t("components:AlertMonitor.s_26")
                   : ackFilter === "acknowledged"
-                  ? "暂无已确认报警"
-                  : "当前筛选下暂无报警"}
+                  ? i18n.t("components:AlertMonitor.s_27")
+                  : i18n.t("components:AlertMonitor.s_28")}
               </Typography>
             </Box>
           ) : (
@@ -346,13 +347,13 @@ export default function AlertMonitor({
                   </Typography>
                 </Box>
                 {alert.acknowledged ? (
-                  <Tooltip title="已确认">
+                  <Tooltip title={i18n.t("components:AlertMonitor.s_29")}>
                     <span>
                       <CheckCircleRoundedIcon fontSize="small" color="success" />
                     </span>
                   </Tooltip>
                 ) : (
-                  <Tooltip title="确认报警">
+                  <Tooltip title={i18n.t("components:AlertMonitor.s_30")}>
                     <IconButton size="small" edge="end" onClick={() => acknowledge(alert.id)}>
                       <DeleteOutlineRoundedIcon fontSize="small" />
                     </IconButton>
@@ -377,12 +378,12 @@ export default function AlertMonitor({
           }}
         >
           <Typography variant="caption" color="text.secondary">
-            共 {filtered.length} 条 · 第 {safePage}/{totalPages} 页
+            {i18n.t(`components:AlertMonitor.t_35`, { p0: filtered.length, p1: safePage, p2: totalPages })}
           </Typography>
           <Box sx={{ display: "flex", gap: 1 }}>
             <Chip
               size="small"
-              label="上一页"
+              label={i18n.t("components:AlertMonitor.s_31")}
               clickable
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -390,7 +391,7 @@ export default function AlertMonitor({
             />
             <Chip
               size="small"
-              label="下一页"
+              label={i18n.t("components:AlertMonitor.s_32")}
               clickable
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}

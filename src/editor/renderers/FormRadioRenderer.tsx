@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Radio from "@mui/material/Radio";
@@ -55,7 +56,7 @@ export function FormRadioRenderer({ config, mode, width, height }: ComponentRend
   useEffect(() => { setValue(defaultValue); }, [defaultValue]);
 
   // 必填空值错误：交互/失焦后才提示（与 form-input/form-checkbox 编辑器策略一致）
-  const error = required && !value ? (String(config.validateMessage ?? "").trim() || "此项为必填项") : "";
+  const error = required && !value ? (String(config.validateMessage ?? "").trim() || i18n.t("editor:FormRadioRenderer.s_1")) : "";
   const showError = !!error && touched;
   const hint = showError ? error : helperText;
   const hintColor = showError ? errColor : "#8a8f98";

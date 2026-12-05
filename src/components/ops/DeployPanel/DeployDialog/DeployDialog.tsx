@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -49,12 +50,12 @@ export function DeployDialog({
       <DialogTitle>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <RocketIcon size={20} />
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>部署服务</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>{i18n.t("components:DeployDialog.s_1")}</Typography>
           {phase === 'idle' && (
             <Chip
               size="small"
               color="primary"
-              label="完整版"
+              label={i18n.t("components:DeployDialog.s_2")}
               sx={{ ml: 1 }}
             />
           )}

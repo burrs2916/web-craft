@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
@@ -51,7 +52,7 @@ export function FormCheckboxRenderer({ config, mode, width, height }: ComponentR
   useEffect(() => { setChecked(defaultChecked); }, [defaultChecked]);
 
   // 必填空值错误：交互/失焦后才提示（与 FormInputRenderer 的 showError 策略一致）
-  const error = required && !checked ? (String(config.validateMessage ?? "").trim() || "此项为必填项") : "";
+  const error = required && !checked ? (String(config.validateMessage ?? "").trim() || i18n.t("editor:FormCheckboxRenderer.s_1")) : "";
   const showError = !!error && touched;
   const hint = showError ? error : helperText;
   const hintColor = showError ? errColor : "#8a8f98";

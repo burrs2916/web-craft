@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { Box, Typography, CircularProgress, Button, Chip, Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
@@ -236,7 +237,7 @@ export default function EnvCheckPanel({
                       }}
                     />
                     <Typography variant="caption" color="text.secondary">
-                      修复后对比
+                      {i18n.t(`components:EnvCheckPanel.t_4`)}
                     </Typography>
                   </Box>
                 )}
@@ -251,7 +252,7 @@ export default function EnvCheckPanel({
               {result.summary.check_mode === 'bash' && (
                 <Chip
                   size="small"
-                  label="Bash 降级版"
+                  label={i18n.t("components:EnvCheckPanel.s_1")}
                   sx={{
                     bgcolor: 'rgba(245, 158, 11, 0.1)',
                     color: '#f59e0b',
@@ -271,7 +272,7 @@ export default function EnvCheckPanel({
                     '&:hover': { bgcolor: 'secondary.dark' },
                   }}
                 >
-                  {t('envCheck.aiFix', 'AI 智能修复')}
+                  {t('envCheck.aiFix', i18n.t("components:EnvCheckPanel.s_2"))}
                 </Button>
               )}
               {!hasIssues && onDeploy && (
@@ -285,7 +286,7 @@ export default function EnvCheckPanel({
                     '&:hover': { bgcolor: 'success.dark' },
                   }}
                 >
-                  去部署
+                  {i18n.t(`components:EnvCheckPanel.t_5`)}
                 </Button>
               )}
               <Button
@@ -369,7 +370,7 @@ function EnvGroupCard({ group }: { group: EnvCheckGroup }) {
           {group.name}
         </Typography>
         <Chip
-          label={`${group.items.length} 项`}
+          label={i18n.t(`components:EnvCheckPanel.t_3`, { p0: group.items.length })}
           size="small"
           variant="outlined"
           sx={{ height: 20, fontSize: 10, ml: 'auto' }}

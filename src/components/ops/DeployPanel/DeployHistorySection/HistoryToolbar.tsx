@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -57,7 +58,7 @@ export function HistoryToolbar({
         {selectedCount > 0 && (
           <Chip
             size="small"
-            label={`已选 ${selectedCount} 条`}
+            label={i18n.t(`components:HistoryToolbar.t_1`, { p0: selectedCount })}
             color="primary"
             variant="outlined"
             sx={{ height: 24, fontSize: 11, fontWeight: 500 }}
@@ -71,7 +72,7 @@ export function HistoryToolbar({
           disabled={selectedCount === 0}
           color="error"
         >
-          删除选中
+          {i18n.t(`components:HistoryToolbar.t_6`)}
         </Button>
         <Button
           size="small"
@@ -79,7 +80,7 @@ export function HistoryToolbar({
           endIcon={<DotsThreeVerticalIcon size={14} />}
           onClick={(e) => setMenuAnchor(e.currentTarget)}
         >
-          更多操作
+          {i18n.t(`components:HistoryToolbar.t_7`)}
         </Button>
         <Menu
           anchorEl={menuAnchor}
@@ -92,13 +93,13 @@ export function HistoryToolbar({
             <ListItemIcon sx={{ minWidth: 32 }}>
               <TrashIcon size={15} />
             </ListItemIcon>
-            <ListItemText primary="清理旧记录" secondary="保留最近 N 条" />
+            <ListItemText primary={i18n.t("components:HistoryToolbar.s_2")} secondary={i18n.t("components:HistoryToolbar.s_3")} />
           </MenuItem>
           <MenuItem onClick={onDeleteFailed}>
             <ListItemIcon sx={{ minWidth: 32 }}>
               <XCircleIcon size={15} />
             </ListItemIcon>
-            <ListItemText primary="清理失败记录" secondary="删除所有失败的部署" />
+            <ListItemText primary={i18n.t("components:HistoryToolbar.s_4")} secondary={i18n.t("components:HistoryToolbar.s_5")} />
           </MenuItem>
         </Menu>
         <Button
@@ -108,7 +109,7 @@ export function HistoryToolbar({
           onClick={onRefresh}
           disabled={loading}
         >
-          刷新
+          {i18n.t(`components:HistoryToolbar.t_8`)}
         </Button>
       </Box>
     </Box>

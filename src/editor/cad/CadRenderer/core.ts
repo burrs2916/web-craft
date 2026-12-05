@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import * as THREE from 'three';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
@@ -269,7 +270,7 @@ export class CadRenderer {
         const batched = this._sdfTextRenderer.batchedText;
         if (batched && !this._sceneManager.scene.children.includes(batched)) {
           console.error(
-            '[CadRenderer] 不变量违背：BatchedText 已脱离场景，文字将不可见。已自动重新挂载。请检查最近对 clearScene / scene.remove 的改动。',
+            i18n.t("editor:core.s_1"),
           );
           this._sdfTextRenderer.addToScene(this._sceneManager.scene);
         }

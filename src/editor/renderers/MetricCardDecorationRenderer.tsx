@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useId } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -8,7 +9,7 @@ export function MetricCardDecorationRenderer({ config }: ComponentRendererProps)
   const fill = (config.fill as string) || "rgba(33, 150, 243, 0.08)";
   const strokeWidth = (config.strokeWidth as number) ?? 1;
   const value = (config.value as string) || "1,234";
-  const label = (config.label as string) || "指标名称";
+  const label = (config.label as string) || i18n.t("editor:MetricCardDecorationRenderer.s_1");
   const unit = (config.unit as string) || "";
   const valueSize = (config.valueSize as number) ?? 28;
   const labelSize = (config.labelSize as number) ?? 10;

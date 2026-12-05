@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
@@ -72,7 +73,7 @@ export function CategoryDetailDialog({
             {category.name}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary", fontSize: 10 }}>
-            {category.plugins.length} 个组件
+            {i18n.t(`components:CategoryDetailDialog.t_1`, { p0: category.plugins.length })}
           </Typography>
         </Box>
         <IconButton size="small" onClick={onClose}>
@@ -103,7 +104,7 @@ export function CategoryDetailDialog({
         ) : (
           <Box sx={{ textAlign: "center", py: 4 }}>
             <Typography variant="caption" sx={{ color: "text.disabled" }}>
-              暂无组件
+              {i18n.t(`components:CategoryDetailDialog.t_2`)}
             </Typography>
           </Box>
         )}

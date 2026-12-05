@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -61,7 +62,7 @@ export function ScriptsTab({
   return (
     <Box sx={{ display: 'flex', flex: 1, minHeight: 0, gap: 2, position: 'relative' }}>
       {onBack && (
-        <Tooltip title="返回文件运维">
+        <Tooltip title={i18n.t("components:ScriptsTab.s_1")}>
           <IconButton
             size="small"
             onClick={onBack}

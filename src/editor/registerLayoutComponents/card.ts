@@ -17,7 +17,7 @@ export function registerCard(): void {
     minSize: { width: 120, height: 100 },
     defaultConfig: {
       title: i18n.t("editor:card.title_卡片标题_102"),
-      subtitle: "副标题",
+      subtitle: i18n.t("editor:card.subtitle_1"),
       content: i18n.t("editor:card.content_这里是卡片正文内容_可以放置描述信息_106"),
       titleIcon: "",
       titleFontWeight: "bold",
@@ -156,7 +156,7 @@ export function registerCard(): void {
       { key: "contentColor", label: i18n.t("editor:card.label_正文颜色_61"), type: "color", group: i18n.t("editor:card.group_文字_100") },
       { key: "contentFontSize", label: i18n.t("editor:card.label_正文字号_62"), type: "number", min: 10, max: 30, group: i18n.t("editor:card.group_文字_101") },
       // —— 整卡链接（与 container / link-button 逐字同词汇）——
-      ...cardLinkFieldsWithGroup("链接"),
+      ...cardLinkFieldsWithGroup(i18n.t("editor:card.s_2")),
     ],
   });
 }

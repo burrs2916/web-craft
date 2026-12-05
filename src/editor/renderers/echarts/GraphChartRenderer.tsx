@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -28,7 +29,7 @@ export function GraphChartRenderer({ config, width, height }: ComponentRendererP
     { source: "Node 4", target: "Node 5" },
   ];
   const categories = (config.categories as { name: string }[]) || [
-    { name: "核心" }, { name: "一级" }, { name: "二级" },
+    { name: i18n.t("editor:GraphChartRenderer.name_1") }, { name: i18n.t("editor:GraphChartRenderer.name_2") }, { name: i18n.t("editor:GraphChartRenderer.name_3") },
   ];
   const layout = (config.layout as string) || "force";
   const roam = (config.roam as boolean) ?? true;

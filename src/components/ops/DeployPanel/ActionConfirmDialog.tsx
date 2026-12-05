@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -22,23 +23,23 @@ export function ActionConfirmDialog({ open, action, loading, error, onClose, onC
   return (
     <Dialog open={open} onClose={() => !loading && onClose()} maxWidth="xs" fullWidth>
       <DialogTitle>
-        {action === 'restart' && '确认重启服务？'}
-        {action === 'stop' && '确认停止服务？'}
-        {action === 'start' && '确认启动服务？'}
-        {action === 'rollback' && '确认回滚版本？'}
+        {action === 'restart' && i18n.t("components:ActionConfirmDialog.s_1")}
+        {action === 'stop' && i18n.t("components:ActionConfirmDialog.s_2")}
+        {action === 'start' && i18n.t("components:ActionConfirmDialog.s_3")}
+        {action === 'rollback' && i18n.t("components:ActionConfirmDialog.s_4")}
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2">
-          {action === 'restart' && '重启过程中服务将短暂不可用，确定要重启吗？'}
-          {action === 'stop' && '停止后站点将无法访问，确定要停止吗？'}
-          {action === 'start' && '启动后站点将恢复对外访问，确定要启动吗？'}
-          {action === 'rollback' && '回滚将切换到历史版本并重启服务，当前版本的新数据可能丢失，确定要回滚吗？'}
+          {action === 'restart' && i18n.t("components:ActionConfirmDialog.s_5")}
+          {action === 'stop' && i18n.t("components:ActionConfirmDialog.s_6")}
+          {action === 'start' && i18n.t("components:ActionConfirmDialog.s_7")}
+          {action === 'rollback' && i18n.t("components:ActionConfirmDialog.s_8")}
         </Typography>
         {error && <Alert severity="error" sx={{ mt: 1.5 }}>{error}</Alert>}
       </DialogContent>
       <DialogActions>
         <Button disabled={loading} onClick={onClose}>
-          取消
+          {i18n.t(`components:ActionConfirmDialog.t_13`)}
         </Button>
         <Button
           variant="contained"
@@ -47,10 +48,10 @@ export function ActionConfirmDialog({ open, action, loading, error, onClose, onC
           startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
           onClick={onConfirm}
         >
-          {action === 'restart' && '重启'}
-          {action === 'stop' && '停止'}
-          {action === 'start' && '启动'}
-          {action === 'rollback' && '回滚'}
+          {action === 'restart' && i18n.t("components:ActionConfirmDialog.s_9")}
+          {action === 'stop' && i18n.t("components:ActionConfirmDialog.s_10")}
+          {action === 'start' && i18n.t("components:ActionConfirmDialog.s_11")}
+          {action === 'rollback' && i18n.t("components:ActionConfirmDialog.s_12")}
         </Button>
       </DialogActions>
     </Dialog>

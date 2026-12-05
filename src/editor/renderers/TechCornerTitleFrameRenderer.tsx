@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useCallback } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -42,7 +43,7 @@ export function TechCornerTitleFrameRenderer({ config, width: propW, height: pro
   const botY = H * 0.92;
   const innerH = botY - topY;
 
-  const text = (config.text as string) ?? "标题";
+  const text = (config.text as string) ?? i18n.t("editor:TechCornerTitleFrameRenderer.s_1");
   const color = (config.color as string) || "#ffffff";
   const baseFontSize = (config.fontSize as number) ?? 20;
   const fontSize = Math.max(12, Math.min(baseFontSize, H * 0.4));

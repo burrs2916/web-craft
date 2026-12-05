@@ -3,8 +3,8 @@ import { componentRegistry, lazy } from "../registryCore";
 import { LOGO_MARQUEE_ITEM_LIMIT, LOGO_MARQUEE_DIRECTIONS } from "../renderers/logoMarqueeShared";
 
 const DIRECTION_LABELS: Record<string, string> = {
-  left: "向左",
-  right: "向右",
+  left: i18n.t("editor:logoMarquee.left_1"),
+  right: i18n.t("editor:logoMarquee.right_2"),
 };
 const DIRECTION_OPTIONS = LOGO_MARQUEE_DIRECTIONS.map((v) => ({
   label: DIRECTION_LABELS[v] ?? v,
@@ -88,7 +88,7 @@ export function registerLogoMarquee(): void {
       { key: "items", label: i18n.t("editor:logoMarquee.label_品牌条目_7"), type: "list-editor", group: i18n.t("editor:logoMarquee.group_内容_40"),
         itemLabelKey: "name", addItemLabel: i18n.t("editor:logoMarquee.addItemLabel_添加品牌_78"), maxItems: LOGO_MARQUEE_ITEM_LIMIT,
         itemFields: [
-          { key: "name", label: i18n.t("editor:logoMarquee.label_品牌名_8"), type: "text", defaultValue: "品牌",
+          { key: "name", label: i18n.t("editor:logoMarquee.label_品牌名_8"), type: "text", defaultValue: i18n.t("editor:logoMarquee.defaultValue_3"),
             help: i18n.t("editor:logoMarquee.help_无图时作为文字_wordmark_呈_64") },
           { key: "source", label: i18n.t("editor:logoMarquee.label_图片路径_9"), type: "text", defaultValue: "",
             help: i18n.t("editor:logoMarquee.help_与图片件_source_同口径_媒体_65") },

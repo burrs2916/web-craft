@@ -22,8 +22,8 @@ export function registerAuthGuard(): void {
     defaultSize: { width: 400, height: 300 },
     minSize: { width: 200, height: 150 },
     defaultConfig: {
-      fallbackText: "请先登录后查看内容",
-      fallbackButtonText: "去登录",
+      fallbackText: i18n.t("editor:guard.fallbackText_1"),
+      fallbackButtonText: i18n.t("editor:guard.fallbackButtonText_2"),
       loginRedirectUrl: "/login",
       showLoginButton: true,
       hideWhenAuthenticated: true,

@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
@@ -32,7 +33,7 @@ export function DeployFailedSection({ error }: Props) {
         >
           <XCircleIcon size={32} weight="fill" color="#EF5350" />
         </Box>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>部署失败</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>{i18n.t("components:DeployFailedSection.s_1")}</Typography>
       </Box>
 
       <Box
@@ -60,18 +61,18 @@ export function DeployFailedSection({ error }: Props) {
         </Typography>
       </Box>
 
-      {error.includes('环境未满足') && (
+      {error.includes(i18n.t("components:DeployFailedSection.s_2")) && (
         <Alert severity="info" sx={{ py: 0.5 }} icon={<InfoIcon size={14} />}>
           <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 12 }}>
-            前往「环境检测」页签，使用 AI 智能修复自动安装依赖
+            {i18n.t(`components:DeployFailedSection.t_5`)}
           </Typography>
         </Alert>
       )}
 
-      {error.includes('未找到') && error.includes('二进制') && (
+      {error.includes(i18n.t("components:DeployFailedSection.s_3")) && error.includes(i18n.t("components:DeployFailedSection.s_4")) && (
         <Alert severity="info" sx={{ py: 0.5 }} icon={<InfoIcon size={14} />}>
           <Typography variant="body2" sx={{ fontSize: 12 }}>
-            请将 webcraft-server 二进制文件放入项目 bin/ 目录
+            {i18n.t(`components:DeployFailedSection.t_6`)}
           </Typography>
         </Alert>
       )}

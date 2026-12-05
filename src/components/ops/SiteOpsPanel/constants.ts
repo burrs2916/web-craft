@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ElementType } from 'react';
 import {
   ArrowClockwiseIcon,
@@ -38,7 +39,7 @@ export const DANGER_COLOR: Record<OpsDanger, string> = {
 };
 
 export function dangerLabel(d: OpsDanger) {
-  return d === 'safe' ? '安全' : d === 'careful' ? '谨慎' : '危险';
+  return d === 'safe' ? i18n.t("components:constants.s_1") : d === 'careful' ? i18n.t("components:constants.s_2") : i18n.t("components:constants.s_3");
 }
 
 export type OpsTab = 'env' | 'scripts' | 'tasks' | 'deploy' | 'history';

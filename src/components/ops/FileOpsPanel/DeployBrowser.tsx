@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -81,7 +82,7 @@ export function DeployBrowser({
           </Box>
         ))}
         <Box sx={{ flex: 1 }} />
-        <Tooltip title="刷新">
+        <Tooltip title={i18n.t("components:DeployBrowser.s_1")}>
           <IconButton size="small" onClick={onRefresh}>
             <ArrowCounterClockwiseIcon size={15} />
           </IconButton>
@@ -97,7 +98,7 @@ export function DeployBrowser({
         ) : fileList.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
             <FolderOpenIcon size={40} weight="light" />
-            <Typography variant="body2" sx={{ mt: 1 }}>目录为空</Typography>
+            <Typography variant="body2" sx={{ mt: 1 }}>{i18n.t("components:DeployBrowser.s_2")}</Typography>
           </Box>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>

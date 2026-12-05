@@ -21,6 +21,7 @@
  *   否则外部 Agent 连续写组件后立刻 preview_open，codegen 会拿到去抖窗口内的旧场景
  *   （实测丢最后 4 件）。口径与人手点预览的 handleSave 共用 sceneSave.ts 单一真源。
  */
+import i18n from "../core/i18n";
 import { useEffect } from "react";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useNavigate } from "react-router-dom";
@@ -142,7 +143,7 @@ export function ReverseStagingHost() {
         if (boundFramework && framework && framework !== boundFramework) {
           await ack(PREVIEW_OPEN_ACK_EVENT, {
             requestId, ok: false, sceneId,
-            error: `WC_PREVIEW_FRAMEWORK_LOCKED: 该网站模板已在创建时锁定为 ${boundFramework}，不能改用 ${framework} 生成（模板一次定死不再变更）。省略 framework 参数即按锁定模板生成。`,
+            error: i18n.t(`components:ReverseStagingHost.t_1`, { p0: boundFramework, p1: framework }),
           });
           return;
         }

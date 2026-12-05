@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -6,7 +7,7 @@ import ArticleRoundedIcon from "@mui/icons-material/ArticleRounded";
 import type { LogViewerProps } from "./types";
 
 export default function LogViewer({
-  title = "系统日志",
+  title = i18n.t("components:LogViewer.s_1"),
   logLevel = "all",
   visible = true,
   style,
@@ -41,10 +42,10 @@ export default function LogViewer({
           <Box sx={{ textAlign: "center" }}>
             <ArticleRoundedIcon sx={{ fontSize: 48, color: "primary.main", opacity: 0.5 }} />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              日志查看器
+              {i18n.t(`components:LogViewer.t_2`)}
             </Typography>
             <Typography variant="caption" color="text.disabled">
-              级别: {logLevel}
+              {i18n.t(`components:LogViewer.t_3`, { p0: logLevel })}
             </Typography>
           </Box>
         </Box>

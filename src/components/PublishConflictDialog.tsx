@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import {
   Alert,
   Box,
@@ -34,7 +35,7 @@ export function PublishConflictDialog({ open, conflicts, onConfirm, onCancel }: 
       <DialogTitle sx={{ pb: 1 }}>发布将改写你项目里的 {conflicts.length} 个文件</DialogTitle>
       <DialogContent dividers>
         <Alert severity="warning" sx={{ mb: 2 }}>
-          输出目录里存在同名、但<b>不是本工具生成</b>的文件（多半是你接管项目里的原有源码）。
+          输出目录里存在同名、但<b>{i18n.t("components:PublishConflictDialog.s_1")}</b>的文件（多半是你接管项目里的原有源码）。
           确认覆盖时原件会先备份为 <Box component="code" sx={{ fontSize: 12 }}>.orig</Box>
           （已有 <Box component="code" sx={{ fontSize: 12 }}>.orig</Box> 的不重复备份，你的原始源码永远在）。
           取消则本次发布作废，你的项目一个字节都不会变。
@@ -48,7 +49,7 @@ export function PublishConflictDialog({ open, conflicts, onConfirm, onCancel }: 
               </Typography>
               <Chip size="small" label={`+${c.added} / −${c.removed}`} color="warning" variant="outlined" />
               <Typography variant="caption" color="text.secondary">
-                原 {c.oldLines} 行 → 新 {c.newLines} 行 · 备份到 {c.backupRel}
+                {i18n.t(`components:PublishConflictDialog.t_3`, { p0: c.oldLines, p1: c.newLines, p2: c.backupRel })}
               </Typography>
             </Box>
             {c.diffPreview && (
@@ -73,16 +74,16 @@ export function PublishConflictDialog({ open, conflicts, onConfirm, onCancel }: 
             )}
             {c.diffTruncated && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                （差异过大或被截断，未展示全部逐行 diff；行数统计仍准确）
+                {i18n.t(`components:PublishConflictDialog.t_4`)}
               </Typography>
             )}
           </Box>
         ))}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onCancel}>取消发布</Button>
+        <Button onClick={onCancel}>{i18n.t("components:PublishConflictDialog.s_2")}</Button>
         <Button variant="contained" color="warning" onClick={onConfirm}>
-          保留原件并覆盖（{conflicts.length} 个文件）
+          {i18n.t(`components:PublishConflictDialog.t_5`, { p0: conflicts.length })}
         </Button>
       </DialogActions>
     </Dialog>

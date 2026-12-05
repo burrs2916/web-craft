@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -66,11 +67,11 @@ export function CertView({
               </Box>
               <Box sx={{ flex: 1 }}>
                 <Typography variant="h6" sx={{ fontSize: 17, fontWeight: 600, mb: 0.5 }}>
-                  SSL 证书状态
+                  {i18n.t(`components:CertView.t_14`)}
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                   <Chip
-                    label={certInfo.daysRemaining > 30 ? '有效' : certInfo.daysRemaining > 7 ? '即将过期' : '已过期'}
+                    label={certInfo.daysRemaining > 30 ? i18n.t("components:CertView.s_1") : certInfo.daysRemaining > 7 ? i18n.t("components:CertView.s_2") : i18n.t("components:CertView.s_3")}
                     size="small"
                     color={certInfo.daysRemaining > 30 ? 'success' : certInfo.daysRemaining > 7 ? 'warning' : 'error'}
                     icon={certInfo.daysRemaining > 30
@@ -103,10 +104,10 @@ export function CertView({
               />
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 0.5 }}>
                 <Typography variant="caption" color="text.secondary">
-                  颁发: {formatDate(certInfo.notBefore)}
+                  {i18n.t(`components:CertView.t_15`, { p0: formatDate(certInfo.notBefore) })}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  到期: {formatDate(certInfo.notAfter)}
+                  {i18n.t(`components:CertView.t_16`, { p0: formatDate(certInfo.notAfter) })}
                 </Typography>
               </Box>
             </Box>
@@ -124,14 +125,14 @@ export function CertView({
                   />
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      自动续期
+                      {i18n.t(`components:CertView.t_17`)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      到期前 1 天自动执行 certbot renew（每天最多尝试一次），无需手动点击
+                      {i18n.t(`components:CertView.t_18`)}
                     </Typography>
                   </Box>
                   <Chip
-                    label={autoRenew ? '已开启' : '已关闭'}
+                    label={autoRenew ? i18n.t("components:CertView.s_4") : i18n.t("components:CertView.s_5")}
                     size="small"
                     color={autoRenew ? 'success' : 'default'}
                   />
@@ -143,34 +144,34 @@ export function CertView({
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <InfoRow
-                label="证书路径"
+                label={i18n.t("components:CertView.s_6")}
                 value={certInfo.certPath}
                 mono
                 copyable
                 onCopy={() => onCopy(certInfo.certPath)}
               />
               <InfoRow
-                label="私钥路径"
+                label={i18n.t("components:CertView.s_7")}
                 value={certInfo.keyPath}
                 mono
                 copyable
                 onCopy={() => onCopy(certInfo.keyPath)}
               />
               <InfoRow
-                label="证书链"
+                label={i18n.t("components:CertView.s_8")}
                 value={certInfo.chainPath}
                 mono
                 copyable
                 onCopy={() => onCopy(certInfo.chainPath)}
               />
-              <InfoRow label="颁发给" value={certInfo.subject} />
-              <InfoRow label="颁发者" value={certInfo.issuer} />
+              <InfoRow label={i18n.t("components:CertView.s_9")} value={certInfo.subject} />
+              <InfoRow label={i18n.t("components:CertView.s_10")} value={certInfo.issuer} />
               <InfoRow
-                label="域名"
+                label={i18n.t("components:CertView.s_11")}
                 value={certInfo.domains.length > 0 ? certInfo.domains.join(', ') : '—'}
               />
               <InfoRow
-                label="SHA256 指纹"
+                label={i18n.t("components:CertView.s_12")}
                 value={certInfo.fingerprint || '—'}
                 mono
                 small
@@ -185,7 +186,7 @@ export function CertView({
               startIcon={<ArrowCounterClockwiseIcon size={14} />}
               onClick={onRefresh}
             >
-              刷新
+              {i18n.t(`components:CertView.t_19`)}
             </Button>
             <Box sx={{ flex: 1 }} />
             <Button
@@ -195,7 +196,7 @@ export function CertView({
               startIcon={<PlayIcon size={14} />}
               onClick={onRenew}
             >
-              续期证书
+              {i18n.t(`components:CertView.t_20`)}
             </Button>
           </CardActions>
         </Card>
@@ -210,13 +211,13 @@ export function CertView({
             <CertificateIcon size={32} weight="light" color="#999" />
           </Box>
           <Typography variant="body1" color="text.primary" sx={{ fontWeight: 500 }}>
-            未找到证书文件
+            {i18n.t(`components:CertView.t_21`)}
         </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            路径：/etc/letsencrypt/live/{siteDomain || 'your-domain'}/fullchain.pem
+            {i18n.t(`components:CertView.t_22`, { p0: siteDomain || 'your-domain' })}
           </Typography>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-            如果你的证书在其他位置，请使用左侧"部署文件"浏览到对应目录
+            {i18n.t(`components:CertView.t_23`)}
           </Typography>
         </Box>
       )}

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Grid from "@mui/material/Grid";
@@ -67,25 +68,25 @@ function RegionSceneCard({
             </Typography>
             <Chip
               size="small"
-              label={published ? "已发布" : "草稿"}
+              label={published ? i18n.t("components:MainGrid.s_1") : i18n.t("components:MainGrid.s_2")}
               color={published ? "success" : "error"}
               variant="outlined"
               sx={{ height: 20, fontSize: "0.65rem" }}
             />
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            监控组件 {componentCount} 个
+            {i18n.t(`components:MainGrid.t_28`, { p0: componentCount })}
           </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Chip
               size="small"
-              label={cadReady ? "CAD 已就位" : "待选图"}
+              label={cadReady ? i18n.t("components:MainGrid.s_3") : i18n.t("components:MainGrid.s_4")}
               color={cadReady ? "success" : "warning"}
               variant="outlined"
               sx={{ height: 20, fontSize: "0.65rem" }}
             />
             <Typography variant="caption" color="primary" sx={{ ml: "auto" }}>
-              进入 →
+              {i18n.t(`components:MainGrid.t_29`)}
             </Typography>
           </Box>
         </CardContent>
@@ -139,38 +140,38 @@ export default function MainGrid() {
   const statData: MetricWidgetProps[] = [
     {
       id: "stat-online-devices",
-      title: "在线设备",
+      title: i18n.t("components:MainGrid.title_5"),
       value: String(onlineCount),
-      interval: `通信率 ${commRate}% · 共 ${totalDevices} 台`,
+      interval: i18n.t(`components:MainGrid.t_6`, { p0: commRate, p1: totalDevices }),
       trend: "neutral",
-      trendLabel: "实时",
+      trendLabel: i18n.t("components:MainGrid.trendLabel_7"),
       data: [],
     },
     {
       id: "stat-alarms",
-      title: "当前报警",
+      title: i18n.t("components:MainGrid.title_8"),
       value: String(unreadEnterCount),
-      interval: `累计 ${alarmRecords.length} 条`,
+      interval: i18n.t(`components:MainGrid.t_9`, { p0: alarmRecords.length }),
       trend: "neutral",
-      trendLabel: "实时",
+      trendLabel: i18n.t("components:MainGrid.trendLabel_10"),
       data: [],
     },
     {
       id: "stat-scenes",
-      title: "监控场景总数",
+      title: i18n.t("components:MainGrid.title_11"),
       value: String(sceneCount),
-      interval: `已发布 ${publishedCount} · 草稿 ${draftCount}`,
+      interval: i18n.t(`components:MainGrid.t_12`, { p0: publishedCount, p1: draftCount }),
       trend: "neutral",
-      trendLabel: "实时",
+      trendLabel: i18n.t("components:MainGrid.trendLabel_13"),
       data: [],
     },
     {
       id: "stat-map-library",
-      title: "地图库",
+      title: i18n.t("components:MainGrid.title_14"),
       value: String(mapTotal),
-      interval: `已发布 ${mapPublished} · 草稿 ${mapDraft}`,
+      interval: i18n.t(`components:MainGrid.t_15`, { p0: mapPublished, p1: mapDraft }),
       trend: "neutral",
-      trendLabel: "实时",
+      trendLabel: i18n.t("components:MainGrid.trendLabel_16"),
       data: [],
     },
   ];
@@ -181,7 +182,7 @@ export default function MainGrid() {
       http: "HTTP",
       websocket: "WebSocket",
       mqtt: "MQTT",
-      database: "数据库",
+      database: i18n.t("components:MainGrid.database_17"),
     };
     const acc: { name: string; value: number }[] = [];
     for (const ds of dataSources) {
@@ -190,12 +191,12 @@ export default function MainGrid() {
       if (found) found.value += 1;
       else acc.push({ name, value: 1 });
     }
-    return acc.length ? acc : [{ name: "暂无数据源", value: 1 }];
+    return acc.length ? acc : [{ name: i18n.t("components:MainGrid.name_18"), value: 1 }];
   }, [dataSources]);
 
   // === 真实图表：各场景组件数分布（柱状图） ===
   const barChartData = useMemo(() => {
-    if (businessScenes.length === 0) return [{ label: "暂无场景", value: 0 }];
+    if (businessScenes.length === 0) return [{ label: i18n.t("components:MainGrid.label_19"), value: 0 }];
     return businessScenes.map((s) => {
       const name = s.name || s.id;
       return {
@@ -245,14 +246,14 @@ export default function MainGrid() {
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
         <Box>
           <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
-            喷雾降尘监控大屏
+            {i18n.t(`components:MainGrid.t_30`)}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            实时概览 · 设备/报警/粉尘来自运行时推送，场景/CAD 来自本地配置（已连接数据源 {connectedCount}/{dataSourceCount}）
+            {i18n.t(`components:MainGrid.t_31`, { p0: connectedCount, p1: dataSourceCount })}
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1 }}>
-          <Tooltip title="新建场景">
+          <Tooltip title={i18n.t("components:MainGrid.s_20")}>
             <IconButton
               size="small"
               color="primary"
@@ -281,7 +282,7 @@ export default function MainGrid() {
       {/* 业务区域监控：三大场景卡 */}
       <Typography component="h2" variant="h6" sx={{ mb: 2, fontWeight: 600, display: "flex", alignItems: "center", gap: 1 }}>
         <DashboardRoundedIcon fontSize="small" />
-        业务区域监控
+        {i18n.t(`components:MainGrid.t_32`)}
       </Typography>
       <Grid container spacing={2} columns={12} sx={{ mb: 3 }}>
         {businessScenes.map((s) => (
@@ -304,7 +305,7 @@ export default function MainGrid() {
 
       {/* 实时态势：告警中心 + 设备通信概览 */}
       <Typography component="h2" variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-        实时态势
+        {i18n.t(`components:MainGrid.t_33`)}
       </Typography>
       <Grid container spacing={2} columns={12} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, lg: 6 }}>
@@ -314,10 +315,10 @@ export default function MainGrid() {
           <Card variant="outlined" sx={{ height: "100%" }}>
             <CardContent sx={{ p: 2 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                设备通信概览
+                {i18n.t(`components:MainGrid.t_34`)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                在线 {onlineCount} / 共 {totalDevices} 台
+                {i18n.t(`components:MainGrid.t_35`, { p0: onlineCount, p1: totalDevices })}
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1 }}>
                 <Box sx={{ flex: 1, height: 10, borderRadius: "5px", bgcolor: "#EAF3DE", overflow: "hidden" }}>
@@ -328,10 +329,10 @@ export default function MainGrid() {
                 </Typography>
               </Box>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                传感器 {deviceComm.sensor} · 集控器 {deviceComm.main}
+                {i18n.t(`components:MainGrid.t_36`, { p0: deviceComm.sensor, p1: deviceComm.main })}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                全矿聚合（不按区域拆分）
+                {i18n.t(`components:MainGrid.t_37`)}
               </Typography>
             </CardContent>
           </Card>
@@ -344,13 +345,13 @@ export default function MainGrid() {
       {/* 粉尘浓度实时监测：替换原地图预览块（真实 deviceStore 数据） */}
       <Typography component="h2" variant="h6" sx={{ mb: 2, fontWeight: 600, display: "flex", alignItems: "center", gap: 1 }}>
         <SensorsRoundedIcon fontSize="small" />
-        粉尘浓度实时监测
+        {i18n.t(`components:MainGrid.t_38`)}
       </Typography>
       <Card variant="outlined" sx={{ mb: 3 }}>
         <CardContent sx={{ p: 2 }}>
           {dustSensors.length === 0 ? (
             <Typography variant="body2" color="text.secondary">
-              等待设备实时数据 · 运行时 edge-conductor 推送后显示各粉尘传感器浓度（mg/m³）
+              {i18n.t(`components:MainGrid.t_39`)}
             </Typography>
           ) : (
             <Grid container spacing={1} columns={12}>
@@ -383,7 +384,7 @@ export default function MainGrid() {
                       </Box>
                       <Chip
                         size="small"
-                        label={over ? "超标" : "达标"}
+                        label={over ? i18n.t("components:MainGrid.s_21") : i18n.t("components:MainGrid.s_22")}
                         color={over ? "error" : "success"}
                         variant="outlined"
                         sx={{ height: 20, fontSize: "0.65rem" }}
@@ -400,19 +401,19 @@ export default function MainGrid() {
       {/* 数据分析 */}
       <Typography component="h2" variant="h6" sx={{ mb: 2, fontWeight: 600, display: "flex", alignItems: "center", gap: 1 }}>
         <DashboardRoundedIcon fontSize="small" />
-        数据分析
+        {i18n.t(`components:MainGrid.t_40`)}
       </Typography>
       <Grid container spacing={2} columns={12}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined" sx={{ height: "100%", p: 1 }}>
             <LineChartWidget
               id="chart-line"
-              title="数据流量趋势（示例）"
+              title={i18n.t("components:MainGrid.s_23")}
               data={{
                 xAxis: ["00:00", "04:00", "08:00", "12:00", "16:00", "20:00", "24:00"],
                 series: [
-                  { name: "查询量", data: [120, 280, 450, 380, 520, 410, 320] },
-                  { name: "写入量", data: [80, 150, 280, 220, 350, 280, 180] },
+                  { name: i18n.t("components:MainGrid.name_24"), data: [120, 280, 450, 380, 520, 410, 320] },
+                  { name: i18n.t("components:MainGrid.name_25"), data: [80, 150, 280, 220, 350, 280, 180] },
                 ],
               }}
               height={300}
@@ -423,7 +424,7 @@ export default function MainGrid() {
           <Card variant="outlined" sx={{ height: "100%", p: 1 }}>
             <PieChartWidget
               id="chart-pie"
-              title="数据源类型分布"
+              title={i18n.t("components:MainGrid.s_26")}
               data={pieChartData}
               height={300}
             />
@@ -433,7 +434,7 @@ export default function MainGrid() {
           <Card variant="outlined" sx={{ height: "100%", p: 1 }}>
             <BarChartWidget
               id="chart-bar"
-              title="各场景监控组件数"
+              title={i18n.t("components:MainGrid.s_27")}
               data={barChartData}
               height={300}
             />

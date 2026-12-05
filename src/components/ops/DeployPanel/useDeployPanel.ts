@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Deployment, DeploymentStats, DeployOutcome, DeployProgress, ServiceStatus, Site, SiteDomain } from '../../../proto/cms';
 import {
@@ -202,13 +203,13 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
             };
             const result = await opsRunScript('ops-web-env-check', params, connId);
             if (!result.success) {
-              throw new Error(result.stderr || result.stdout || '检测失败');
+              throw new Error(result.stderr || result.stdout || i18n.t("components:useDeployPanel.s_1"));
             }
             const stdout = result.stdout.trim();
             const firstBrace = stdout.indexOf('{');
             const lastBrace = stdout.lastIndexOf('}');
             if (firstBrace === -1 || lastBrace === -1) {
-              throw new Error('无法解析检测结果');
+              throw new Error(i18n.t("components:useDeployPanel.s_2"));
             }
             const jsonStr = stdout.slice(firstBrace, lastBrace + 1);
             const data = JSON.parse(jsonStr) as EnvCheckResult;
@@ -408,7 +409,7 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
       void loadDeployments();
       void loadStats();
     } catch (e) {
-      console.error('删除部署记录失败:', e);
+      console.error(i18n.t("components:useDeployPanel.s_3"), e);
     } finally {
       setDeleting(false);
     }
@@ -502,13 +503,13 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
       };
       const result = await opsRunScript('ops-web-env-check', params, site.connection_id);
       if (!result.success) {
-        throw new Error(result.stderr || result.stdout || '检测失败');
+        throw new Error(result.stderr || result.stdout || i18n.t("components:useDeployPanel.s_4"));
       }
       const stdout = result.stdout.trim();
       const firstBrace = stdout.indexOf('{');
       const lastBrace = stdout.lastIndexOf('}');
       if (firstBrace === -1 || lastBrace === -1) {
-        throw new Error('无法解析检测结果');
+        throw new Error(i18n.t("components:useDeployPanel.s_5"));
       }
       const jsonStr = stdout.slice(firstBrace, lastBrace + 1);
       const data = JSON.parse(jsonStr) as EnvCheckResult;
@@ -538,7 +539,7 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
         const list = await listSiteDomains(site.id);
         setDeployDomains(list);
       } catch (e) {
-        console.error('加载域名列表失败:', e);
+        console.error(i18n.t("components:useDeployPanel.s_6"), e);
       }
     })();
     // 自动触发环境检测
@@ -561,13 +562,13 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
           };
           const result = await opsRunScript('ops-web-env-check', params, connId);
           if (!result.success) {
-            throw new Error(result.stderr || result.stdout || '检测失败');
+            throw new Error(result.stderr || result.stdout || i18n.t("components:useDeployPanel.s_7"));
           }
           const stdout = result.stdout.trim();
           const firstBrace = stdout.indexOf('{');
           const lastBrace = stdout.lastIndexOf('}');
           if (firstBrace === -1 || lastBrace === -1) {
-            throw new Error('无法解析检测结果');
+            throw new Error(i18n.t("components:useDeployPanel.s_8"));
           }
           const jsonStr = stdout.slice(firstBrace, lastBrace + 1);
           const data = JSON.parse(jsonStr) as EnvCheckResult;
@@ -602,12 +603,12 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
       setDeployResult(outcome);
       setDeployPhase('success');
       // 系统通知：部署成功
-      void fireDeployNotification('部署成功', `站点 ${siteMap[deploySiteId]?.name || deploySiteId.slice(0, 8)} 部署完成`, 'success');
+      void fireDeployNotification(i18n.t("components:useDeployPanel.s_10"), i18n.t(`components:useDeployPanel.t_9`, { p0: siteMap[deploySiteId]?.name || deploySiteId.slice(0, 8) }), 'success');
     } catch (e) {
       setDeployError(String(e));
       setDeployPhase('failed');
       // 系统通知：部署失败
-      void fireDeployNotification('部署失败', `站点 ${siteMap[deploySiteId]?.name || deploySiteId.slice(0, 8)} 部署失败：${String(e).slice(0, 60)}`, 'error');
+      void fireDeployNotification(i18n.t("components:useDeployPanel.s_12"), i18n.t(`components:useDeployPanel.t_11`, { p0: siteMap[deploySiteId]?.name || deploySiteId.slice(0, 8), p1: String(e).slice(0, 60) }), 'error');
     } finally {
       if (unlisten) unlisten();
       // 刷新状态和部署历史

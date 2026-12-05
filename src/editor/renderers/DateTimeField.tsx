@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -190,7 +191,7 @@ export function DateTimeField({
         <Box
           component="span"
           role="button"
-          aria-label="清空"
+          aria-label={i18n.t("editor:DateTimeField.s_1")}
           onClick={() => { setVal(""); setTouched(true); }}
           sx={{
             position: "absolute",

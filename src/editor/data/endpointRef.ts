@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { SceneDataSource } from "../../types/scene";
 
 /**
@@ -74,7 +75,7 @@ export function apiDataSourceOptions(
   return (dataSources ?? [])
     .filter((d) => d.dataMode === "api")
     .map((d) => ({
-      label: `${d.name}（${d.apiMethod ?? "GET"} ${d.apiUrl || d.apiPath || "未填路径"}）`,
+      label: i18n.t(`editor:endpointRef.t_2`, { p0: d.name, p1: d.apiMethod ?? "GET", p2: d.apiUrl || d.apiPath || i18n.t("editor:endpointRef.s_1") }),
       value: d.id,
     }));
 }

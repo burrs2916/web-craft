@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -103,7 +104,7 @@ export function DeployRunningSection({ progress, steps }: Props) {
           >
             <ListChecksIcon size={14} color="#64748B" />
             <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11, color: 'text.secondary' }}>
-              部署步骤
+              {i18n.t(`components:DeployRunningSection.t_1`)}
             </Typography>
             <Typography variant="caption" sx={{ fontSize: 10, color: 'text.disabled', ml: 'auto' }}>
               {steps.findIndex((x) => x.key === progress.step) + 1} / {steps.length}

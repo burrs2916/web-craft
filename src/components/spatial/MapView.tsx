@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useMemo, useCallback } from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -52,15 +53,15 @@ const layerTypeIcons: Record<string, React.ReactNode> = {
 };
 
 const layerTypeLabels: Record<string, string> = {
-  tile: "瓦片地图",
-  vector: "矢量数据",
+  tile: i18n.t("components:MapView.tile_1"),
+  vector: i18n.t("components:MapView.vector_2"),
   geojson: "GeoJSON",
-  cad: "工程图纸",
-  image: "图片叠加",
-  "3d-model": "三维模型",
-  devices: "设备标注",
-  topology: "拓扑网络",
-  heatmap: "热力图",
+  cad: i18n.t("components:MapView.cad_3"),
+  image: i18n.t("components:MapView.image_4"),
+  "3d-model": i18n.t("components:MapView.s_5"),
+  devices: i18n.t("components:MapView.devices_6"),
+  topology: i18n.t("components:MapView.topology_7"),
+  heatmap: i18n.t("components:MapView.heatmap_8"),
 };
 
 function MapPlaceholder({ viewMode, layers, visibleCount, crsConfig }: {
@@ -206,7 +207,7 @@ function MapPlaceholder({ viewMode, layers, visibleCount, crsConfig }: {
             opacity: 0.8,
           }}
         >
-          {viewMode} 视图 · {visibleCount}/{layers.length} 图层
+          {i18n.t(`components:MapView.t_18`, { p0: viewMode, p1: visibleCount, p2: layers.length })}
         </Typography>
 
         <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", justifyContent: "center", maxWidth: 280 }}>
@@ -232,7 +233,7 @@ function MapPlaceholder({ viewMode, layers, visibleCount, crsConfig }: {
 
         <Typography variant="caption" color="text.disabled" sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
           <ExploreIcon sx={{ fontSize: 12 }} />
-          {crsConfig.name} · {crsConfig.type === "geographic" ? "经纬度" : crsConfig.type === "projected" ? "投影" : "局部"}坐标系
+          {i18n.t(`components:MapView.t_19`, { p0: crsConfig.name, p1: crsConfig.type === "geographic" ? i18n.t("components:MapView.s_9") : crsConfig.type === "projected" ? i18n.t("components:MapView.s_10") : i18n.t("components:MapView.s_11") })}
         </Typography>
       </Box>
 
@@ -262,7 +263,7 @@ function MapPlaceholder({ viewMode, layers, visibleCount, crsConfig }: {
 }
 
 export default function MapView({
-  title = "场景预览",
+  title = i18n.t("components:MapView.s_12"),
   coordinateSystem,
   layers,
   camera,
@@ -397,12 +398,12 @@ export default function MapView({
               variant="outlined"
               sx={{ height: 22, fontSize: "0.65rem" }}
             />
-            <Tooltip title="图层管理">
+            <Tooltip title={i18n.t("components:MapView.s_13")}>
               <IconButton size="small" onClick={(e) => setLayersAnchorEl(e.currentTarget)}>
                 <LayersRoundedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="全屏">
+            <Tooltip title={i18n.t("components:MapView.s_14")}>
               <IconButton size="small">
                 <FullscreenRoundedIcon fontSize="small" />
               </IconButton>
@@ -442,7 +443,7 @@ export default function MapView({
           </ToggleButtonGroup>
 
           <Box sx={{ display: "flex", gap: 0.5 }}>
-            <Tooltip title="缩小">
+            <Tooltip title={i18n.t("components:MapView.s_15")}>
               <IconButton size="small" onClick={handleZoomOut}>
                 <RemoveRoundedIcon fontSize="small" />
               </IconButton>
@@ -455,12 +456,12 @@ export default function MapView({
               size="small"
               sx={{ width: 80 }}
             />
-            <Tooltip title="放大">
+            <Tooltip title={i18n.t("components:MapView.s_16")}>
               <IconButton size="small" onClick={handleZoomIn}>
                 <AddRoundedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            <Tooltip title="定位">
+            <Tooltip title={i18n.t("components:MapView.s_17")}>
               <IconButton size="small">
                 <MyLocationRoundedIcon fontSize="small" />
               </IconButton>
@@ -471,10 +472,10 @@ export default function MapView({
 
       <CardActions sx={{ justifyContent: "flex-end", px: 2, pb: 1.5, pt: 0 }}>
         <Button size="small" color="primary">
-          导入场景
+          {i18n.t(`components:MapView.t_20`)}
         </Button>
         <Button size="small" variant="contained" color="primary">
-          打开编辑器
+          {i18n.t(`components:MapView.t_21`)}
         </Button>
       </CardActions>
 
@@ -488,7 +489,7 @@ export default function MapView({
       >
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-            图层管理 ({visibleCount}/{layers.length})
+            {i18n.t(`components:MapView.t_22`, { p0: visibleCount, p1: layers.length })}
           </Typography>
         </Box>
         <Divider />
@@ -521,7 +522,7 @@ export default function MapView({
               }
               secondary={
                 <Typography variant="caption" color="text.secondary">
-                  {layerTypeLabels[layer.type] || layer.type} · 透明度 {Math.round((layer.opacity ?? 1) * 100)}%
+                  {i18n.t(`components:MapView.t_23`, { p0: layerTypeLabels[layer.type] || layer.type, p1: Math.round((layer.opacity ?? 1) * 100) })}
                 </Typography>
               }
             />
@@ -536,7 +537,7 @@ export default function MapView({
       >
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-            坐标系切换
+            {i18n.t(`components:MapView.t_24`)}
           </Typography>
         </Box>
         <Divider />

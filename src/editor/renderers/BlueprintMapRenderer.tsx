@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -246,7 +247,7 @@ export function BlueprintMapRenderer({ config, componentId, width, height, spati
           }}
         >
           <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            请配置图片地址和坐标范围
+            {i18n.t(`editor:BlueprintMapRenderer.t_1`)}
           </Typography>
         </Box>
       )}
@@ -265,7 +266,7 @@ export function BlueprintMapRenderer({ config, componentId, width, height, spati
         >
           <CircularProgress size={24} sx={{ color: "rgba(33,150,243,0.6)" }} />
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            蓝图加载中...
+            {i18n.t(`editor:BlueprintMapRenderer.t_2`)}
           </Typography>
         </Box>
       )}

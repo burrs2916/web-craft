@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 /**
  * 表格空态文案口径（编辑区 `TableRenderer` 的两处空态共用这一份）。
  *
@@ -24,6 +25,6 @@ export function tableEmptyText(o: {
   emptyText: string;
 }): string {
   if (o.isApi && o.apiError) return o.apiError;
-  if (o.isApi && o.loading) return "加载中…";
+  if (o.isApi && o.loading) return i18n.t("editor:empty.s_1");
   return o.emptyText;
 }

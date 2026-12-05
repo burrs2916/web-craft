@@ -16,7 +16,7 @@ export function registerTabs(): void {
     minSize: { width: 120, height: 80 },
     defaultConfig: {
       // 标签（JSON 字符串，TabItem[] 序列化）
-      tabs: '[{"id":"tab-0","label":"标签 1"},{"id":"tab-1","label":"标签 2"},{"id":"tab-2","label":"标签 3"}]',
+      tabs: i18n.t("editor:tabs.tabs_1"),
       activeTabId: "tab-0",
       // 位置 & 形态
       tabPosition: "top",

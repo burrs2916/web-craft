@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import { useEffect, useReducer, useState } from "react";
 import { useEditorStore } from "../../../store/editorStore";
@@ -35,7 +36,7 @@ export function EventExecutionOverlay() {
   }, []);
 
   const nameOf = (id: string) => {
-    if (!id || id === "*") return "页面级";
+    if (!id || id === "*") return i18n.t("editor:EventExecutionOverlay.s_1");
     return components.find((c) => c.id === id)?.name ?? id.slice(0, 8);
   };
 
@@ -65,7 +66,7 @@ export function EventExecutionOverlay() {
         const mark = err ? "✕" : ok ? "✓" : "·";
         const head =
           e.kind === "event"
-            ? `${nameOf(e.componentId)} · 事件 ${e.event ?? ""} 已触发`
+            ? i18n.t(`editor:EventExecutionOverlay.t_2`, { p0: nameOf(e.componentId), p1: e.event ?? "" })
             : `${nameOf(e.componentId)} → ${e.action ?? ""}`;
         return (
           <Box

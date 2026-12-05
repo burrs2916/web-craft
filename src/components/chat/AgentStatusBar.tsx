@@ -1,4 +1,5 @@
 // ChatComponents 拆分：Agent 执行状态条（独立组件）
+import i18n from "../../core/i18n";
 import { Box, Typography, Chip, Tooltip } from '@mui/material';
 import {
   BrainIcon, Wrench, Sparkle, ArrowsDownUpIcon, WarningCircleIcon, CheckCircleIcon,
@@ -13,37 +14,37 @@ import { getContextUsageColor, formatStreamRate } from './chatTypes';
 export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
   const statusConfig: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
     thinking: {
-      label: '思考中',
+      label: i18n.t("components:AgentStatusBar.label_1"),
       icon: <BrainIcon size={13} weight="duotone" />,
       color: '#67B8FF',
     },
     tool_calling: {
-      label: '调用工具',
+      label: i18n.t("components:AgentStatusBar.label_2"),
       icon: <Wrench size={13} weight="bold" />,
       color: '#FFB74D',
     },
     summarizing: {
-      label: '生成总结',
+      label: i18n.t("components:AgentStatusBar.label_3"),
       icon: <Sparkle size={13} weight="fill" />,
       color: '#CE93D8',
     },
     compact: {
-      label: '压缩上下文',
+      label: i18n.t("components:AgentStatusBar.label_4"),
       icon: <ArrowsDownUpIcon size={13} />,
       color: '#4DD0E1',
     },
     fallback: {
-      label: '模型降级',
+      label: i18n.t("components:AgentStatusBar.label_5"),
       icon: <WarningCircleIcon size={13} weight="fill" />,
       color: '#FF9800',
     },
     done: {
-      label: '完成',
+      label: i18n.t("components:AgentStatusBar.label_6"),
       icon: <CheckCircleIcon size={13} weight="fill" />,
       color: '#81C784',
     },
     error: {
-      label: '错误',
+      label: i18n.t("components:AgentStatusBar.label_7"),
       icon: <WarningCircleIcon size={13} weight="fill" />,
       color: '#EF5350',
     },
@@ -55,7 +56,7 @@ export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
     : 0;
 
   // 判断是否为模型加载状态（Ollama 本地模型首次加载）
-  const isModelLoading = status.status === 'thinking' && status.detail?.includes('模型加载中');
+  const isModelLoading = status.status === 'thinking' && status.detail?.includes(i18n.t("components:AgentStatusBar.s_8"));
   const isOllama = status.isOllama ?? false;
 
   // 模型加载时使用特殊的渐变色
@@ -121,7 +122,7 @@ export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
         {/* Ollama 本地模型标识 */}
         {isOllama && (
           <Chip
-            label="本地"
+            label={i18n.t("components:AgentStatusBar.s_9")}
             size="small"
             sx={{
               height: 14,
@@ -139,7 +140,7 @@ export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
           <Tooltip
             title={
               status.streamStats
-                ? `生成速度: ${formatStreamRate(status.streamStats.tokensPerSec, status.streamStats.charsPerSec)}\n已生成: ~${status.streamStats.tokensEstimated} tokens / ${status.streamStats.charsTotal} 字符\n耗时: ${(status.streamStats.elapsedMs / 1000).toFixed(1)}s`
+                ? i18n.t(`components:AgentStatusBar.t_10`, { p0: formatStreamRate(status.streamStats.tokensPerSec, status.streamStats.charsPerSec), p1: status.streamStats.tokensEstimated, p2: status.streamStats.charsTotal, p3: (status.streamStats.elapsedMs / 1000).toFixed(1) })
                 : ''
             }
           >
@@ -153,7 +154,7 @@ export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
           </Tooltip>
         )}
         {status.contextUsage && (
-          <Tooltip title={`上下文使用: ${status.contextUsage.tokensUsed.toLocaleString()} / ${status.contextUsage.contextWindow.toLocaleString()} tokens`}>
+          <Tooltip title={i18n.t(`components:AgentStatusBar.t_11`, { p0: status.contextUsage.tokensUsed.toLocaleString(), p1: status.contextUsage.contextWindow.toLocaleString() })}>
             <Typography
               variant="caption"
               sx={{
@@ -170,7 +171,7 @@ export function AgentStatusBar({ status }: { status: AgentStatusInfo }) {
         )}
         <Box sx={{ flex: 1 }} />
         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10 }}>
-          第 {status.iteration}/{status.maxIterations} 轮
+          {i18n.t(`components:AgentStatusBar.t_12`, { p0: status.iteration, p1: status.maxIterations })}
         </Typography>
       </Box>
       <Box sx={{

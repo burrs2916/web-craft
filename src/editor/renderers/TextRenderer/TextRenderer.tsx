@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../../types/editor";
@@ -34,7 +35,7 @@ export function TextRenderer({ config, mode, onConfigChange }: ComponentRenderer
     const v = bindVarPath ? getPathValue(boundRaw, bindVarPath) : boundRaw;
     return v == null ? null : String(v);
   }, [bindVar, bindVarPath, boundRaw]);
-  const content = (config.content as string) || "文本内容";
+  const content = (config.content as string) || i18n.t("editor:TextRenderer.s_1");
   // 多色片段：可选，缺键/空数组时逐字走老路径（历史产物零漂移）。
   // 每段独立 pill 样式；有值时覆盖 content，并跳过文字级动画，避免逐字/逐行动画切碎片段。
   // 必须 useMemo 稳定引用：segments 被塞进 useAutoFit 的 deps，若每次渲染新建数组，

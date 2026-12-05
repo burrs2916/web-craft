@@ -1,5 +1,6 @@
 // RunHistory 拆分：内部展示组件 + 常量 + 帮助函数（不含主函数 RunHistory）。
 // 主文件 RunHistory.tsx 仅保留 export function RunHistory，并再导出以保持 import 路径不变。
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -454,7 +455,7 @@ export function ServerGroup({
           {serverName}
         </Typography>
         <Chip
-          label={`${steps.length} 步`}
+          label={i18n.t(`components:runHistoryShared.t_1`, { p0: steps.length })}
           size="small"
           variant="outlined"
           sx={{ height: 18, fontSize: 10 }}
@@ -684,16 +685,16 @@ export function fmtTime(ms: number) {
 export function relativeTime(ms: number): string {
   const diff = Date.now() - ms;
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return `${sec}s 前`;
+  if (sec < 60) return i18n.t(`components:runHistoryShared.t_2`, { p0: sec });
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} 分钟前`;
+  if (min < 60) return i18n.t(`components:runHistoryShared.t_3`, { p0: min });
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr} 小时前`;
+  if (hr < 24) return i18n.t(`components:runHistoryShared.t_4`, { p0: hr });
   const day = Math.floor(hr / 24);
-  if (day < 30) return `${day} 天前`;
+  if (day < 30) return i18n.t(`components:runHistoryShared.t_5`, { p0: day });
   const mo = Math.floor(day / 30);
-  if (mo < 12) return `${mo} 个月前`;
-  return `${Math.floor(mo / 12)} 年前`;
+  if (mo < 12) return i18n.t(`components:runHistoryShared.t_6`, { p0: mo });
+  return i18n.t(`components:runHistoryShared.t_7`, { p0: Math.floor(mo / 12) });
 }
 
 export function stripServerPrefix(cmd: string): string {

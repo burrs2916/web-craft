@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -23,7 +24,7 @@ export function TreeChartRenderer({ config, width, height }: ComponentRendererPr
    */
   const rawTree = config.data as TreeNode | TreeNode[] | undefined;
   const DEMO_ROOT: TreeNode = {
-    name: "根", children: [
+    name: i18n.t("editor:TreeChartRenderer.name_1"), children: [
       { name: "A", children: [{ name: "A1" }, { name: "A2" }] },
       { name: "B", children: [{ name: "B1" }, { name: "B2" }] },
     ],

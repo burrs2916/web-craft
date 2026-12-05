@@ -28,7 +28,7 @@ export function registerEmbedComponents(): void {
       title: "",
       ariaLabel: "",
       caption: "",
-      emptyText: "未设置嵌入地址",
+      emptyText: i18n.t("editor:registerEmbedComponents.emptyText_1"),
       // —— 链接 ——
       link: "",
       linkTarget: "_self",

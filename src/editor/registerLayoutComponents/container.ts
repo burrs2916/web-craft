@@ -33,7 +33,7 @@ export function registerContainer(): void {
       shadowColor: "rgba(0,0,0,0.3)",
       overflow: "hidden",
       showLabel: false,
-      labelText: "容器",
+      labelText: i18n.t("editor:container.labelText_1"),
       scaleFit: true,
       // 路线 C · 流式栅格：默认 absolute（既有 142 组件逐字不变）；
       // 反推命中规则多列网格时由 materialize 改写为 grid。

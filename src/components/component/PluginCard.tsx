@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { memo, useState, useRef, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -177,7 +178,7 @@ export function PluginCard({
             fontWeight: 600,
           }}
         >
-          未分组
+          {i18n.t(`components:PluginCard.t_1`)}
         </Box>
       )}
       {hovered && onMove && allCategories && allCategories.length > 1 && (

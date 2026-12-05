@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
@@ -75,7 +76,7 @@ export function EditCategoryDialog({
         if (name.trim() && !saving) handleApply(true);
       }
     }}>
-      <DialogTitle sx={{ fontSize: 13, pb: 1 }}>编辑分组</DialogTitle>
+      <DialogTitle sx={{ fontSize: 13, pb: 1 }}>{i18n.t("components:EditCategoryDialog.s_1")}</DialogTitle>
       <DialogContent sx={{ pt: "8px !important" }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           {/* 实时预览 */}
@@ -93,7 +94,7 @@ export function EditCategoryDialog({
             }}
           >
             <Typography variant="caption" sx={{ fontSize: 9, color: "text.secondary", flexShrink: 0 }}>
-              预览
+              {i18n.t(`components:EditCategoryDialog.t_4`)}
             </Typography>
             <Box
               sx={{
@@ -111,18 +112,18 @@ export function EditCategoryDialog({
               {renderCategoryIcon(icon, 18)}
             </Box>
             <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 600, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {name || "（未命名分组）"}
+              {name || i18n.t("components:EditCategoryDialog.s_2")}
             </Typography>
             {savedFlash && (
               <Typography variant="caption" sx={{ fontSize: 10, color: "success.main", fontWeight: 600 }}>
-                ✓ 已保存
+                {i18n.t(`components:EditCategoryDialog.t_5`)}
               </Typography>
             )}
           </Box>
 
           <TextField
             size="small"
-            label="组名称"
+            label={i18n.t("components:EditCategoryDialog.s_3")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             fullWidth
@@ -134,7 +135,7 @@ export function EditCategoryDialog({
           <Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
               <Typography variant="caption" sx={{ fontSize: 10, color: "text.secondary" }}>
-                颜色
+                {i18n.t(`components:EditCategoryDialog.t_6`)}
               </Typography>
               {canRevertDefaults && (
                 <Button
@@ -142,7 +143,7 @@ export function EditCategoryDialog({
                   onClick={handleResetAll}
                   sx={{ fontSize: 9, textTransform: "none", minWidth: 0, p: 0.25, color: "text.secondary" }}
                 >
-                  重置图标和颜色
+                  {i18n.t(`components:EditCategoryDialog.t_7`)}
                 </Button>
               )}
             </Box>
@@ -199,7 +200,7 @@ export function EditCategoryDialog({
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1 }}>
         <Button size="small" onClick={onClose} sx={{ fontSize: 11, textTransform: "none" }}>
-          取消
+          {i18n.t(`components:EditCategoryDialog.t_8`)}
         </Button>
         <Button
           size="small"
@@ -208,7 +209,7 @@ export function EditCategoryDialog({
           onClick={() => handleApply(false)}
           sx={{ fontSize: 11, textTransform: "none" }}
         >
-          应用
+          {i18n.t(`components:EditCategoryDialog.t_9`)}
         </Button>
         <Button
           size="small"
@@ -217,7 +218,7 @@ export function EditCategoryDialog({
           onClick={() => handleApply(true)}
           sx={{ fontSize: 11, textTransform: "none" }}
         >
-          保存并关闭
+          {i18n.t(`components:EditCategoryDialog.t_10`)}
         </Button>
       </DialogActions>
     </Dialog>

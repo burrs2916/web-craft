@@ -36,7 +36,7 @@ export function registerAuthUserProfile(): void {
       textColor: "#333333",
       avatarBgColor: "#1976d2",
       layout: "horizontal",
-      placeholderName: "未登录",
+      placeholderName: i18n.t("editor:userProfile.placeholderName_1"),
       // v5: 动态展示配置（从缓存键映射到展示类型）
       userDisplayConfig: [],
       // 认证联动：与 login-form 的 tokenKey/tokenStorage 保持一致

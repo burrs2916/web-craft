@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo } from 'react';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -65,7 +66,7 @@ export function SiteOpsDialog({ open, onClose, site, connections }: SiteOpsDialo
       }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            {site?.name ?? '运维中心'}
+            {site?.name ?? i18n.t("components:SiteOpsDialog.s_1")}
           </Typography>
           {conn && (
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 0.25 }}>
@@ -95,7 +96,7 @@ export function SiteOpsDialog({ open, onClose, site, connections }: SiteOpsDialo
           <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 6 }}>
             <HardDriveIcon size={48} weight="thin" style={{ opacity: 0.3, marginBottom: 16 }} />
             <Alert severity="info" sx={{ maxWidth: 420 }}>
-              该站点尚未绑定服务器，请先在站点设置中配置目标服务器后使用运维功能。
+              {i18n.t(`components:SiteOpsDialog.t_2`)}
             </Alert>
           </Box>
         ) : (

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
 import { DecorationWrapper } from "./DecorationWrapper";
@@ -40,7 +41,7 @@ export function LeftIndicatorTitleFrameRenderer({ config }: ComponentRendererPro
           <rect x={paddingLeft + indicatorW + 1} y={8} width={100 - paddingLeft * 2 - indicatorW - 1} height={84} fill={fc.fillColor} fillOpacity={fc.fillOpacity} />
           <line x1={paddingLeft + indicatorW + 1} y1={92} x2={100 - paddingLeft} y2={92} stroke={`url(#${gradId2})`} strokeWidth={fc.strokeWidth} vectorEffect="non-scaling-stroke" filter={fc.glowEnabled ? `url(#${glowId})` : undefined} />
           {(() => {
-            const text = (config.text as string) ?? "标题";
+            const text = (config.text as string) ?? i18n.t("editor:LeftIndicatorTitleFrameRenderer.s_1");
             const color = (config.color as string) || "#ffffff";
             const fontSize = (config.fontSize as number) ?? 20;
             return (

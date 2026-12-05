@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import {
   GearIcon,
   CertificateIcon,
@@ -39,37 +40,37 @@ export interface ScriptGroup {
 }
 
 export const CATEGORIES: { key: OpsCategory; label: string; icon: typeof GearIcon; color: string }[] = [
-  { key: 'nginx', label: 'Nginx 配置', icon: GearIcon, color: '#1976d2' },
-  { key: 'cert', label: 'SSL 证书', icon: CertificateIcon, color: '#66BB6A' },
-  { key: 'deploy', label: '部署文件', icon: FolderIcon, color: '#9c27b0' },
-  { key: 'system', label: '系统文件', icon: HardDrivesIcon, color: '#ff9800' },
-  { key: 'scripts', label: '运维脚本', icon: TerminalIcon, color: '#757575' },
+  { key: 'nginx', label: i18n.t("components:shared.label_1"), icon: GearIcon, color: '#1976d2' },
+  { key: 'cert', label: i18n.t("components:shared.label_2"), icon: CertificateIcon, color: '#66BB6A' },
+  { key: 'deploy', label: i18n.t("components:shared.label_3"), icon: FolderIcon, color: '#9c27b0' },
+  { key: 'system', label: i18n.t("components:shared.label_4"), icon: HardDrivesIcon, color: '#ff9800' },
+  { key: 'scripts', label: i18n.t("components:shared.label_5"), icon: TerminalIcon, color: '#757575' },
 ];
 
 // 常用系统文件快捷入口
 export const SYSTEM_QUICK_FILES: NginxQuickItem[] = [
-  { name: 'hosts', path: '/etc/hosts', type: 'file', desc: '主机名解析' },
-  { name: 'crontab', path: '/etc/crontab', type: 'file', desc: '系统定时任务' },
-  { name: 'resolv.conf', path: '/etc/resolv.conf', type: 'file', desc: 'DNS 配置' },
-  { name: 'fstab', path: '/etc/fstab', type: 'file', desc: '磁盘挂载' },
+  { name: 'hosts', path: '/etc/hosts', type: 'file', desc: i18n.t("components:shared.desc_6") },
+  { name: 'crontab', path: '/etc/crontab', type: 'file', desc: i18n.t("components:shared.desc_7") },
+  { name: 'resolv.conf', path: '/etc/resolv.conf', type: 'file', desc: i18n.t("components:shared.desc_8") },
+  { name: 'fstab', path: '/etc/fstab', type: 'file', desc: i18n.t("components:shared.desc_9") },
 ];
 
 // 脚本子分类
 export const SCRIPT_CATEGORIES = [
-  { key: 'all', label: '全部' },
-  { key: 'web', label: '网站服务' },
-  { key: 'cert', label: '证书管理' },
-  { key: 'system', label: '系统运维' },
-  { key: 'db', label: '数据库' },
-  { key: 'backup', label: '备份' },
-  { key: 'deploy', label: '部署' },
+  { key: 'all', label: i18n.t("components:shared.label_10") },
+  { key: 'web', label: i18n.t("components:shared.label_11") },
+  { key: 'cert', label: i18n.t("components:shared.label_12") },
+  { key: 'system', label: i18n.t("components:shared.label_13") },
+  { key: 'db', label: i18n.t("components:shared.label_14") },
+  { key: 'backup', label: i18n.t("components:shared.label_15") },
+  { key: 'deploy', label: i18n.t("components:shared.label_16") },
 ];
 
 export const SCRIPT_GROUPS: ScriptGroup[] = [
   {
     key: 'nginx',
-    name: 'Nginx 服务',
-    description: 'Nginx 配置检查、重启、日志查看',
+    name: i18n.t("components:shared.name_17"),
+    description: i18n.t("components:shared.description_18"),
     icon: GearIcon,
     category: 'web',
     scriptIds: [
@@ -82,8 +83,8 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   },
   {
     key: 'cert',
-    name: 'SSL 证书',
-    description: '证书续期、到期时间查询',
+    name: i18n.t("components:shared.name_19"),
+    description: i18n.t("components:shared.description_20"),
     icon: CertificateIcon,
     category: 'cert',
     scriptIds: [
@@ -94,7 +95,7 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   {
     key: 'postgresql',
     name: 'PostgreSQL',
-    description: 'PostgreSQL 数据库运维操作',
+    description: i18n.t("components:shared.description_21"),
     icon: DatabaseIcon,
     category: 'db',
     scriptIds: [
@@ -108,7 +109,7 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   {
     key: 'redis',
     name: 'Redis',
-    description: 'Redis 缓存服务运维操作',
+    description: i18n.t("components:shared.description_22"),
     icon: HardDrivesIcon,
     category: 'db',
     scriptIds: [
@@ -121,8 +122,8 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   },
   {
     key: 'backend',
-    name: '后端服务',
-    description: '后端应用服务状态、重启、日志',
+    name: i18n.t("components:shared.name_23"),
+    description: i18n.t("components:shared.description_24"),
     icon: CpuIcon,
     category: 'system',
     scriptIds: [
@@ -133,8 +134,8 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   },
   {
     key: 'system',
-    name: '系统监控',
-    description: '磁盘、内存、CPU、端口等系统信息',
+    name: i18n.t("components:shared.name_25"),
+    description: i18n.t("components:shared.description_26"),
     icon: PulseIcon,
     category: 'system',
     scriptIds: [
@@ -145,8 +146,8 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   },
   {
     key: 'backup',
-    name: '备份工具',
-    description: '目录打包、文件备份',
+    name: i18n.t("components:shared.name_27"),
+    description: i18n.t("components:shared.description_28"),
     icon: ArchiveIcon,
     category: 'backup',
     scriptIds: [
@@ -155,8 +156,8 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
   },
   {
     key: 'deploy',
-    name: '部署检查',
-    description: '部署后健康检查与验证',
+    name: i18n.t("components:shared.name_29"),
+    description: i18n.t("components:shared.description_30"),
     icon: CheckCircleIcon,
     category: 'deploy',
     scriptIds: [

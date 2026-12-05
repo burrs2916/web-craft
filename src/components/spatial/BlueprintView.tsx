@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -6,7 +7,7 @@ import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
 import type { BlueprintViewProps } from "./types";
 
 export default function BlueprintView({
-  title = "平面蓝图",
+  title = i18n.t("components:BlueprintView.s_1"),
   imageUrl: _imageUrl,
   coordinateSystem,
   visible = true,
@@ -42,7 +43,7 @@ export default function BlueprintView({
           <Box sx={{ textAlign: "center" }}>
             <ImageRoundedIcon sx={{ fontSize: 64, color: "primary.main", opacity: 0.5 }} />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              蓝图视图
+              {i18n.t(`components:BlueprintView.t_2`)}
             </Typography>
             <Typography variant="caption" color="text.disabled">
               {coordinateSystem}

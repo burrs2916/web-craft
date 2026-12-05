@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { create } from "zustand";
 import type { SpatialCoordinate, CRSType } from "../../../types/spatial";
 import type { ControlPoint, TransformParams, TransformResult } from "./TransformCalculator";
@@ -36,7 +37,7 @@ export const useCalibrationStore = create<CalibrationState>((set, get) => ({
       id: `cp_${Date.now()}_${pointCounter}`,
       cadCoordinate: cadCoord,
       geoCoordinate: geoCoord,
-      label: label || `控制点 ${pointCounter}`,
+      label: label || i18n.t(`editor:CalibrationStore.t_1`, { p0: pointCounter }),
     };
     set(state => {
       const points = [...state.controlPoints, newPoint];

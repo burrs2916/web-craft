@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import * as React from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -25,15 +26,15 @@ const typeConfig: Record<DataSourceType, { icon: React.ReactNode; label: string 
   http: { icon: <CloudQueueRoundedIcon />, label: "HTTP" },
   websocket: { icon: <WifiIcon />, label: "WebSocket" },
   mqtt: { icon: <WifiIcon />, label: "MQTT" },
-  database: { icon: <StorageRoundedIcon />, label: "数据库" },
+  database: { icon: <StorageRoundedIcon />, label: i18n.t("components:DataSourceStatusCard.label_1") },
 };
 
 const statusConfig: Record<DataSourceStatus, { color: "success" | "error" | "warning" | "default"; icon: React.ReactNode; label: string }> = {
-  connected: { color: "success", icon: <CheckCircleRoundedIcon fontSize="small" />, label: "已连接" },
-  disconnected: { color: "default", icon: <ErrorRoundedIcon fontSize="small" />, label: "未连接" },
-  failed: { color: "error", icon: <ErrorRoundedIcon fontSize="small" />, label: "连接失败" },
-  error: { color: "error", icon: <ErrorRoundedIcon fontSize="small" />, label: "错误" },
-  connecting: { color: "warning", icon: <SyncRoundedIcon fontSize="small" sx={{ animation: "spin 1s linear infinite" }} />, label: "连接中" },
+  connected: { color: "success", icon: <CheckCircleRoundedIcon fontSize="small" />, label: i18n.t("components:DataSourceStatusCard.label_2") },
+  disconnected: { color: "default", icon: <ErrorRoundedIcon fontSize="small" />, label: i18n.t("components:DataSourceStatusCard.label_3") },
+  failed: { color: "error", icon: <ErrorRoundedIcon fontSize="small" />, label: i18n.t("components:DataSourceStatusCard.label_4") },
+  error: { color: "error", icon: <ErrorRoundedIcon fontSize="small" />, label: i18n.t("components:DataSourceStatusCard.label_5") },
+  connecting: { color: "warning", icon: <SyncRoundedIcon fontSize="small" sx={{ animation: "spin 1s linear infinite" }} />, label: i18n.t("components:DataSourceStatusCard.label_6") },
 };
 
 export default function DataSourceStatusCard({
@@ -53,9 +54,9 @@ export default function DataSourceStatusCard({
       <CardContent>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
           <Typography component="h2" variant="subtitle2">
-            数据源状态
+            {i18n.t(`components:DataSourceStatusCard.t_12`)}
           </Typography>
-          <Tooltip title="测试全部连接">
+          <Tooltip title={i18n.t("components:DataSourceStatusCard.s_7")}>
             <IconButton size="small" onClick={() => dataSources.forEach((ds) => { if (ds.connection.url) testConnection(ds.id); })}>
               <RefreshRoundedIcon fontSize="small" />
             </IconButton>
@@ -64,18 +65,18 @@ export default function DataSourceStatusCard({
 
         <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="caption" color="text.secondary">已连接</Typography>
+            <Typography variant="caption" color="text.secondary">{i18n.t("components:DataSourceStatusCard.s_8")}</Typography>
             <Typography variant="h5" color="success.main">{activeCount}/{dataSources.length}</Typography>
           </Box>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="caption" color="text.secondary">错误</Typography>
+            <Typography variant="caption" color="text.secondary">{i18n.t("components:DataSourceStatusCard.s_9")}</Typography>
             <Typography variant="h5" color="error.main">{errorCount}</Typography>
           </Box>
         </Box>
 
         {dataSources.length === 0 ? (
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", textAlign: "center", py: 2 }}>
-            暂无数据源
+            {i18n.t(`components:DataSourceStatusCard.t_13`)}
           </Typography>
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -102,7 +103,7 @@ export default function DataSourceStatusCard({
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                     <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
-                      {ds.name || "未命名"}
+                      {ds.name || i18n.t("components:DataSourceStatusCard.s_10")}
                     </Typography>
                     <Chip
                       size="small"
@@ -133,8 +134,8 @@ export default function DataSourceStatusCard({
         )}
 
         <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
-          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} fullWidth onClick={() => addDataSource({ name: `数据源 ${dataSources.length + 1}` })}>
-            添加数据源
+          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} fullWidth onClick={() => addDataSource({ name: i18n.t(`components:DataSourceStatusCard.t_11`, { p0: dataSources.length + 1 }) })}>
+            {i18n.t(`components:DataSourceStatusCard.t_14`)}
           </Button>
         </Box>
       </CardContent>

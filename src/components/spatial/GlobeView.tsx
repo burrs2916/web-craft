@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -6,7 +7,7 @@ import PublicRoundedIcon from "@mui/icons-material/PublicRounded";
 import type { GlobeViewProps } from "./types";
 
 export default function GlobeView({
-  title = "三维地球",
+  title = i18n.t("components:GlobeView.s_1"),
   coordinateSystem,
   terrainEnabled = false,
   atmosphereEnabled = true,
@@ -43,10 +44,10 @@ export default function GlobeView({
           <Box sx={{ textAlign: "center" }}>
             <PublicRoundedIcon sx={{ fontSize: 64, color: "primary.main", opacity: 0.5 }} />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              三维地球视图
+              {i18n.t(`components:GlobeView.t_6`)}
             </Typography>
             <Typography variant="caption" color="text.disabled">
-              {coordinateSystem} · 地形{terrainEnabled ? "开" : "关"} · 大气{atmosphereEnabled ? "开" : "关"}
+              {i18n.t(`components:GlobeView.t_7`, { p0: coordinateSystem, p1: terrainEnabled ? i18n.t("components:GlobeView.s_2") : i18n.t("components:GlobeView.s_3"), p2: atmosphereEnabled ? i18n.t("components:GlobeView.s_4") : i18n.t("components:GlobeView.s_5") })}
             </Typography>
           </Box>
         </Box>

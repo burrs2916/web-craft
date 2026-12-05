@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -82,15 +83,15 @@ export function HistoryTable({
                   sx={{ p: 0.5 }}
                 />
               </TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>站点</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>模式</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>触发方式</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>状态</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>版本</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>大小</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>耗时</TableCell>
-              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>开始时间</TableCell>
-              <TableCell align="center" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>操作</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_1")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_2")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_3")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_4")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_5")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_6")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_7")}</TableCell>
+              <TableCell sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_8")}</TableCell>
+              <TableCell align="center" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>{i18n.t("components:HistoryTable.s_9")}</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -99,7 +100,7 @@ export function HistoryTable({
                 <TableCell colSpan={10} align="center" sx={{ py: 6 }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
                     <CircularProgress size={28} thickness={2.5} />
-                    <Typography variant="body2" color="text.secondary">加载部署记录中...</Typography>
+                    <Typography variant="body2" color="text.secondary">{i18n.t("components:HistoryTable.s_10")}</Typography>
                   </Box>
                 </TableCell>
               </TableRow>
@@ -121,10 +122,10 @@ export function HistoryTable({
                       <ClockIcon size={22} weight="light" color="#94A3B8" />
                     </Box>
                     <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-                      暂无部署记录
+                      {i18n.t(`components:HistoryTable.t_14`)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12 }}>
-                      点击服务卡片上的「部署」按钮开始你的第一次部署
+                      {i18n.t(`components:HistoryTable.t_15`)}
                     </Typography>
                   </Box>
                 </TableCell>
@@ -215,7 +216,7 @@ export function HistoryTable({
                     </TableCell>
                     <TableCell align="center">
                       <Box sx={{ display: 'flex', gap: 0.25, justifyContent: 'center' }}>
-                        <Tooltip title="查看详情" placement="top">
+                        <Tooltip title={i18n.t("components:HistoryTable.s_11")} placement="top">
                           <IconButton
                             size="small"
                             onClick={() => onViewDetail(d)}
@@ -225,7 +226,7 @@ export function HistoryTable({
                           </IconButton>
                         </Tooltip>
                         {d.status === 'success' && d.versionDir && (
-                          <Tooltip title="回滚到此版本" placement="top">
+                          <Tooltip title={i18n.t("components:HistoryTable.s_12")} placement="top">
                             <IconButton
                               size="small"
                               color="warning"
@@ -236,7 +237,7 @@ export function HistoryTable({
                             </IconButton>
                           </Tooltip>
                         )}
-                        <Tooltip title="删除记录" placement="top">
+                        <Tooltip title={i18n.t("components:HistoryTable.s_13")} placement="top">
                           <IconButton
                             size="small"
                             color="error"

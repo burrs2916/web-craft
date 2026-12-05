@@ -87,7 +87,7 @@ export function registerFloatButton(): void {
       // —— 面形（键名/值域/夹取逐字照 backtop）——
       { key: "shape", label: i18n.t("editor:floatButton.label_形状_11"), type: "select", group: i18n.t("editor:floatButton.group_面形_42"),
         options: FLOAT_SHAPE_VALUES.map((v) => ({
-          label: v === "circle" ? "圆形" : v === "square" ? "方形" : "圆角",
+          label: v === "circle" ? i18n.t("editor:floatButton.s_1") : v === "square" ? i18n.t("editor:floatButton.s_2") : i18n.t("editor:floatButton.s_3"),
           value: v,
         })) },
       { key: "size", label: i18n.t("editor:floatButton.label_按钮大小_12"), type: "number", min: 32, max: 80, group: i18n.t("editor:floatButton.group_面形_43") },

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useCallback } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -449,7 +450,7 @@ export function DoubleWingTitleFrameRenderer({ config, width: propW, height: pro
           )}
           </g>
           {(() => {
-            const text = (config.text as string) ?? "标题";
+            const text = (config.text as string) ?? i18n.t("editor:DoubleWingTitleFrameRenderer.s_1");
             const color = (config.color as string) || "#ffffff";
             const baseFontSize = (config.fontSize as number) ?? 20;
             // 根据组件高度动态调整 fontSize，避免文字过大超出边界

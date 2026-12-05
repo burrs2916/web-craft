@@ -1,4 +1,5 @@
 // TaskEditor 拆分：跨主编辑器与 StepEditor 共用的纯常量 / 类型 / 工厂函数（无 JSX）。
+import i18n from "../../core/i18n";
 import type { StepConditionValue, StepTypeValue, TaskStep } from '../../proto/automation';
 
 export const STEP_TYPES: StepTypeValue[] = ['remote_exec', 'local_shell', 'sftp_transfer', 'delay', 'local_build', 'deploy', 'http', 'agent_task'];
@@ -40,20 +41,20 @@ export function newStep(type: StepTypeValue): TaskStep {
 export function typeToDefaultName(type: StepTypeValue): string {
   switch (type) {
     case 'remote_exec':
-      return '远程命令';
+      return i18n.t("components:taskEditorShared.s_1");
     case 'local_shell':
-      return '本地命令';
+      return i18n.t("components:taskEditorShared.s_2");
     case 'sftp_transfer':
-      return '上传文件';
+      return i18n.t("components:taskEditorShared.s_3");
     case 'delay':
-      return '等待';
+      return i18n.t("components:taskEditorShared.s_4");
     case 'local_build':
-      return '本地构建';
+      return i18n.t("components:taskEditorShared.s_5");
     case 'deploy':
-      return '部署站点';
+      return i18n.t("components:taskEditorShared.s_6");
     case 'agent_task':
-      return 'AI 助手执行';
+      return i18n.t("components:taskEditorShared.s_7");
     default:
-      return '步骤';
+      return i18n.t("components:taskEditorShared.s_8");
   }
 }

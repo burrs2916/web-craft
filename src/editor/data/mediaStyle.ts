@@ -11,6 +11,7 @@
  * 新增媒体类组件一律复用本解析器，不再自带第二份默认值。
  */
 
+import i18n from "../../core/i18n";
 import { SHAPE_RADIUS } from "./fieldStyle";
 
 /** 媒体族统一的空态层配色 token —— 白色背景 + 深灰文字，不依赖容器底色 */
@@ -125,7 +126,7 @@ export function resolveMediaStyle(
     transitionCss: `transform ${duration}s cubic-bezier(0, 0, 0.2, 1)`,
     emptyBg: str(c.emptyBg, defaults?.emptyBg ?? MEDIA_EMPTY_BG),
     emptyColor: str(c.emptyColor, defaults?.emptyColor ?? MEDIA_EMPTY_COLOR),
-    emptyText: emptyTextOf(c, defaults?.emptyText ?? "暂无图片"),
+    emptyText: emptyTextOf(c, defaults?.emptyText ?? i18n.t("editor:mediaStyle.s_1")),
     caption: String(c.caption ?? ""),
     captionColor: str(c.captionColor, "rgba(255,255,255,0.92)"),
     captionBg: str(c.captionBg, "linear-gradient(transparent, rgba(0,0,0,0.62))"),

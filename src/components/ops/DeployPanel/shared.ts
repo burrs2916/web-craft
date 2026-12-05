@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { DeploymentStep, DeployStep } from '../../../proto/cms';
 
 /** 部署「工作连续性」概览统计（基于 backend 全量统计，覆盖所有历史） */
@@ -41,15 +42,15 @@ export interface TriggerCounts {
 
 // 静态部署步骤（路线B：上传 dist/ 静态文件 → Nginx 提供服务 → HTTP 可达验证）；部署流程唯一模式。
 export const BINARY_DEPLOY_STEPS: { key: DeployStep; label: string }[] = [
-  { key: 'validate', label: '校验配置' },
-  { key: 'precheck', label: '环境检测' },
-  { key: 'config', label: '生成配置' },
-  { key: 'upload', label: '上传静态文件' },
-  { key: 'switch', label: '蓝绿切换' },
-  { key: 'nginx', label: '配置 Nginx' },
-  { key: 'verify', label: 'HTTP 可达检查' },
-  { key: 'cleanup', label: '清理旧版本' },
-  { key: 'done', label: '部署完成' },
+  { key: 'validate', label: i18n.t("components:shared.label_1") },
+  { key: 'precheck', label: i18n.t("components:shared.label_2") },
+  { key: 'config', label: i18n.t("components:shared.label_3") },
+  { key: 'upload', label: i18n.t("components:shared.label_4") },
+  { key: 'switch', label: i18n.t("components:shared.label_5") },
+  { key: 'nginx', label: i18n.t("components:shared.label_6") },
+  { key: 'verify', label: i18n.t("components:shared.label_7") },
+  { key: 'cleanup', label: i18n.t("components:shared.label_8") },
+  { key: 'done', label: i18n.t("components:shared.label_9") },
 ];
 
 export const STATUS_COLOR: Record<string, string> = {
@@ -60,21 +61,21 @@ export const STATUS_COLOR: Record<string, string> = {
 };
 
 export const STATUS_LABEL: Record<string, string> = {
-  success: '成功',
-  failed: '失败',
-  running: '进行中',
-  pending: '等待中',
+  success: i18n.t("components:shared.success_10"),
+  failed: i18n.t("components:shared.failed_11"),
+  running: i18n.t("components:shared.running_12"),
+  pending: i18n.t("components:shared.pending_13"),
 };
 
 export const MODE_LABEL: Record<string, string> = {
-  simple: '精简版',
-  full: '完整版',
+  simple: i18n.t("components:shared.simple_14"),
+  full: i18n.t("components:shared.full_15"),
 };
 
 export const TRIGGER_LABEL: Record<string, string> = {
-  manual: '手动部署',
-  scheduled: '定时任务',
-  rollback: '回滚操作',
+  manual: i18n.t("components:shared.manual_16"),
+  scheduled: i18n.t("components:shared.scheduled_17"),
+  rollback: i18n.t("components:shared.rollback_18"),
 };
 
 /** 部署完成系统通知（Tauri 原生通知，动态 import 避免 web 环境报错） */
@@ -106,10 +107,10 @@ export async function fireDeployNotification(title: string, body: string, _type:
 export function formatRelativeTime(ts: number | null): string {
   if (!ts) return '—';
   const diff = Date.now() - ts;
-  if (diff < 60_000) return '刚刚';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`;
-  return `${Math.floor(diff / 86_400_000)} 天前`;
+  if (diff < 60_000) return i18n.t("components:shared.s_19");
+  if (diff < 3_600_000) return i18n.t(`components:shared.t_20`, { p0: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return i18n.t(`components:shared.t_21`, { p0: Math.floor(diff / 3_600_000) });
+  return i18n.t(`components:shared.t_22`, { p0: Math.floor(diff / 86_400_000) });
 }
 
 export function formatBytes(bytes: number): string {

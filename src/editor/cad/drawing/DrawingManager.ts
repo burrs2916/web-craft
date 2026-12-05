@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import * as THREE from 'three';
 
 export type DrawMode = 'draw_line' | 'draw_circle' | 'draw_text' | 'draw_arc' | 'draw_polyline' | 'draw_rect' | 'draw_dimension';
@@ -364,7 +365,7 @@ export class DrawingManager {
           color: 7,
           position: { x: startX, y: startY, z: 0 },
           height: 10,
-          content: '文字',
+          content: i18n.t("editor:DrawingManager.content_1"),
           rotation: 0,
           horizontal_alignment: 0,
           vertical_alignment: 0,

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect, useCallback, useRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -20,7 +21,7 @@ export function BacktopRenderer({ config, mode, width, height: propH }: Componen
   const icon = (config.icon as string) || "";
   const iconSize = (config.iconSize as number) ?? 24;
   const showText = (config.showText as boolean) ?? false;
-  const text = (config.text as string) || "顶部";
+  const text = (config.text as string) || i18n.t("editor:BacktopRenderer.s_1");
   const textSize = (config.textSize as number) ?? 11;
   const bgColor = (config.bgColor as string) || "rgba(255,152,0,0.15)";
   const bgColorHover = (config.bgColorHover as string) || "rgba(255,152,0,0.25)";
@@ -135,7 +136,7 @@ export function BacktopRenderer({ config, mode, width, height: propH }: Componen
     >
       <Box
         role="button"
-        aria-label="返回顶部"
+        aria-label={i18n.t("editor:BacktopRenderer.s_2")}
         tabIndex={isPreview ? 0 : undefined}
         onClick={handleClick}
         onMouseEnter={() => setHovered(true)}

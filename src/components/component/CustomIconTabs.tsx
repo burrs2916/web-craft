@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -65,8 +66,8 @@ export function CustomIconTabs({ iconFileUrls, onSelectIcon, selectedIconId }: C
       console.error("[CustomIconTabs] upload failed:", err);
       setUploadError(
         err instanceof Error && err.message
-          ? `上传失败：${err.message}`
-          : "上传失败，请确认文件为 SVG / PNG / JPG 且小于 512KB",
+          ? i18n.t(`components:CustomIconTabs.t_1`, { p0: err.message })
+          : i18n.t("components:CustomIconTabs.s_2"),
       );
     } finally {
       setUploading(false);
@@ -126,10 +127,10 @@ export function CustomIconTabs({ iconFileUrls, onSelectIcon, selectedIconId }: C
         >
           {uploading ? <CircularProgress size={20} /> : <UploadIcon sx={{ fontSize: 22, color: "text.disabled" }} />}
           <Typography sx={{ fontSize: 12, color: "text.secondary" }}>
-            {uploading ? "上传中…" : "上传本地图标"}
+            {uploading ? i18n.t("components:CustomIconTabs.s_3") : i18n.t("components:CustomIconTabs.s_4")}
           </Typography>
           <Typography sx={{ fontSize: 10.5, color: "text.disabled", textAlign: "center" }}>
-            支持 SVG / PNG / JPG，上传后全项目可用
+            {i18n.t(`components:CustomIconTabs.t_8`)}
           </Typography>
         </Box>
       ) : (
@@ -143,10 +144,10 @@ export function CustomIconTabs({ iconFileUrls, onSelectIcon, selectedIconId }: C
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
             >
-              {uploading ? "上传中…" : "上传图标"}
+              {uploading ? i18n.t("components:CustomIconTabs.s_5") : i18n.t("components:CustomIconTabs.s_6")}
             </Button>
             <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-              共 {icons.length} 个
+              {i18n.t(`components:CustomIconTabs.t_9`, { p0: icons.length })}
             </Typography>
           </Box>
 
@@ -183,7 +184,7 @@ export function CustomIconTabs({ iconFileUrls, onSelectIcon, selectedIconId }: C
                 }}
                 onClick={() => onSelectIcon(icon.id)}
               >
-                <Tooltip title="删除" placement="top">
+                <Tooltip title={i18n.t("components:CustomIconTabs.s_7")} placement="top">
                   <IconButton
                     size="small"
                     onClick={(e) => handleRemove(e, icon.id)}
@@ -228,13 +229,13 @@ export function CustomIconTabs({ iconFileUrls, onSelectIcon, selectedIconId }: C
           {totalPages > 1 && (
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1, mb: 2 }}>
               <Button size="small" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                上一页
+                {i18n.t(`components:CustomIconTabs.t_10`)}
               </Button>
               <Typography variant="body2" sx={{ minWidth: 80, textAlign: "center" }}>
                 {page} / {totalPages}
               </Typography>
               <Button size="small" disabled={page === totalPages} onClick={() => setPage(page + 1)}>
-                下一页
+                {i18n.t(`components:CustomIconTabs.t_11`)}
               </Button>
             </Box>
           )}

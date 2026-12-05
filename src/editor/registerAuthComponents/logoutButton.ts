@@ -30,7 +30,7 @@ export function registerAuthLogoutButton(): void {
       fontSize: 14,
       borderRadius: 4,
       confirmBeforeLogout: false,
-      confirmText: "确定要退出登录吗？",
+      confirmText: i18n.t("editor:logoutButton.confirmText_1"),
       callLogoutApi: false,
       logoutApiUrl: "",
       logoutMethod: "POST",

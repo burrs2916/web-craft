@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useCallback, useState } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -266,7 +267,7 @@ export function TileMapRenderer({ config, componentId, width, height }: Componen
         >
           <CircularProgress size={24} sx={{ color: "rgba(33,150,243,0.6)" }} />
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            地图加载中...
+            {i18n.t(`editor:TileMapRenderer.t_1`)}
           </Typography>
         </Box>
       )}

@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -28,7 +29,7 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <RocketIcon size={20} />
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>部署详情</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>{i18n.t("components:DeployDetailDialog.s_1")}</Typography>
           <Chip
             label={STATUS_LABEL[deployment?.status || ''] || deployment?.status}
             size="small"
@@ -51,33 +52,33 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* 基本信息 */}
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
-              <InfoItem label="站点" value={siteMap[deployment.siteId]?.name || deployment.siteId} />
-              <InfoItem label="部署模式" value={MODE_LABEL[deployment.mode] || deployment.mode} />
-              <InfoItem label="触发方式" value={TRIGGER_LABEL[deployment.triggerType] || deployment.triggerType} />
-              <InfoItem label="版本目录" value={deployment.versionDir || '—'} mono />
-              <InfoItem label="上传文件" value={`${deployment.uploadedCount} 个`} />
-              <InfoItem label="总大小" value={formatBytes(deployment.totalBytes)} />
-              <InfoItem label="开始时间" value={formatTime(deployment.startedAt)} />
-              <InfoItem label="结束时间" value={deployment.finishedAt ? formatTime(deployment.finishedAt) : '—'} />
-              <InfoItem label="耗时" value={formatDuration(deployment.durationMs)} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_2")} value={siteMap[deployment.siteId]?.name || deployment.siteId} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_3")} value={MODE_LABEL[deployment.mode] || deployment.mode} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_4")} value={TRIGGER_LABEL[deployment.triggerType] || deployment.triggerType} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_5")} value={deployment.versionDir || '—'} mono />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_7")} value={i18n.t(`components:DeployDetailDialog.t_6`, { p0: deployment.uploadedCount })} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_8")} value={formatBytes(deployment.totalBytes)} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_9")} value={formatTime(deployment.startedAt)} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_10")} value={deployment.finishedAt ? formatTime(deployment.finishedAt) : '—'} />
+              <InfoItem label={i18n.t("components:DeployDetailDialog.s_11")} value={formatDuration(deployment.durationMs)} />
             </Box>
 
             {deployment.rollbackFrom && (
               <Alert severity="info">
-                回滚自版本：{deployment.rollbackFrom}
+                {i18n.t(`components:DeployDetailDialog.t_16`, { p0: deployment.rollbackFrom })}
               </Alert>
             )}
 
             {/* 部署步骤 */}
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>部署步骤</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>{i18n.t("components:DeployDetailDialog.s_12")}</Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 {parseSteps(deployment.stepsJson).map((step, idx) => (
                   <StepRow key={step.key || idx} step={step} />
                 ))}
                 {parseSteps(deployment.stepsJson).length === 0 && (
                   <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12 }}>
-                    无步骤信息
+                    {i18n.t(`components:DeployDetailDialog.t_17`)}
                   </Typography>
                 )}
               </Box>
@@ -85,7 +86,7 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
 
             {/* 部署日志 */}
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>部署日志</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>{i18n.t("components:DeployDetailDialog.s_13")}</Typography>
               <Box
                 sx={{
                   maxHeight: 200,
@@ -107,7 +108,7 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
                   ))
                 ) : (
                   <Typography variant="body2" sx={{ color: '#64748B', fontSize: 12 }}>
-                    无日志记录
+                    {i18n.t(`components:DeployDetailDialog.t_18`)}
                   </Typography>
                 )}
               </Box>
@@ -116,7 +117,7 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
             {/* 错误信息 */}
             {deployment.errorSummary && (
               <Alert severity="error">
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>错误信息</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{i18n.t("components:DeployDetailDialog.s_14")}</Typography>
                 <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
                   {deployment.errorSummary}
                 </Typography>
@@ -133,11 +134,11 @@ export function DeployDetailDialog({ open, loading, deployment, siteMap, onClose
             startIcon={<ArrowCounterClockwiseIcon size={16} />}
             onClick={() => onRollback(deployment.id, deployment.siteId)}
           >
-            回滚到此版本
+            {i18n.t(`components:DeployDetailDialog.t_19`)}
           </Button>
         )}
         <Box sx={{ flex: 1 }} />
-        <Button onClick={onClose}>关闭</Button>
+        <Button onClick={onClose}>{i18n.t("components:DeployDetailDialog.s_15")}</Button>
       </DialogActions>
     </Dialog>
   );

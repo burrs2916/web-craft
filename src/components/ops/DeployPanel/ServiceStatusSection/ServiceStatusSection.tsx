@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -20,7 +21,7 @@ export function ServiceStatusSection({
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600, color: 'text.secondary' }}>
           <HardDriveIcon size={16} style={{ verticalAlign: -3, marginRight: 6 }} />
-          服务运行状态
+          {i18n.t(`components:ServiceStatusSection.t_1`)}
           <Chip
             size="small"
             label={connectionSites.length}
@@ -33,7 +34,7 @@ export function ServiceStatusSection({
           startIcon={<ArrowsClockwiseIcon size={14} />}
           onClick={() => connectionSites.forEach((s) => onRefreshOne(s.id))}
         >
-          全部刷新
+          {i18n.t(`components:ServiceStatusSection.t_2`)}
         </Button>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 1.5 }}>
@@ -75,10 +76,10 @@ export function ServiceStatusSection({
               <HardDriveIcon size={28} weight="light" />
             </Box>
             <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>
-              当前服务器未绑定任何站点
+              {i18n.t(`components:ServiceStatusSection.t_3`)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, textAlign: 'center', maxWidth: 360 }}>
-              请先在站点设置中绑定服务器，然后即可在此进行部署和运维操作
+              {i18n.t(`components:ServiceStatusSection.t_4`)}
             </Typography>
           </Box>
         )}

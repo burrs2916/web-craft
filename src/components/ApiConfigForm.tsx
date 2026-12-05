@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
@@ -23,9 +24,9 @@ interface ApiConfigFormProps {
 }
 
 const SITE_MODE_OPTIONS = [
-  { value: "auto", label: "自动推断（推荐）" },
-  { value: "static", label: "强制静态（离线 · 不发 API）" },
-  { value: "dynamic", label: "强制动态（始终发 API）" },
+  { value: "auto", label: i18n.t("components:ApiConfigForm.label_1") },
+  { value: "static", label: i18n.t("components:ApiConfigForm.label_2") },
+  { value: "dynamic", label: i18n.t("components:ApiConfigForm.label_3") },
 ];
 
 export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
@@ -59,12 +60,12 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1.5 }}>
       {/* 基础配置 */}
-      <SectionHeader title="基础配置" />
+      <SectionHeader title={i18n.t("components:ApiConfigForm.s_4")} />
 
       {/* 站点模式 */}
       <FieldRow
-        label="站点模式"
-        hint="自动推断：场景里有 API 数据源或组件绑了 API → 动态模式；全部静态数据 → 静态模式（不发请求，产物可离线）"
+        label={i18n.t("components:ApiConfigForm.s_5")}
+        hint={i18n.t("components:ApiConfigForm.s_6")}
       >
         <TextField
           select
@@ -83,8 +84,8 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
 
       {/* API 基地址 */}
       <FieldRow
-        label="API 基地址"
-        hint="组件的相对 apiPath 会自动拼接此地址。完整 URL 直连的组件不受影响。"
+        label={i18n.t("components:ApiConfigForm.s_7")}
+        hint={i18n.t("components:ApiConfigForm.s_8")}
       >
         <TextField
           size="small"
@@ -96,7 +97,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
       </FieldRow>
 
       {/* 自动认证 */}
-      <FieldRow label="自动认证">
+      <FieldRow label={i18n.t("components:ApiConfigForm.s_9")}>
         <FormControlLabel
           control={
             <Switch
@@ -107,14 +108,14 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
           }
           label={
             <Typography variant="caption" sx={{ fontSize: 11, color: "text.secondary" }}>
-              请求时自动携带认证 token（组件 authEnabled=null 时跟随此开关）
+              {i18n.t(`components:ApiConfigForm.t_30`)}
             </Typography>
           }
         />
       </FieldRow>
 
       {/* 超时 */}
-      <FieldRow label="请求超时（ms）">
+      <FieldRow label={i18n.t("components:ApiConfigForm.s_10")}>
         <TextField
           size="small"
           type="number"
@@ -126,8 +127,8 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
 
       {/* 响应缓存 */}
       <FieldRow
-        label="响应缓存（秒）"
-        hint="仅对 GET 请求生效：TTL 内同地址直接复用上次响应，不再发请求。0 = 不缓存；轮询取数建议按数据更新频率设置"
+        label={i18n.t("components:ApiConfigForm.s_11")}
+        hint={i18n.t("components:ApiConfigForm.s_12")}
       >
         <TextField
           size="small"
@@ -141,8 +142,8 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
 
       {/* 凭证模式（cookie 会话） */}
       <FieldRow
-        label="凭证模式"
-        hint="跨域第三方 API 用 cookie 会话时选「总是携带」（include）；同源接口保持默认即可"
+        label={i18n.t("components:ApiConfigForm.s_13")}
+        hint={i18n.t("components:ApiConfigForm.s_14")}
       >
         <TextField
           select
@@ -151,23 +152,23 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
           onChange={(e) => onChange({ credentials: e.target.value as SceneApiConfig["credentials"] })}
           sx={{ minWidth: 200 }}
         >
-          <MenuItem value="omit" dense>不携带（omit）</MenuItem>
-          <MenuItem value="same-origin" dense>同源携带（same-origin · 默认）</MenuItem>
-          <MenuItem value="include" dense>总是携带（include · 跨域 cookie）</MenuItem>
+          <MenuItem value="omit" dense>{i18n.t("components:ApiConfigForm.s_15")}</MenuItem>
+          <MenuItem value="same-origin" dense>{i18n.t("components:ApiConfigForm.s_16")}</MenuItem>
+          <MenuItem value="include" dense>{i18n.t("components:ApiConfigForm.s_17")}</MenuItem>
         </TextField>
       </FieldRow>
 
       <Divider sx={{ my: 0.5 }} />
 
       {/* 默认请求头 */}
-      <SectionHeader title="默认请求头" hint="所有组件 API 请求自动携带" />
+      <SectionHeader title={i18n.t("components:ApiConfigForm.s_18")} hint={i18n.t("components:ApiConfigForm.s_19")} />
 
       {headerEntries.map(([key, val], idx) => (
         <Box key={idx} sx={{ display: "flex", gap: 0.75, alignItems: "center" }}>
           <TextField
             size="small"
             value={key}
-            placeholder="Header 名"
+            placeholder={i18n.t("components:ApiConfigForm.s_20")}
             onChange={(e) => handleHeaderKeyChange(key, idx, e.target.value)}
             sx={{ flex: 1 }}
           />
@@ -175,7 +176,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
           <TextField
             size="small"
             value={val as string}
-            placeholder="值"
+            placeholder={i18n.t("components:ApiConfigForm.s_21")}
             onChange={(e) => handleHeaderChange(key, idx, e.target.value)}
             sx={{ flex: 2 }}
           />
@@ -185,7 +186,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
             onClick={() => handleRemoveHeader(key)}
             sx={{ minWidth: "auto", color: "error.main" }}
           >
-            删除
+            {i18n.t(`components:ApiConfigForm.t_31`)}
           </Button>
         </Box>
       ))}
@@ -196,13 +197,13 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
         onClick={handleAddHeader}
         sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 11 }}
       >
-        + 添加请求头
+        {i18n.t(`components:ApiConfigForm.t_32`)}
       </Button>
 
       <Divider sx={{ my: 0.5 }} />
 
       {/* 全局加载反馈（原 API Tab 的全局区块，随全局配置一起迁到「我的网站 → 全局配置」） */}
-      <SectionHeader title="全局加载反馈" hint="发布端存在进行中的网络请求时自动显示全屏加载指示，请求结束自动隐藏" />
+      <SectionHeader title={i18n.t("components:ApiConfigForm.s_22")} hint={i18n.t("components:ApiConfigForm.s_23")} />
       {(() => {
         const lf = value.loadingFeedback ?? DEFAULT_LOADING_FEEDBACK;
         const setLF = (patch: Partial<SceneLoadingFeedback>) =>
@@ -214,12 +215,12 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
         };
         return (
           <>
-            <FieldRow label="启用">
+            <FieldRow label={i18n.t("components:ApiConfigForm.s_24")}>
               <Switch size="small" checked={lf.enabled} onChange={(e) => setLF({ enabled: e.target.checked })} />
             </FieldRow>
             {lf.enabled && (
               <>
-                <FieldRow label="动画色">
+                <FieldRow label={i18n.t("components:ApiConfigForm.s_25")}>
                   <input
                     type="color"
                     value={lf.color ?? DEFAULT_LOADING_FEEDBACK.color}
@@ -230,7 +231,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
                     {lf.color ?? DEFAULT_LOADING_FEEDBACK.color}
                   </Typography>
                 </FieldRow>
-                <FieldRow label="尺寸（px）">
+                <FieldRow label={i18n.t("components:ApiConfigForm.s_26")}>
                   <TextField
                     size="small"
                     type="number"
@@ -240,7 +241,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
                     slotProps={{ htmlInput: { min: 16, max: 120 } }}
                   />
                 </FieldRow>
-                <FieldRow label="粗细（px）">
+                <FieldRow label={i18n.t("components:ApiConfigForm.s_27")}>
                   <TextField
                     size="small"
                     type="number"
@@ -250,7 +251,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
                     slotProps={{ htmlInput: { min: 2, max: 8 } }}
                   />
                 </FieldRow>
-                <FieldRow label="转速（秒/圈）">
+                <FieldRow label={i18n.t("components:ApiConfigForm.s_28")}>
                   <TextField
                     size="small"
                     type="number"
@@ -260,7 +261,7 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
                     slotProps={{ htmlInput: { min: 0.3, max: 3, step: 0.1 } }}
                   />
                 </FieldRow>
-                <FieldRow label="遮罩">
+                <FieldRow label={i18n.t("components:ApiConfigForm.s_29")}>
                   <Switch size="small" checked={lf.masked ?? true} onChange={(e) => setLF({ masked: e.target.checked })} />
                 </FieldRow>
               </>
@@ -274,10 +275,10 @@ export function ApiConfigForm({ value, onChange }: ApiConfigFormProps) {
       {/* URL 拼接规则帮助 */}
       <Box sx={{ p: 1.25, borderRadius: 1, border: 1, borderColor: "divider", bgcolor: "action.hover" }}>
         <Typography variant="subtitle2" sx={{ fontSize: 12, color: "text.primary", fontWeight: 600, display: "block", mb: 0.5 }}>
-          URL 拼接规则
+          {i18n.t(`components:ApiConfigForm.t_33`)}
         </Typography>
         <Typography variant="caption" sx={{ fontSize: 10.5, color: "text.secondary", lineHeight: 1.7, display: "block" }}>
-          组件 apiUrl 为完整 URL（http/https 开头）时跳过拼接。
+          {i18n.t(`components:ApiConfigForm.t_34`)}
           <br />
           apiPath 为相对路径时：<Box component="code" sx={{ bgcolor: "bg.paper", px: 0.5, py: 0.1, borderRadius: 0.5, fontSize: 10 }}>{`{baseUrl}{apiPath}`}</Box>
         </Typography>

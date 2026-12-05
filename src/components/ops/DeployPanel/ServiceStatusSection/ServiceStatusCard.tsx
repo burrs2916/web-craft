@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Chip from '@mui/material/Chip';
@@ -134,17 +135,17 @@ export function ServiceStatusCard({
               {site.name}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: 11 }}>
-              {site.domain || '未绑定域名'}{site.domain ? '' : '（仅 IP 可达）'}
+              {site.domain || i18n.t("components:ServiceStatusCard.s_1")}{site.domain ? '' : i18n.t("components:ServiceStatusCard.s_2")}
             </Typography>
           </Box>
           {loading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <CircularProgress size={14} thickness={3} />
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>检测中</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>{i18n.t("components:ServiceStatusCard.s_3")}</Typography>
             </Box>
           ) : status ? (
             <Chip
-              label={isRunning ? '运行中' : '已停止'}
+              label={isRunning ? i18n.t("components:ServiceStatusCard.s_4") : i18n.t("components:ServiceStatusCard.s_5")}
               size="small"
               sx={{
                 height: 22,
@@ -166,7 +167,7 @@ export function ServiceStatusCard({
             />
           ) : (
             <Chip
-              label="未部署"
+              label={i18n.t("components:ServiceStatusCard.s_6")}
               size="small"
               variant="outlined"
               sx={{ height: 22, fontSize: 11, fontWeight: 500, borderRadius: '11px' }}
@@ -185,13 +186,13 @@ export function ServiceStatusCard({
               borderColor: 'divider',
             }}
           >
-            <StatusMini label="端口" value="80" />
+            <StatusMini label={i18n.t("components:ServiceStatusCard.s_7")} value="80" />
             <StatusMini
-              label="HTTP 可达"
-              value={isHealthy ? '正常' : `异常(${status.healthzCode})`}
+              label={i18n.t("components:ServiceStatusCard.s_8")}
+              value={isHealthy ? i18n.t("components:ServiceStatusCard.s_10") : i18n.t(`components:ServiceStatusCard.t_9`, { p0: status.healthzCode })}
               color={isHealthy ? '#66BB6A' : '#EF5350'}
             />
-            <StatusMini label="版本" value={status.currentVersion || '未知'} mono />
+            <StatusMini label={i18n.t("components:ServiceStatusCard.s_11")} value={status.currentVersion || i18n.t("components:ServiceStatusCard.s_12")} mono />
           </Box>
         )}
 
@@ -208,13 +209,13 @@ export function ServiceStatusCard({
           >
             <InfoIcon size={12} color="#94A3B8" />
             <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11 }}>
-              服务尚未部署，点击右侧按钮开始部署
+              {i18n.t(`components:ServiceStatusCard.t_19`)}
             </Typography>
           </Box>
         )}
 
         <Box sx={{ display: 'flex', gap: 0.25, mt: 1.25, justifyContent: 'flex-end' }}>
-          <Tooltip title="部署服务" placement="top">
+          <Tooltip title={i18n.t("components:ServiceStatusCard.s_13")} placement="top">
             <IconButton
               size="small"
               color="primary"
@@ -231,7 +232,7 @@ export function ServiceStatusCard({
               <UploadIcon size={16} />
             </IconButton>
           </Tooltip>
-          <Tooltip title="SFTP 文件管理">
+          <Tooltip title={i18n.t("components:ServiceStatusCard.s_14")}>
             <IconButton
               size="small"
               onClick={() => onOpenSftp(site)}
@@ -240,7 +241,7 @@ export function ServiceStatusCard({
             </IconButton>
           </Tooltip>
           {status && !status.isRunning && (
-            <Tooltip title="启动服务">
+            <Tooltip title={i18n.t("components:ServiceStatusCard.s_15")}>
               <IconButton
                 size="small"
                 color="success"
@@ -251,7 +252,7 @@ export function ServiceStatusCard({
             </Tooltip>
           )}
           {status?.isRunning && (
-            <Tooltip title="重启服务">
+            <Tooltip title={i18n.t("components:ServiceStatusCard.s_16")}>
               <IconButton
                 size="small"
                 color="primary"
@@ -262,7 +263,7 @@ export function ServiceStatusCard({
             </Tooltip>
           )}
           {status?.isRunning && (
-            <Tooltip title="停止服务">
+            <Tooltip title={i18n.t("components:ServiceStatusCard.s_17")}>
               <IconButton
                 size="small"
                 color="error"
@@ -272,7 +273,7 @@ export function ServiceStatusCard({
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title="刷新状态">
+          <Tooltip title={i18n.t("components:ServiceStatusCard.s_18")}>
             <IconButton size="small" onClick={() => onRefreshOne(site.id)}>
               <ArrowsClockwiseIcon size={16} />
             </IconButton>

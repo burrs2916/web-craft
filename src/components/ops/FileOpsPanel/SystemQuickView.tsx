@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Card from '@mui/material/Card';
@@ -14,10 +15,10 @@ export function SystemQuickView({ onOpenFile }: SystemQuickViewProps) {
   return (
     <Box sx={{ flex: 1, overflowY: 'auto', p: 2.5 }}>
       <Typography variant="h6" sx={{ fontSize: 16, fontWeight: 600, mb: 0.5 }}>
-        系统文件
+        {i18n.t(`components:SystemQuickView.t_1`)}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        常用系统配置文件快捷访问
+        {i18n.t(`components:SystemQuickView.t_2`)}
       </Typography>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 1.5 }}>

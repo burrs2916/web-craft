@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
@@ -45,7 +46,7 @@ export function InfoRow({
           {value || '—'}
         </Typography>
         {copyable && value && (
-          <Tooltip title="复制">
+          <Tooltip title={i18n.t("components:primitives.s_1")}>
             <IconButton size="small" sx={{ p: 0.25 }} onClick={onCopy}>
               <CopyIcon size={13} />
             </IconButton>

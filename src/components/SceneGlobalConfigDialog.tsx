@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useState, useEffect } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -77,7 +78,7 @@ export function SceneGlobalConfigDialog({ open, onClose, apiConfig: externalConf
       }}>
         <SettingsIcon sx={{ fontSize: 18, color: "primary.main" }} />
         <Typography component="span" variant="subtitle2" sx={{ fontWeight: 700, flex: 1 }}>
-          全局 API 配置
+          {i18n.t(`components:SceneGlobalConfigDialog.t_1`)}
         </Typography>
         <Button size="small" variant="text" onClick={onClose} sx={{ minWidth: 0, p: 0.5, color: "text.secondary" }}>
           <CloseIcon sx={{ fontSize: 16 }} />
@@ -92,10 +93,10 @@ export function SceneGlobalConfigDialog({ open, onClose, apiConfig: externalConf
       {/* 底部 */}
       <DialogActions sx={{ px: 2, py: 1, borderTop: 1, borderColor: "divider", bgcolor: "action.hover" }}>
         <Button onClick={onClose} size="small" variant="outlined">
-          取消
+          {i18n.t(`components:SceneGlobalConfigDialog.t_2`)}
         </Button>
         <Button onClick={handleSave} size="small" variant="contained">
-          保存
+          {i18n.t(`components:SceneGlobalConfigDialog.t_3`)}
         </Button>
       </DialogActions>
     </Dialog>

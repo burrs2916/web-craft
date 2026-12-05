@@ -17,9 +17,9 @@ export function registerPageHeader(): void {
     minSize: { width: 240, height: 60 },
     defaultConfig: {
       title: i18n.t("editor:pageHeader.title_页面标题_73"),
-      subtitle: "这是页面的副标题描述",
+      subtitle: i18n.t("editor:pageHeader.subtitle_1"),
       showBack: true,
-      backText: "返回",
+      backText: i18n.t("editor:pageHeader.backText_2"),
       backIcon: "material:arrow_back",
       backAction: "back",
       backHref: "",

@@ -34,7 +34,7 @@ export function registerStatBand(): void {
     defaultConfig: {
       title: i18n.t("editor:statBand.title_用数字说话_37"),
       titleFontSize: 30,
-      lead: "一组关键数据，一眼建立信任。",
+      lead: i18n.t("editor:statBand.lead_1"),
       leadFontSize: 15,
       titleColor: "",
       leadColor: "",
@@ -70,7 +70,7 @@ export function registerStatBand(): void {
         itemFields: [
           { key: "value", label: i18n.t("editor:statBand.label_数字_12"), type: "text", defaultValue: "100+",
             help: i18n.t("editor:statBand.help_原文直出_如_99_9_10W_5M_44") },
-          { key: "label", label: i18n.t("editor:statBand.label_标签_13"), type: "text", defaultValue: "统计标签",
+          { key: "label", label: i18n.t("editor:statBand.label_标签_13"), type: "text", defaultValue: i18n.t("editor:statBand.defaultValue_2"),
             help: i18n.t("editor:statBand.help_数字下方的说明文字_留空_不渲染标签_45") },
         ],
         help: i18n.t("editor:statBand.help_每格_数字_标签_宽度自适应排带_窄_46") },

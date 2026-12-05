@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useCallback, useState } from "react";
 import * as THREE from "three";
 import Box from "@mui/material/Box";
@@ -369,7 +370,7 @@ export function GlobeMapRenderer({ config, componentId, width, height, spatialCo
         >
           <CircularProgress size={24} sx={{ color: "rgba(33,150,243,0.6)" }} />
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            三维地球加载中...
+            {i18n.t(`editor:GlobeMapRenderer.t_1`)}
           </Typography>
         </Box>
       )}

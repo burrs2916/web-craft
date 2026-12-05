@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 // ChatComponents 拆分：类型定义 + 纯工具函数（无 React 组件）
 // 供各子组件与调用方共用；主文件 ChatComponents.tsx 再导出以保持 import 路径不变。
 
@@ -180,11 +181,11 @@ export function formatDurationShort(ms: number): string {
  * 格式化耗时为详细格式（用于 tooltip）
  */
 export function formatDuration(ms: number): string {
-  if (ms < 1000) return `${ms} 毫秒`;
-  if (ms < 60000) return `${(ms / 1000).toFixed(2)} 秒`;
+  if (ms < 1000) return i18n.t(`components:chatTypes.t_1`, { p0: ms });
+  if (ms < 60000) return i18n.t(`components:chatTypes.t_2`, { p0: (ms / 1000).toFixed(2) });
   const mins = Math.floor(ms / 60000);
   const secs = Math.floor((ms % 60000) / 1000);
-  return `${mins} 分 ${secs} 秒 (${ms.toLocaleString()} ms)`;
+  return i18n.t(`components:chatTypes.t_3`, { p0: mins, p1: secs, p2: ms.toLocaleString() });
 }
 
 /**
@@ -207,39 +208,39 @@ export function describeToolCall(
     case 'file': {
       const action = typeof args.action === 'string' ? args.action : 'file';
       const p = pathLike(args.path ?? args.file_path);
-      const verb: Record<string, string> = { read: '读', list: '列目录', write: '写', edit: '改', search: '搜', grep: '搜' };
+      const verb: Record<string, string> = { read: i18n.t("components:chatTypes.read_4"), list: i18n.t("components:chatTypes.list_5"), write: i18n.t("components:chatTypes.write_6"), edit: i18n.t("components:chatTypes.edit_7"), search: i18n.t("components:chatTypes.search_8"), grep: i18n.t("components:chatTypes.grep_9") };
       return `${verb[action] ?? action}${p ? ` ${p}` : ''}`;
     }
     case 'terminal': {
       const cmd = typeof args.command === 'string' ? args.command.trim() : '';
-      return cmd ? `执行 ${cmd.length > 40 ? `${cmd.slice(0, 40)}…` : cmd}` : '执行命令';
+      return cmd ? `执行 ${cmd.length > 40 ? `${cmd.slice(0, 40)}…` : cmd}` : i18n.t("components:chatTypes.s_10");
     }
     case 'canvas_ops': {
       const action = typeof args.action === 'string' ? args.action : 'canvas';
       const verbs: Record<string, string> = {
-        overview: '摸底画布', window_list: '列编辑器窗口', scene_list: '列场景', scene_open: '打开场景', scene_create: '建场景',
-        scene_close: '关场景', scene_delete: '删场景', scene_rename: '改场景名', site_list: '列站点', site_create: '建站点', site_rename: '改站点名', site_link: '绑站点', site_reverse: '', 
-        view_add: '加视图', view_remove: '删视图', view_rename: '改视图名', view_set_home: '设首页', view_duplicate: '复制视图', view_order: '排视图序', view_set_path: '设路由', view_meta_update: '写页面元信息',
-        component_get: '读组件', component_schema: '查组件规格', component_add: '放组件', component_update: '改组件', component_move: '挪组件', component_remove: '删组件', component_duplicate: '复制组件', component_reorder: '排组件序',
-        layer_tree: '读图层', asset_import: '拷素材进媒体库', asset_link: '关联素材',
-        event_actions_doc: '查交互手册', event_bind: '绑交互', event_unbind: '解交互',
-        theme_get: '读主题', theme_set: '上主题色', canvas_set: '设画布', canvas_get: '读画布',
-        plan_apply: '批量装配', plan_preview: '预演装配', checkpoint_save: '存快照', checkpoint_restore: '回快照',
-        breakpoint_list: '列断点', component_get_effective: '读生效样式',
+        overview: i18n.t("components:chatTypes.overview_11"), window_list: i18n.t("components:chatTypes.window_list_12"), scene_list: i18n.t("components:chatTypes.scene_list_13"), scene_open: i18n.t("components:chatTypes.scene_open_14"), scene_create: i18n.t("components:chatTypes.scene_create_15"),
+        scene_close: i18n.t("components:chatTypes.scene_close_16"), scene_delete: i18n.t("components:chatTypes.scene_delete_17"), scene_rename: i18n.t("components:chatTypes.scene_rename_18"), site_list: i18n.t("components:chatTypes.site_list_19"), site_create: i18n.t("components:chatTypes.site_create_20"), site_rename: i18n.t("components:chatTypes.site_rename_21"), site_link: i18n.t("components:chatTypes.site_link_22"), site_reverse: '', 
+        view_add: i18n.t("components:chatTypes.view_add_23"), view_remove: i18n.t("components:chatTypes.view_remove_24"), view_rename: i18n.t("components:chatTypes.view_rename_25"), view_set_home: i18n.t("components:chatTypes.view_set_home_26"), view_duplicate: i18n.t("components:chatTypes.view_duplicate_27"), view_order: i18n.t("components:chatTypes.view_order_28"), view_set_path: i18n.t("components:chatTypes.view_set_path_29"), view_meta_update: i18n.t("components:chatTypes.view_meta_update_30"),
+        component_get: i18n.t("components:chatTypes.component_get_31"), component_schema: i18n.t("components:chatTypes.component_schema_32"), component_add: i18n.t("components:chatTypes.component_add_33"), component_update: i18n.t("components:chatTypes.component_update_34"), component_move: i18n.t("components:chatTypes.component_move_35"), component_remove: i18n.t("components:chatTypes.component_remove_36"), component_duplicate: i18n.t("components:chatTypes.component_duplicate_37"), component_reorder: i18n.t("components:chatTypes.component_reorder_38"),
+        layer_tree: i18n.t("components:chatTypes.layer_tree_39"), asset_import: i18n.t("components:chatTypes.asset_import_40"), asset_link: i18n.t("components:chatTypes.asset_link_41"),
+        event_actions_doc: i18n.t("components:chatTypes.event_actions_doc_42"), event_bind: i18n.t("components:chatTypes.event_bind_43"), event_unbind: i18n.t("components:chatTypes.event_unbind_44"),
+        theme_get: i18n.t("components:chatTypes.theme_get_45"), theme_set: i18n.t("components:chatTypes.theme_set_46"), canvas_set: i18n.t("components:chatTypes.canvas_set_47"), canvas_get: i18n.t("components:chatTypes.canvas_get_48"),
+        plan_apply: i18n.t("components:chatTypes.plan_apply_49"), plan_preview: i18n.t("components:chatTypes.plan_preview_50"), checkpoint_save: i18n.t("components:chatTypes.checkpoint_save_51"), checkpoint_restore: i18n.t("components:chatTypes.checkpoint_restore_52"),
+        breakpoint_list: i18n.t("components:chatTypes.breakpoint_list_53"), component_get_effective: i18n.t("components:chatTypes.component_get_effective_54"),
       };
       const zh = verbs[action];
       // 素材导入有两个来源（本地路径 / 远程 URL），计数要合计，否则只传 urls 时描述会空掉
       const assetCount =
         (Array.isArray(args.paths) ? args.paths.length : 0) +
         (Array.isArray(args.urls) ? args.urls.length : 0);
-      const subject = pathLike(args.sceneId ?? args.target ?? args.componentId ?? null) ?? (assetCount > 0 ? `${assetCount} 个文件` : '');
+      const subject = pathLike(args.sceneId ?? args.target ?? args.componentId ?? null) ?? (assetCount > 0 ? i18n.t(`components:chatTypes.t_55`, { p0: assetCount }) : '');
       const head = zh === undefined ? action : zh === '' ? action : zh;
       return subject ? `${head} ${subject}` : head;
     }
     case 'plugin_manager': {
       const action = typeof args.action === 'string' ? args.action : '';
       const name = typeof args.name === 'string' ? args.name : '';
-      return `插件 ${action}${name ? ` ${name}` : ''}`;
+      return i18n.t("components:chatTypes.pluginFmt", { p0: action }) + (name ? ` ${name}` : '');
     }
     default:
       return toolName;
@@ -276,7 +277,7 @@ export function isReadOnlyToolCall(
 /** 聚合行文案：labels = 各调用的 describeToolCall 短标签（调用方生成，纯函数只做拼装）。 */
 export function summarizeReadCalls(labels: string[]): string {
   if (labels.length === 0) return '';
-  if (labels.length === 1) return `查看了：${labels[0]}`;
-  if (labels.length <= 3) return `查看了 ${labels.length} 项：${labels.join('、')}`;
-  return `查看了 ${labels.length} 项：${labels.slice(0, 3).join('、')} 等`;
+  if (labels.length === 1) return i18n.t(`components:chatTypes.t_56`, { p0: labels[0] });
+  if (labels.length <= 3) return i18n.t(`components:chatTypes.t_57`, { p0: labels.length, p1: labels.join('、') });
+  return i18n.t(`components:chatTypes.t_58`, { p0: labels.length, p1: labels.slice(0, 3).join('、') });
 }

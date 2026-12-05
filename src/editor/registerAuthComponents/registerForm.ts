@@ -51,7 +51,7 @@ export function registerAuthRegisterForm(): void {
       tokenKey: "auth_token",
       tokenStorage: "localStorage",
       // 注册后行为
-      successText: "注册成功",
+      successText: i18n.t("editor:registerForm.successText_1"),
       redirectUrl: "/login",
       redirectDelay: 1500,
     },

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -6,7 +7,7 @@ import TimelineRoundedIcon from "@mui/icons-material/TimelineRounded";
 import type { EventTimelineProps } from "./types";
 
 export default function EventTimeline({
-  title = "事件时间线",
+  title = i18n.t("components:EventTimeline.s_1"),
   visible = true,
   style,
   className,
@@ -40,7 +41,7 @@ export default function EventTimeline({
           <Box sx={{ textAlign: "center" }}>
             <TimelineRoundedIcon sx={{ fontSize: 48, color: "primary.main", opacity: 0.5 }} />
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              事件时间线
+              {i18n.t(`components:EventTimeline.t_2`)}
             </Typography>
           </Box>
         </Box>

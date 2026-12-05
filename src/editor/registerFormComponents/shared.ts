@@ -51,7 +51,7 @@ export const scaleFitField: ConfigField = {
   type: "toggle",
   group: i18n.t("editor:shared.group_布局_44"),
   help: i18n.t("editor:shared.help_开_内容按设计基准等比放大_缩小并居_63")
-    + "关：始终按原始尺寸显示",
+    + i18n.t("editor:shared.s_1"),
 };
 
 /**
@@ -66,7 +66,7 @@ export const fieldScaleFitField: ConfigField = {
   type: "toggle",
   group: i18n.t("editor:shared.group_布局_45"),
   help: i18n.t("editor:shared.help_开_字号随拖动框相对默认尺寸的倍率等_64")
-    + "关：字号固定",
+    + i18n.t("editor:shared.s_2"),
 };
 
 export const hAlignField: ConfigField = {

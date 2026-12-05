@@ -9,6 +9,7 @@
  *
  * 注意：这是临时诊断组件。取证完成后可视情况保留为永久防御层。
  */
+import i18n from "../../core/i18n";
 import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -67,7 +68,7 @@ export class CanvasErrorBoundary extends React.Component<Props, State> {
           }}
         >
           <Typography sx={{ color: "#ff8a8a", fontWeight: 700, fontSize: 12, mb: 0.5 }}>
-            渲染错误（{where}）
+            {i18n.t(`editor:CanvasErrorBoundary.t_1`, { p0: where })}
           </Typography>
           <Box component="pre" sx={{ whiteSpace: "pre-wrap", m: 0, lineHeight: 1.4 }}>
             {this.state.error.message}

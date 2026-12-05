@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -32,7 +33,7 @@ interface MapEditorProps {
  * 现：本地行状态保留空行；外部 value 变化才重同步，且回声抑制（自己 emit 回来的不重同步）。
  * 附带收益：全局数据源面板 `silent` 更新不重渲染时，打字也不再丢字符。
  */
-export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名", valuePlaceholder = "值" }: MapEditorProps) {
+export function MapEditor({ value, onChange, label, keyPlaceholder = i18n.t("editor:MapEditor.s_1"), valuePlaceholder = i18n.t("editor:MapEditor.s_2") }: MapEditorProps) {
   const [state, setState] = useState(() => initMapEditorState(value));
 
   // 外部 value 变化才重同步（回声抑制在 syncExternalValue 内部；setState 同引用时 React 自动 bail out）
@@ -102,7 +103,7 @@ export function MapEditor({ value, onChange, label, keyPlaceholder = "字段名"
         onClick={() => commit({ type: "add" })}
         sx={{ mt: 0.75, fontSize: 11, textTransform: "none", minWidth: "auto", p: 0.25 }}
       >
-        添加项
+        {i18n.t(`editor:MapEditor.t_3`)}
       </Button>
     </Box>
   );

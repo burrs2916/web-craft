@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import LockIcon from "@mui/icons-material/Lock";
@@ -66,7 +67,7 @@ export function withStaticSiteAuthGate<P extends ComponentRendererProps>(
           >
             <LockIcon sx={{ fontSize: 13, color: "warning.main" }} />
             <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: "warning.main", whiteSpace: "nowrap" }}>
-              静态站 · 认证功能已停用
+              {i18n.t(`editor:staticSiteAuthGate.t_1`)}
             </Typography>
           </Box>
         </Box>

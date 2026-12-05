@@ -1,5 +1,6 @@
 // ChatComponents 拆分：消息展示区（含用户气泡 / 助手回合 / 思考指示 / 工具调用卡片 / 工具结果卡片）
 // 主文件 ChatComponents.tsx 再导出 ChatMessagesArea 以保持 import 路径不变。
+import i18n from "../../core/i18n";
 import { useRef, useEffect, useState, useMemo } from 'react';
 import {
   Box, Typography, Paper, IconButton, CircularProgress, Collapse, Chip, Tooltip,
@@ -233,12 +234,12 @@ function AssistantTurnGroup({
               }}
             >
               <BrainIcon size={12} weight="bold" style={{ color: '#9C27B0' }} />
-              <span>思考过程</span>
+              <span>{i18n.t("components:ChatMessagesArea.s_1")}</span>
               <span style={{ opacity: 0.6, fontSize: 10 }}>
-                ({streamingReasoning.length} 字符)
+                {i18n.t(`components:ChatMessagesArea.t_11`, { p0: streamingReasoning.length })}
               </span>
               <Box sx={{ flex: 1 }} />
-              <span style={{ opacity: 0.5 }}>{reasoningExpanded ? '收起 ▲' : '展开 ▼'}</span>
+              <span style={{ opacity: 0.5 }}>{reasoningExpanded ? i18n.t("components:ChatMessagesArea.s_2") : i18n.t("components:ChatMessagesArea.s_3")}</span>
             </Box>
             {reasoningExpanded && (
               <Box sx={{
@@ -406,8 +407,8 @@ function ToolProcessLine({ actLabels, readLabels, streaming, isDark, detail }: {
 }) {
   const [expanded, setExpanded] = useState(false);
   const parts: string[] = [];
-  if (actLabels.length > 0) parts.push(`干了 ${actLabels.length} 件事`);
-  if (readLabels.length > 0) parts.push(`看了 ${readLabels.length} 处`);
+  if (actLabels.length > 0) parts.push(i18n.t(`components:ChatMessagesArea.t_4`, { p0: actLabels.length }));
+  if (readLabels.length > 0) parts.push(i18n.t(`components:ChatMessagesArea.t_5`, { p0: readLabels.length }));
   const latest = [...actLabels, ...readLabels].slice(-1)[0];
   return (
     <Box sx={{ mb: 0.5 }}>
@@ -422,12 +423,12 @@ function ToolProcessLine({ actLabels, readLabels, streaming, isDark, detail }: {
       >
         <span style={{ fontSize: 11 }}>⚙</span>
         <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
-          {parts.join(' · ') || '准备中'}
-          {latest ? ` · 最新：${latest}` : ''}
+          {parts.join(' · ') || i18n.t("components:ChatMessagesArea.s_6")}
+          {latest ? i18n.t(`components:ChatMessagesArea.t_7`, { p0: latest }) : ''}
         </Box>
         <Box sx={{ flex: 1 }} />
-        {streaming && <Box component="span" sx={{ fontSize: 10, opacity: 0.7 }}>进行中…</Box>}
-        <Box component="span" sx={{ fontSize: 10, opacity: 0.5 }}>{expanded ? '▲' : '详情 ▼'}</Box>
+        {streaming && <Box component="span" sx={{ fontSize: 10, opacity: 0.7 }}>{i18n.t("components:ChatMessagesArea.s_8")}</Box>}
+        <Box component="span" sx={{ fontSize: 10, opacity: 0.5 }}>{expanded ? '▲' : i18n.t("components:ChatMessagesArea.s_9")}</Box>
       </Box>
       {expanded && <Box sx={{ mt: 0.5 }}>{detail}</Box>}
     </Box>
@@ -488,7 +489,7 @@ function PersistentToolCallCard({ toolCall, result, success, status, isDark, dur
           }}
         />
         {durationMs != null && durationMs > 0 && (
-          <Tooltip title={`执行耗时: ${formatDuration(durationMs)}`}>
+          <Tooltip title={i18n.t(`components:ChatMessagesArea.t_10`, { p0: formatDuration(durationMs) })}>
             <Typography variant="caption" sx={{
               color: 'text.disabled', fontSize: 10, fontFamily: 'monospace',
               ml: 0.5, cursor: 'help',

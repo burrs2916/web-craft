@@ -62,7 +62,7 @@ export function registerFormButton(): void {
         help: i18n.t("editor:formButton.help_控制按钮高度与左右内距_宽度由文字与_53") },
       { key: "fullWidth", label: i18n.t("editor:formButton.label_宽度撑满_10"), type: "toggle", group: i18n.t("editor:formButton.group_内容_34"),
         help: i18n.t("editor:formButton.help_开_按钮铺满拖动框_宽高都随框拉伸_54")
-          + "关：按内容自然尺寸显示，在拖动框内居中并可等比缩放" },
+          + i18n.t("editor:formButton.s_1") },
       { key: "bgColor", label: i18n.t("editor:formButton.label_背景色_11"), type: "color", group: i18n.t("editor:formButton.group_样式_35") },
       { key: "textColor", label: i18n.t("editor:formButton.label_文字颜色_12"), type: "color", group: i18n.t("editor:formButton.group_样式_36") },
       { key: "fontSize", label: i18n.t("editor:formButton.label_字号_13"), type: "number", min: 10, max: 40, group: i18n.t("editor:formButton.group_样式_37") },

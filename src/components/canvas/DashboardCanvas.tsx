@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Paper from "@mui/material/Paper";
@@ -22,7 +23,7 @@ export default function DashboardCanvas({
       <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1 }}>
         <DashboardRoundedIcon />
         <Typography variant="h6">
-          {title || "仪表盘画布"}
+          {title || i18n.t("components:DashboardCanvas.s_1")}
         </Typography>
       </Box>
 
@@ -42,9 +43,9 @@ export default function DashboardCanvas({
       >
         <Box sx={{ textAlign: "center", color: "text.secondary" }}>
           <DashboardRoundedIcon sx={{ fontSize: 64, mb: 2, opacity: 0.3 }} />
-          <Typography variant="h6">仪表盘画布</Typography>
+          <Typography variant="h6">{i18n.t("components:DashboardCanvas.s_2")}</Typography>
           <Typography variant="body2">
-            {widgets.length} 个微件
+            {i18n.t(`components:DashboardCanvas.t_3`, { p0: widgets.length })}
           </Typography>
         </Box>
       </Box>

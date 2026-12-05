@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -39,11 +40,11 @@ interface BindProjectDialogProps {
 }
 
 const FRAMEWORK_LABEL: Record<string, string> = {
-  'static-html': '静态页面',
+  'static-html': i18n.t("components:BindProjectDialog.s_1"),
   vue: 'Vue',
   react: 'React',
   angular: 'Angular',
-  '': '未识别',
+  '': i18n.t("components:BindProjectDialog.s_2"),
 };
 
 export function BindProjectDialog({ open, scene, sites, onClose, onBound }: BindProjectDialogProps) {
@@ -119,29 +120,28 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>绑定已有项目</DialogTitle>
+      <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("components:BindProjectDialog.s_3")}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '12px !important' }}>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          把工作目录升级为项目接管：站点绑定你的真实项目根目录。接管（adopted）模式下
-          源码目录只读、永不清理，工具只按清单（manifest）管理自己生成的文件。
+          {i18n.t(`components:BindProjectDialog.t_12`)}
         </Typography>
 
         {/* 目标站点 */}
         {sceneSiteId ? (
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            目标站点：
+            {i18n.t(`components:BindProjectDialog.t_13`)}
             <Box component="span" sx={{ fontWeight: 600, color: 'text.primary', ml: 0.5 }}>
               {activeSites.find((s) => s.id === sceneSiteId)?.name ?? sceneSiteId}
             </Box>
           </Typography>
         ) : activeSites.length === 0 ? (
           <Alert severity="info">
-            还没有可用站点。请先在「站点」页面创建站点，再回来绑定项目。
+            {i18n.t(`components:BindProjectDialog.t_14`)}
           </Alert>
         ) : (
           <TextField
             select
-            label="绑定到站点"
+            label={i18n.t("components:BindProjectDialog.s_4")}
             value={siteId}
             onChange={(e) => setSiteId(e.target.value)}
             size="small"
@@ -159,12 +159,12 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
         {/* 项目目录 */}
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
           <TextField
-            label="项目根目录"
+            label={i18n.t("components:BindProjectDialog.s_5")}
             value={path}
             slotProps={{ htmlInput: { readOnly: true } }}
             size="small"
             fullWidth
-            placeholder="选择已有的 Vue / React / Angular / 静态站点目录"
+            placeholder={i18n.t("components:BindProjectDialog.s_6")}
           />
           <Button
             size="small"
@@ -173,7 +173,7 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
             onClick={() => void handlePick()}
             sx={{ whiteSpace: 'nowrap', textTransform: 'none' }}
           >
-            选择…
+            {i18n.t(`components:BindProjectDialog.t_15`)}
           </Button>
           {path && (
             <Button
@@ -183,7 +183,7 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
               disabled={probing}
               sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
             >
-              重新探测
+              {i18n.t(`components:BindProjectDialog.t_16`)}
             </Button>
           )}
         </Box>
@@ -198,26 +198,25 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
               sx={{ flexWrap: 'wrap', rowGap: 0.75, alignItems: 'center' }}
             >
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                探测结果
+                {i18n.t(`components:BindProjectDialog.t_17`)}
               </Typography>
-              <Chip size="small" label={`框架：${FRAMEWORK_LABEL[probe.framework] ?? probe.framework}`} />
+              <Chip size="small" label={i18n.t(`components:BindProjectDialog.t_7`, { p0: FRAMEWORK_LABEL[probe.framework] ?? probe.framework })} />
               {probe.hasPackageJson && <Chip size="small" variant="outlined" label="package.json" />}
               {probe.hasIndexHtml && <Chip size="small" variant="outlined" label="index.html" />}
             </Stack>
             {foreign.length > 0 && (
               <Alert severity="warning" sx={{ mt: 1 }}>
-                检测到已有项目文件：{foreign.join('、')}。将按「接管」模式绑定，
-                这些内容只读保护，永远不会被工具清理。
+                {i18n.t(`components:BindProjectDialog.t_18`, { p0: foreign.join('、') })}
               </Alert>
             )}
             {foreign.length === 0 && (
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
-                目录内未发现已有项目文件，两种模式均可选择。
+                {i18n.t(`components:BindProjectDialog.t_19`)}
               </Typography>
             )}
             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.75 }}>
-              可写区：产物将写入 <Box component="code" sx={{ fontSize: 11 }}>{probe.root}/{'{框架}'}/</Box>
-              ，工具只清理自己清单（.webcraft-manifest.json）登记过的文件。
+              可写区：产物将写入 <Box component="code" sx={{ fontSize: 11 }}>{probe.root}/{i18n.t("components:BindProjectDialog.s_8")}/</Box>
+              {i18n.t(`components:BindProjectDialog.t_20`)}
             </Typography>
           </Box>
         )}
@@ -225,7 +224,7 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
         {/* 模式选择 */}
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-            绑定模式
+            {i18n.t(`components:BindProjectDialog.t_21`)}
           </Typography>
           <RadioGroup value={mode} onChange={(e) => setMode(e.target.value as 'managed' | 'adopted')}>
             <Stack direction="row" spacing={2} divider={<Divider orientation="vertical" />} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
@@ -233,10 +232,10 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
                 <Radio value="adopted" size="small" />
                 <Box>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    接管已有项目（推荐）
+                    {i18n.t(`components:BindProjectDialog.t_22`)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    源码只读；产物按清单管理，切框架不自动删目录
+                    {i18n.t(`components:BindProjectDialog.t_23`)}
                   </Typography>
                 </Box>
               </Box>
@@ -244,10 +243,10 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
                 <Radio value="managed" size="small" disabled={managedDisabled} />
                 <Box>
                   <Typography variant="body2" sx={{ fontWeight: 600, color: managedDisabled ? 'text.disabled' : 'text.primary' }}>
-                    托管输出目录
+                    {i18n.t(`components:BindProjectDialog.t_24`)}
                   </Typography>
                   <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-                    {managedDisabled ? '目录含已有项目文件，不可托管' : '目录归工具全权管理（manifest 化清理）'}
+                    {managedDisabled ? i18n.t("components:BindProjectDialog.s_9") : i18n.t("components:BindProjectDialog.s_10")}
                   </Typography>
                 </Box>
               </Box>
@@ -258,12 +257,12 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
         {bindError && <Alert severity="error">{bindError}</Alert>}
         {!path && siteId && (
           <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-            提示：仅支持绝对路径且至少两级子目录；同一目录只能绑定一个站点。
+            {i18n.t(`components:BindProjectDialog.t_25`)}
           </Typography>
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} size="small">取消</Button>
+        <Button onClick={onClose} size="small">{i18n.t("components:BindProjectDialog.s_11")}</Button>
         <Button
           onClick={() => void handleBind()}
           variant="contained"
@@ -271,7 +270,7 @@ export function BindProjectDialog({ open, scene, sites, onClose, onBound }: Bind
           disabled={!siteId || !path || binding || probing}
           startIcon={binding ? <CircularProgress size={14} color="inherit" /> : null}
         >
-          绑定
+          {i18n.t(`components:BindProjectDialog.t_26`)}
         </Button>
       </DialogActions>
     </Dialog>
