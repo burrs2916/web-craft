@@ -69,7 +69,7 @@ import { PanelResizeHandle } from "./components/PanelResizeHandle";
 import { clampNum } from "./data/cssDecls";
 import { PerformanceMonitor } from "./monitors/PerformanceMonitor";
 import { useEditorStore, useDirtyStore } from "../store/editorStore";
-import { BREAKPOINTS, createDefaultLayer, ensureComponentCodes } from "../types/editor";
+import { BREAKPOINTS, createDefaultLayer, ensureComponentCodes, maxComponentCode } from "../types/editor";
 import { allSceneComponents } from "../store/editorStore/actions/components";
 import i18n from "../core/i18n";
 import { useSceneStore } from "../store/sceneStore";
@@ -297,8 +297,13 @@ export function SceneEditor() {
   // 这里对内存态就地补号：只补不改（已有 code 不动），有变更则标脏走既有自动保存落库。
   useEffect(() => {
     const st = useEditorStore.getState();
-    const changed = ensureComponentCodes(allSceneComponents(st));
-    if (changed) useDirtyStore.getState().markDirty();
+    const changed = ensureComponentCodes(allSceneComponents(st), st.codeSeq);
+    // 高水位校准：不低于现存最大号（热更新场景可能早于水位逻辑加载）
+    const calib = Math.max(st.codeSeq, maxComponentCode(allSceneComponents(st)));
+    if (changed || calib !== st.codeSeq) {
+      useEditorStore.setState({ codeSeq: calib });
+      if (changed) useDirtyStore.getState().markDirty();
+    }
   }, []);
 
   useEffect(() => {
@@ -336,7 +341,8 @@ export function SceneEditor() {
     if (hasViews) {
       logger.info("SceneEditor", "Loading scene with views", { sceneId: activeSceneId, viewCount: currentScene.views!.length, activeViewId: currentScene.activeViewId });
       const activeVId = currentScene.activeViewId || currentScene.views![0].id;
-      state.loadSceneWithViews(currentScene.views!, currentScene.globalComponents || [], activeVId);
+      // 第 4 参 = 场景持久化的编号高水位：删最大号后重开也不回收（AI 旧引用不错位）
+      state.loadSceneWithViews(currentScene.views!, currentScene.globalComponents || [], activeVId, currentScene.codeSeq);
       // 同步全局 API 配置（v20 起可回读；无则保持 clearScene 后的缺省，不串台）
       if (currentScene.apiConfig) {
         state.setApiConfig(currentScene.apiConfig);

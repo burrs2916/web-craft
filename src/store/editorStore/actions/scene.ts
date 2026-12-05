@@ -3,7 +3,7 @@ import type { EditorSet, EditorGet } from "../shared";
 import { deepClone, DEFAULT_VIEWPORT } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
 import { generateResponsiveCSS } from "../../../editor/utils/responsiveCSS";
-import { createDefaultLayer, ensureComponentCodes } from "../../../types/editor";
+import { createDefaultLayer, ensureComponentCodes, maxComponentCode } from "../../../types/editor";
 import { createDefaultApiConfig } from "../../../types/scene";
 import { DEFAULT_CANVAS_CONFIG, normalizeCanvasConfig } from "../../../types/canvasConfig";
 import logger from "../../../utils/logger";
@@ -18,6 +18,8 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       const validComponents = components.filter((c) => layerIds.has(c.layerId));
       // 代号懒迁移：旧场景缺 code 的组件补号（已有 code 不动，外部 AI 引用保持稳定）
       ensureComponentCodes(validComponents);
+      // 高水位校准：不低于现存最大号（防删最大号后新组件回收旧号）
+      draft.codeSeq = Math.max(draft.codeSeq, maxComponentCode(validComponents));
       draft.components = validComponents;
       draft.layers = layers;
       draft.selection = { selectedIds: [], hoveredId: null, isMultiSelect: false };
@@ -68,6 +70,8 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       draft.views = [{ id: "default", name: i18n.t("editor:createDefaultLayer.s_4"), components: [], layers: [defaultLayer], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }];
       draft.activeViewId = "default";
       draft.globalComponents = [];
+      // 编号高水位随场景清零（每场景独立号段；loadSceneWithViews 会用场景持久化的 codeSeq 恢复）
+      draft.codeSeq = 0;
       // 站点级配置随场景清空（否则切场景会串台：旧主题/API/数据源泄漏到新场景）
       draft.theme = null;
       draft.apiConfig = createDefaultApiConfig();
@@ -86,7 +90,7 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
     });
   },
 
-  loadSceneWithViews: (views, globalComponents, activeViewId) => {
+  loadSceneWithViews: (views, globalComponents, activeViewId, codeSeq) => {
     logger.info("EditorStore", "loadSceneWithViews called", {
       viewsCount: views.length,
       globalComponentsCount: globalComponents.length,
@@ -94,7 +98,11 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
     });
     set((draft: EditorState) => {
       // 代号懒迁移：跨所有视图 + 全局组件统一扫最大序号补号（元素是引用，合扫保证视图间不重号）
-      ensureComponentCodes(views.flatMap((v) => v.components ?? []).concat(globalComponents));
+      const all = views.flatMap((v) => v.components ?? []).concat(globalComponents);
+      ensureComponentCodes(all, codeSeq ?? 0);
+      // 高水位恢复：取「场景持久化值 / 现存最大号」较大者 ——
+      // 持久化值保证删最大号后不回收；现存扫描兜底老场景（无 codeSeq）与外部导入
+      draft.codeSeq = Math.max(codeSeq ?? 0, maxComponentCode(all));
       draft.views = views;
       draft.globalComponents = globalComponents;
       draft.activeViewId = activeViewId;
@@ -154,6 +162,8 @@ export function createSceneActions(set: EditorSet, get: EditorGet): Pick<EditorA
       views,
       globalComponents: deepClone(state.globalComponents),
       activeViewId: state.activeViewId,
+      // 编号高水位随场景落库（SceneDSL.codeSeq），切场景/重开后不回退
+      codeSeq: state.codeSeq,
     };
   },
 

@@ -109,6 +109,9 @@ export function serializeComponent(def: ComponentDefinition): Record<string, unk
   const surface = configKeySurfaceOf(def.type, def.configSchema, def.defaultConfig);
   return {
     type: def.type,
+    // 类型固定编号（锚点表终身不变）：外部智能体拿静态契约也能把用户报的
+    // "02 号组件" 反查成 type 字符串，与运行期 component_catalog/component_schema 同源
+    typeNo: typeof def.typeNo === "number" ? def.typeNo : null,
     name: def.name,
     icon: def.icon,
     description: typeof def.description === "string" && def.description.trim() ? def.description.trim() : null,

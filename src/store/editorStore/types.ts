@@ -55,6 +55,12 @@ export interface EditorState {
   views: import("../../types/scene").SceneView[];
   activeViewId: string;
   globalComponents: SceneComponent[];
+  /**
+   * 组件实例编号高水位（只增不减；随场景持久化为 SceneDSL.codeSeq）。
+   * 分配编号时作为 floor 传给 nextComponentCode —— 防"删最大号后新组件回收旧号"
+   * 导致外部 AI 的旧引用错位。undo 不回退它（单调计数器不进历史快照）。
+   */
+  codeSeq: number;
 
   activeBreakpoint: BreakpointId;
 
@@ -184,9 +190,15 @@ export interface EditorActions {
   pasteClipboard: () => void;
 
   loadScene: (components: SceneComponent[], layers: LayerNode[]) => void;
-  loadSceneWithViews: (views: import("../../types/scene").SceneView[], globalComponents: SceneComponent[], activeViewId: string) => void;
+  loadSceneWithViews: (
+    views: import("../../types/scene").SceneView[],
+    globalComponents: SceneComponent[],
+    activeViewId: string,
+    /** 场景持久化的编号高水位（缺省 0 = 按现存组件校准） */
+    codeSeq?: number,
+  ) => void;
   exportScene: () => { components: SceneComponent[]; layers: LayerNode[] };
-  exportSceneWithViews: () => { views: import("../../types/scene").SceneView[]; globalComponents: SceneComponent[]; activeViewId: string };
+  exportSceneWithViews: () => { views: import("../../types/scene").SceneView[]; globalComponents: SceneComponent[]; activeViewId: string; codeSeq: number };
   /** 生成当前场景所有组件的响应式 @media 查询 CSS */
   getResponsiveCSS: () => string;
   clearScene: () => void;

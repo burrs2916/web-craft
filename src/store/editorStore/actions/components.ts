@@ -83,7 +83,9 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
         .filter((c: SceneComponent) => c.layerId === targetLayerId)
         .reduce((max: number, c: SceneComponent) => Math.max(max, c.zIndex), 0);
       component.zIndex = maxZ + 1;
-      component.code = nextComponentCode(allSceneComponents(draft));
+      // 编号带高水位 floor：删最大号后不回收（AI 旧引用不错位），发号后水位只增不减
+      component.code = nextComponentCode(allSceneComponents(draft), draft.codeSeq);
+      draft.codeSeq = Math.max(draft.codeSeq, Number(component.code) || 0);
       draft.components.push(component);
         
       // If has parent, add to parent's children array
@@ -114,7 +116,8 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
           child.transform.width = contentW;
           child.transform.height = height;
           child.config = JSON.parse(JSON.stringify({ ...childDef.defaultConfig, ...tpl.config }));
-          child.code = nextComponentCode(allSceneComponents(draft));
+          child.code = nextComponentCode(allSceneComponents(draft), draft.codeSeq);
+          draft.codeSeq = Math.max(draft.codeSeq, Number(child.code) || 0);
           draft.components.push(child);
           if (!component.children) component.children = [];
           component.children.push(child.id);
@@ -388,7 +391,9 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
 
     set((draft: EditorState) => {
       const scope = allSceneComponents(draft);
-      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps]);
+      // 带高水位 floor：复制出的新号不越过已发放号段（删最大号后不回收）
+      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps], draft.codeSeq);
+      draft.codeSeq = Math.max(draft.codeSeq, ...newComps.map((c) => Number(c.code) || 0));
       draft.components.push(...newComps);
       draft.selection.selectedIds = [newComps[0].id];
       useDirtyStore.getState().markDirty();

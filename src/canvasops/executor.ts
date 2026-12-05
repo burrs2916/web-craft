@@ -2968,7 +2968,15 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
             componentCount: all.length,
             lockedCount: all.filter((c) => c.locked === true).length,
             hiddenCount: all.filter((c) => c.visible === false).length,
-            types: counts.map(([type, n]) => ({ type, count: n })),
+            types: counts.map(([type, n]) => {
+              // 带类型固定编号：AI 从 overview 就能建立 "02 → type" 映射，无需再查 catalog
+              const def = ctx.registryGet(type);
+              return {
+                type,
+                typeNo: def && typeof def.typeNo === "number" ? def.typeNo : null,
+                count: n,
+              };
+            }),
             // 刀 63：进门即带装配账。为什么值得占用这点上下文 ——
             // "这个站点有多少组件已装配但不可见"是 AI 执行前必须掌握的事实（不可见 = 修改后无反馈），
             // 等装完才发现就是拿整轮往返换一次本可以免费拿到的回读。

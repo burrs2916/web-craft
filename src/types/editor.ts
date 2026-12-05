@@ -789,11 +789,16 @@ export function createDefaultSceneComponent(
 }
 
 /**
- * 组件实例编号分配：扫现有 code（纯数字 + 历史 C-xx 前缀）取最大序号 +1，返回纯数字 "1"、"2" …。
- * 编号只增不复用（删除组件不回收号段），保证外部 AI 引用过的编号永不指向别的组件。
+ * 组件实例编号分配：扫现有 code（纯数字 + 历史 C-xx 前缀）与**高水位 floor** 取最大 +1，
+ * 返回纯数字 "1"、"2" …。
+ *
+ * floor（高水位）解决"删最大号被回收"：组件 5 被删除后，仅扫现存组件会把 5 再次
+ * 发出去 —— 外部 AI 早先报过的"5 号组件"就会静默指向新组件（引用错位，最坏的那类 bug）。
+ * 高水位随场景持久化（SceneDSL.codeSeq），只增不减，删除/撤销都不会让它回退。
+ * 编号只增不复用，保证外部 AI 引用过的编号永不指向别的组件。
  */
-export function nextComponentCode(existing: Array<{ code?: string }>): string {
-  let max = 0;
+export function nextComponentCode(existing: Array<{ code?: string }>, floor = 0): string {
+  let max = Math.max(0, Math.floor(floor));
   for (const c of existing) {
     const m = /^(\d+)$/.exec(c.code ?? "") ?? /^C-(\d+)$/.exec(c.code ?? "");
     if (m) max = Math.max(max, Number(m[1]));
@@ -801,12 +806,23 @@ export function nextComponentCode(existing: Array<{ code?: string }>): string {
   return String(max + 1);
 }
 
+/** 扫一遍组件集合的现存最大编号（含历史 C-xx），无编号返回 0 —— 用于校准高水位。 */
+export function maxComponentCode(components: Array<{ code?: string }>): number {
+  let max = 0;
+  for (const c of components) {
+    const m = /^(\d+)$/.exec(c.code ?? "") ?? /^C-(\d+)$/.exec(c.code ?? "");
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return max;
+}
+
 /**
  * 懒迁移：给缺 code 的组件补号，并把历史 "C-01" 形态归一为纯数字 "1"
  * （编号功能未发布，无外部引用包袱；归一后编辑区/Agent/属性面板三处同形）。
  * 返回是否发生了变更（调用方据此决定要不要标脏）。
+ * @param floor 高水位：补出的号不得越过它（防与已回收号段撞车），调用方负责持久化。
  */
-export function ensureComponentCodes(components: SceneComponent[]): boolean {
+export function ensureComponentCodes(components: SceneComponent[], floor = 0): boolean {
   let changed = false;
   // 1. 历史 C-xx → 纯数字（只截数字部分，序号身份不变）
   for (const c of components) {
@@ -816,10 +832,10 @@ export function ensureComponentCodes(components: SceneComponent[]): boolean {
       changed = true;
     }
   }
-  // 2. 缺号补齐（扫描在归一后进行，序号连续）
+  // 2. 缺号补齐（扫描在归一后进行，序号连续；不低于高水位）
   const missing = components.filter((c) => !c.code);
   if (missing.length === 0) return changed;
-  let seq = 0;
+  let seq = Math.max(0, Math.floor(floor));
   for (const c of components) {
     const m = /^(\d+)$/.exec(c.code ?? "");
     if (m) seq = Math.max(seq, Number(m[1]));

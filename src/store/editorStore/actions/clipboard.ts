@@ -68,7 +68,9 @@ export function createClipboardActions(set: EditorSet, get: EditorGet): Pick<Edi
 
     set((draft: EditorState) => {
       const scope = allSceneComponents(draft);
-      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps]);
+      // 带高水位 floor：粘贴出的新号不越过已发放号段（删最大号后不回收）
+      for (const nc of newComps) nc.code = nextComponentCode([...scope, ...newComps], draft.codeSeq);
+      draft.codeSeq = Math.max(draft.codeSeq, ...newComps.map((c) => Number(c.code) || 0));
       draft.components.push(...newComps);
       draft.selection.selectedIds = newComps.map(c => c.id);
       useDirtyStore.getState().markDirty();

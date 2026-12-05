@@ -11,6 +11,7 @@
  */
 import i18n from "../../core/i18n";
 import type { SceneDSL } from "../../types/scene";
+import { ensureComponentCodes, maxComponentCode } from "../../types/editor";
 import type { SceneComponent } from "../../types/editor";
 
 export interface PrepareImportOptions {
@@ -125,11 +126,20 @@ export function prepareImportedScene(draft: SceneDSL, opts: PrepareImportOptions
     metadata.reverse = reverse;
   }
 
+  // 组件编号在**落库时**就分配（而非等编辑器打开再懒迁移）：
+  // 反推场景落库后 AI 可能先走 scene_read 读持久化真相 —— 此时若无编号，
+  // AI 拿不到用户在面板上将看到的编号，两处口径分叉。views + globalComponents 合扫
+  // 保证跨视图不重号；codeSeq 记高水位随场景持久化（删最大号后不回收）。
+  const allComps = (working.views ?? []).flatMap((v) => v.components ?? []).concat(working.globalComponents ?? []);
+  ensureComponentCodes(allComps);
+  const codeSeq = maxComponentCode(allComps);
+
   return {
     ...working,
     id,
     name: safeName(opts.name, draft.name || i18n.t("reverse:importScene.s_3")),
     status: "draft",
+    codeSeq,
     metadata,
     createdAt: now,
     updatedAt: now,

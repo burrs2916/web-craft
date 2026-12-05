@@ -42,6 +42,9 @@ export function applySnapshotToStore(snap: SceneSnapshot): string[] {
     snap.views as SceneView[],
     snap.globalComponents as SceneComponent[],
     snap.activeViewId,
+    // 恢复旧版本时编号高水位**不回退**（取当前水位）：快照里的组件号是历史快照，
+    // 若让水位跟着回滚，恢复后新组件会回收快照期间已发放的号 → AI 旧引用错位
+    s.codeSeq,
   );
   s.setSceneTheme((snap.theme as SceneTheme | null) ?? null);
   if (snap.apiConfig && typeof snap.apiConfig === "object") s.setApiConfig(snap.apiConfig as SceneApiConfig);

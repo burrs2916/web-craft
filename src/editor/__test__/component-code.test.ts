@@ -25,6 +25,22 @@ describe("组件实例编号分配", () => {
     expect(nextComponentCode(remaining)).toBe("4");
   });
 
+  it("高水位防回收：删掉最大号 5 后，新件拿 6 而不是回收 5", () => {
+    // 场景：AI 曾报过"5 号组件"，用户删了它 —— 若回收 5 发给新组件，
+    // AI 的旧引用会静默指向另一件（引用错位）。floor（codeSeq 持久化水位）堵死这条路。
+    const remaining = [comp("1"), comp("3"), comp("4")]; // 5 已被删除
+    expect(nextComponentCode(remaining)).toBe("5"); // 无水位时会回收（旧行为）
+    expect(nextComponentCode(remaining, 5)).toBe("6"); // 带水位：不回收
+    // 氳200（跨会话持久化的更高水位）同样生效
+    expect(nextComponentCode(remaining, 200)).toBe("201");
+  });
+
+  it("懒迁移的 floor 同样防回收", () => {
+    const orphan = comp(); // 缺号
+    ensureComponentCodes([comp("2"), orphan], 10); // 水位 10（10 号曾发过但已删）
+    expect(orphan.code).toBe("11"); // 不从 3 起，避免撞已发放的 10
+  });
+
   it("历史 C-xx 形态参与序号计算并归一为纯数字", () => {
     expect(nextComponentCode([comp("C-09"), comp("C-03")])).toBe("10");
     const legacy = comp("C-07");

@@ -32,6 +32,7 @@ export function createInitialState(): EditorState {
   views: [{ id: "default", name: i18n.t("store:initialState.name_1"), components: [], layers: [], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }],
   activeViewId: "default",
   globalComponents: [],
+  codeSeq: 0,
   activeBreakpoint: "desktop" as BreakpointId,
 
   // ─── 属性面板 action 处理器 ───

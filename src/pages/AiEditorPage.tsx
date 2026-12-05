@@ -109,7 +109,8 @@ export function AiEditorPage() {
 
     if (hasViews) {
       const activeVId = scene.activeViewId || scene.views![0].id;
-      state.loadSceneWithViews(scene.views!, scene.globalComponents || [], activeVId);
+      // 第 4 参 = 场景持久化的编号高水位：删最大号后重开也不回收（AI 旧引用不错位）
+      state.loadSceneWithViews(scene.views!, scene.globalComponents || [], activeVId, scene.codeSeq);
     } else if (hasComponents || hasLayers) {
       const defaultLayer = hasLayers
         ? scene.editorLayers!
@@ -161,6 +162,10 @@ export function AiEditorPage() {
         updatedData.views,
         updatedData.globalComponents || [],
         updatedData.activeViewId || updatedData.views[0]?.id || 'default',
+        // 编号高水位随 DSL 回传则沿用；缺失时保留内存水位（AI 局部更新不回退编号）
+        typeof updatedData.codeSeq === 'number'
+          ? updatedData.codeSeq
+          : state.codeSeq,
       );
       if (updatedData.theme) state.setSceneTheme(updatedData.theme);
       if (updatedData.eventDefinitions) state.setEventDefinitions(updatedData.eventDefinitions);

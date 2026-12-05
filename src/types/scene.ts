@@ -214,6 +214,14 @@ export interface SceneDSL {
   globalComponents?: SceneComponent[];
   views?: SceneView[];
   activeViewId?: string;
+  /**
+   * 组件实例编号高水位（只增不减，随场景持久化）。
+   * 解决"删最大号被回收"：仅扫现存组件会把已删除组件的编号再次发出去，
+   * 外部 AI 早先报过的"5 号组件"就会静默指向新组件。持久化本字段后，
+   * 删除/撤销/跨会话都不会让编号回退 —— AI 引用过的编号永不指向别的组件。
+   * 缺省（老场景）= 0，由 ensureComponentCodes 按现存组件校准。
+   */
+  codeSeq?: number;
 
   editorComponents?: SceneComponent[];
   editorLayers?: LayerNode[];

@@ -1,5 +1,6 @@
 import type { ComponentDefinition, RendererLoader, ConfigField } from "../types/editor";
 import { DATA_CONFIG_DEFAULTS, DATA_CONFIG_SCHEMA } from "./dataConfigMixin";
+import { TYPE_NO_PINS } from "./typeNoPins";
 
 /**
  * 该组件是否使用「通用数据源分组」——**必须由组件显式声明**（`dataConfigMixin: true`）。
@@ -16,8 +17,29 @@ function shouldInjectDataConfig(def: ComponentDefinition): boolean {
 class ComponentRegistryImpl {
   private definitions = new Map<string, ComponentDefinition>();
   private iconOverrides = new Map<string, string>();
-  /** 类型编号发号器：按注册顺序只增不复用（重注册同 type 沿用原号） */
-  private typeSeq = 0;
+  /**
+   * 类型编号发号器（表外新类型的兜底序号）。
+   * 表内类型一律用 TYPE_NO_PINS 的固定编号（终身不变、与注册顺序无关）；
+   * 表外新类型从 max(pins) + 1 起追加，追加后须补进锚点表（有测试强制）。
+   */
+  private typeSeq = Math.max(...Object.values(TYPE_NO_PINS), 0);
+  /**
+   * 运行期编号登记（表外类型专用）：unregister 会把定义从 definitions 删除，
+   * 若只认 existing.typeNo，插件"卸载→重装"就会拿到新号（违反"一旦设定就固定"）。
+   * 本表不随 unregister 清除，重注册沿用原号。
+   */
+  private typeNoAssignments = new Map<string, number>();
+
+  /** 类型编号裁决：锚点表 > 运行期登记 > 发新号（发号即登记） */
+  private assignTypeNo(type: string): number {
+    const pinned = TYPE_NO_PINS[type];
+    if (pinned) return pinned;
+    const kept = this.typeNoAssignments.get(type);
+    if (kept) return kept;
+    const no = ++this.typeSeq;
+    this.typeNoAssignments.set(type, no);
+    return no;
+  }
 
   register(definition: ComponentDefinition): void {
     const existing = this.definitions.get(definition.type);
@@ -46,8 +68,8 @@ class ComponentRegistryImpl {
 
     const merged: ComponentDefinition = {
       ...definition,
-      // 类型固定编号：重注册沿用原号，新 type 发新号（面板卡片与 Agent API 共用）
-      typeNo: existing?.typeNo ?? ++this.typeSeq,
+      // 类型固定编号：锚点表优先（终身不变），运行期登记次之（防 unregister 丢号），最后发新号
+      typeNo: this.assignTypeNo(definition.type),
       defaultConfig: mergedDefaultConfig,
       configSchema: mergedConfigSchema,
     };

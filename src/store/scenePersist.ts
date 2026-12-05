@@ -44,7 +44,7 @@ export async function persistEditorStateToScene(sceneId: string): Promise<Persis
   }
 
   const editorState = useEditorStore.getState();
-  const { views, globalComponents, activeViewId } = editorState.exportSceneWithViews();
+  const { views, globalComponents, activeViewId, codeSeq } = editorState.exportSceneWithViews();
   const activeView = views.find((v) => v.id === activeViewId);
 
   try {
@@ -53,6 +53,8 @@ export async function persistEditorStateToScene(sceneId: string): Promise<Persis
       views,
       globalComponents,
       activeViewId,
+      // 组件编号高水位：随场景持久化，删最大号后重开也不回收（AI 旧引用不错位）
+      codeSeq,
       apiConfig: editorState.apiConfig,
       dataSources: editorState.dataSources,
       // 空 = 老场景无站点事件定义，不落键（保持既有产物/序列化字节不变）
