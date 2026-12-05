@@ -16,9 +16,12 @@ function shouldInjectDataConfig(def: ComponentDefinition): boolean {
 class ComponentRegistryImpl {
   private definitions = new Map<string, ComponentDefinition>();
   private iconOverrides = new Map<string, string>();
+  /** 类型编号发号器：按注册顺序只增不复用（重注册同 type 沿用原号） */
+  private typeSeq = 0;
 
   register(definition: ComponentDefinition): void {
-    if (this.definitions.has(definition.type)) {
+    const existing = this.definitions.get(definition.type);
+    if (existing) {
       console.warn(`[ComponentRegistry] Component type "${definition.type}" is already registered, overwriting.`);
     }
 
@@ -43,6 +46,8 @@ class ComponentRegistryImpl {
 
     const merged: ComponentDefinition = {
       ...definition,
+      // 类型固定编号：重注册沿用原号，新 type 发新号（面板卡片与 Agent API 共用）
+      typeNo: existing?.typeNo ?? ++this.typeSeq,
       defaultConfig: mergedDefaultConfig,
       configSchema: mergedConfigSchema,
     };

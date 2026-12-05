@@ -351,13 +351,17 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
     onClick?.(definition);
   }, [definition, onClick]);
 
-  // 悬浮提示：组件名 + 类型代号 + 描述 —— 用户悬浮即可看到完整信息，
-  // 向第三方 AI 描述"哪个组件"时直接复制代号（definition.type）。
+  // 悬浮提示：组件名 + 类型编号 + 描述 —— 用户悬浮即可看到完整信息，
+  // 向第三方 AI 描述"哪个组件"时直接报编号（如 "02 号组件"），
+  // AI 用 component_catalog / component_schema 的 typeNo 反查 type 定位。
+  const typeNoLabel = definition.typeNo
+    ? String(definition.typeNo).padStart(2, "0")
+    : null;
   const hoverTitle = blocked
-    ? [blockedHint, `${displayName} · ${definition.type}`, definition.description]
+    ? [blockedHint, typeNoLabel ? `${typeNoLabel} · ${displayName}` : displayName, definition.description]
         .filter(Boolean)
         .join("\n")
-    : [`${displayName} · ${definition.type}`, definition.description]
+    : [typeNoLabel ? `${typeNoLabel} · ${displayName}` : displayName, definition.description]
         .filter(Boolean)
         .join("\n");
 
@@ -431,35 +435,36 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
         >
           {displayName}
         </Typography>
-        {/* 组件类型代号（面板卡片下方常驻显示）——
-            这是 Agent API 控制组件用的稳定标识：component_add {type:"text"}、
-            component_list 里的 type 字段都用它。用户向第三方 AI 描述
-            "我要用哪个组件"时直接报这个代号，无需猜测。 */}
-        <Typography
-          variant="caption"
-          title={definition.type}
-          sx={{
-            fontSize: 8,
-            fontWeight: 600,
-            textAlign: "center",
-            lineHeight: 1.2,
-            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-            color: "primary.main",
-            bgcolor: (theme) =>
-              theme.palette.mode === "dark"
-                ? "rgba(255,255,255,0.06)"
-                : "rgba(0,0,0,0.05)",
-            px: 0.5,
-            py: 0.1,
-            borderRadius: 0.5,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            maxWidth: "100%",
-          }}
-        >
-          {definition.type}
-        </Typography>
+        {/* 组件类型固定编号（面板卡片下方常驻显示，纯数字补零 01/02/03 …）——
+            按注册顺序终身不变。用户向第三方 AI 描述"02 号组件"时，
+            AI 用 component_catalog / component_schema 的 typeNo 反查 type 定位。
+            不显示英文 type 字符串（用户明确要求编号必须是数字）。 */}
+        {typeNoLabel && (
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: 9,
+              fontWeight: 700,
+              textAlign: "center",
+              lineHeight: 1.2,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              color: "primary.main",
+              bgcolor: (theme) =>
+                theme.palette.mode === "dark"
+                  ? "rgba(255,255,255,0.06)"
+                  : "rgba(0,0,0,0.05)",
+              px: 0.75,
+              py: 0.1,
+              borderRadius: 0.5,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              maxWidth: "100%",
+            }}
+          >
+            {typeNoLabel}
+          </Typography>
+        )}
       </Paper>
   );
 });

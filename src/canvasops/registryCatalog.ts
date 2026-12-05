@@ -115,6 +115,12 @@ export interface CatalogFieldBrief {
 
 export interface CatalogEntry {
   type: string;
+  /**
+   * 类型固定编号（注册顺序分配、终身不变，纯数字 1、2、3 …）。
+   * 用户在面板卡片看到 01/02 后向 AI 报"02 号组件"，AI 用本字段反查 type 定位。
+   * 缺省（fake ctx / 旧宿主）= 不知道，不猜。
+   */
+  typeNo?: number | null;
   name: string;
   category: string;
   /** 注册表里真有的说明；没有就是 null（不编造） */
@@ -163,6 +169,7 @@ export function buildCatalogEntry(def: ComponentDefinition): CatalogEntry {
   const size = (def as { defaultSize?: { width?: number; height?: number } }).defaultSize;
   return {
     type: def.type,
+    typeNo: typeof def.typeNo === "number" ? def.typeNo : null,
     name: def.name ?? def.type,
     category: def.category ?? "uncategorized",
     description: typeof def.description === "string" && def.description.trim() ? def.description.trim() : null,

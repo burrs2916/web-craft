@@ -696,8 +696,8 @@ describe("component_reparent · 组件重挂父级（改父 + 坐标换算 + chi
   });
 });
 
-describe("组件专属代号（C-01 …）：悬浮可见、AI 可按代号定位", () => {
-  it("component_add 分配递增代号，brief/component_list 回包带 code", () => {
+describe("组件实例编号（纯数字 1、2、3 …）：编辑区可见、AI 可按编号定位", () => {
+  it("component_add 分配递增编号（纯数字），brief/component_list 回包带 code", () => {
     freshScene();
     const a = run("component_add", { type: "text", transform: { x: 0, y: 0, width: 100, height: 40 } });
     const b = run("component_add", { type: "text", transform: { x: 0, y: 60, width: 100, height: 40 } });
@@ -705,24 +705,24 @@ describe("组件专属代号（C-01 …）：悬浮可见、AI 可按代号定�
     expect(b.ok, b.error).toBe(true);
     const codeA = data(a).component.code as string;
     const codeB = data(b).component.code as string;
-    expect(codeA).toMatch(/^C-\d{2,}$/);
-    expect(codeB).toMatch(/^C-\d{2,}$/);
-    expect(codeB).not.toBe(codeA); // 递增不重复
+    expect(codeA).toMatch(/^\d+$/); // 纯数字，不是 C-01 形态
+    expect(codeB).toMatch(/^\d+$/);
+    expect(Number(codeB)).toBe(Number(codeA) + 1); // 递增不重复
 
     const list = run("component_list");
     expect(list.ok, list.error).toBe(true);
     const rows = data(list).items ?? data(list).components ?? data(list);
-    expect(JSON.stringify(rows)).toContain(codeA); // 列表回包必须暴露代号
+    expect(JSON.stringify(rows)).toContain(codeA); // 列表回包必须暴露编号
   });
 
-  it("component_get 用代号（而非长 id）也能精确定位 —— 用户报 C-01，AI 直接查到", () => {
+  it("component_get 用编号（而非长 id）也能精确定位 —— 用户报 1 号组件，AI 直接查到", () => {
     freshScene();
     const add = run("component_add", { type: "card", transform: { x: 0, y: 0, width: 200, height: 120 } });
     expect(add.ok, add.error).toBe(true);
     const id = data(add).component.id as string;
     const code = data(add).component.code as string;
 
-    // 同一个组件：按 id 与按代号查到的是同一件
+    // 同一个组件：按 id 与按编号查到的是同一件
     const byId = run("component_get", { id });
     const byCode = run("component_get", { id: code });
     expect(byId.ok, byId.error).toBe(true);
@@ -730,23 +730,23 @@ describe("组件专属代号（C-01 …）：悬浮可见、AI 可按代号定�
     expect(data(byCode).id).toBe(id);
     expect(data(byCode).code).toBe(code);
 
-    // 大小写不敏感（用户手打 c-01 也认）
-    const lower = run("component_get", { id: code.toLowerCase() });
-    expect(lower.ok, lower.error).toBe(true);
-    expect(data(lower).id).toBe(id);
+    // 前后空白容忍（用户手打 " 1 " 也认）
+    const padded = run("component_get", { id: ` ${code} ` });
+    expect(padded.ok, padded.error).toBe(true);
+    expect(data(padded).id).toBe(id);
 
-    // 幽灵代号仍是明确失败，不是静默兜底到别的组件
-    const ghost = run("component_get", { id: "C-999" });
+    // 幽灵编号仍是明确失败，不是静默兜底到别的组件
+    const ghost = run("component_get", { id: "99999" });
     expect(ghost.ok).toBe(false);
     expect(String(ghost.error)).toContain("WC_CANVAS_NOT_FOUND");
   });
 
-  it("layer_tree 的组件行带代号（AI 按树指认组件时能直接报编号）", () => {
+  it("layer_tree 的组件行带编号（AI 按树指认组件时能直接报编号）", () => {
     freshScene();
     run("component_add", { type: "text", transform: { x: 0, y: 0, width: 100, height: 40 } });
     const tree = run("layer_tree", { includeComponents: true });
     expect(tree.ok, tree.error).toBe(true);
     const seen = JSON.stringify(data(tree));
-    expect(seen).toMatch(/"code":"C-\d+/);
+    expect(seen).toMatch(/"code":"\d+"/);
   });
 });

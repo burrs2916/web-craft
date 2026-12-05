@@ -262,10 +262,12 @@ export interface SceneComponent {
   name: string;
 
   /**
-   * 组件专属代号（人类可读、全场景唯一，形如 "C-01"）。
-   * 用途：用户悬浮画布组件看到编号后，可直接向第三方 AI 描述"C-01 出了什么问题"，
-   * AI 用 canvas_ops `component_get {id:"C-01"}` 精确定位（realCtx.getComponent 支持 id/code 双解析）。
-   * 分配：创建/复制/粘贴时写入；旧场景 loadScene 时懒迁移补齐（ensureComponentCodes）。
+   * 组件实例编号（人类可读、全场景唯一，纯数字 "1"、"2" …，只增不复用）。
+   * 用途：编辑区（画布徽标/属性面板/图层列表）展示编号，用户向第三方 AI 描述
+   * "3 号组件出了什么问题"，AI 用 canvas_ops `component_get {id:"3"}` 精确定位
+   * （realCtx.getComponent 支持 id/code 双解析）。
+   * 分配：创建/复制/粘贴时写入；旧场景 loadScene 与编辑器挂载时懒迁移补齐并
+   * 把历史 C-xx 前缀归一为纯数字（功能未发布，无外部引用包袱）。
    * codegen 不消费本字段（纯编辑期/Agent 协作标识）。
    */
   code?: string;
@@ -329,6 +331,13 @@ export interface ComponentDefinition {
   defaultChildren?: ComponentChildTemplate[];
   builtIn?: boolean;
   enabled?: boolean;
+  /**
+   * 类型固定编号（按注册顺序分配，终身不变，纯数字 1、2、3 …，UI 补零显示 01/02）。
+   * 左侧组件面板卡片常驻显示；用户报"02 号组件"时，AI 用 component_catalog /
+   * component_schema 的 typeNo 字段反查 type 字符串定位。
+   * 注册表重注册同 type 时沿用原号（只增不复用）。
+   */
+  typeNo?: number;
   layerType?: 'spatial' | 'overlay' | 'widget';
   /**
    * 标记组件是"操作型"（强喷/强停/视频播放/定时控制等），
@@ -780,34 +789,44 @@ export function createDefaultSceneComponent(
 }
 
 /**
- * 组件代号分配：扫现有 code 取最大序号 +1，形如 C-01、C-02 … C-99、C-100。
- * 编号只增不复用（删除组件不回收号段），保证外部 AI 引用过的代号永不指向别的组件。
+ * 组件实例编号分配：扫现有 code（纯数字 + 历史 C-xx 前缀）取最大序号 +1，返回纯数字 "1"、"2" …。
+ * 编号只增不复用（删除组件不回收号段），保证外部 AI 引用过的编号永不指向别的组件。
  */
 export function nextComponentCode(existing: Array<{ code?: string }>): string {
   let max = 0;
   for (const c of existing) {
-    const m = /^C-(\d+)$/.exec(c.code ?? "");
+    const m = /^(\d+)$/.exec(c.code ?? "") ?? /^C-(\d+)$/.exec(c.code ?? "");
     if (m) max = Math.max(max, Number(m[1]));
   }
-  return `C-${String(max + 1).padStart(2, "0")}`;
+  return String(max + 1);
 }
 
 /**
- * 懒迁移：给缺 code 的组件补号（旧场景 / 反推物化 / 粘贴等未走分配入口的路径）。
- * 已有 code 原样保留 —— 迁移只补不改，外部 AI 引用过的代号稳定。
+ * 懒迁移：给缺 code 的组件补号，并把历史 "C-01" 形态归一为纯数字 "1"
+ * （编号功能未发布，无外部引用包袱；归一后编辑区/Agent/属性面板三处同形）。
  * 返回是否发生了变更（调用方据此决定要不要标脏）。
  */
 export function ensureComponentCodes(components: SceneComponent[]): boolean {
+  let changed = false;
+  // 1. 历史 C-xx → 纯数字（只截数字部分，序号身份不变）
+  for (const c of components) {
+    const legacy = /^C-(\d+)$/.exec(c.code ?? "");
+    if (legacy) {
+      c.code = String(Number(legacy[1]));
+      changed = true;
+    }
+  }
+  // 2. 缺号补齐（扫描在归一后进行，序号连续）
   const missing = components.filter((c) => !c.code);
-  if (missing.length === 0) return false;
+  if (missing.length === 0) return changed;
   let seq = 0;
   for (const c of components) {
-    const m = /^C-(\d+)$/.exec(c.code ?? "");
+    const m = /^(\d+)$/.exec(c.code ?? "");
     if (m) seq = Math.max(seq, Number(m[1]));
   }
   for (const c of missing) {
     seq += 1;
-    c.code = `C-${String(seq).padStart(2, "0")}`;
+    c.code = String(seq);
   }
   return true;
 }

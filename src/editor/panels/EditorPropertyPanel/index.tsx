@@ -113,12 +113,30 @@ export function EditorPropertyPanelContent({
           />
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Chip
-            label={definition?.name || comp.type}
-            size="small"
-            variant="outlined"
-            sx={{ height: 16, fontSize: 9, '& .MuiChip-label': { px: 0.5 } }}
-          />
+          <Box sx={{ display: 'flex', gap: 0.5, minWidth: 0, alignItems: 'center' }}>
+            {/* 组件实例编号（纯数字）——与画布徽标/图层列表同源，
+                用户报"3 号组件"，AI 用 component_get {id:"3"} 精确定位 */}
+            {comp.code && (
+              <Chip
+                label={comp.code}
+                size="small"
+                color="primary"
+                sx={{
+                  height: 16,
+                  fontSize: 9,
+                  fontWeight: 700,
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                  '& .MuiChip-label': { px: 0.5 },
+                }}
+              />
+            )}
+            <Chip
+              label={definition?.name || comp.type}
+              size="small"
+              variant="outlined"
+              sx={{ height: 16, fontSize: 9, '& .MuiChip-label': { px: 0.5 } }}
+            />
+          </Box>
           <Box sx={{ display: 'flex', gap: 0 }}>
             <Tooltip title={comp.visible ? t('editor:propertyPanel.hide') : t('editor:propertyPanel.show')} arrow enterDelay={400}>
               <IconButton

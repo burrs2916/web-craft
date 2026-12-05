@@ -97,6 +97,30 @@ export function ComponentItem({
             flexShrink: 0,
           }}
         />
+        {/* 组件实例编号（纯数字）—— 与画布徽标/属性面板同源，
+            用户在组件列表看到编号后向第三方 AI 报"3 号组件"，零猜测 */}
+        {comp.code && (
+          <Typography
+            variant="caption"
+            sx={{
+              flexShrink: 0,
+              fontSize: 9,
+              fontWeight: 700,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              color: "primary.main",
+              bgcolor: (theme) =>
+                theme.palette.mode === "dark"
+                  ? "rgba(255,255,255,0.06)"
+                  : "rgba(0,0,0,0.05)",
+              px: 0.5,
+              py: 0.05,
+              borderRadius: 0.5,
+              lineHeight: 1.4,
+            }}
+          >
+            {comp.code}
+          </Typography>
+        )}
         <Typography
           variant="caption"
           noWrap

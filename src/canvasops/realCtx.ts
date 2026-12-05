@@ -267,6 +267,7 @@ function registryDef(type: string): OpsRegistryDef | undefined {
   const fields = def.configSchema ?? [];
   return {
     type: def.type,
+    ...(typeof def.typeNo === "number" ? { typeNo: def.typeNo } : {}),
     name: def.name,
     defaultConfig: def.defaultConfig ?? {},
     configSchema: fields.map((f) => opsConfigFieldOf(f, def.defaultConfig)),
@@ -354,9 +355,9 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
     getComponent: (id) => {
       const found = st().getComponent(id);
       if (found) return toOps(found);
-      // id/code 双解析：外部 AI 报组件代号（用户悬浮看到的 "C-01"）也能精确定位。
-      // 优先精确 id，再按 code 大小写不敏感匹配 —— component_get/update/remove 等
-      // 所有走 ctx.getComponent 的 action 都因此同时接受代号。
+      // id/code 双解析：外部 AI 报组件纯数字编号（用户在画布/属性/图层看到的 "3"）
+      // 也能精确定位。优先精确 id，再按 code 匹配 —— component_get/update/remove 等
+      // 所有走 ctx.getComponent 的 action 都因此同时接受编号。
       const needle = id.trim().toUpperCase();
       const byCode = (st().components ?? []).find((c) => c.code?.toUpperCase() === needle);
       return byCode ? toOps(byCode) : undefined;

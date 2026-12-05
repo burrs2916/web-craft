@@ -620,9 +620,9 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
           <ComponentFrame frameConfig={component.config?.frame as Record<string, unknown> | undefined} componentId={component.id} width={width} height={height} />
         </Box>
 
-        {/* 组件专属代号常驻徽标（编辑态始终可见，卡片正下方）——
-            用户无需悬浮就能看到编号（如 C-01），直接向第三方 AI 描述"C-01 出了什么问题"，
-            AI 用 canvas_ops component_get {id:"C-01"} 精确定位（id/code 双解析）。
+        {/* 组件实例编号常驻徽标（编辑态始终可见，卡片正下方，纯数字）——
+            用户无需悬浮就能看到编号（如 3），直接向第三方 AI 描述"3 号组件出了什么问题"，
+            AI 用 canvas_ops component_get {id:"3"} 精确定位（id/code 双解析）。
             悬浮浮层仍显示 名称+类型 的完整信息。 */}
         {!previewMode && component.code && (
           <Box
@@ -650,9 +650,9 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
           </Box>
         )}
 
-        {/* 悬浮时显示组件信息（专属代号 + 名称 + 类型）——
-            用户悬浮看到编号（如 C-01）后，可直接向第三方 AI 描述"C-01 出了什么问题"，
-            AI 用 canvas_ops component_get {id:"C-01"} 精确定位（id/code 双解析）。
+        {/* 悬浮时显示组件信息（编号 + 名称 + 类型）——
+            用户悬浮看到编号（如 3）后，可直接向第三方 AI 描述"3 号组件出了什么问题"，
+            AI 用 canvas_ops component_get {id:"3"} 精确定位（id/code 双解析）。
             选中标签仍在下方（top -22），本浮层在选中态上移到 -44 避免重叠。 */}
         {!previewMode && isHovered && (
           <Box

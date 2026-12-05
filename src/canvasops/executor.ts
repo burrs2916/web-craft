@@ -50,8 +50,8 @@ export interface OpsRect {
 export interface OpsComponent {
   id: string;
   /**
-   * 组件专属代号（形如 "C-01"，全场景唯一、只增不复用）。
-   * 用户在画布悬浮看到它，向外部 AI 描述问题时直接报编号；
+   * 组件实例编号（纯数字 "1"、"2" …，全场景唯一、只增不复用）。
+   * 用户在画布/属性面板/图层列表看到它，向外部 AI 描述问题时直接报编号；
    * `component_get` 的 id 参数同时接受 id 与 code（realCtx.getComponent 双解析）。
    */
   code?: string;
@@ -121,6 +121,11 @@ export interface OpsConfigField {
 /** 注册表的执行器视角（宿主从 componentRegistry.get 映射：只暴露闸门需要的字段） */
 export interface OpsRegistryDef {
   type: string;
+  /**
+   * 类型固定编号（注册顺序分配、终身不变，纯数字 1、2、3 …）。
+   * 用户在面板卡片看到 01/02 后向 AI 报"02 号组件"，AI 用本字段反查 type 定位。
+   */
+  typeNo?: number;
   name?: string;
   defaultConfig?: Record<string, unknown>;
   configSchema?: OpsConfigField[];
@@ -3529,6 +3534,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           ok: true,
           data: {
             type: def.type,
+            typeNo: typeof def.typeNo === "number" ? def.typeNo : null,
             name: def.name ?? type,
             allowedKeys: allowedConfigKeys(def),
             navigation: declarativeNavigationOf(def),
