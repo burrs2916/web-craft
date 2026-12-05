@@ -351,12 +351,22 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
     onClick?.(definition);
   }, [definition, onClick]);
 
+  // 悬浮提示：组件名 + 类型代号 + 描述 —— 用户悬浮即可看到完整信息，
+  // 向第三方 AI 描述"哪个组件"时直接复制代号（definition.type）。
+  const hoverTitle = blocked
+    ? [blockedHint, `${displayName} · ${definition.type}`, definition.description]
+        .filter(Boolean)
+        .join("\n")
+    : [`${displayName} · ${definition.type}`, definition.description]
+        .filter(Boolean)
+        .join("\n");
+
   return (
     <Paper
       draggable={!blocked}
       onDragStart={handleDragStart}
       onClick={handleClick}
-      title={blocked ? blockedHint : undefined}
+      title={hoverTitle}
         sx={{
           p: 1,
           display: "flex",
@@ -420,6 +430,35 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
           }}
         >
           {displayName}
+        </Typography>
+        {/* 组件类型代号（面板卡片下方常驻显示）——
+            这是 Agent API 控制组件用的稳定标识：component_add {type:"text"}、
+            component_list 里的 type 字段都用它。用户向第三方 AI 描述
+            "我要用哪个组件"时直接报这个代号，无需猜测。 */}
+        <Typography
+          variant="caption"
+          title={definition.type}
+          sx={{
+            fontSize: 8,
+            fontWeight: 600,
+            textAlign: "center",
+            lineHeight: 1.2,
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            color: "primary.main",
+            bgcolor: (theme) =>
+              theme.palette.mode === "dark"
+                ? "rgba(255,255,255,0.06)"
+                : "rgba(0,0,0,0.05)",
+            px: 0.5,
+            py: 0.1,
+            borderRadius: 0.5,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            maxWidth: "100%",
+          }}
+        >
+          {definition.type}
         </Typography>
       </Paper>
   );
