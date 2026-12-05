@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { DataFrame, DataFrameFieldType } from "../dataframe";
 import type { FetchRequestConfig } from "../adapters/types";
 import { adapterRegistry } from "../adapters/registry";
@@ -187,11 +188,11 @@ export class ManagedDataPipeline {
       result.error = error instanceof Error ? error.message : String(error);
 
       if (this.config.errorHandling?.fallbackToCache && this.lastResult?.dataFrame) {
-        console.warn(`[ManagedDataPipeline] ${this.config.name} 执行失败，使用缓存数据`, error);
+        console.warn(i18n.t(`datasource:DataPipeline.t_1`, { p0: this.config.name }), error);
         result.dataFrame = this.lastResult.dataFrame;
         result.success = true;
       } else {
-        console.error(`[ManagedDataPipeline] ${this.config.name} 执行失败:`, error);
+        console.error(i18n.t(`datasource:DataPipeline.t_2`, { p0: this.config.name }), error);
       }
     }
 
@@ -527,7 +528,7 @@ export class ManagedDataPipeline {
     const interval = this.config.refreshInterval || 5000;
     this.refreshTimer = setInterval(() => {
       this.execute().catch((error) => {
-        console.error(`[ManagedDataPipeline] 自动刷新失败:`, error);
+        console.error(i18n.t(`datasource:DataPipeline.t_3`), error);
       });
     }, interval);
   }
@@ -565,7 +566,7 @@ export class DataPipelineManager {
 
   createPipeline(config: DataPipelineConfig): ManagedDataPipeline {
     if (this.pipelines.has(config.id)) {
-      throw new Error(`管道 ${config.id} 已存在`);
+      throw new Error(i18n.t(`datasource:DataPipeline.t_4`, { p0: config.id }));
     }
 
     const pipeline = new ManagedDataPipeline(config);

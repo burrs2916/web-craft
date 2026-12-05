@@ -9,6 +9,7 @@
  *
  * 纯函数：落库动作（sceneApi/store）由向导执行，本层可测。
  */
+import i18n from "../../core/i18n";
 import type { SceneDSL } from "../../types/scene";
 import type { SceneComponent } from "../../types/editor";
 
@@ -56,7 +57,7 @@ function surveyComponents(
 ): SceneComponent[] {
   return comps.map((c) => {
     if (!c || typeof c.type !== "string" || registryHas(c.type)) return c;
-    notes.push(`unknown-type:${c.type} → ${IMPORT_FALLBACK_TYPE}（${where}#${c.id}）`);
+    notes.push(i18n.t(`reverse:importScene.t_1`, { p0: c.type, p1: IMPORT_FALLBACK_TYPE, p2: where, p3: c.id }));
     return { ...c, type: IMPORT_FALLBACK_TYPE };
   });
 }
@@ -110,7 +111,7 @@ export function prepareImportedScene(draft: SceneDSL, opts: PrepareImportOptions
     if (!opts.existingIds.has(id)) break;
   }
   if (!id || opts.existingIds.has(id)) {
-    throw new Error("WC_REVERSE_IMPORT_ID: 无法生成唯一场景 id（重试）");
+    throw new Error(i18n.t("reverse:importScene.s_2"));
   }
 
   const metadata: Record<string, unknown> = { ...(working.metadata ?? {}) };
@@ -127,7 +128,7 @@ export function prepareImportedScene(draft: SceneDSL, opts: PrepareImportOptions
   return {
     ...working,
     id,
-    name: safeName(opts.name, draft.name || "复刻导入网站"),
+    name: safeName(opts.name, draft.name || i18n.t("reverse:importScene.s_3")),
     status: "draft",
     metadata,
     createdAt: now,

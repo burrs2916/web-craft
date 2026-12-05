@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import { Box, Button, Typography, Chip, Checkbox, Alert, CircularProgress } from '@mui/material';
 import { MagnifyingGlassIcon, DownloadSimpleIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +65,7 @@ export function OllamaModelScanner({
 
       {importSuccess > 0 && !models.length && (
         <Alert severity="success" sx={{ fontSize: 11, py: 0, mb: 1, '& .MuiAlert-message': { py: 0 } }}>
-          成功导入 {importSuccess} 个模型
+          {i18n.t(`features:OllamaModelScanner.t_1`, { p0: importSuccess })}
         </Alert>
       )}
 

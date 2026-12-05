@@ -8,6 +8,7 @@
  * - 跨场景共享（设备本身是全局的，摆位才是场景级）
  * - 启动时自动检测已启用的 DeviceAdapter 并创建 Provider
  */
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import type { DeviceInstance, DeviceCategory, ProductDefinition } from "../types/device";
 import type { DeviceProvider, CommandResult } from "../types/deviceProvider";
@@ -68,7 +69,7 @@ interface DeviceState {
 /** 空的默认 Provider，设备列表为空，等待配置数据源后切换 */
 const defaultProvider: DeviceProvider = {
   id: "empty-default",
-  name: "未配置数据源",
+  name: i18n.t("store:deviceStore.name_1"),
   type: "mock" as const,
   async loadDevices() { return []; },
   async loadProducts() { return []; },
@@ -141,13 +142,13 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
             if (event.tagValues && Object.keys(event.tagValues).length > 0) {
               const nonStateKeys = Object.keys(event.tagValues).filter(k => k !== "controllerState" && k !== "batteryWarning");
               if (nonStateKeys.length > 0) {
-                console.info('[deviceStore WS] tagValues 收到:', {
+                console.info(i18n.t("store:deviceStore.s_2"), {
                   deviceId: event.deviceId,
                   keys: Object.keys(event.tagValues),
-                  workTimeSlots: event.tagValues.workTimeSlots ? '✅有' : '❌无',
-                  dustLinkage: event.tagValues.dustLinkage ? '✅有' : '❌无',
-                  temperatureLinkage: event.tagValues.temperatureLinkage ? '✅有' : '❌无',
-                  coLinkage: event.tagValues.coLinkage ? '✅有' : '❌无',
+                  workTimeSlots: event.tagValues.workTimeSlots ? i18n.t("store:deviceStore.s_3") : i18n.t("store:deviceStore.s_4"),
+                  dustLinkage: event.tagValues.dustLinkage ? i18n.t("store:deviceStore.s_5") : i18n.t("store:deviceStore.s_6"),
+                  temperatureLinkage: event.tagValues.temperatureLinkage ? i18n.t("store:deviceStore.s_7") : i18n.t("store:deviceStore.s_8"),
+                  coLinkage: event.tagValues.coLinkage ? i18n.t("store:deviceStore.s_9") : i18n.t("store:deviceStore.s_10"),
                 });
               }
               // 粉尘传感器数据专用日志（finalValue / sensorValue / sensorFrequency / sensorStatusCode）
@@ -155,7 +156,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               const dustTags = ["finalValue", "sensorValue", "sensorFrequency", "sensorStatusCode", "alarm"];
               const dustHit = dustTags.filter(k => k in tv);
               if (dustHit.length > 0) {
-                logger.warn("DeviceStore", "WS 粉尘传感器数据", {
+                logger.warn("DeviceStore", i18n.t("store:deviceStore.s_11"), {
                   deviceId: event.deviceId,
                   tagKeys: Object.keys(tv),
                   dustTags: dustHit,
@@ -171,7 +172,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               // 🚨 [SMOKE_ALARM] 烟雾传感器(18024)独特日志标记
               if (Number(event.productCode) === 18024 && tv.alarm !== undefined) {
                 if (tv.alarm === true) {
-                  logger.warn("DeviceStore", "🚨 [SMOKE_ALARM_MERGED] 烟雾传感器触发告警数据合并!", {
+                  logger.warn("DeviceStore", i18n.t("store:deviceStore.s_12"), {
                     deviceId: event.deviceId,
                     productCode: event.productCode,
                     alarm: tv.alarm,
@@ -180,7 +181,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
                     found: !!existing,
                   });
                 } else {
-                  console.info("🚨 [SMOKE_ALARM_MERGED] 烟雾传感器状态正常数据合并", {
+                  console.info(i18n.t("store:deviceStore.s_13"), {
                     deviceId: event.deviceId,
                     productCode: event.productCode,
                     alarm: tv.alarm,
@@ -203,7 +204,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               const pendingParentDeviceId = event.parentDeviceId;
               const pendingParentProductCode = event.parentProductCode;
 
-              console.info('[deviceStore WS] !existing 分支：设备不在 store，reload 后补推 tagValues', {
+              console.info(i18n.t("store:deviceStore.s_14"), {
                 deviceId: pendingDeviceId,
                 hasTagValues: !!pendingTagValues && Object.keys(pendingTagValues).length > 0,
                 tagValueKeys: pendingTagValues ? Object.keys(pendingTagValues) : [],
@@ -213,7 +214,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
                 // reload 完成后，检查设备是否已在 store 中
                 const reloaded = get().devices[pendingDeviceId];
                 if (!reloaded) {
-                  console.warn('[deviceStore WS] !existing 分支：reload 后设备仍不在 store，丢弃 tagValues', {
+                  console.warn(i18n.t("store:deviceStore.s_15"), {
                     deviceId: pendingDeviceId,
                     tagValueKeys: pendingTagValues ? Object.keys(pendingTagValues) : [],
                   });
@@ -254,10 +255,10 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
 
                 get().updateDevice(pendingDeviceId, deviceUpdate);
 
-                console.info('[deviceStore WS] !existing 分支：reload 后成功补推 tagValues', {
+                console.info(i18n.t("store:deviceStore.s_16"), {
                   deviceId: pendingDeviceId,
                   tagValueKeys: pendingTagValues ? Object.keys(pendingTagValues) : [],
-                  workTimeSlots: pendingTagValues?.workTimeSlots ? '✅有' : '❌无',
+                  workTimeSlots: pendingTagValues?.workTimeSlots ? i18n.t("store:deviceStore.s_17") : i18n.t("store:deviceStore.s_18"),
                 });
 
                 // 状态机同步
@@ -267,7 +268,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
                   set((s) => ({ deviceStates: { ...s.deviceStates, [pendingDeviceId]: stateName } }));
                 }
               }).catch((err) => {
-                console.error('[deviceStore WS] !existing 分支：reload 失败，tagValues 丢失', {
+                console.error(i18n.t("store:deviceStore.s_19"), {
                   deviceId: pendingDeviceId,
                   error: err,
                 });
@@ -331,7 +332,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
               const dustTags = ["finalValue", "sensorValue", "sensorFrequency", "sensorStatusCode"];
               const hasDustTag = dustTags.some(k => k in tv2);
               if (hasDustTag) {
-                logger.warn("DeviceStore", "WS 粉尘数据已合并", {
+                logger.warn("DeviceStore", i18n.t("store:deviceStore.s_20"), {
                   deviceId: event.deviceId,
                   mergedKeys: Object.keys(tv2),
                   realtimeAfter: Object.keys(metadata?.realtime ?? {}),
@@ -375,7 +376,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
                     }
                   }
                 }
-                logger.info("DeviceStore", "🔗 级联联动：集控器离线，子设备同步离线", {
+                logger.info("DeviceStore", i18n.t("store:deviceStore.s_21"), {
                   parentId: event.deviceId,
                   childCount: childIds.length,
                 });
@@ -483,7 +484,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       const msg = err instanceof Error ? err.message : String(err);
       const isNetworkError = /Failed to fetch|NetworkError|Load failed|timeout|aborted|ECONNREFUSED|Could not connect/i.test(msg);
       if (isNetworkError) {
-        logger.warn("DeviceStore", "数据源未连接，设备进入离线态", { error: msg });
+        logger.warn("DeviceStore", i18n.t("store:deviceStore.s_22"), { error: msg });
       } else {
         logger.error("DeviceStore", "Failed to load", { error: msg });
       }
@@ -668,8 +669,8 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
   async sendCommand(deviceId, command, params = {}) {
     const provider = get().activeProvider;
     if (!provider || typeof (provider as any).sendCommand !== "function") {
-      logger.debug("DeviceStore", "sendCommand: provider 不支持结构化命令", { deviceId, command });
-      return { success: false, code: 501, msg: "当前数据源不支持结构化命令下发", commandCode: command, deviceId };
+      logger.debug("DeviceStore", i18n.t("store:deviceStore.s_23"), { deviceId, command });
+      return { success: false, code: 501, msg: i18n.t("store:deviceStore.msg_24"), commandCode: command, deviceId };
     }
     try {
       return await (provider as any).sendCommand(deviceId, command, params);
@@ -705,7 +706,7 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
       }
       if (mcIds.length === 0) return;
 
-      logger.info("DeviceStore", "定时主动获取传感器实时状态", {
+      logger.info("DeviceStore", i18n.t("store:deviceStore.s_25"), {
         mainControllerCount: mcIds.length,
         deviceIds: mcIds,
       });
@@ -718,14 +719,14 @@ export const useDeviceStore = create<DeviceState>((set, get) => ({
     }, POLL_INTERVAL);
 
     realtimePollingTimer = timer;
-    logger.info("DeviceStore", "实时状态定时获取已启动", { intervalSec: 30 });
+    logger.info("DeviceStore", i18n.t("store:deviceStore.s_26"), { intervalSec: 30 });
   },
 
   stopRealtimePolling() {
     if (realtimePollingTimer) {
       clearInterval(realtimePollingTimer);
       realtimePollingTimer = null;
-      logger.info("DeviceStore", "实时状态定时获取已停止");
+      logger.info("DeviceStore", i18n.t("store:deviceStore.s_27"));
     }
   },
 }));

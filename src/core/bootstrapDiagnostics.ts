@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { invoke } from '@tauri-apps/api/core';
 import { emit } from '@tauri-apps/api/event';
 
@@ -56,7 +57,7 @@ export function installBootstrapDiagnostics(): void {
     // 画布缩放、面板拖拽（PanelResizeHandle）、多个渲染器各自持有 ResizeObserver。
     // 不静默丢弃：仍记一条 warn 留痕，但不再刷红字、不弹浏览器错误 UI。
     if (event.message?.includes('ResizeObserver loop')) {
-      bootstrapLog('warn', 'window.onerror', `${event.message}（benign：resize 通知循环，无功能影响）`);
+      bootstrapLog('warn', 'window.onerror', i18n.t(`core:bootstrapDiagnostics.t_1`, { p0: event.message }));
       event.preventDefault();
       return false;
     }

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import type { CodegenFramework } from "../codegen/types";
 import type { SceneDSL } from "../types/scene";
 
@@ -48,9 +49,9 @@ export const USER_VISIBLE_FRAMEWORKS: readonly CodegenFramework[] = [
 export type CodegenChain = "editor" | "studio" | "agent";
 
 export const CHAIN_LABEL: Record<CodegenChain, string> = {
-  editor: "发布预览",
-  studio: "AI 复刻工作台",
-  agent: "外部 Agent API",
+  editor: i18n.t("services:frameworkPreference.editor_1"),
+  studio: i18n.t("services:frameworkPreference.studio_2"),
+  agent: i18n.t("services:frameworkPreference.agent_3"),
 };
 
 export function isCodegenFramework(value: unknown): value is CodegenFramework {

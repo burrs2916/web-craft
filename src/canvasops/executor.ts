@@ -735,7 +735,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
     }
     const verdict = judgeFieldValue(fieldByKey.get(key), value);
     if (verdict.action === "drop") {
-      droppedKeys.push({ key, reason: `value-rejected：${verdict.reason}` });
+      droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_1`, { p0: verdict.reason }) });
       continue;
     }
     if (verdict.action === "coerce") {
@@ -2012,7 +2012,7 @@ export function buildAssemblyDigest(layers: OpsLayer[], components: OpsComponent
   for (const c of rootComps) {
     const l = c.layerId ? layerById.get(c.layerId) : undefined;
     if (!l) { unassigned.push(c.id); continue; }
-    const key = `${l.id}（${l.name}）`;
+    const key = i18n.t(`canvasops:executor.t_2`, { p0: l.id, p1: l.name });
     if (l.type !== "layer") { inGroup.push(c.id); groupKeys.add(key); continue; }
     if (orphanIds.has(l.id)) { inOrphan.push(c.id); orphanKeys.add(key); continue; }
     if (l.visible === false) { inHidden.push(c.id); hiddenKeys.add(key); continue; }
@@ -4147,7 +4147,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         if (lockWhy) return wrap(fail("WC_CANVAS_LOCKED", lockWhy));
         const g = normalizeLayout(args.layout ?? null);
         if (g.errors.length > 0) {
-          return wrap(fail("WC_CANVAS_BAD_ARGS", `layout_set: ${g.errors.join("；")}`));
+          return wrap(fail("WC_CANVAS_BAD_ARGS", i18n.t(`canvasops:executor.t_3`, { p0: g.errors.join("；") })));
         }
         if (g.value === null) {
           const cleared: Record<string, unknown> = {};
@@ -5579,7 +5579,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         for (const id of parsed.ids) {
           const c = ctx.getComponent(id);
           if (!c) missing.push(id);
-          else if (c.locked === true) lockedComps.push(`${id}（${c.name}）`);
+          else if (c.locked === true) lockedComps.push(i18n.t(`canvasops:executor.t_4`, { p0: id, p1: c.name }));
           else beforeById.set(id, c);
         }
         if (missing.length > 0 || lockedComps.length > 0) {
@@ -5784,7 +5784,7 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         for (const id of ids) {
           const c = ctx.getComponent(id);
           if (!c) missing.push(id);
-          else if (c.locked === true) lockedComps.push(`${id}（${c.name}）`);
+          else if (c.locked === true) lockedComps.push(i18n.t(`canvasops:executor.t_5`, { p0: id, p1: c.name }));
           else beforeById.set(id, c);
         }
         if (missing.length > 0 || lockedComps.length > 0) {

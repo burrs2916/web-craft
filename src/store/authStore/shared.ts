@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { AuthState, LoginConfig, WebhookConfig } from "./types";
 
 /** 非 immer store 下 `set` / `get` 的最小契约。 */
@@ -105,6 +106,6 @@ export const parseExpireTime = (value: string | number): number => {
     }
   }
   
-  console.warn("[Refresh] 无法识别的过期时间格式:", value);
+  console.warn(i18n.t("store:shared.s_1"), value);
   return 0;
 };

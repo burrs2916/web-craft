@@ -5,6 +5,7 @@
  * 集中放在此文件，便于后续统一替换为 API 数据源。
  */
 
+import i18n from "../core/i18n";
 import type { DeviceCategory, ProductTag, ProductDefinition, DeviceVariant, SensorSubType } from "../types/device";
 
 // ─── 产品编码 → 前端组件编码 ─────────────────────────────────
@@ -44,29 +45,29 @@ export const DEFAULT_PRODUCT_CODE_MAPPING: Record<number, string> = {
 // ─── 产品编码 → 产品名称 ─────────────────────────────────────
 
 export const PRODUCT_NAMES: Record<number, string> = {
-  18: "喷雾集控器",
-  18001: "喷雾分控器",
-  18010: "风速传感器",
-  18011: "风压传感器",
-  18012: "CH4传感器",
-  18013: "CO传感器",
-  18014: "温度传感器",
-  18015: "粉尘传感器",
-  18020: "割煤机位置传感器",
-  18021: "移架传感器",
-  18022: "落架传感器",
-  18023: "放顶煤传感器",
-  18024: "烟雾传感器",
-  18025: "温度报警传感器",
-  18026: "红外传感器",
-  18027: "触控传感器",
-  18028: "振动传感器",
-  18029: "粉尘报警传感器",
-  18030: "CO报警传感器",
-  18031: "火焰传感器",
-  18035: "清洗煤壁传感器",
-  18040: "流量计",
-  18041: "压力泵",
+  18: i18n.t("devices:edgeConductorDefaults.s_1"),
+  18001: i18n.t("devices:edgeConductorDefaults.s_2"),
+  18010: i18n.t("devices:edgeConductorDefaults.s_3"),
+  18011: i18n.t("devices:edgeConductorDefaults.s_4"),
+  18012: i18n.t("devices:edgeConductorDefaults.s_5"),
+  18013: i18n.t("devices:edgeConductorDefaults.s_6"),
+  18014: i18n.t("devices:edgeConductorDefaults.s_7"),
+  18015: i18n.t("devices:edgeConductorDefaults.s_8"),
+  18020: i18n.t("devices:edgeConductorDefaults.s_9"),
+  18021: i18n.t("devices:edgeConductorDefaults.s_10"),
+  18022: i18n.t("devices:edgeConductorDefaults.s_11"),
+  18023: i18n.t("devices:edgeConductorDefaults.s_12"),
+  18024: i18n.t("devices:edgeConductorDefaults.s_13"),
+  18025: i18n.t("devices:edgeConductorDefaults.s_14"),
+  18026: i18n.t("devices:edgeConductorDefaults.s_15"),
+  18027: i18n.t("devices:edgeConductorDefaults.s_16"),
+  18028: i18n.t("devices:edgeConductorDefaults.s_17"),
+  18029: i18n.t("devices:edgeConductorDefaults.s_18"),
+  18030: i18n.t("devices:edgeConductorDefaults.s_19"),
+  18031: i18n.t("devices:edgeConductorDefaults.s_20"),
+  18035: i18n.t("devices:edgeConductorDefaults.s_21"),
+  18040: i18n.t("devices:edgeConductorDefaults.s_22"),
+  18041: i18n.t("devices:edgeConductorDefaults.s_23"),
 };
 
 // ─── 传感器单位 ──────────────────────────────────────────────
@@ -120,10 +121,10 @@ function isAlarmProduct(productCode: string): boolean {
 
 export function generateDefaultTags(category: DeviceCategory, productCode: string): ProductTag[] {
   const common: ProductTag[] = [
-    { id: "online", name: "在线状态", dataType: "boolean" },
-    { id: "ip", name: "IP地址", dataType: "string" },
-    { id: "mac", name: "MAC地址", dataType: "string" },
-    { id: "lastHeartbeat", name: "最后心跳", dataType: "string" },
+    { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_24"), dataType: "boolean" },
+    { id: "ip", name: i18n.t("devices:edgeConductorDefaults.name_25"), dataType: "string" },
+    { id: "mac", name: i18n.t("devices:edgeConductorDefaults.name_26"), dataType: "string" },
+    { id: "lastHeartbeat", name: i18n.t("devices:edgeConductorDefaults.name_27"), dataType: "string" },
   ];
 
   switch (category) {
@@ -131,31 +132,31 @@ export function generateDefaultTags(category: DeviceCategory, productCode: strin
       return [
         ...common,
         // 协议 0x0619 喷雾控制，后端 WS 推送键名 spray.xxx
-        { id: "spray.frontSpray", name: "前喷雾", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "spray.rearSpray", name: "后喷雾", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "spray.dustRemoval", name: "除尘", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "spray.fan", name: "风机", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "spray.waterPump", name: "水泵", dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "spray.frontSpray", name: i18n.t("devices:edgeConductorDefaults.name_28"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "spray.rearSpray", name: i18n.t("devices:edgeConductorDefaults.name_29"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "spray.dustRemoval", name: i18n.t("devices:edgeConductorDefaults.name_30"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "spray.fan", name: i18n.t("devices:edgeConductorDefaults.name_31"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "spray.waterPump", name: i18n.t("devices:edgeConductorDefaults.name_32"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
       ];
     case "sub":
       return [
-        { id: "online", name: "在线状态", dataType: "boolean" },
+        { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_33"), dataType: "boolean" },
         // ─── 分控器没有独立 IP/MAC/心跳，通过集控器无线通信 ───
-        { id: "alarm", name: "报警/故障", dataType: "boolean" },
+        { id: "alarm", name: i18n.t("devices:edgeConductorDefaults.name_34"), dataType: "boolean" },
         // ─── 喷洒状态（controllerState 位域，后端通过 WS tag_values 推送） ───
-        { id: "state.frontSpray", name: "前喷", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "state.rearSpray", name: "后喷", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "state.cleaning", name: "清洗", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "state.batteryWarning", name: "电池预警", dataType: "boolean" as const },
-        { id: "state.frontForceSpray", name: "前强喷", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "state.rearForceSpray", name: "后强喷", dataType: "boolean" as const, writable: true, commandCode: "0619" },
-        { id: "state.frontCleaning", name: "前清洗", dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.frontSpray", name: i18n.t("devices:edgeConductorDefaults.name_35"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.rearSpray", name: i18n.t("devices:edgeConductorDefaults.name_36"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.cleaning", name: i18n.t("devices:edgeConductorDefaults.name_37"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.batteryWarning", name: i18n.t("devices:edgeConductorDefaults.name_38"), dataType: "boolean" as const },
+        { id: "state.frontForceSpray", name: i18n.t("devices:edgeConductorDefaults.name_39"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.rearForceSpray", name: i18n.t("devices:edgeConductorDefaults.name_40"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
+        { id: "state.frontCleaning", name: i18n.t("devices:edgeConductorDefaults.name_41"), dataType: "boolean" as const, writable: true, commandCode: "0619" },
         // ─── 配置字段（0x060a 协议，后端 HTTP API 暴露后可用） ───
-        { id: "config.repeater", name: "中继器数", dataType: "number" as const },
-        { id: "config.routeInterval", name: "路由间隔", dataType: "number" as const, unit: "s" },
+        { id: "config.repeater", name: i18n.t("devices:edgeConductorDefaults.name_42"), dataType: "number" as const },
+        { id: "config.routeInterval", name: i18n.t("devices:edgeConductorDefaults.name_43"), dataType: "number" as const, unit: "s" },
         // config.alias 移除 writable：当前无结构化命令通道可写别名（0x060a 未在 command API 暴露），
         // 保留 writable 会让 writeTag 走 MQTT 假实现（消息不到达设备）。
-        { id: "config.alias", name: "别名", dataType: "string" as const },
+        { id: "config.alias", name: i18n.t("devices:edgeConductorDefaults.name_44"), dataType: "string" as const },
       ];
     case "sensor":
       // ─── 清洗煤壁传感器（18035）：独立实现，不归入 alarmSensors 位域 ───
@@ -164,25 +165,25 @@ export function generateDefaultTags(category: DeviceCategory, productCode: strin
       //   实时状态通过 0x061e 的 clean 字段（utf8 字符串，清洗支架列表）间接体现
       if (productCode === "FY002-Alarm-CleanWall") {
         return [
-          { id: "online", name: "在线状态", dataType: "boolean" },
+          { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_45"), dataType: "boolean" },
           // 清洗触发状态：后端通过 0x061e clean 字段解析后推送
-          { id: "cleanTrigger", name: "清洗触发", dataType: "boolean" },
+          { id: "cleanTrigger", name: i18n.t("devices:edgeConductorDefaults.name_46"), dataType: "boolean" },
         ];
       }
       if (isAlarmProduct(productCode)) {
         return [
-          { id: "online", name: "在线状态", dataType: "boolean" },
+          { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_47"), dataType: "boolean" },
           // ─── 报警传感器绑定在分控器上，无独立 IP/MAC/心跳 ───
-          { id: "alarm", name: "触发状态", dataType: "boolean" },
-          { id: "batteryWarning", name: "电池预警", dataType: "boolean" },
+          { id: "alarm", name: i18n.t("devices:edgeConductorDefaults.name_48"), dataType: "boolean" },
+          { id: "batteryWarning", name: i18n.t("devices:edgeConductorDefaults.name_49"), dataType: "boolean" },
           // ─── 协议位域字段（字段解析规则.json） ───
           //   alarmSensorInfo（:376-469）：该报警传感器是否已注册（后端固定推 true）
           //   sensorStatusCode（:532-588）：2 byte 位域，bit0=未设置 bit1=读配置错误
           //                                 bit2=写配置错误 bit3=未连接设备 bit4=断网
           //                                 bit5=超预设置 bit6=超量程
           //   后端推送策略（data_processor.rs:462-464）：分控器通讯正常=0x00，故障=0x08
-          { id: "alarmSensorInfo", name: "告警注册", dataType: "boolean" },
-          { id: "sensorStatusCode", name: "状态码", dataType: "number" },
+          { id: "alarmSensorInfo", name: i18n.t("devices:edgeConductorDefaults.name_50"), dataType: "boolean" },
+          { id: "sensorStatusCode", name: i18n.t("devices:edgeConductorDefaults.name_51"), dataType: "number" },
           // ─── 喷雾参数（0x0614 协议）由分控器统一管理，报警传感器不持有该 tag ───
         ];
       }
@@ -200,9 +201,9 @@ export function generateDefaultTags(category: DeviceCategory, productCode: strin
       // online 不作为 tag 暴露：已有内置字段 __builtin_onlineStatus__ 覆盖，
       // 避免属性面板中"在线状态"在内置字段和数据字段中重复出现。
       return [
-        { id: "sensorValue", name: "当前值", dataType: "number", unit: NUMERIC_SENSOR_UNITS[productCode] },
-        { id: "sensorFrequency", name: "频率", dataType: "number", unit: "Hz" },
-        { id: "sensorStatusCode", name: "状态码", dataType: "number" },
+        { id: "sensorValue", name: i18n.t("devices:edgeConductorDefaults.name_52"), dataType: "number", unit: NUMERIC_SENSOR_UNITS[productCode] },
+        { id: "sensorFrequency", name: i18n.t("devices:edgeConductorDefaults.name_53"), dataType: "number", unit: "Hz" },
+        { id: "sensorStatusCode", name: i18n.t("devices:edgeConductorDefaults.name_54"), dataType: "number" },
       ];
     case "auxiliary":
       // ─── 流量计（18040，命令码 0x0626）：独立设备类型（非传感器） ───
@@ -210,17 +211,17 @@ export function generateDefaultTags(category: DeviceCategory, productCode: strin
       //             totalFlow（4字节 uint，累计流量）
       if (productCode === "FY002-FlowMeter") {
         return [
-          { id: "online", name: "在线状态", dataType: "boolean" },
-          { id: "instantFlow", name: "瞬时流量", dataType: "number", unit: "L/min" },
-          { id: "totalFlow", name: "累计流量", dataType: "number", unit: "L" },
+          { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_55"), dataType: "boolean" },
+          { id: "instantFlow", name: i18n.t("devices:edgeConductorDefaults.name_56"), dataType: "number", unit: "L/min" },
+          { id: "totalFlow", name: i18n.t("devices:edgeConductorDefaults.name_57"), dataType: "number", unit: "L" },
         ];
       }
       // ─── 压力泵（18041，命令码 0x0627）：独立设备类型（非传感器） ───
       //   协议字段：startStatus（1字节 uint，启动状态：0=停止 1=运行）
       if (productCode === "FY002-Pump") {
         return [
-          { id: "online", name: "在线状态", dataType: "boolean" },
-          { id: "startStatus", name: "启动状态", dataType: "number", enumValues: { 0: "停止", 1: "运行" } },
+          { id: "online", name: i18n.t("devices:edgeConductorDefaults.name_58"), dataType: "boolean" },
+          { id: "startStatus", name: i18n.t("devices:edgeConductorDefaults.name_59"), dataType: "number", enumValues: { 0: i18n.t("devices:edgeConductorDefaults.s_60"), 1: i18n.t("devices:edgeConductorDefaults.s_61") } },
         ];
       }
       return common;
@@ -235,30 +236,30 @@ export function generateDefaultVariants(category: DeviceCategory, _productCode?:
   switch (category) {
     case "main":
       return [
-        { id: "control-panel", name: "控制面板", defaultSize: { width: 360, height: 266 }, suitableFor: ["free"] },
-        { id: "pin", name: "标记", defaultSize: { width: 40, height: 40 }, suitableFor: ["cad", "map"] },
+        { id: "control-panel", name: i18n.t("devices:edgeConductorDefaults.name_62"), defaultSize: { width: 360, height: 266 }, suitableFor: ["free"] },
+        { id: "pin", name: i18n.t("devices:edgeConductorDefaults.name_63"), defaultSize: { width: 40, height: 40 }, suitableFor: ["cad", "map"] },
       ];
     case "sub":
       return [
-        { id: "pin", name: "标记", defaultSize: { width: 36, height: 36 }, suitableFor: ["cad", "map"] },
-        { id: "card", name: "卡片", defaultSize: { width: 328, height: 148 }, suitableFor: ["free"] },
+        { id: "pin", name: i18n.t("devices:edgeConductorDefaults.name_64"), defaultSize: { width: 36, height: 36 }, suitableFor: ["cad", "map"] },
+        { id: "card", name: i18n.t("devices:edgeConductorDefaults.name_65"), defaultSize: { width: 328, height: 148 }, suitableFor: ["free"] },
       ];
     case "sensor":
       // 2026-06-20：所有传感器统一只有"标记"和"卡片"两个视觉变体（与协议规定的传感器类型对齐）
       return [
-        { id: "pin", name: "标记", defaultSize: { width: 32, height: 32 }, suitableFor: ["cad", "map"] },
-        { id: "card", name: "卡片", defaultSize: { width: 200, height: 120 }, suitableFor: ["free"] },
+        { id: "pin", name: i18n.t("devices:edgeConductorDefaults.name_66"), defaultSize: { width: 32, height: 32 }, suitableFor: ["cad", "map"] },
+        { id: "card", name: i18n.t("devices:edgeConductorDefaults.name_67"), defaultSize: { width: 200, height: 120 }, suitableFor: ["free"] },
       ];
     case "auxiliary":
       // 流量计 / 压力泵：独立设备类型（非传感器），标记 + 卡片两种变体
       return [
-        { id: "pin", name: "标记", defaultSize: { width: 36, height: 36 }, suitableFor: ["cad", "map"] },
-        { id: "card", name: "卡片", defaultSize: { width: 220, height: 130 }, suitableFor: ["free"] },
+        { id: "pin", name: i18n.t("devices:edgeConductorDefaults.name_68"), defaultSize: { width: 36, height: 36 }, suitableFor: ["cad", "map"] },
+        { id: "card", name: i18n.t("devices:edgeConductorDefaults.name_69"), defaultSize: { width: 220, height: 130 }, suitableFor: ["free"] },
       ];
     default:
       return [
-        { id: "pin", name: "标记", defaultSize: { width: 32, height: 32 }, suitableFor: ["cad", "map"] },
-        { id: "card", name: "卡片", defaultSize: { width: 200, height: 120 }, suitableFor: ["free"] },
+        { id: "pin", name: i18n.t("devices:edgeConductorDefaults.name_70"), defaultSize: { width: 32, height: 32 }, suitableFor: ["cad", "map"] },
+        { id: "card", name: i18n.t("devices:edgeConductorDefaults.name_71"), defaultSize: { width: 200, height: 120 }, suitableFor: ["free"] },
       ];
   }
 }
@@ -268,30 +269,30 @@ export function generateDefaultVariants(category: DeviceCategory, _productCode?:
 /** 从硬编码数据生成所有 ProductDefinition，供 registry.ts 静态注册使用 */
 export function generateStaticProductDefinitions(): ProductDefinition[] {
   const entries: Array<{ code: string; name: string; category: DeviceCategory }> = [
-    { code: "FY002-MainController", name: "喷雾集控器", category: "main" },
-    { code: "FY002-SubController-Spray", name: "喷雾分控器", category: "sub" },
-    { code: "FY002-Sensor-Wind", name: "风速传感器", category: "sensor" },
-    { code: "FY002-Sensor-WindPress", name: "风压传感器", category: "sensor" },
-    { code: "FY002-Sensor-CH4", name: "CH4传感器", category: "sensor" },
-    { code: "FY002-Sensor-CO", name: "CO传感器", category: "sensor" },
-    { code: "FY002-Sensor-Temp", name: "温度传感器", category: "sensor" },
-    { code: "FY002-Sensor-Dust", name: "粉尘传感器", category: "sensor" },
-    { code: "FY002-Alarm-CoalCutterPosition", name: "割煤机位置传感器", category: "sensor" },
-    { code: "FY002-Alarm-FrameMovement", name: "移架传感器", category: "sensor" },
-    { code: "FY002-Alarm-FrameDrop", name: "落架传感器", category: "sensor" },
-    { code: "FY002-Alarm-TopCoal", name: "放顶煤传感器", category: "sensor" },
-    { code: "FY002-Alarm-Smoke", name: "烟雾传感器", category: "sensor" },
-    { code: "FY002-Alarm-Temperature", name: "温度报警传感器", category: "sensor" },
-    { code: "FY002-Alarm-Infrared", name: "红外传感器", category: "sensor" },
-    { code: "FY002-Alarm-Touch", name: "触控传感器", category: "sensor" },
-    { code: "FY002-Alarm-Vibration", name: "振动传感器", category: "sensor" },
-    { code: "FY002-Alarm-Dust", name: "粉尘报警传感器", category: "sensor" },
-    { code: "FY002-Alarm-CO", name: "CO报警传感器", category: "sensor" },
-    { code: "FY002-Alarm-Flame", name: "火焰传感器", category: "sensor" },
+    { code: "FY002-MainController", name: i18n.t("devices:edgeConductorDefaults.name_72"), category: "main" },
+    { code: "FY002-SubController-Spray", name: i18n.t("devices:edgeConductorDefaults.name_73"), category: "sub" },
+    { code: "FY002-Sensor-Wind", name: i18n.t("devices:edgeConductorDefaults.name_74"), category: "sensor" },
+    { code: "FY002-Sensor-WindPress", name: i18n.t("devices:edgeConductorDefaults.name_75"), category: "sensor" },
+    { code: "FY002-Sensor-CH4", name: i18n.t("devices:edgeConductorDefaults.name_76"), category: "sensor" },
+    { code: "FY002-Sensor-CO", name: i18n.t("devices:edgeConductorDefaults.name_77"), category: "sensor" },
+    { code: "FY002-Sensor-Temp", name: i18n.t("devices:edgeConductorDefaults.name_78"), category: "sensor" },
+    { code: "FY002-Sensor-Dust", name: i18n.t("devices:edgeConductorDefaults.name_79"), category: "sensor" },
+    { code: "FY002-Alarm-CoalCutterPosition", name: i18n.t("devices:edgeConductorDefaults.name_80"), category: "sensor" },
+    { code: "FY002-Alarm-FrameMovement", name: i18n.t("devices:edgeConductorDefaults.name_81"), category: "sensor" },
+    { code: "FY002-Alarm-FrameDrop", name: i18n.t("devices:edgeConductorDefaults.name_82"), category: "sensor" },
+    { code: "FY002-Alarm-TopCoal", name: i18n.t("devices:edgeConductorDefaults.name_83"), category: "sensor" },
+    { code: "FY002-Alarm-Smoke", name: i18n.t("devices:edgeConductorDefaults.name_84"), category: "sensor" },
+    { code: "FY002-Alarm-Temperature", name: i18n.t("devices:edgeConductorDefaults.name_85"), category: "sensor" },
+    { code: "FY002-Alarm-Infrared", name: i18n.t("devices:edgeConductorDefaults.name_86"), category: "sensor" },
+    { code: "FY002-Alarm-Touch", name: i18n.t("devices:edgeConductorDefaults.name_87"), category: "sensor" },
+    { code: "FY002-Alarm-Vibration", name: i18n.t("devices:edgeConductorDefaults.name_88"), category: "sensor" },
+    { code: "FY002-Alarm-Dust", name: i18n.t("devices:edgeConductorDefaults.name_89"), category: "sensor" },
+    { code: "FY002-Alarm-CO", name: i18n.t("devices:edgeConductorDefaults.name_90"), category: "sensor" },
+    { code: "FY002-Alarm-Flame", name: i18n.t("devices:edgeConductorDefaults.name_91"), category: "sensor" },
     // ─── 独立设备（不复用现有分类逻辑，非传感器） ───
-    { code: "FY002-Alarm-CleanWall", name: "清洗煤壁传感器", category: "sensor" },
-    { code: "FY002-FlowMeter", name: "流量计", category: "auxiliary" },
-    { code: "FY002-Pump", name: "压力泵", category: "auxiliary" },
+    { code: "FY002-Alarm-CleanWall", name: i18n.t("devices:edgeConductorDefaults.name_92"), category: "sensor" },
+    { code: "FY002-FlowMeter", name: i18n.t("devices:edgeConductorDefaults.name_93"), category: "auxiliary" },
+    { code: "FY002-Pump", name: i18n.t("devices:edgeConductorDefaults.name_94"), category: "auxiliary" },
   ];
 
   return entries.map(({ code, name, category }) => ({

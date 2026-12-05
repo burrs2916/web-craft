@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export type WidgetFamily = "widget" | "spatial" | "canvas" | "monitor";
 
 export type WidgetType =
@@ -40,22 +41,22 @@ export function getWidgetFamily(type: WidgetType): WidgetFamily | null {
 }
 
 export const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
-  metric: "指标卡片",
-  "chart-line": "折线图",
-  "chart-bar": "柱状图",
-  "chart-pie": "饼图",
-  "chart-gauge": "仪表盘",
-  table: "数据表格",
-  text: "文本标注",
-  map: "地图视图",
-  cad: "工程图纸",
-  blueprint: "平面蓝图",
-  globe: "三维地球",
-  scene: "场景画布",
-  dashboard: "仪表盘画布",
-  alert: "告警面板",
-  log: "日志查看器",
-  "event-timeline": "事件时间线",
+  metric: i18n.t("types:widget.metric_1"),
+  "chart-line": i18n.t("types:widget.s_2"),
+  "chart-bar": i18n.t("types:widget.s_3"),
+  "chart-pie": i18n.t("types:widget.s_4"),
+  "chart-gauge": i18n.t("types:widget.s_5"),
+  table: i18n.t("types:widget.table_6"),
+  text: i18n.t("types:widget.text_7"),
+  map: i18n.t("types:widget.map_8"),
+  cad: i18n.t("types:widget.cad_9"),
+  blueprint: i18n.t("types:widget.blueprint_10"),
+  globe: i18n.t("types:widget.globe_11"),
+  scene: i18n.t("types:widget.scene_12"),
+  dashboard: i18n.t("types:widget.dashboard_13"),
+  alert: i18n.t("types:widget.alert_14"),
+  log: i18n.t("types:widget.log_15"),
+  "event-timeline": i18n.t("types:widget.s_16"),
 };
 
 export interface BaseWidgetProps {

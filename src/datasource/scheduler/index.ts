@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSource, DataSourceStatus } from "../../types/dataSource";
 import { adapterRegistry } from "../adapters/registry";
 import type { AdapterFetchResult, FetchRequestConfig } from "../adapters/types";
@@ -50,7 +51,7 @@ class DataSourceScheduler {
       });
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "未知错误";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("datasource:index.message_1");
       this.onStatusChange(ds.id, "error", errorMsg);
       return null;
     }
@@ -76,7 +77,7 @@ class DataSourceScheduler {
         },
       });
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "连接失败";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("datasource:index.message_2");
       this.onStatusChange(ds.id, "error", errorMsg);
     }
   }

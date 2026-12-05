@@ -9,6 +9,7 @@
  * 安全边界：只在「非 Tauri 环境 + 显式 mock=1 / 会话标记」时安装；
  * Tauri 窗口与生产构建天然不受影响。退出：sessionStorage 清标记或关标签页。
  */
+import i18n from "../../core/i18n";
 import {
   mockConnections,
   mockSite,
@@ -40,27 +41,27 @@ const handlers: Record<string, InvokeHandler> = {
     stdout: JSON.stringify({
       summary: { score: 92, total: 14, passed: 11, warning: 2, failed: 0, info: 1, check_mode: 'python' },
       groups: [
-        { id: 'system', name: '系统', items: [
-          { name: '操作系统', status: 'pass', value: 'Ubuntu 22.04 LTS' },
-          { name: 'CPU 负载', status: 'pass', value: '0.42 / 2 核' },
-          { name: '内存', status: 'warning', value: '1.2G / 3.6G (33%)', detail: '可用内存偏低时建议扩容' },
-          { name: '磁盘 /', status: 'pass', value: '17G / 40G (42%)' },
+        { id: 'system', name: i18n.t("services:browserPreviewBootstrap.name_1"), items: [
+          { name: i18n.t("services:browserPreviewBootstrap.name_2"), status: 'pass', value: 'Ubuntu 22.04 LTS' },
+          { name: i18n.t("services:browserPreviewBootstrap.name_3"), status: 'pass', value: i18n.t("services:browserPreviewBootstrap.value_4") },
+          { name: i18n.t("services:browserPreviewBootstrap.name_5"), status: 'warning', value: '1.2G / 3.6G (33%)', detail: i18n.t("services:browserPreviewBootstrap.detail_6") },
+          { name: i18n.t("services:browserPreviewBootstrap.name_7"), status: 'pass', value: '17G / 40G (42%)' },
         ] },
-        { id: 'web', name: 'Web 服务', items: [
+        { id: 'web', name: i18n.t("services:browserPreviewBootstrap.name_8"), items: [
           { name: 'Nginx', status: 'pass', value: 'active (1.24.0)' },
           { name: 'Node.js', status: 'pass', value: 'v20.11.1' },
-          { name: '端口 80/443', status: 'pass', value: '监听中' },
+          { name: i18n.t("services:browserPreviewBootstrap.name_9"), status: 'pass', value: i18n.t("services:browserPreviewBootstrap.value_10") },
         ] },
-        { id: 'ssl', name: '证书', items: [
-          { name: 'burrs.cloud', status: 'warning', value: '剩余 23 天', detail: '建议尽快续期' },
+        { id: 'ssl', name: i18n.t("services:browserPreviewBootstrap.name_11"), items: [
+          { name: 'burrs.cloud', status: 'warning', value: i18n.t("services:browserPreviewBootstrap.value_12"), detail: i18n.t("services:browserPreviewBootstrap.detail_13") },
         ] },
-        { id: 'database', name: '数据库', items: [
-          { name: 'MySQL', status: 'info', value: '未安装', detail: '当前站点未使用数据库' },
+        { id: 'database', name: i18n.t("services:browserPreviewBootstrap.name_14"), items: [
+          { name: 'MySQL', status: 'info', value: i18n.t("services:browserPreviewBootstrap.value_15"), detail: i18n.t("services:browserPreviewBootstrap.detail_16") },
         ] },
-        { id: 'site', name: '站点', items: [
+        { id: 'site', name: i18n.t("services:browserPreviewBootstrap.name_17"), items: [
           { name: 'https://burrs.cloud', status: 'pass', value: 'HTTP 200, 312ms' },
-          { name: '部署目录', status: 'pass', value: '/var/www/burrs 可写' },
-          { name: '磁盘缓存', status: 'pass', value: '构建缓存 2.1G，可清理', detail: '在部署管理中可一键清理' },
+          { name: i18n.t("services:browserPreviewBootstrap.name_18"), status: 'pass', value: i18n.t("services:browserPreviewBootstrap.value_19") },
+          { name: i18n.t("services:browserPreviewBootstrap.name_20"), status: 'pass', value: i18n.t("services:browserPreviewBootstrap.value_21"), detail: i18n.t("services:browserPreviewBootstrap.detail_22") },
         ] },
       ],
     }),
@@ -100,7 +101,7 @@ function ensureDefaultCategory(): void {
   const rows = readMockRows(MOCK_CATEGORIES_KEY);
   if (!rows.some((r) => r.id === "cat_default")) {
     const now = Math.floor(Date.now() / 1000);
-    rows.push({ id: "cat_default", name: "默认分类", sortOrder: 0, createdAt: now, updatedAt: now });
+    rows.push({ id: "cat_default", name: i18n.t("services:browserPreviewBootstrap.name_23"), sortOrder: 0, createdAt: now, updatedAt: now });
     writeMockRows(MOCK_CATEGORIES_KEY, rows);
   }
 }
@@ -157,7 +158,7 @@ const sceneMockHandlers: Record<string, InvokeHandler> = {
     return null;
   },
   // 工作目录/磁盘相关命令在浏览器 mock 下无意义：返回"无工作目录"的同步结果
-  reconcile_workdir_scene: () => ({ action: "noWorkdir", scene: null, path: "", detail: "browser mock 无工作目录" }),
+  reconcile_workdir_scene: () => ({ action: "noWorkdir", scene: null, path: "", detail: i18n.t("services:browserPreviewBootstrap.detail_24") }),
   read_workdir_scene: () => null,
 };
 

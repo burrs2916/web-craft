@@ -9,6 +9,7 @@
  * 负载策略：顶层只 import 事件 API；注册表 + 管线在首个请求到达时才动态加载
  * （AI  Copilot 独立窗口等场景不为反推拖入 157 组件定义）。
  */
+import i18n from "../../core/i18n";
 import { useEffect, useRef } from "react";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 
@@ -41,7 +42,7 @@ export interface ReversePipelineDone {
 export function rootFromJobDir(jobDir: string): string {
   const marker = "/.webcraft/reverse/";
   const at = jobDir.lastIndexOf(marker);
-  if (at <= 0) throw new Error(`WC_REVERSE_JOB_DIR: 目录形态不是反推作业: ${jobDir}`);
+  if (at <= 0) throw new Error(i18n.t(`reverse:host.t_1`, { p0: jobDir }));
   return jobDir.slice(0, at);
 }
 
@@ -77,7 +78,7 @@ async function runRequest(req: ReversePipelineRequest): Promise<void> {
  * 基线作业账本不动——衔接线索由工具面以 LOG 行回写基线）。
  */
 async function runRegressionRequest(req: ReversePipelineRequest): Promise<void> {
-  if (!req.baselineJobId) throw new Error("WC_REVERSE_NO_BASELINE: kind=regression 请求缺 baselineJobId");
+  if (!req.baselineJobId) throw new Error(i18n.t("reverse:host.s_2"));
   const [{ createJobIo }, { runRegressionFiles }] = await Promise.all([import("./artifactIo"), import("./regression")]);
   const curIo = createJobIo(req.jobId, rootFromJobDir(req.jobDir));
   const baselineRoot = req.baselineJobDir ? rootFromJobDir(req.baselineJobDir) : rootFromJobDir(req.jobDir);
@@ -90,7 +91,7 @@ async function runRegressionRequest(req: ReversePipelineRequest): Promise<void> 
   await curIo.ledgerWrite({
     stage: "done",
     status: "done",
-    nextAction: `读 regression.md 裁决（基线=${req.baselineJobId}，severity=${reg.severity}）：structural 走 repair/重落库，content 编辑器改字段；一切落库由用户在向导确认`,
+    nextAction: i18n.t(`reverse:host.t_3`, { p0: req.baselineJobId, p1: reg.severity }),
     logLine: `regression-diff baseline=${req.baselineJobId} severity=${reg.severity} changes=${reg.changes.length} theme=${reg.theme.length}`,
   });
 }

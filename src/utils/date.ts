@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export function formatDate(date: Date | string | number, format: string = "YYYY-MM-DD"): string {
   const d = new Date(date);
   
@@ -29,13 +30,13 @@ export function formatRelativeTime(date: Date | string | number): string {
   const months = Math.floor(days / 30);
   const years = Math.floor(days / 365);
 
-  if (years > 0) return `${years}年前`;
-  if (months > 0) return `${months}个月前`;
-  if (days > 0) return `${days}天前`;
-  if (hours > 0) return `${hours}小时前`;
-  if (minutes > 0) return `${minutes}分钟前`;
-  if (seconds > 30) return "刚刚";
-  return "刚刚";
+  if (years > 0) return i18n.t(`utils:date.t_1`, { p0: years });
+  if (months > 0) return i18n.t(`utils:date.t_2`, { p0: months });
+  if (days > 0) return i18n.t(`utils:date.t_3`, { p0: days });
+  if (hours > 0) return i18n.t(`utils:date.t_4`, { p0: hours });
+  if (minutes > 0) return i18n.t(`utils:date.t_5`, { p0: minutes });
+  if (seconds > 30) return i18n.t("utils:date.s_6");
+  return i18n.t("utils:date.s_7");
 }
 
 export function isToday(date: Date | string | number): boolean {

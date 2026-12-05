@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 设备组态类型定义
  *
@@ -12,23 +13,23 @@
 export type DeviceCategory = "main" | "sub" | "sensor" | "auxiliary";
 
 export const DEVICE_CATEGORY_LABELS: Record<DeviceCategory, string> = {
-  main: "集控器",
-  sub: "分控器",
-  sensor: "传感器",
-  auxiliary: "辅助设备",
+  main: i18n.t("types:device.main_1"),
+  sub: i18n.t("types:device.sub_2"),
+  sensor: i18n.t("types:device.sensor_3"),
+  auxiliary: i18n.t("types:device.auxiliary_4"),
 };
 
 /** 传感器子类型 */
 export type SensorSubType = "wind_speed" | "wind_pressure" | "ch4" | "co" | "temperature" | "dust" | "unknown";
 
 export const SENSOR_SUBTYPE_LABELS: Record<SensorSubType, string> = {
-  wind_speed: "风速",
-  wind_pressure: "风压",
-  ch4: "甲烷",
-  co: "一氧化碳",
-  temperature: "温度",
-  dust: "粉尘",
-  unknown: "未知",
+  wind_speed: i18n.t("types:device.wind_speed_5"),
+  wind_pressure: i18n.t("types:device.wind_pressure_6"),
+  ch4: i18n.t("types:device.ch4_7"),
+  co: i18n.t("types:device.co_8"),
+  temperature: i18n.t("types:device.temperature_9"),
+  dust: i18n.t("types:device.dust_10"),
+  unknown: i18n.t("types:device.unknown_11"),
 };
 
 /** 报警传感器子类型（-Alarm- 系列产品细分，与协议 bitPosition 对应） */

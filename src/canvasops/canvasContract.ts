@@ -15,6 +15,7 @@
  * height. Never document an intended fix as if it were shipped.
  */
 
+import i18n from "../core/i18n";
 import type { CanvasConfig } from "../types/canvasConfig";
 
 // ───────────────── Runtime whitelist (gateCanvas consumes these) ─────────────────
@@ -40,39 +41,39 @@ export const CANVAS_MAX_H = 8640;
 
 export const CANVAS_FIELD_SEMANTICS: Record<(typeof CANVAS_TOP_KEYS)[number], string> = {
   width:
-    "设计稿宽度（px），不是浏览器窗口宽度。预览/发布时 .page 带 data-design-width=width，" +
-    "viewport fit 脚本以 window.innerWidth / width 计算缩放；组件坐标按这个宽度绝对定位。" +
-    "反推导入时会取采集视口宽度（常见 1440）。改它会整体改变所有组件的横向比例基准。",
+    i18n.t("canvasops:canvasContract.s_1") +
+    i18n.t("canvasops:canvasContract.s_2") +
+    i18n.t("canvasops:canvasContract.s_3"),
   height:
-    "编辑区设计稿高度（px），可自由增加：编辑区实际画布高 = max(height, 最底组件 bottom) + 底部留白，" +
-    "再乘 zoom 显示，它是可增长的工作区底板，不是浏览器视口高度。" +
-    "2026-11-14 起两端口径已分开：contain 下它仍是 .page 的固定 min-height（等比塞进视口，存量场景零变化）；" +
-    "width-fill 下 codegen 只写 min-height:0，实际页面高由 buildViewportFitScript 按 scrollHeight + 视口/scale 复算，" +
-    "data-design-height 退化为元数据 —— 在编辑区加高 height 不再撑长浏览器文档，也不再产生底部空白。",
+    i18n.t("canvasops:canvasContract.s_4") +
+    i18n.t("canvasops:canvasContract.s_5") +
+    i18n.t("canvasops:canvasContract.s_6") +
+    i18n.t("canvasops:canvasContract.s_7") +
+    i18n.t("canvasops:canvasContract.s_8"),
   minHeight:
-    `内容不足时编辑区画布保持的最小高度（px，区间 ${CANVAS_MIN_H}~${CANVAS_MAX_H}）。` +
-    "属性面板文案「模拟真实网页的首屏高度」；它只在编辑区生效，不参与发布端 .page 的 min-height。" +
-    "越界值会被 gateCanvas 逐名拒收，不会静默夹值。",
+    i18n.t(`canvasops:canvasContract.t_9`, { p0: CANVAS_MIN_H, p1: CANVAS_MAX_H }) +
+    i18n.t("canvasops:canvasContract.s_10") +
+    i18n.t("canvasops:canvasContract.s_11"),
   background:
-    "画布背景对象。type 决定渲染分支：solid 用 color；gradient 用 gradient.direction + gradient.colors（必须恰好 2 色）；" +
-    "image 用 imageUrl + imageFit；video 用 videoUrl + videoAutoplay/videoMuted/videoLoop。" +
-    "背景 CSS 同时落到 body（buildViewportFitScript 的 bodyBackground），因此视口比例与画布不同时外露区域同色。" +
-    "完整配方见 canvas_get 回包的 backgroundGuide。",
+    i18n.t("canvasops:canvasContract.s_12") +
+    i18n.t("canvasops:canvasContract.s_13") +
+    i18n.t("canvasops:canvasContract.s_14") +
+    i18n.t("canvasops:canvasContract.s_15"),
   padding:
-    "画布内边距 {top,right,bottom,left}（px）。发布端写成 .page 的 padding；" +
-    "反推导入站点一律置 0，因为采集到的绝对坐标已经含了外边距。",
+    i18n.t("canvasops:canvasContract.s_16") +
+    i18n.t("canvasops:canvasContract.s_17"),
   fontFamily:
-    "全局默认字体栈字符串，发布端落到 body/CSS 变量。反推导入时取源站 theme.type.fontSans。",
+    i18n.t("canvasops:canvasContract.s_18"),
   maxWidth:
-    "内容区最大宽度约束（px），null = 跟随画布宽度。用于宽屏限宽，不改变 width 这个坐标基准。",
+    i18n.t("canvasops:canvasContract.s_19"),
   metadata:
-    "页面 SEO 元数据 {title, description, keywords: string[], favicon}。" +
-    "反推导入时从被采集页的 meta 取真值；空串/空数组表示源站没写，不要编造。",
+    i18n.t("canvasops:canvasContract.s_20") +
+    i18n.t("canvasops:canvasContract.s_21"),
   fitMode:
-    "站点呈现模式。contain（缺省/undefined）= 等比塞进视口、居中、禁滚动，老场景字节级零变化；" +
-    "width-fill = 按宽铺满 + 纵向滚动的长页文档流，反推导入站点由 materialize 显式设置。" +
-    "contain 用 scale=min(vw/dw, vh/dh)，width-fill 用 scale=vw/dw 并复算页面高。" +
-    "fitMode 只认这两个字面量，脏值不落键。",
+    i18n.t("canvasops:canvasContract.s_22") +
+    i18n.t("canvasops:canvasContract.s_23") +
+    i18n.t("canvasops:canvasContract.s_24") +
+    i18n.t("canvasops:canvasContract.s_25"),
 };
 
 // ───────────────── Background recipes ─────────────────
@@ -89,25 +90,25 @@ export const CANVAS_BG_GUIDE: CanvasBackgroundRecipe[] = [
     type: "solid",
     required: ["color"],
     example: { type: "solid", color: "#100c06" },
-    note: "纯色。color 接受 #rgb/#rrggbb/rgb()/rgba()/hsl() 等 CSS 颜色；不要传 backgroundOpacity 这种不存在的键。",
+    note: i18n.t("canvasops:canvasContract.note_26"),
   },
   {
     type: "gradient",
-    required: ["gradient.direction", "gradient.colors (恰好 2 色)"],
+    required: ["gradient.direction", i18n.t("canvasops:canvasContract.s_27")],
     example: { type: "gradient", gradient: { direction: "to-bottom", colors: ["#1a1a2e", "#16213e"] } },
-    note: "线性/径向渐变。colors 必须恰好 2 个色值（渲染层限制，gateCanvas 会拒收其它长度）；direction 见 GRADIENT_DIRECTIONS。",
+    note: i18n.t("canvasops:canvasContract.note_28"),
   },
   {
     type: "image",
     required: ["imageUrl"],
     example: { type: "image", imageUrl: "https://example.com/bg.jpg", imageFit: "cover", color: "#000000" },
-    note: "图片背景。imageFit 只认 cover/contain/fill/none；color 是图片加载失败前的兜底底色。素材可先用 asset_import 落库再取 URL。",
+    note: i18n.t("canvasops:canvasContract.note_29"),
   },
   {
     type: "video",
     required: ["videoUrl"],
     example: { type: "video", videoUrl: "https://example.com/bg.mp4", videoAutoplay: true, videoMuted: true, videoLoop: true },
-    note: "视频背景。codegen 会额外包一层 overflow:hidden 容器并把内容提到 z-index:1；自动播放通常必须 videoMuted:true。",
+    note: i18n.t("canvasops:canvasContract.note_30"),
   },
 ];
 
@@ -115,39 +116,39 @@ export const CANVAS_BG_GUIDE: CanvasBackgroundRecipe[] = [
 
 export const CANVAS_RENDER_SEMANTICS = {
   editorCanvas:
-    "编辑区是设计工作区：canvasContentHeight = max(canvasConfig.height, 组件最底边) + CANVAS_BOTTOM_PADDING(0)，" +
-    "再按 zoom 缩放显示（src/editor/canvas/EditorCanvas/useCanvasScene.ts）。它可以随内容增长，与浏览器视口高度无关。",
+    i18n.t("canvasops:canvasContract.s_31") +
+    i18n.t("canvasops:canvasContract.s_32"),
   publishedPage:
-    "发布端 .page 固定 width=canvasConfig.width，并带 data-design-width / data-design-height" +
-    "（src/codegen/engine.ts）。min-height 按 fitMode 分流：contain = canvasConfig.height（历史行为），" +
-    "width-fill = 0（由脚本按真实内容复算）。预览与发布共用同一份 HTML，" +
-    "适配逻辑只有 buildViewportFitScript（src/codegen/viewport.ts），不存在「预览一套、发布一套」。",
+    i18n.t("canvasops:canvasContract.s_33") +
+    i18n.t("canvasops:canvasContract.s_34") +
+    i18n.t("canvasops:canvasContract.s_35") +
+    i18n.t("canvasops:canvasContract.s_36"),
   contain:
-    "scale = min(视口宽/设计宽, 视口高/设计高)；html/body 锁 100% + overflow:hidden，画布完整居中不滚动。" +
-    "视口比例 ≠ 画布比例时，画布外露区域由 body 背景兜底（与画布同色），视觉上表现为四周留白。",
+    i18n.t("canvasops:canvasContract.s_37") +
+    i18n.t("canvasops:canvasContract.s_38"),
   widthFill:
-    "scale = 视口宽/设计宽；先清空上一轮 style.height，页面高 = max(.page.scrollHeight, 视口高/scale) 后写回，长页纵向滚动。" +
-    "至少保证一屏（zoom 后布局高 = CSS 高 × scale）。反推导入站点走这个模式" +
-    "（src/reverse/mapper/materialize.ts 把内容累加高度写进 canvasConfig.height，并置 fitMode=width-fill，但 height 只作编辑区底板）。",
+    i18n.t("canvasops:canvasContract.s_39") +
+    i18n.t("canvasops:canvasContract.s_40") +
+    i18n.t("canvasops:canvasContract.s_41"),
   previewWindow:
-    "点击编辑器「预览」时窗口尺寸取 firstView.canvasConfig.width/height（src/editor/SceneEditor.tsx），" +
-    "再由 window.service.ts cap 到 1920×1080。窗口有标题栏，实际 innerHeight 小于传入的 height，" +
-    "所以「画布设计高」与「浏览器可见高」永远不相等，这是设计使然而非渲染 bug。",
+    i18n.t("canvasops:canvasContract.s_42") +
+    i18n.t("canvasops:canvasContract.s_43") +
+    i18n.t("canvasops:canvasContract.s_44"),
   heightDecoupling:
-    "曾有「一个 height 两种语义」冲突：编辑区可增长工作区底板 vs 浏览器文档固定 min-height，" +
-    "导致编辑区加高画布连带撑长发布页、底部出现无内容背景空白。2026-11-14 方案 B 已在 width-fill 落地解耦：" +
-    "产物 .page 只留 min-height:0，页面高由 buildViewportFitScript 按 scrollHeight 与视口/scale 复算；" +
-    "contain 仍按设计稿等比缩放（等比居中的明确设计，不是缺陷）。契约锁见 canvas-height-parity.test.ts。",
+    i18n.t("canvasops:canvasContract.s_45") +
+    i18n.t("canvasops:canvasContract.s_46") +
+    i18n.t("canvasops:canvasContract.s_47") +
+    i18n.t("canvasops:canvasContract.s_48"),
 } as const;
 
 export const CANVAS_NOTES = [
-  "canvas_set 是增量 patch：只写要改的键，未写的键保持原值；传 {} 等于 no-op。",
-  "参数既可写成 { canvas: {...} }，也可把字段直接摊在动作参数顶层（gateCanvas(args.canvas ?? args)）。",
-  "未知顶层键、非纯 JSON 值、越界 minHeight、非法 fitMode/background.type、非 2 色渐变都会被逐名拒收在 droppedKeys，不会静默改写。",
-  "回包 canvasConfig 是 setCanvasConfig 之后的落库真值，applied 列出真正生效的键；不要拿自己写入的值当结果。",
-  "布局前建议先 canvas_get 拿当前画布 + schema + backgroundGuide，再决定 width/height/background；宽度决定所有组件的坐标基准，改宽度前先想清楚。",
-  "width-fill 长页的浏览器页面高 = max(.page.scrollHeight, 视口高/scale)，由 fit 脚本复算，与编辑区 height 无关；在编辑区加高画布只是给自己留排版余量。contain 仍按设计稿等比缩放。",
-  "源站没有的背景/元数据必须显式置空或关闭，不要编造品牌色、标题或 favicon。",
+  i18n.t("canvasops:canvasContract.s_49"),
+  i18n.t("canvasops:canvasContract.s_50"),
+  i18n.t("canvasops:canvasContract.s_51"),
+  i18n.t("canvasops:canvasContract.s_52"),
+  i18n.t("canvasops:canvasContract.s_53"),
+  i18n.t("canvasops:canvasContract.s_54"),
+  i18n.t("canvasops:canvasContract.s_55"),
 ] as const;
 
 // ───────────────── Static JSON Schema (canvas_set.args.canvas) ─────────────────
@@ -160,8 +161,8 @@ const colorProp = (description: string) => ({
 export const CANVAS_ARG_SCHEMA: Record<string, unknown> = {
   type: "object",
   description:
-    "画布配置增量 patch。仅写要改的键；顶层不认识的键会被 gateCanvas 拒收并记入 droppedKeys。" +
-    "完整字段语义、背景配方与预览/发布宽高口径见 canvas_get 回包。",
+    i18n.t("canvasops:canvasContract.s_56") +
+    i18n.t("canvasops:canvasContract.s_57"),
   additionalProperties: false,
   properties: {
     width: {
@@ -187,47 +188,47 @@ export const CANVAS_ARG_SCHEMA: Record<string, unknown> = {
         type: {
           type: "string",
           enum: [...BG_TYPES],
-          description: "背景类型。solid / gradient / image / video；其它字面量会被拒收。",
+          description: i18n.t("canvasops:canvasContract.description_58"),
         },
-        color: colorProp("纯色值，也是图片/视频背景的兜底底色。例：#100c06 / rgba(16,12,6,0.8)。"),
+        color: colorProp(i18n.t("canvasops:canvasContract.s_59")),
         gradient: {
           type: "object",
-          description: "type=gradient 时生效。colors 必须恰好 2 个色值。",
+          description: i18n.t("canvasops:canvasContract.description_60"),
           properties: {
             direction: {
               type: "string",
               enum: [...GRADIENT_DIRECTIONS],
-              description: "渐变方向；radial 为径向渐变。",
+              description: i18n.t("canvasops:canvasContract.description_61"),
             },
             colors: {
               type: "array",
               minItems: 2,
               maxItems: 2,
               items: { type: "string" },
-              description: "恰好 2 个 CSS 色值，如 [\"#1a1a2e\",\"#16213e\"]。",
+              description: i18n.t("canvasops:canvasContract.description_62"),
             },
           },
         },
-        imageUrl: colorProp("type=image 时的图片地址（http/https/data: 或 asset_import 落库后的 URL）。"),
+        imageUrl: colorProp(i18n.t("canvasops:canvasContract.s_63")),
         imageFit: {
           type: "string",
           enum: [...IMAGE_FITS],
-          description: "图片填充方式 cover / contain / fill / none。",
+          description: i18n.t("canvasops:canvasContract.description_64"),
         },
-        videoUrl: colorProp("type=video 时的视频地址。"),
-        videoAutoplay: { type: "boolean", description: "视频自动播放。" },
-        videoMuted: { type: "boolean", description: "视频静音；自动播放通常需要 true。" },
-        videoLoop: { type: "boolean", description: "视频循环。" },
+        videoUrl: colorProp(i18n.t("canvasops:canvasContract.s_65")),
+        videoAutoplay: { type: "boolean", description: i18n.t("canvasops:canvasContract.description_66") },
+        videoMuted: { type: "boolean", description: i18n.t("canvasops:canvasContract.description_67") },
+        videoLoop: { type: "boolean", description: i18n.t("canvasops:canvasContract.description_68") },
       },
     },
     padding: {
       type: "object",
       description: CANVAS_FIELD_SEMANTICS.padding,
       properties: {
-        top: { type: "number", description: "上内边距 px" },
-        right: { type: "number", description: "右内边距 px" },
-        bottom: { type: "number", description: "下内边距 px" },
-        left: { type: "number", description: "左内边距 px" },
+        top: { type: "number", description: i18n.t("canvasops:canvasContract.description_69") },
+        right: { type: "number", description: i18n.t("canvasops:canvasContract.description_70") },
+        bottom: { type: "number", description: i18n.t("canvasops:canvasContract.description_71") },
+        left: { type: "number", description: i18n.t("canvasops:canvasContract.description_72") },
       },
     },
     fontFamily: {
@@ -243,7 +244,7 @@ export const CANVAS_ARG_SCHEMA: Record<string, unknown> = {
       type: "object",
       description: CANVAS_FIELD_SEMANTICS.metadata,
       properties: {
-        title: { type: "string", description: "页面标题" },
+        title: { type: "string", description: i18n.t("canvasops:canvasContract.description_73") },
         description: { type: "string", description: "meta description" },
         keywords: { type: "array", items: { type: "string" }, description: "meta keywords" },
         favicon: { type: "string", description: "favicon URL" },
@@ -273,7 +274,7 @@ export function buildCanvasGetPayload(
     backgroundGuide: CANVAS_BG_GUIDE,
     renderSemantics: CANVAS_RENDER_SEMANTICS,
     notes: [...CANVAS_NOTES],
-    hint: "布局前先读本回包：width 定坐标基准，background 按 backgroundGuide 选 type 配方，" +
-      "fitMode 决定预览/页面高度口径；只把要改的键交给 canvas_set。",
+    hint: i18n.t("canvasops:canvasContract.hint_74") +
+      i18n.t("canvasops:canvasContract.s_75"),
   };
 }

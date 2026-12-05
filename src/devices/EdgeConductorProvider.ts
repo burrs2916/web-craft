@@ -5,6 +5,7 @@
  * 支持 WebSocket 实时数据订阅和结构化命令下发。
  */
 
+import i18n from "../core/i18n";
 import type { DeviceProvider, CommandResult } from "../types/deviceProvider";
 import type { DeviceInstance, DeviceCategory, ProductDefinition, DeviceChangeEvent } from "../types/device";
 import type { DeviceAdapter } from "../types/deviceAdapter";
@@ -209,7 +210,7 @@ export class EdgeConductorProvider implements DeviceProvider {
             const wsProductCode = data.product_code ?? data.productCode;
             if (Number(wsProductCode) === 18024 && tagValues.alarm !== undefined) {
               if (tagValues.alarm === true) {
-                logger.warn("EdgeConductorProvider", "🚨 [SMOKE_ALARM_RECEIVED] 烟雾传感器触发告警!", {
+                logger.warn("EdgeConductorProvider", i18n.t("devices:EdgeConductorProvider.s_1"), {
                   deviceId,
                   productCode: wsProductCode,
                   alarm: tagValues.alarm,
@@ -217,7 +218,7 @@ export class EdgeConductorProvider implements DeviceProvider {
                   online: data.online,
                 });
               } else {
-                console.info("🚨 [SMOKE_ALARM_NORMAL] 烟雾传感器状态正常(未触发)", {
+                console.info(i18n.t("devices:EdgeConductorProvider.s_2"), {
                   deviceId,
                   productCode: wsProductCode,
                   alarm: tagValues.alarm,
@@ -225,7 +226,7 @@ export class EdgeConductorProvider implements DeviceProvider {
               }
             }
 
-            logger.warn("EdgeConductorProvider", "WS 收到 tag_values", {
+            logger.warn("EdgeConductorProvider", i18n.t("devices:EdgeConductorProvider.s_3"), {
               deviceId,
               keys: Object.keys(tagValues),
               hasWorkTimeSlots: !!tagValues.workTimeSlots,
@@ -282,16 +283,16 @@ export class EdgeConductorProvider implements DeviceProvider {
         }
       };
       this.ws.onopen = () => {
-        logger.warn("EdgeConductorProvider", "WS 已连接", { wsUrl });
+        logger.warn("EdgeConductorProvider", i18n.t("devices:EdgeConductorProvider.s_4"), { wsUrl });
       };
       this.ws.onclose = (ev) => {
         this.ws = null;
-        logger.warn("EdgeConductorProvider", "WS 已断开", { code: ev.code, reason: ev.reason });
+        logger.warn("EdgeConductorProvider", i18n.t("devices:EdgeConductorProvider.s_5"), { code: ev.code, reason: ev.reason });
         // 自动重连：3秒后尝试重新连接
         if (!this._destroyed) {
           setTimeout(() => {
             if (!this._destroyed && !this.ws) {
-              logger.warn("EdgeConductorProvider", "WS 自动重连", { wsUrl });
+              logger.warn("EdgeConductorProvider", i18n.t("devices:EdgeConductorProvider.s_6"), { wsUrl });
               this.ensureWebSocket();
             }
           }, 3000);

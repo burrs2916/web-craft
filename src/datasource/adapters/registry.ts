@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSourceAdapter } from "./types";
 import { HttpAdapter } from "./HttpAdapter";
 import { WebSocketAdapter } from "./WebSocketAdapter";
@@ -25,7 +26,7 @@ class AdapterRegistry {
     if (!adapter) {
       const factory = this.factories.get(type);
       if (!factory) {
-        throw new Error(`未注册的适配器类型: ${type}`);
+        throw new Error(i18n.t(`datasource:registry.t_1`, { p0: type }));
       }
       adapter = factory();
       this.adapters.set(type, adapter);

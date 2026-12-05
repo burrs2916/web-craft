@@ -11,6 +11,7 @@
  * 旧实现：仅在组件内本地 useState 记录，刷新即丢失
  * 新实现：全局 store + 内存限制 + 订阅写入
  */
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import { useDeviceStore } from "./deviceStore";
 import { settingsApi } from "../services/tauri";
@@ -337,7 +338,7 @@ export const useAlarmHistoryStore = create<AlarmHistoryState>((set, get) => ({
     // === 增强 P6-1：新报警触发系统通知 + 声音（仅 enter；偏好与节流已内置） ===
     if (record.type === "enter") {
       const deviceName = record.productName || record.productCode || record.deviceId;
-      fireSystemNotification("设备报警", `${deviceName} 触发报警`);
+      fireSystemNotification(i18n.t("store:alarmHistoryStore.s_2"), i18n.t(`store:alarmHistoryStore.t_1`, { p0: deviceName }));
       playAlarmBeep();
     }
   },

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
 import { localizeBackendError } from '../backendError';
@@ -26,7 +27,7 @@ export async function openSiteOpsWindow(opts: OpenSiteOpsOptions): Promise<Webvi
   if (opts.siteName) params.set('siteName', opts.siteName);
   if (opts.tab) params.set('tab', opts.tab);
 
-  const title = opts.siteName ? `${opts.siteName} · 运维中心` : '运维中心';
+  const title = opts.siteName ? i18n.t(`core:window.service.t_1`, { p0: opts.siteName }) : i18n.t("core:window.service.s_2");
 
   const webview = new WebviewWindow(key, {
     url: `/#/site-ops?${params.toString()}`,
@@ -347,7 +348,7 @@ export async function openAiEditorWindow(opts: OpenAiEditorOptions): Promise<Web
   params.set('sceneId', opts.sceneId);
   if (opts.sceneName) params.set('sceneName', opts.sceneName);
 
-  const title = opts.sceneName ? `AI 编辑器 — ${opts.sceneName}` : 'AI 编辑器';
+  const title = opts.sceneName ? i18n.t(`core:window.service.t_3`, { p0: opts.sceneName }) : i18n.t("core:window.service.s_4");
 
   const webview = new WebviewWindow(key, {
     url: `/#/ai-editor?${params.toString()}`,
@@ -428,7 +429,7 @@ export async function openPreviewWindow(opts: OpenPreviewWindowOptions): Promise
 
   const w = Math.min(opts.width ?? 1920, 1920);
   const h = Math.min(opts.height ?? 1080, 1080);
-  const title = opts.sceneName ? `预览 — ${opts.sceneName}` : '网站预览';
+  const title = opts.sceneName ? i18n.t(`core:window.service.t_5`, { p0: opts.sceneName }) : i18n.t("core:window.service.s_6");
 
   const webview = new WebviewWindow(key, {
     url,
@@ -510,7 +511,7 @@ export async function openReverseStudioWindow(opts?: OpenReverseStudioOptions): 
 
   const webview = new WebviewWindow(key, {
     url,
-    title: '参考项目与工作目录',
+    title: i18n.t("core:window.service.title_7"),
     width: 760,
     height: 720,
     minWidth: 620,

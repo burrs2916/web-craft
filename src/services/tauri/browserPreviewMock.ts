@@ -7,6 +7,7 @@
  * 开关：URL 带 `?mock=1`（记入 sessionStorage，后续跳转免带参）且不在 Tauri 环境
  * 时启用；生产构建与 Tauri 窗口内完全不走这里。数据是静态假数据，只为撑起布局。
  */
+import i18n from "../../core/i18n";
 import type { SiteSummary } from '../../proto/cms';
 import type { ConnectionConfig } from '../../proto/connection';
 
@@ -16,14 +17,14 @@ const HOUR = 3600 * 1000;
 export const mockConnections: ConnectionConfig[] = [
   {
     id: 'conn-demo-1',
-    name: '腾讯云服务器',
+    name: i18n.t("services:browserPreviewMock.name_1"),
     connection_type: 'ssh',
     config_json: JSON.stringify({ host: '129.204.100.12', port: 22, username: 'root', auth_method: 'password' }),
     created_at: NOW - 30 * 24 * HOUR,
   },
   {
     id: 'conn-demo-2',
-    name: '阿里云备用机',
+    name: i18n.t("services:browserPreviewMock.name_2"),
     connection_type: 'ssh',
     config_json: JSON.stringify({ host: '47.98.20.66', port: 22, username: 'deploy', auth_method: 'password' }),
     created_at: NOW - 10 * 24 * HOUR,
@@ -34,7 +35,7 @@ export const mockSite: Record<string, unknown> = {
   id: 'site-demo-1',
   name: 'burrs-web',
   domain: 'burrs.cloud',
-  local_workdir: '/Volumes/HPFX900固态盘/web_test/burrs-web',
+  local_workdir: i18n.t("services:browserPreviewMock.local_workdir_3"),
   connection_id: 'conn-demo-1',
   deploy_config_json: JSON.stringify({ remote_path: '/var/www/burrs' }),
   build_config_json: '{}',
@@ -82,8 +83,8 @@ export const mockSiteList: SiteSummary[] = [
 export const mockScripts = [
   {
     id: 'ops-web-env-check',
-    name: '环境体检',
-    description: '检测 Nginx / Node / 磁盘 / 证书等运行环境',
+    name: i18n.t("services:browserPreviewMock.name_4"),
+    description: i18n.t("services:browserPreviewMock.description_5"),
     category: 'web',
     danger_level: 'safe',
     enabled: true,
@@ -94,13 +95,13 @@ export const mockScripts = [
   },
   {
     id: 'ops-nginx-reload',
-    name: 'Nginx 重载',
-    description: '重载 Nginx 配置',
+    name: i18n.t("services:browserPreviewMock.name_6"),
+    description: i18n.t("services:browserPreviewMock.description_7"),
     category: 'web',
     danger_level: 'danger',
     enabled: true,
     parameters: [
-      { name: 'domain', label: '域名', kind: 'text', required: true, defaultValue: 'burrs.cloud', options: [] },
+      { name: 'domain', label: i18n.t("services:browserPreviewMock.label_8"), kind: 'text', required: true, defaultValue: 'burrs.cloud', options: [] },
     ],
     script_content: 'echo ok',
     created_at: NOW - 20 * 24 * HOUR,
@@ -108,8 +109,8 @@ export const mockScripts = [
   },
   {
     id: 'ops-disk-clean',
-    name: '磁盘清理',
-    description: '清理日志与构建缓存',
+    name: i18n.t("services:browserPreviewMock.name_9"),
+    description: i18n.t("services:browserPreviewMock.description_10"),
     category: 'ops',
     danger_level: 'warning',
     enabled: false,
@@ -125,10 +126,10 @@ export const mockScriptRuns = Array.from({ length: 8 }, (_, i) => ({
   scriptId: mockScripts[i % mockScripts.length]!.id,
   scriptName: mockScripts[i % mockScripts.length]!.name,
   connectionId: 'conn-demo-1',
-  connectionName: '腾讯云服务器',
+  connectionName: i18n.t("services:browserPreviewMock.connectionName_11"),
   paramsJson: i % 3 === 0 ? JSON.stringify({ domain: 'burrs.cloud' }) : '{}',
   commandRendered: 'bash /opt/webcraft/scripts/env-check.sh --domain burrs.cloud',
-  stdout: i % 4 === 3 ? '' : 'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnode v20.11.1\n磁盘占用 42%',
+  stdout: i % 4 === 3 ? '' : i18n.t("services:browserPreviewMock.s_12"),
   stderr: i % 4 === 3 ? 'permission denied: /var/log/nginx/access.log' : '',
   merged: false,
   exitCode: i % 4 === 3 ? 1 : 0,
@@ -139,9 +140,9 @@ export const mockScriptRuns = Array.from({ length: 8 }, (_, i) => ({
 }));
 
 export const mockTasks = [
-  { id: 'task-demo-1', name: '每日部署 burrs-web' },
-  { id: 'task-demo-2', name: '数据库备份' },
-  { id: 'task-demo-3', name: '证书续期检查' },
+  { id: 'task-demo-1', name: i18n.t("services:browserPreviewMock.name_13") },
+  { id: 'task-demo-2', name: i18n.t("services:browserPreviewMock.name_14") },
+  { id: 'task-demo-3', name: i18n.t("services:browserPreviewMock.name_15") },
 ];
 
 export const mockTaskRuns = Array.from({ length: 10 }, (_, i) => ({
@@ -161,10 +162,10 @@ export const mockTaskRuns = Array.from({ length: 10 }, (_, i) => ({
 export const mockTaskRunDetail = (runId: string) => ({
   run: mockTaskRuns.find((r) => r.id === runId) ?? mockTaskRuns[0],
   steps: [
-    { id: 'step-1', run_id: runId, step_index: 0, step_id: 's1', step_type: 'remote_exec', command_rendered: '[腾讯云服务器] git pull origin main', status: 'success', exit_code: 0, started_at: 0, finished_at: 3000, output: 'git pull origin main\nAlready up to date.' },
-    { id: 'step-2', run_id: runId, step_index: 1, step_id: 's2', step_type: 'remote_exec', command_rendered: '[腾讯云服务器] npm ci --production', status: 'success', exit_code: 0, started_at: 3000, finished_at: 30000, output: 'npm ci\nadded 1240 packages' },
-    { id: 'step-3', run_id: runId, step_index: 2, step_id: 's3', step_type: 'local_shell', command_rendered: '[本地] npm run build', status: 'success', exit_code: 0, started_at: 30000, finished_at: 65000, output: 'vite build\n✓ built in 14.6s' },
-    { id: 'step-4', run_id: runId, step_index: 3, step_id: 's4', step_type: 'remote_exec', command_rendered: '[腾讯云服务器] rsync -az dist/ /var/www/burrs', status: mockTaskRuns.find((r) => r.id === runId)?.status === 'failed' ? 'failed' : 'success', exit_code: 0, started_at: 65000, finished_at: 80000, output: 'rsync -az dist/ root@129.204.100.12:/var/www/burrs' },
+    { id: 'step-1', run_id: runId, step_index: 0, step_id: 's1', step_type: 'remote_exec', command_rendered: i18n.t("services:browserPreviewMock.command_rendered_16"), status: 'success', exit_code: 0, started_at: 0, finished_at: 3000, output: 'git pull origin main\nAlready up to date.' },
+    { id: 'step-2', run_id: runId, step_index: 1, step_id: 's2', step_type: 'remote_exec', command_rendered: i18n.t("services:browserPreviewMock.command_rendered_17"), status: 'success', exit_code: 0, started_at: 3000, finished_at: 30000, output: 'npm ci\nadded 1240 packages' },
+    { id: 'step-3', run_id: runId, step_index: 2, step_id: 's3', step_type: 'local_shell', command_rendered: i18n.t("services:browserPreviewMock.command_rendered_18"), status: 'success', exit_code: 0, started_at: 30000, finished_at: 65000, output: 'vite build\n✓ built in 14.6s' },
+    { id: 'step-4', run_id: runId, step_index: 3, step_id: 's4', step_type: 'remote_exec', command_rendered: i18n.t("services:browserPreviewMock.command_rendered_19"), status: mockTaskRuns.find((r) => r.id === runId)?.status === 'failed' ? 'failed' : 'success', exit_code: 0, started_at: 65000, finished_at: 80000, output: 'rsync -az dist/ root@129.204.100.12:/var/www/burrs' },
   ],
 });
 

@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { EditorState, EditorActions } from "../types";
 import type { EditorSet, EditorGet } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
@@ -41,7 +42,7 @@ export function createClipboardActions(set: EditorSet, get: EditorGet): Pick<Edi
     const newComps: SceneComponent[] = state.clipboard.map((c: SceneComponent) => ({
       ...JSON.parse(JSON.stringify(c)),
       id: idMap.get(c.id)!,
-      name: `${c.name} (副本)`,
+      name: i18n.t(`store:clipboard.t_1`, { p0: c.name }),
       transform: {
         ...c.transform,
         x: c.transform.x + 20,

@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import { useState } from 'react';
 import {
   Box, IconButton, Typography, Chip, Tooltip, Menu,
@@ -129,7 +130,7 @@ export function AgentChatHeader({
           const activeModelId = effectiveConversationModel(conv?.metadata, agent?.modelId, models.map((m) => m.id));
           return (
             <FormControl size="small" sx={{ width: 118, flexShrink: 0 }}>
-              <Tooltip title={conv ? (override ? '本会话已切换模型（不影响助手默认）' : '为本会话切换模型（不影响助手默认）') : '先有会话才能切换模型'}>
+              <Tooltip title={conv ? (override ? i18n.t("features:AgentChatHeader.s_1") : i18n.t("features:AgentChatHeader.s_2")) : i18n.t("features:AgentChatHeader.s_3")}>
                 <Box>
                   <Select
                     value={activeModelId || ''}
@@ -149,7 +150,7 @@ export function AgentChatHeader({
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
                           <Typography variant="caption" sx={{ fontSize: 10, color: 'text.secondary', flexShrink: 0 }}>AI</Typography>
                           {autoSwitch && (
-                            <Tooltip title={`原模型「${models.find((x) => x.id === rt!.fromModel)?.name ?? rt!.fromModel}」不可用，已自动切换。选「跟随助手」可撤销。`}>
+                            <Tooltip title={i18n.t(`features:AgentChatHeader.t_4`, { p0: models.find((x) => x.id === rt!.fromModel)?.name ?? rt!.fromModel })}>
                               <Box component="span" sx={{ fontSize: 10, color: '#FF9800', fontWeight: 700 }}>⚡</Box>
                             </Tooltip>
                           )}
@@ -169,7 +170,7 @@ export function AgentChatHeader({
                   >
                     <MenuItem value="__agent__" sx={{ fontSize: 12 }}>
                       <Typography variant="caption" sx={{ fontStyle: 'italic' }}>
-                        跟随助手{agent ? `（${models.find((m) => m.id === agent.modelId)?.name || '默认'}）` : ''}
+                        跟随助手{agent ? i18n.t(`features:AgentChatHeader.t_6`, { p0: models.find((m) => m.id === agent.modelId)?.name || i18n.t('features:AgentChatHeader.s_5') }) : ''}
                       </Typography>
                     </MenuItem>
                     {models.map((m) => {
@@ -213,7 +214,7 @@ export function AgentChatHeader({
         {hideConversationBar && (
           /* 刀 84：工作台把 chips 条收掉后，"记忆"从这扇门回来 —— 只列当前助手的最近会话，
              一条 = 一段工作现场，点开即续。 */
-          <Tooltip title="历史会话（接着上次的工作继续）">
+          <Tooltip title={i18n.t("features:AgentChatHeader.s_7")}>
             <IconButton size="small" onClick={(e) => setHistoryAnchor(e.currentTarget)}>
               <ClockCounterClockwise size={15} />
             </IconButton>
@@ -226,10 +227,10 @@ export function AgentChatHeader({
           slotProps={{ paper: { sx: { minWidth: 250, maxHeight: 380 } } }}
         >
           <Box sx={{ px: 1.5, py: 0.75 }}>
-            <Typography variant="overline" color="text.secondary">最近会话</Typography>
+            <Typography variant="overline" color="text.secondary">{i18n.t("features:AgentChatHeader.s_8")}</Typography>
           </Box>
           {conversations.length === 0 && (
-            <Box sx={{ px: 1.5, pb: 1 }}><Typography variant="caption" color="text.disabled">还没有会话 —— 开工后这里会攒下工作记忆。</Typography></Box>
+            <Box sx={{ px: 1.5, pb: 1 }}><Typography variant="caption" color="text.disabled">{i18n.t("features:AgentChatHeader.s_9")}</Typography></Box>
           )}
           {[...conversations]
             .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')))
@@ -249,13 +250,13 @@ export function AgentChatHeader({
                 >
                   <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', flexShrink: 0, bgcolor: active ? 'primary.main' : 'transparent' }} />
                   <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {c.title || '未命名会话'}
+                    {c.title || i18n.t("features:AgentChatHeader.s_10")}
                   </Box>
                   {canDelete && (
                     <IconButton
                       size="small"
-                      aria-label={`删除会话 ${c.title || '未命名会话'}`}
-                      title="删除会话"
+                      aria-label={i18n.t(`features:AgentChatHeader.t_12`, { p0: c.title || i18n.t('features:AgentChatHeader.s_11') })}
+                      title={i18n.t("features:AgentChatHeader.s_13")}
                       onClick={(e) => {
                         e.stopPropagation();
                         setHistoryAnchor(null);
@@ -314,7 +315,7 @@ export function AgentChatHeader({
               ))}
             </Box>
           </Box>
-          <Tooltip title="清理旧会话（保留最近 20 个）">
+          <Tooltip title={i18n.t("features:AgentChatHeader.s_14")}>
             <IconButton
               size="small"
               onClick={onCleanupConversations}

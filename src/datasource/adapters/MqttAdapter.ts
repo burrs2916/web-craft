@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSource, DataSourceStatus } from "../../types/dataSource";
 import type { DataSourceAdapter, AdapterFetchResult, AdapterConnectOptions, FetchRequestConfig } from "./types";
 import type { MqttSubscription, MqttPublishOptions, QoS } from "../../types/mqtt";
@@ -63,7 +64,7 @@ export class MqttAdapter implements DataSourceAdapter {
 
     const config = ds.connection.mqtt;
     if (!config) {
-      options.onStatusChange("error", "MQTT 未配置连接参数");
+      options.onStatusChange("error", i18n.t("datasource:MqttAdapter.s_1"));
       return;
     }
 
@@ -87,7 +88,7 @@ export class MqttAdapter implements DataSourceAdapter {
           try {
             await mqttApi.subscribe(ds.id, topic, qos);
           } catch (e) {
-            console.error(`[MqttAdapter] 订阅 ${topic} 失败:`, e);
+            console.error(i18n.t(`datasource:MqttAdapter.t_2`, { p0: topic }), e);
           }
         }
       } else {
@@ -95,7 +96,7 @@ export class MqttAdapter implements DataSourceAdapter {
         this.connectionStatus[ds.id] = "error";
       }
     } catch (error) {
-      options.onStatusChange("error", error instanceof Error ? error.message : "MQTT 连接失败");
+      options.onStatusChange("error", error instanceof Error ? error.message: i18n.t("datasource:MqttAdapter.message_3"));
       this.connectionStatus[ds.id] = "error";
     }
   }
@@ -118,7 +119,7 @@ export class MqttAdapter implements DataSourceAdapter {
     try {
       await mqttApi.subscribe(dsId, topic, qos);
     } catch (e) {
-      console.error(`[MqttAdapter] 订阅 ${topic} 失败:`, e);
+      console.error(i18n.t(`datasource:MqttAdapter.t_4`, { p0: topic }), e);
     }
   }
 
@@ -129,7 +130,7 @@ export class MqttAdapter implements DataSourceAdapter {
     try {
       await mqttApi.unsubscribe(dsId, topic);
     } catch (e) {
-      console.error(`[MqttAdapter] 取消订阅 ${topic} 失败:`, e);
+      console.error(i18n.t(`datasource:MqttAdapter.t_5`, { p0: topic }), e);
     }
   }
 
@@ -146,7 +147,7 @@ export class MqttAdapter implements DataSourceAdapter {
   }
 
   async fetch(_config: FetchRequestConfig): Promise<AdapterFetchResult> {
-    throw new Error("MQTT 不支持主动 fetch，请使用 connect 订阅数据");
+    throw new Error(i18n.t("datasource:MqttAdapter.s_6"));
   }
 
   isConnected(dsId: string): boolean {

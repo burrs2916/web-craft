@@ -16,6 +16,7 @@
  *     交付物里的注入面。⇒ 值/键/targetProperty/sourceId 全部做字符级拒收，而不是"存下来再说"。
  */
 
+import i18n from "../core/i18n";
 import { formatCSSValue } from "../shared/cssValue";
 
 /** 件级样式能挂的三种落点（desktop = 基线；tablet/mobile = 响应式覆盖） */
@@ -28,17 +29,17 @@ export type StyleBreakpoint = (typeof STYLE_BREAKPOINTS)[number];
  * 所以拒收并指路，不让 AI 写出"画布一个样、产物另一个样"的半成品。
  */
 export const LAYOUT_OWNED_STYLE_KEYS: Record<string, string> = {
-  position: "位置由 transform.x/y 驱动（画布 translate、产物 left/top 两套语义）：用 component_update {transform:{x,y}}",
-  left: "同上：用 component_update {transform:{x,y}}",
-  top: "同上：用 component_update {transform:{x,y}}",
-  right: "同上：用 component_update {transform:{x,y}}",
-  bottom: "同上：用 component_update {transform:{x,y}}",
-  width: "宽度是几何事实（图层面板/对齐/批量几何都读它）：用 component_update {transform:{width}}",
-  height: "高度是几何事实：用 component_update {transform:{height}}",
-  transform: "几何走 component_update {transform:{...}}；件级 transform 会盖掉画布的 translate，件会瞬移到原点",
-  zIndex: "层序是独立字段：用 component_update {zIndex}",
-  display: "显隐是独立字段：用 component_update {visible:false}（产物端会输出 display:none）",
-  visibility: "显隐走 component_update {visible:false}；件级 visibility 不进装配账，会骗过 overview 的计数",
+  position: i18n.t("canvasops:componentStyleGate.position_1"),
+  left: i18n.t("canvasops:componentStyleGate.left_2"),
+  top: i18n.t("canvasops:componentStyleGate.top_3"),
+  right: i18n.t("canvasops:componentStyleGate.right_4"),
+  bottom: i18n.t("canvasops:componentStyleGate.bottom_5"),
+  width: i18n.t("canvasops:componentStyleGate.width_6"),
+  height: i18n.t("canvasops:componentStyleGate.height_7"),
+  transform: i18n.t("canvasops:componentStyleGate.transform_8"),
+  zIndex: i18n.t("canvasops:componentStyleGate.zIndex_9"),
+  display: i18n.t("canvasops:componentStyleGate.display_10"),
+  visibility: i18n.t("canvasops:componentStyleGate.visibility_11"),
 };
 
 /**
@@ -46,11 +47,11 @@ export const LAYOUT_OWNED_STYLE_KEYS: Record<string, string> = {
  * 而产物端没有这些语义。放开 = 制造"编辑态看不见、产物里却有"的差异，因此一并拒收。
  */
 export const CHROME_OWNED_STYLE_KEYS: Record<string, string> = {
-  outline: "画布的选择框属于编辑器，不允许被件级样式抹掉",
-  outlineOffset: "同上（编辑器 chrome）",
-  cursor: "指针形态由编辑器按可交互性计算（resolveInteractivity），产物端也跟着交互语义走；件级 cursor 两端都落不了地",
-  userSelect: "编辑态禁止选中文本（拖拽/框选依赖它），不接受件级样式覆盖",
-  pointerEvents: "指针穿透由画布与发布端各自按交互规则决定（layout.ts 恒 auto），件级写它会破坏点击",
+  outline: i18n.t("canvasops:componentStyleGate.outline_12"),
+  outlineOffset: i18n.t("canvasops:componentStyleGate.outlineOffset_13"),
+  cursor: i18n.t("canvasops:componentStyleGate.cursor_14"),
+  userSelect: i18n.t("canvasops:componentStyleGate.userSelect_15"),
+  pointerEvents: i18n.t("canvasops:componentStyleGate.pointerEvents_16"),
 };
 
 /** camelCase 化的 CSS 属性键（库里只存 camelCase：React 只认它，产物端 camelToKebab 由它反推） */
@@ -93,18 +94,18 @@ export function gateStyleWrite(raw: unknown): StyleGateResult {
   const errors: string[] = [];
 
   if (raw === undefined || raw === null) {
-    errors.push("component_style_set 需要 {style:{...}}；要清空整段样式请对每一枚键发 null（删除是显式动作，不用空包表示）");
+    errors.push(i18n.t("canvasops:componentStyleGate.s_17"));
     return { accepted, removals, droppedKeys, errors };
   }
   if (typeof raw !== "object" || Array.isArray(raw)) {
-    errors.push("style 必须是对象（CSS 属性名 → 值）");
+    errors.push(i18n.t("canvasops:componentStyleGate.s_18"));
     return { accepted, removals, droppedKeys, errors };
   }
 
   for (const [rawKey, value] of Object.entries(raw as Record<string, unknown>)) {
     const key = normalizeStyleKey(rawKey);
     if (!STYLE_KEY_SHAPE.test(key)) {
-      droppedKeys.push({ key: rawKey, reason: "键名只认 CSS 属性名（camelCase 或 kebab-case 皆可，会归一成 camelCase）；CSS 变量与 :hover 这类选择器本动作不开" });
+      droppedKeys.push({ key: rawKey, reason: i18n.t("canvasops:componentStyleGate.reason_19") });
       continue;
     }
     if (LAYOUT_OWNED_STYLE_KEYS[key]) {
@@ -120,21 +121,21 @@ export function gateStyleWrite(raw: unknown): StyleGateResult {
       continue;
     }
     if (typeof value === "boolean" || typeof value === "object") {
-      droppedKeys.push({ key: rawKey, reason: "值只认字符串或数字（boolean/对象/数组在 CSS 里没有对应语义）" });
+      droppedKeys.push({ key: rawKey, reason: i18n.t("canvasops:componentStyleGate.reason_20") });
       continue;
     }
     if (typeof value === "number" && !Number.isFinite(value)) {
-      droppedKeys.push({ key: rawKey, reason: "数值不是有限数" });
+      droppedKeys.push({ key: rawKey, reason: i18n.t("canvasops:componentStyleGate.reason_21") });
       continue;
     }
     if (typeof value === "string" && value.trim() === "") {
       // 产物端 styleRecordToCSS 会跳过空串（画布也会），存下来 = 写了一条"看起来生效其实不存在"的声明
-      droppedKeys.push({ key: rawKey, reason: "空串会被两端一起丢掉（等于没写）。要删除这条声明请把值发成 null" });
+      droppedKeys.push({ key: rawKey, reason: i18n.t("canvasops:componentStyleGate.reason_22") });
       continue;
     }
     const text = formatCSSValue(key, value);
     if (UNSAFE_VALUE_CHARS.test(text) || UNSAFE_VALUE_PATTERNS.some((re) => re.test(text))) {
-      droppedKeys.push({ key: rawKey, reason: "值里有会拆掉 style 声明或构成脚本的字符（< > \" ' \\ { } ; / javascript: / expression( / @import），已拒收；渐变与颜色用括号逗号即可" });
+      droppedKeys.push({ key: rawKey, reason: i18n.t("canvasops:componentStyleGate.reason_23") });
       continue;
     }
     accepted[key] = text;
@@ -190,7 +191,7 @@ export function gateBindingWrite(raw: unknown): BindingGateResult {
   const errors: string[] = [];
   const normalized: string[] = [];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { errors: ["绑定必须是对象 {sourceId, field, targetProperty, type?}"], normalized };
+    return { errors: [i18n.t("canvasops:componentStyleGate.s_25")], normalized };
   }
   const r = raw as Record<string, unknown>;
   const sourceId = typeof r.sourceId === "string" ? r.sourceId.trim() : "";
@@ -198,31 +199,31 @@ export function gateBindingWrite(raw: unknown): BindingGateResult {
   const targetProperty = typeof r.targetProperty === "string" ? r.targetProperty.trim() : "";
   const typeRaw = typeof r.type === "string" ? r.type.trim() : "value";
 
-  if (!sourceId) errors.push("sourceId 不能为空：绑定必须指向一个真实数据源（先 datasource_list 取 id，绝不用假 id 占位）");
-  if (!targetProperty) errors.push("targetProperty 不能为空：它决定取到的值落到哪（value 类走 textContent/value/src/config.*/属性，style 类走 style.xxx，visibility 类控制显隐）");
+  if (!sourceId) errors.push(i18n.t("canvasops:componentStyleGate.s_26"));
+  if (!targetProperty) errors.push(i18n.t("canvasops:componentStyleGate.s_27"));
   if (!(BINDING_TYPES as readonly string[]).includes(typeRaw)) {
-    errors.push(`type 只认 ${BINDING_TYPES.join("/")}，收到 "${typeRaw}"`);
+    errors.push(i18n.t(`canvasops:componentStyleGate.t_28`, { p0: BINDING_TYPES.join("/"), p1: typeRaw }));
   }
   const UNSAFE = /[<>"'\\;]/;
   if (UNSAFE.test(sourceId) || UNSAFE.test(targetProperty) || UNSAFE.test(field)) {
-    errors.push("sourceId/field/targetProperty 里不允许出现 < > \" ' \\ ; —— 这些值会进交付物的运行时脚本");
+    errors.push(i18n.t("canvasops:componentStyleGate.s_29"));
   }
   // 交付物里 value 类的兜底分支是 `el.setAttribute(targetProperty, value)`：
   // 一个 on* 键就是"数据驱动的脚本注入"，AI 门不开这条路。
   if (/^on[a-z]/i.test(targetProperty)) {
-    errors.push(`targetProperty "${targetProperty}" 是指名事件处理器，交付物里会被当成 attribute 写进 DOM ⇒ 拒收（交互请用 event_bind）`);
+    errors.push(i18n.t(`canvasops:componentStyleGate.t_30`, { p0: targetProperty }));
   }
   if (targetProperty === "innerHTML") {
-    errors.push("innerHTML 绑定会把接口值当 HTML 注入交付物 ⇒ AI 门不开这条路（需要富文本请落组件自身的 config 键）");
+    errors.push(i18n.t("canvasops:componentStyleGate.s_31"));
   }
   // 产物端 style 类分支是 `el.style[targetProperty.replace('style.','')]`：少了前缀就是"写一个空属性名"。
   let property = targetProperty;
   if (typeRaw === "style" && property && !property.startsWith("style.")) {
     property = `style.${property}`;
-    normalized.push(`type=style 的 targetProperty 需要 style. 前缀（产物端按它剥前缀取属性名），已自动补成 "${property}"`);
+    normalized.push(i18n.t(`canvasops:componentStyleGate.t_32`, { p0: property }));
   }
   if (typeRaw === "visibility" && property !== "visible") {
-    normalized.push(`visibility 类不看 targetProperty（产物端固定按值真假切 display），已按 "visible" 记账`);
+    normalized.push(i18n.t(`canvasops:componentStyleGate.t_33`));
     property = "visible";
   }
 
@@ -238,7 +239,7 @@ export function gateBindingWrite(raw: unknown): BindingGateResult {
   // 可执行 JS。AI 门不收：需要变形就在数据源侧把值处理好，或让人手在面板里写并自己负责。
   if (r.transform !== undefined && r.transform !== null && r.transform !== "") {
     return {
-      errors: ['transform 会被产物端当 JS 源码 new Function 执行 ⇒ AI 门不收这个字段（要变形请在数据源侧完成，或请用户在绑定面板里手写）'],
+      errors: [i18n.t("canvasops:componentStyleGate.s_34")],
       normalized,
     };
   }
@@ -298,7 +299,7 @@ export function removeMatchingBindings(
       ? String(b.id ?? "") === match.bindingId
       : String(b.targetProperty ?? "") === (match.targetProperty ?? "")
         && (!match.type || String(b.type ?? "") === match.type);
-    if (hit) removedIds.push(String(b.id ?? "(无 id)"));
+    if (hit) removedIds.push(String(b.id ?? i18n.t("canvasops:componentStyleGate.s_35")));
     return !hit;
   });
   return { next, removedIds };

@@ -29,7 +29,7 @@ export function createInitialState(): EditorState {
   clipboard: [] as SceneComponent[],
   eventBindings: [] as EventBinding[],
   previewMode: false,
-  views: [{ id: "default", name: "默认视图", components: [], layers: [], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }],
+  views: [{ id: "default", name: i18n.t("store:initialState.name_1"), components: [], layers: [], canvasConfig: deepClone(DEFAULT_CANVAS_CONFIG), viewport: deepClone(DEFAULT_VIEWPORT), eventBindings: [] }],
   activeViewId: "default",
   globalComponents: [],
   activeBreakpoint: "desktop" as BreakpointId,
@@ -60,7 +60,7 @@ export function createInitialState(): EditorState {
         const existing = JSON.parse(localStorage.getItem(key) || "{}");
         existing[name] = {
           label: name,
-          description: `自定义预设（${new Date().toLocaleDateString()}）`,
+          description: i18n.t(`store:initialState.t_2`, { p0: new Date().toLocaleDateString() }),
           config: savedConfig,
         };
         localStorage.setItem(key, JSON.stringify(existing));

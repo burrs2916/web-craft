@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 
 /**
@@ -126,8 +127,8 @@ const defaultConfig: WebsiteAuthConfig = {
     { sourcePath: "user", targetKey: "user", saveToCache: false },
   ],
   authParams: [
-    { id: "param_username", key: "username", label: "用户名", value: "", location: "body", required: true, isSecret: false },
-    { id: "param_password", key: "password", label: "密码", value: "", location: "body", required: true, isSecret: true },
+    { id: "param_username", key: "username", label: i18n.t("store:websiteAuthStore.label_1"), value: "", location: "body", required: true, isSecret: false },
+    { id: "param_password", key: "password", label: i18n.t("store:websiteAuthStore.label_2"), value: "", location: "body", required: true, isSecret: true },
   ],
   userDisplayConfig: [
     { cacheKey: "username", displayType: "name" },

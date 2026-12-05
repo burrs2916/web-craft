@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import { settingsApi } from "../services/tauri";
 
@@ -39,7 +40,7 @@ interface ThemeState {
 
 const _persist = (config: ThemeConfig) => {
   settingsApi.set(THEME_SETTINGS_KEY, JSON.stringify(config)).catch((err) => {
-    console.error("[ThemeStore] 持久化失败:", err);
+    console.error(i18n.t("store:themeStore.s_1"), err);
   });
 };
 
@@ -66,7 +67,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         set({ initialized: true });
       }
     } catch (error) {
-      console.error("[ThemeStore] 从后端加载主题配置失败:", error);
+      console.error(i18n.t("store:themeStore.s_2"), error);
       set({ initialized: true });
     }
   },

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { StateCreator } from "zustand";
 import { buildCategoryTree } from "../../utils/componentTree";
 import { componentRegistry } from "../../editor/registry";
@@ -108,7 +109,7 @@ export const createPluginSlice: StateCreator<ComponentStore, [], [], PluginSlice
     );
     const failed = results.filter((r) => r.status === "rejected").length;
     if (failed > 0) {
-      logger.warn("componentStore", `批量移动: ${failed}/${pluginTypes.length} 个组件持久化失败`);
+      logger.warn("componentStore", i18n.t(`store:pluginSlice.t_1`, { p0: failed, p1: pluginTypes.length }));
     }
   },
 
@@ -142,7 +143,7 @@ export const createPluginSlice: StateCreator<ComponentStore, [], [], PluginSlice
     );
     const failed = results.filter((r) => r.status === "rejected").length;
     if (failed > 0) {
-      logger.warn("componentStore", `批量切换启用: ${failed}/${pluginTypes.length} 个组件持久化失败`);
+      logger.warn("componentStore", i18n.t(`store:pluginSlice.t_2`, { p0: failed, p1: pluginTypes.length }));
     }
   },
 

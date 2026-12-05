@@ -94,7 +94,7 @@ export const useSceneStore = create<SceneState>((set, get) => ({
       if (scenes.length === 0) {
         logger.info("SceneStore", "No scenes found, creating default scene");
         const defaultScene = createDefaultScene({
-          name: "我的网站",
+          name: i18n.t("store:sceneStore.name_1"),
           categoryId: DEFAULT_CATEGORY_ID,
         });
         try {
@@ -310,7 +310,7 @@ export const useSceneStore = create<SceneState>((set, get) => ({
     const duplicated: SceneDSL = {
       ...source,
       id: `scene_${now}_${Math.random().toString(36).substring(2, 8)}`,
-      name: `${source.name} (副本)`,
+      name: i18n.t(`store:sceneStore.t_2`, { p0: source.name }),
       status: "draft",
       publishedAt: undefined,
       createdAt: Math.floor(now / 1000),

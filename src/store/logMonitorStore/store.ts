@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { create } from "zustand";
 import { useSceneStore } from "../sceneStore";
 import {
@@ -278,19 +279,19 @@ export const useLogMonitorStore = create<LogMonitorState>((set, get) => ({
       const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
       // 日志类型中文标签（与 SceneTabBar / LogFilterPanel tab 一致）
       const typeLabel: Record<string, string> = {
-        operation: "操作日志",
-        event: "设备事件",
-        system: "系统事件",
-        sensor: "传感器数据",
+        operation: i18n.t("store:store.operation_1"),
+        event: i18n.t("store:store.event_2"),
+        system: i18n.t("store:store.system_3"),
+        sensor: i18n.t("store:store.sensor_4"),
       };
       // 场景名（从 sceneStore 取当前激活场景，区分三场景导出文件）
       const sceneName =
-        useSceneStore.getState().getActiveScene()?.name?.trim() || "日志监控";
+        useSceneStore.getState().getActiveScene()?.name?.trim() || i18n.t("store:store.s_5");
       const defaultName = `${sceneName}-${typeLabel[src] ?? src}-${ts}.csv`;
       const target = await save({
         defaultPath: defaultName,
         filters: [{ name: "CSV", extensions: ["csv"] }],
-        title: "导出日志 CSV",
+        title: i18n.t("store:store.title_6"),
       });
       if (!target) {
         // 用户主动取消
@@ -335,7 +336,7 @@ export const useLogMonitorStore = create<LogMonitorState>((set, get) => ({
     const s = get();
     const r = s.report;
     if (!r) {
-      set({ reportError: "请先生成报告再导出" });
+      set({ reportError: i18n.t("store:store.reportError_7") });
       return;
     }
     set({ exporting: true, reportError: null });
@@ -350,12 +351,12 @@ export const useLogMonitorStore = create<LogMonitorState>((set, get) => ({
       const { save } = await import("@tauri-apps/plugin-dialog");
       const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
       const sceneName =
-        useSceneStore.getState().getActiveScene()?.name?.trim() || "日志监控";
-      const defaultName = `${sceneName}-分析洞察报告-${ts}.md`;
+        useSceneStore.getState().getActiveScene()?.name?.trim() || i18n.t("store:store.s_8");
+      const defaultName = i18n.t(`store:store.t_9`, { p0: sceneName, p1: ts });
       const target = await save({
         defaultPath: defaultName,
         filters: [{ name: "Markdown", extensions: ["md"] }],
-        title: "导出分析洞察报告",
+        title: i18n.t("store:store.title_10"),
       });
       if (!target) {
         set({ exporting: false });

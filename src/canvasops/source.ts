@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * canvas_ops 的入口身份 —— 纯模块，不依赖 React / Tauri，便于契约测试直接 import。
  *
@@ -45,21 +46,21 @@ export function checkpointSourceOf(source?: string | null): CheckpointSource {
 export function checkpointSourceLabel(source?: string | null): string {
   switch (source) {
     case "user":
-      return "手动";
+      return i18n.t("canvasops:source.s_1");
     case "anchor":
-      return "锚点";
+      return i18n.t("canvasops:source.s_2");
     case "agent-api":
-      return "外部 Agent";
+      return i18n.t("canvasops:source.s_3");
     case "in-app-ai":
-      return "内置 AI";
+      return i18n.t("canvasops:source.s_4");
     case "probe":
-      return "自检";
+      return i18n.t("canvasops:source.s_5");
     case "agent":
     case "":
     case undefined:
     case null:
-      return "AI 自动";
+      return i18n.t("canvasops:source.s_6");
     default:
-      return "AI 自动";
+      return i18n.t("canvasops:source.s_7");
   }
 }

@@ -345,7 +345,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
           const name = st.models.find((m) => m.id === toModel)?.name ?? toModel;
           // 刀 59 → 刀 108 收口：横幅**只由 ModelNoticeBridge 写**（那里有故障分型文案）。
           // 此前两处都写同一个单值 modelNotice，谁后到谁赢 ⇒ 精细文案会被这句笼统的覆盖掉。
-          notify(`模型不可用已自动切换：现在用「${name}」（顶栏下拉与工作台标题已联动）`, 'info');
+          notify(i18n.t(`features:useAgentChat.t_1`, { p0: name }), 'info');
         }
       },
     );
@@ -391,7 +391,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
       if (!effective) {
         st.setModelNotice({
           tone: 'unavailable',
-          text: `助手「${agent?.name ?? runAgentId}」尚未绑定模型：先到「设置 → AI 模型」完成接入，再到 AI 助手页为该助手选择模型。`,
+          text: i18n.t(`features:useAgentChat.t_2`, { p0: agent?.name ?? runAgentId }),
           at: Date.now(),
         });
         return;
@@ -474,7 +474,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
       try {
         let convId = useAgentStore.getState().activeConversationId;
         if (!convId || req.newConversation) {
-          const conv = await createConversation(handoffAgentId, req.title || '任务交接');
+          const conv = await createConversation(handoffAgentId, req.title || i18n.t("features:useAgentChat.s_3"));
           if (!conv) return;
           convId = conv.id;
           // 等切会话的副作用（清流式态/载入消息）就位，再向新会话投递
@@ -487,7 +487,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
         // 刀 92：run 侧同认 handoffAgentId —— 会话建在谁名下，就在谁身上跑（不允许 A 名下会话 B 来跑）。
         await dispatchRun(resolveHandoffDisplay(req), req.prompt, convId, handoffAgentId);
       } catch (err) {
-        notify(`交接指令发送失败：${localizeBackendError(err)}`);
+        notify(i18n.t(`features:useAgentChat.t_4`, { p0: localizeBackendError(err) }));
       }
     })();
   }, [pendingHandoff, activeAgentId, loading, createConversation, dispatchRun, notify]);
@@ -521,13 +521,13 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
     setCleaningUp(true);
     try {
       const deleted = await cleanupOldConversations(activeAgentId, 20, 30);
-      notify(`已清理 ${deleted} 个旧会话`);
+      notify(i18n.t(`features:useAgentChat.t_5`, { p0: deleted }));
       // 刷新列表
       if (activeAgentId) {
         loadConversations(activeAgentId);
       }
     } catch (err) {
-      notify(`清理失败：${localizeBackendError(err)}`);
+      notify(i18n.t(`features:useAgentChat.t_6`, { p0: localizeBackendError(err) }));
     } finally {
       setCleaningUp(false);
     }
@@ -548,7 +548,7 @@ export function useAgentChat(options?: { boundAgentId?: string }) {
       if (!effectiveConversationModel(conv?.metadata, agent?.modelId, st.models.map((m) => m.id))) {
         st.setModelNotice({
           tone: 'unavailable',
-          text: `助手「${agent?.name ?? activeAgentId}」尚未绑定模型：先到「设置 → AI 模型」完成接入，再到 AI 助手页为该助手选择模型。`,
+          text: i18n.t(`features:useAgentChat.t_7`, { p0: agent?.name ?? activeAgentId }),
           at: Date.now(),
         });
         return;

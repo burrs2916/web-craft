@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 反推 Mapper 的**规则行为版本**（与 SITE_IR_VERSION 正交）。
  *
@@ -21,7 +22,7 @@ export const RULE_VERSION = "2026-11-18.r2" as const;
 
 /** 规则版本变更摘要（给 Agent 判断「差了哪一代」，不读源码也能说明白） */
 export const RULE_VERSION_NOTES: string[] = [
-  "r2：link-button 源站无描边时改显式写 borderWidth:0（borderEnabled 不是合法键，旧作业残留 key-not-in-schema:link-button.borderEnabled 已被修复）。",
+  i18n.t("reverse:ruleVersion.s_1"),
 ];
 
 /**
@@ -40,6 +41,6 @@ export const STALE_MARKERS: StaleMarker[] = [
   {
     marker: "borderEnabled",
     currentFix:
-      "link-button 关闭描边应写 borderWidth:0；borderEnabled 不是合法键。用 reverse_remap {jobId, forceRuleRemap:true} 按当前规则重放即可清掉这条 key-not-in-schema。",
+      i18n.t("reverse:ruleVersion.s_2"),
   },
 ];

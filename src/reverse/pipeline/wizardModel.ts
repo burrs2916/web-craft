@@ -5,6 +5,7 @@
  * jobId/slug 派生、采集进度对账视图、步骤门控、映射预览表行。
  * 与 Rust/管线共用的规则（slug、ident）一律引用单源，不在这里复刻。
  */
+import i18n from "../../core/i18n";
 import { isSafeIdent, capturePageKey, type CaptureJobStatus } from "../capture/artifacts";
 import { slugFromPathname } from "../../shared/slug";
 import type { BlocksMapValidation } from "../mapper/validateProposal";
@@ -120,16 +121,16 @@ export function localCaptureBlock(input: {
   jobId: string;
   framework?: string;
 }): string | null {
-  if (!input.localPath.trim()) return "选择本地前端项目目录（vue / react / angular / 纯静态），或选一个已有工作目录的站点";
-  if (!input.candidatePath.startsWith("/")) return "静态根必须是绝对路径（请用「选择目录」或站点候选）";
+  if (!input.localPath.trim()) return i18n.t("reverse:wizardModel.s_1");
+  if (!input.candidatePath.startsWith("/")) return i18n.t("reverse:wizardModel.s_2");
   if (!input.entry) {
     const fw = (input.framework ?? "").trim();
     if (fw && fw !== "static-html" && fw !== "unknown") {
-      return `检测到 ${fw} 项目还没有构建产物：先在项目目录跑构建（如 pnpm run build / npm run build），回到这里点「探测」刷新即可复刻`;
+      return i18n.t(`reverse:wizardModel.t_3`, { p0: fw });
     }
-    return "该目录里没有可采集的网页入口（静态项目需含 index.html）";
+    return i18n.t("reverse:wizardModel.s_4");
   }
-  if (!isSafeIdent(input.jobId)) return "jobId 只允许字母数字 . _ -（不以点开头，≤64）";
+  if (!isSafeIdent(input.jobId)) return i18n.t("reverse:wizardModel.s_5");
   return null;
 }
 
@@ -156,15 +157,15 @@ export function planAdoptOnImport(
   hasTargetSite: boolean,
 ): AdoptPlan {
   const dir = projectDir.trim();
-  if (!hasTargetSite || !dir) return { kind: "skip", reason: "未选目标站点或未复刻本地项目，落库不动绑定" };
+  if (!hasTargetSite || !dir) return { kind: "skip", reason: i18n.t("reverse:wizardModel.reason_6") };
   if (binding?.bindingMode === "adopted") {
     const bound = (binding.sourceDir ?? "").trim().replace(/\/+$/, "");
     const mine = dir.replace(/\/+$/, "");
     return bound && bound === mine
-      ? { kind: "already", reason: "该站点已接管同一项目，无需重复绑定" }
-      : { kind: "other-project", reason: `该站点已接管别的项目${bound ? `（${bound}）` : ""}，落库未改动绑定` };
+      ? { kind: "already", reason: i18n.t("reverse:wizardModel.reason_7") }
+      : { kind: "other-project", reason: i18n.t(`reverse:wizardModel.t_8`, { p0: bound ? `（${bound}）` : "" }) };
   }
-  return { kind: "adopt", reason: "落库后把该站点接管为本地项目（adopted：源码归你，发布按 manifest 写回）" };
+  return { kind: "adopt", reason: i18n.t("reverse:wizardModel.reason_9") };
 }
 
 /**
@@ -180,9 +181,9 @@ export function localBuildOffer(input: {
   candidates?: Array<{ exists: boolean; hasIndexHtml: boolean; htmlCount: number }>;
 }): { show: boolean; reason: string } {
   const usable = (input.candidates ?? []).some((c) => c.exists && (c.hasIndexHtml || c.htmlCount > 0));
-  if (usable) return { show: false, reason: "已有可用静态产物，无需构建" };
+  if (usable) return { show: false, reason: i18n.t("reverse:wizardModel.reason_10") };
   if (input.hasPackageJson) return { show: true, reason: "" };
-  return { show: false, reason: "该目录没有 package.json，不是可构建项目（静态站请直接选含 index.html 的目录）" };
+  return { show: false, reason: i18n.t("reverse:wizardModel.reason_11") };
 }
 
 // ───────────────────────── 采集进度对账 ─────────────────────────
@@ -206,8 +207,8 @@ export function captureRows(status: CaptureJobStatus): CaptureRow[] {
     const got = job.received[key] ?? [];
     const fail = failByKey.get(key);
     if (fail) return { key, pageSlug: e.pageSlug, viewport: e.viewport, state: "failed", detail: fail };
-    if (doneKeys.has(key)) return { key, pageSlug: e.pageSlug, viewport: e.viewport, state: "done", detail: "已落盘" };
-    return { key, pageSlug: e.pageSlug, viewport: e.viewport, state: "in_flight", detail: `已收 ${got.length}/2 段（dom+styles）` };
+    if (doneKeys.has(key)) return { key, pageSlug: e.pageSlug, viewport: e.viewport, state: "done", detail: i18n.t("reverse:wizardModel.detail_12") };
+    return { key, pageSlug: e.pageSlug, viewport: e.viewport, state: "in_flight", detail: i18n.t(`reverse:wizardModel.t_13`, { p0: got.length }) };
   });
 }
 
@@ -254,13 +255,13 @@ function collectIds(viewSlug: string, block: SiteIR["pages"][number]["root"], ou
 // ───────────────────────── 在途作业展示 ─────────────────────────
 
 const DISK_STAGE_LABEL: Record<string, string> = {
-  capture: "采集中",
-  structure: "待结构化",
-  map: "待映射",
-  materialize: "待物化",
-  verify: "待校验",
-  handoff: "待确认落库",
-  done: "已落库",
+  capture: i18n.t("reverse:wizardModel.capture_14"),
+  structure: i18n.t("reverse:wizardModel.structure_15"),
+  map: i18n.t("reverse:wizardModel.map_16"),
+  materialize: i18n.t("reverse:wizardModel.materialize_17"),
+  verify: i18n.t("reverse:wizardModel.verify_18"),
+  handoff: i18n.t("reverse:wizardModel.handoff_19"),
+  done: i18n.t("reverse:wizardModel.done_20"),
 };
 
 export function diskStageLabel(stage: string): string {
@@ -270,16 +271,16 @@ export function diskStageLabel(stage: string): string {
 // ───────────────────────── 回归对照展示（M12-B · 第二十九轮） ─────────────────────────
 
 const REGRESSION_SEVERITY_LABEL: Record<string, string> = {
-  structural: "结构性漂移",
-  content: "内容漂移",
-  cosmetic: "样式漂移",
-  same: "无变化",
+  structural: i18n.t("reverse:wizardModel.structural_21"),
+  content: i18n.t("reverse:wizardModel.content_22"),
+  cosmetic: i18n.t("reverse:wizardModel.cosmetic_23"),
+  same: i18n.t("reverse:wizardModel.same_24"),
 };
 
 export function regressionSeverityLabel(sev: string | undefined): string {
   // "?" 是 Rust 侧"摘要读不出 severity"的显式占位（regression_check 的 unwrap_or("?")），
   // 与缺失同义：明说结论缺失，不把占位符当词表演示给用户
-  if (!sev || sev === "?") return "结论缺失";
+  if (!sev || sev === "?") return i18n.t("reverse:wizardModel.s_25");
   return REGRESSION_SEVERITY_LABEL[sev] ?? sev; // 词表外原样显示，不猜
 }
 
@@ -296,8 +297,8 @@ export function regressionBadge(reg: ReverseRegressionBrief | null | undefined):
   const sev = regressionSeverityLabel(reg.severity);
   const text =
     reg.role === "regression"
-      ? `对照 ${reg.baselineJobId || "基线"}：${sev}`
-      : `已被 ${reg.checkedBy || "?"} 对照：${sev}`;
+      ? i18n.t(`reverse:wizardModel.t_27`, { p0: reg.baselineJobId || i18n.t("reverse:wizardModel.s_26"), p1: sev })
+      : i18n.t(`reverse:wizardModel.t_28`, { p0: reg.checkedBy || "?", p1: sev });
   const tone: RegressionBadge["tone"] =
     reg.severity === "structural"
       ? "error"
@@ -317,11 +318,11 @@ export function regressionBadge(reg: ReverseRegressionBrief | null | undefined):
  */
 export function frameworkDisplayLabel(framework: string): string {
   switch (framework.trim().toLowerCase()) {
-    case "static-html": return "原生（纯 HTML）";
+    case "static-html": return i18n.t("reverse:wizardModel.s_29");
     case "vue": return "Vue";
     case "react": return "React";
     case "angular": return "Angular";
-    default: return "未识别";
+    default: return i18n.t("reverse:wizardModel.s_30");
   }
 }
 
@@ -334,10 +335,10 @@ export function packageManagerDisplayLabel(input: {
   hasPackageJson: boolean;
   packageManager?: string;
 }): string {
-  if (!input.hasPackageJson) return "无（原生站，无包依赖）";
+  if (!input.hasPackageJson) return i18n.t("reverse:wizardModel.s_31");
   const pm = input.packageManager?.trim();
   if (pm) return pm;
-  return "npm（旧探测数据，未识别锁文件）";
+  return i18n.t("reverse:wizardModel.s_32");
 }
 
 // ───────── 守护任务排期（M13 · 第三十一轮） ─────────
@@ -359,11 +360,11 @@ export const GUARD_SCHEDULE_OPTIONS: ReadonlyArray<{
   label: string;
   fields: GuardScheduleFields;
 }> = [
-  { value: "off", label: "不排期（仅手动运行）", fields: { schedule_kind: "off", schedule_interval_secs: 0, schedule_at_minute: 0 } },
-  { value: "hourly", label: "每小时", fields: { schedule_kind: "hourly", schedule_interval_secs: 0, schedule_at_minute: 0 } },
-  { value: "daily", label: "每天凌晨 3:00", fields: { schedule_kind: "daily", schedule_interval_secs: 0, schedule_at_minute: 180 } },
-  { value: "weekly", label: "每周", fields: { schedule_kind: "interval", schedule_interval_secs: 604800, schedule_at_minute: 0 } },
-  { value: "monthly", label: "每月（30 天）", fields: { schedule_kind: "interval", schedule_interval_secs: 2592000, schedule_at_minute: 0 } },
+  { value: "off", label: i18n.t("reverse:wizardModel.label_33"), fields: { schedule_kind: "off", schedule_interval_secs: 0, schedule_at_minute: 0 } },
+  { value: "hourly", label: i18n.t("reverse:wizardModel.label_34"), fields: { schedule_kind: "hourly", schedule_interval_secs: 0, schedule_at_minute: 0 } },
+  { value: "daily", label: i18n.t("reverse:wizardModel.label_35"), fields: { schedule_kind: "daily", schedule_interval_secs: 0, schedule_at_minute: 180 } },
+  { value: "weekly", label: i18n.t("reverse:wizardModel.label_36"), fields: { schedule_kind: "interval", schedule_interval_secs: 604800, schedule_at_minute: 0 } },
+  { value: "monthly", label: i18n.t("reverse:wizardModel.label_37"), fields: { schedule_kind: "interval", schedule_interval_secs: 2592000, schedule_at_minute: 0 } },
 ];
 
 /** 两种守护的缺省：续跑守护不排期（手动/事件驱动即可），回归守护每周盯一次。 */
@@ -387,5 +388,5 @@ export function jobQueueLabel(job: ReverseJobQueueEntry): string {
   const base = `${job.jobId} · ${diskStageLabel(job.diskStage)}`;
   // 无变化不占字数；有漂移必须在选择器里也看得见（Autocomplete 用本函数）
   const reg = regressionBadge(job.regression);
-  return reg && reg.severity !== "same" ? `${base} · 回归:${reg.severity}` : base;
+  return reg && reg.severity !== "same" ? i18n.t(`reverse:wizardModel.t_38`, { p0: base, p1: reg.severity }) : base;
 }

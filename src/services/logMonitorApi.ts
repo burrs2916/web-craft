@@ -17,6 +17,7 @@
  * 重用保证：
  * - `historyApi.ts` 与 `logQueryStore` **一行不动**；本文件**不**从 `logQueryStore` 取任何状态。
  */
+import i18n from "../core/i18n";
 import {
   useDeviceStore,
 } from "../store/deviceStore";
@@ -140,7 +141,7 @@ function getBackendConfig(): BackendConfig | null {
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const cfg = getBackendConfig();
   if (!cfg) {
-    throw new Error("未配置数据源，无法查询日志监控数据");
+    throw new Error(i18n.t("services:logMonitorApi.s_1"));
   }
   const url = `${cfg.baseUrl}${path}`;
   const resp = await fetch(url, {
@@ -352,9 +353,9 @@ export async function exportLogMonitorCsv(
   deviceIds: string[],
 ): Promise<Blob> {
   const cfg = getBackendConfig();
-  if (!cfg) throw new Error("未配置数据源，无法导出数据");
+  if (!cfg) throw new Error(i18n.t("services:logMonitorApi.s_2"));
   if (!params.source) {
-    throw new Error("导出请求缺少 source（operation/event/system/sensor）");
+    throw new Error(i18n.t("services:logMonitorApi.s_3"));
   }
   const url = `${cfg.baseUrl}/api/history/log-monitor/export`;
   // system 视图无 device_id 概念 → 仍按 Scene 多设备过滤（system_events 表无 device_id 列，
@@ -455,7 +456,7 @@ export async function queryLogMonitorReport(
   params: LogMonitorReportParams,
 ): Promise<LogAnalysisReport> {
   const cfg = getBackendConfig();
-  if (!cfg) throw new Error("未配置数据源，无法生成报告");
+  if (!cfg) throw new Error(i18n.t("services:logMonitorApi.s_4"));
   const url = `${cfg.baseUrl}/api/history/log-monitor/report`;
   const resp = await fetch(url, {
     method: "POST",
@@ -470,7 +471,7 @@ export async function queryLogMonitorReport(
   });
   if (!resp.ok) {
     const text = await resp.text().catch(() => "");
-    throw new Error(`报告生成失败 HTTP ${resp.status}: ${text}`);
+    throw new Error(i18n.t(`services:logMonitorApi.t_5`, { p0: resp.status, p1: text }));
   }
   return (await resp.json()) as LogAnalysisReport;
 }

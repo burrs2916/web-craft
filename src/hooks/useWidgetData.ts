@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import type { UnifiedBinding, DataStatus, WidgetDataResult, TransformStep } from "../types/widget";
 import { useDataSourceStore } from "../store/datasourceStore";
@@ -128,7 +129,7 @@ export function useWidgetData<T = unknown>(
         setStatus("idle");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "数据获取失败";
+      const message = err instanceof Error ? err.message: i18n.t("hooks:useWidgetData.message_1");
       setError(message);
       setStatus("error");
 

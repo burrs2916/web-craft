@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { generateHTML, generateProjectScaffold } from "../codegen";
@@ -75,10 +76,10 @@ function buildFormDebugJson(scene: SceneDSL): string {
       fields,
       hint:
         formContainers.length === 0
-          ? "场景中没有 form-container 组件 —— 检查拖动的组件 type 是否为 form-container"
+          ? i18n.t("services:codegenService.s_1")
           : fields.length === 0
-            ? "存在 form-container 但没有任何表单字段组件 —— 字段是否作为子级加入了容器？"
-            : "存在表单容器与字段，请检查下方各自 parentId/childRefs 是否互相对应",
+            ? i18n.t("services:codegenService.s_2")
+            : i18n.t("services:codegenService.s_3"),
     },
     null,
     2,
@@ -323,8 +324,8 @@ export async function previewScene(
     const conflict = parseWriteConflict(err);
     if (conflict) {
       throw new Error(
-        `预览被拦截：${formatWriteConflictMessage(conflict)}\n` +
-          `或把场景的工作目录指向专用输出子目录后重试。`,
+        i18n.t(`services:codegenService.t_4`, { p0: formatWriteConflictMessage(conflict) }) +
+          i18n.t(`services:codegenService.t_5`),
       );
     }
     throw err;
@@ -695,7 +696,7 @@ export async function buildProject(
 ): Promise<BuildResult> {
   const workDir = getLocalWorkDir(scene);
   if (!workDir) {
-    throw new Error("场景未绑定 localWorkDir，无法构建");
+    throw new Error(i18n.t("services:codegenService.s_6"));
   }
 
   const projectDirName = resolveProjectDirName(scene);
@@ -760,12 +761,12 @@ export async function publishBuildAndDeploy(
   options?: { overwriteConfirmed?: boolean },
 ): Promise<FullPipelineResult> {
   // Phase 1: 发布（生成脚手架）
-  onProgress?.("publish", { step: "publish", message: "生成工程脚手架", percent: 5 });
+  onProgress?.("publish", { step: "publish", message: i18n.t("services:codegenService.message_7"), percent: 5 });
   const publishResult = await publishScene(scene, { framework, overwriteConfirmed: options?.overwriteConfirmed });
-  onProgress?.("publish", { step: "publish-done", message: "脚手架生成完成", percent: 10 });
+  onProgress?.("publish", { step: "publish-done", message: i18n.t("services:codegenService.message_8"), percent: 10 });
 
   // Phase 2: 构建
-  onProgress?.("build", { step: "build-start", message: "开始构建", percent: 15 });
+  onProgress?.("build", { step: "build-start", message: i18n.t("services:codegenService.message_9"), percent: 15 });
   const buildResult = await buildProject(scene, framework, (p) => {
     // 构建进度映射到 15%-80%
     const adjusted = {
@@ -777,26 +778,26 @@ export async function publishBuildAndDeploy(
   });
 
   if (!buildResult.success) {
-    throw new Error(`构建失败: ${buildResult.error ?? "未知错误"}`);
+    throw new Error(i18n.t(`services:codegenService.t_11`, { p0: buildResult.error ?? i18n.t("services:codegenService.s_10") }));
   }
 
   // Phase 3: 部署（调用 site_deploy 命令）
   // 获取绑定的 siteId
   const siteId = scene.metadata?.boundSiteId as string | undefined;
   if (siteId) {
-    onProgress?.("deploy", { step: "deploy-start", message: "开始部署", percent: 85 });
+    onProgress?.("deploy", { step: "deploy-start", message: i18n.t("services:codegenService.message_12"), percent: 85 });
     try {
       const deployOutcome = await invoke("site_deploy", { siteId });
-      onProgress?.("deploy", { step: "deploy-done", message: "部署完成", percent: 100 });
+      onProgress?.("deploy", { step: "deploy-done", message: i18n.t("services:codegenService.message_13"), percent: 100 });
       return { publish: publishResult, build: buildResult, deployOutcome };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       logger.error("CodegenService", "deploy failed", { error: msg });
-      throw new Error(`部署失败: ${msg}`);
+      throw new Error(i18n.t(`services:codegenService.t_14`, { p0: msg }));
     }
   }
 
   // 无绑定站点 → 只返回构建结果
-  onProgress?.("deploy", { step: "skip", message: "未绑定站点，跳过部署", percent: 100 });
+  onProgress?.("deploy", { step: "skip", message: i18n.t("services:codegenService.message_15"), percent: 100 });
   return { publish: publishResult, build: buildResult };
 }

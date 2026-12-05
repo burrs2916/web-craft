@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import { Box, Divider, Button, Typography } from '@mui/material';
 import { Sparkle, WarningCircle as WarningCircleIcon } from '@phosphor-icons/react';
 import { ChatMessagesArea, ChatInputArea } from '../../../../components/chat/ChatComponents';
@@ -68,7 +69,7 @@ export function AgentChat({
             }}>
               <WarningCircleIcon size={16} weight="fill" color="#FF9800" />
               <Typography variant="caption" sx={{ color: 'text.secondary', flex: 1 }}>
-                上次会话异常中断，消息已保留。您可以继续对话或开启新会话。
+                {i18n.t(`features:AgentChat.t_1`)}
               </Typography>
               <Button
                 size="small"
@@ -77,7 +78,7 @@ export function AgentChat({
                 sx={{ minWidth: 'auto', py: 0.25, fontSize: 11 }}
                 onClick={handleNewChat}
               >
-                新会话
+                {i18n.t(`features:AgentChat.t_2`)}
               </Button>
             </Box>
           )}

@@ -15,6 +15,7 @@
  * - **AI 与向导双通道同源**：`site_reverse.emit_scene` 触发的正是本函数
  *   （经 ReversePipelineHost），界面向导点的"生成预览"也是它——一份实现两处消费。
  */
+import i18n from "../../core/i18n";
 import { SITE_IR_VERSION, type BlockRole, type BlocksMap, type IrBlock, type IrSourceKind, type MappingProposal, type SiteIR } from "../siteIr";
 import type { CapturedComputedJson, CapturedDomJson } from "../structure/buildSiteIr";
 import { buildSiteIr } from "../structure/buildSiteIr";
@@ -247,7 +248,7 @@ export function buildMappingHints(spec: ComponentSpecSource): MappingHintsDoc {
     version: SITE_IR_VERSION,
     generatedBy: "webcraft-reverse-pipeline-v1",
     types,
-    note: "推荐 ≠ 白名单：权威闸门是 validateBlocksMap（type ∈ 注册表、config 键 ∈ configSchema，越界降级/丢弃并写入 report.md）。规则版提案是下限基线，LLM 只需改进 unknown/降级/低置信区块。",
+    note: i18n.t("reverse:runPipeline.note_1"),
   };
 }
 
@@ -311,7 +312,7 @@ export async function runDeterministicPipeline(
   // 1) 采集事实
   const captured = groupCapturedPages(await io.listCapturedPages());
   if (captured.size === 0) {
-    throw new Error("WC_REVERSE_NO_CAPTURE: 作业没有任何采齐的页面，先执行采集（capture_start / 向导步骤①）");
+    throw new Error(i18n.t("reverse:runPipeline.s_2"));
   }
 
   // 2) 入口页判定（宁缺勿破：显式传入 > home > slug 序第一）
@@ -333,13 +334,13 @@ export async function runDeterministicPipeline(
       // 主视口样本缺失（A1/A2 采集闸已兜底，这里是最后防线）：诚实告警，
       // 不再静默退化 —— 该页组件坐标系来自次视口，物化进统一画布会有偏差。
       deps.log?.("WARN", "capture_primary_viewport_missing",
-        `job=${input.jobId} page=${slug} 缺主视口 ${prefer} 样本，退化用 ${vp} 数据物化进统一画布（组件坐标可能有偏差）`);
+        i18n.t(`reverse:runPipeline.t_3`, { p0: input.jobId, p1: slug, p2: prefer, p3: vp }));
     }
     viewportsSeen.add(vp);
     const paths = captureArtifactPathsRel(slug, vp);
     const domRaw = parseJsonOrNull(await io.readJobFile(paths.dom));
     if (!domRaw || typeof domRaw !== "object") {
-      throw new Error(`WC_REVERSE_CAPTURE_BROKEN: ${paths.dom} 缺失或不可解析（对账用 capture_status）`);
+      throw new Error(i18n.t(`reverse:runPipeline.t_4`, { p0: paths.dom }));
     }
     const computedRaw = parseJsonOrNull(await io.readJobFile(paths.computed));
     const dom = domRaw as CapturedDomJson;
@@ -358,7 +359,7 @@ export async function runDeterministicPipeline(
   if (styleless.verdict === "suspect") {
     const bad = styleless.pages.filter((e) => e.votes.length >= 2);
     deps.log?.("WARN", "capture_styleless",
-      `job=${input.jobId} pages=${bad.map((e) => `${e.pageSlug}@${e.viewport}(${e.votes.join("+")})`).join(", ")} — 疑似源站 CSS 未随页加载（404），反推视觉不可信`);
+      `job=${input.jobId} pages=${bad.map((e) => `${e.pageSlug}@${e.viewport}(${e.votes.join("+")})`).join(", ")}${i18n.t("reverse:runPipeline.t_5")}`);
   }
 
   // 4) Stage 2 结构化（纯函数）
@@ -499,8 +500,8 @@ export async function runDeterministicPipeline(
     stage: "handoff",
     status: "in_progress",
     nextAction: stylelessSuspect
-      ? "⚠️ 采集疑似无样式（源站 CSS 未随页加载，详见 report.md RED 段）：先确认采集姿势（serve 完整站点根而非裸 pages）再重采；勿导入"
-      : "用户在「我的网站 → 导入为可运维网站」确认落库（needs-review 见 report.md）",
+      ? i18n.t("reverse:runPipeline.s_6")
+      : i18n.t("reverse:runPipeline.s_7"),
     logLine: `deterministic pipeline: pages=${ir.pages.length} proposals=${validation.stats.total} accepted=${validation.stats.accepted} degraded=${validation.stats.degraded} llmMerged=${mergedLlmProposals} projectedUrls=${projectedUrlsRewritten} navUpgraded=${navLinksUpgraded} components=${materialized.report.totalComponents} needsReview=${materialized.report.needsReviewTotal} events=${eventsLanded} assets=${assetsInlined}/${assetsFailed}${remapTag}`,
   });
 

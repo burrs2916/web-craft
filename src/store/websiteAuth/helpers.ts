@@ -1,6 +1,7 @@
 // 网站认证 Store 的纯函数（从 websiteAuthStore.ts 拆分）
 // 无 store 内部状态，供 store 本体、HttpAdapter、codegen 发布产物共用，语义一致。
 
+import i18n from "../../core/i18n";
 import type {
   ResponseMapping,
   ResponseValidationConfig,
@@ -114,7 +115,7 @@ export function resolveResponseError(
   if (!isNaN(numeric) && (validation.successCodes ?? [0, 200]).includes(numeric)) return null;
   const msg = getNestedValue(obj, validation.msgPath);
   const message = msg !== undefined && msg !== null ? String(msg) : "";
-  return message || validation.msgFallback || "请求失败";
+  return message || validation.msgFallback || i18n.t("store:helpers.s_1");
 }
 
 export function autoDetectResponseMappings(data: Record<string, unknown>): ResponseMapping[] {

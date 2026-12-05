@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 视图完整性审计（安全阀 · 只读）—— 防「多页被压扁成一页」。
  *
@@ -175,7 +176,7 @@ export function auditViewIntegrity(views: ProvView[]): ViewIntegrityReport {
   const foreignCount = foreignIds.size;
   const guidance = findings.length === 0
     ? null
-    : "发现视图内容错位（反推指纹与所在视图不符）。修正路径：① 缺页先 view_add 建对应视图（视图名/路径按 sourceSlugs 对应源页）；② 错位组件用 component_reparent 迁到正确视图，或 component_remove 后按 provenance 指针 reverse_remap 回源重放；③ 若同一组件实例被用于表示多个页面，按各页真实内容分别重新装配。修正后再次运行 scene_inspect 确认 viewIntegrity 干净。";
+    : i18n.t("canvasops:viewIntegrity.s_1");
 
   return {
     checked: reverseCount > 0,

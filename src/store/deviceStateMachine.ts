@@ -10,6 +10,7 @@
  * 触发 onStateChange 回调驱动视觉表现。
  */
 
+import i18n from "../core/i18n";
 import { logger } from "../utils/logger";
 
 export type DeviceStateName = "offline" | "normal" | "warning" | "alarm" | "fault";
@@ -24,11 +25,11 @@ export interface DeviceStateContext {
 
 /** 状态中文标签 */
 export const DEVICE_STATE_LABELS: Record<DeviceStateName, string> = {
-  offline: "离线",
-  normal: "正常",
-  warning: "预警",
-  alarm: "报警",
-  fault: "故障",
+  offline: i18n.t("store:deviceStateMachine.offline_1"),
+  normal: i18n.t("store:deviceStateMachine.normal_2"),
+  warning: i18n.t("store:deviceStateMachine.warning_3"),
+  alarm: i18n.t("store:deviceStateMachine.alarm_4"),
+  fault: i18n.t("store:deviceStateMachine.fault_5"),
 };
 
 /** 状态对应颜色 */

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 统一的数据帧格式（DataFrame）
  * 
@@ -172,11 +173,11 @@ export class DataFrame {
    */
   addField(field: DataFrameField): void {
     if (this.fields.has(field.name)) {
-      throw new Error(`字段 "${field.name}" 已存在`);
+      throw new Error(i18n.t(`datasource:dataframe.t_1`, { p0: field.name }));
     }
     
     if (field.values.length === 0) {
-      console.warn(`字段 "${field.name}" 的值数组为空`);
+      console.warn(i18n.t(`datasource:dataframe.t_2`, { p0: field.name }));
     }
     
     this.fields.set(field.name, field);
@@ -229,7 +230,7 @@ export class DataFrame {
   updateField(name: string, values: any[]): void {
     const field = this.fields.get(name);
     if (!field) {
-      throw new Error(`字段 "${name}" 不存在`);
+      throw new Error(i18n.t(`datasource:dataframe.t_3`, { p0: name }));
     }
     field.values = values;
   }
@@ -248,7 +249,7 @@ export class DataFrame {
    */
   getRow(rowIndex: number): Record<string, any> {
     if (rowIndex < 0 || rowIndex >= this.getRowCount()) {
-      throw new Error(`行索引 ${rowIndex} 超出范围`);
+      throw new Error(i18n.t(`datasource:dataframe.t_4`, { p0: rowIndex }));
     }
     
     const row: Record<string, any> = {};
@@ -362,7 +363,7 @@ export class DataFrame {
   groupBy(fieldName: string): Map<any, DataFrame> {
     const field = this.getField(fieldName);
     if (!field) {
-      throw new Error(`字段 "${fieldName}" 不存在`);
+      throw new Error(i18n.t(`datasource:dataframe.t_5`, { p0: fieldName }));
     }
 
     const groups = new Map<any, number[]>();
@@ -401,7 +402,7 @@ export class DataFrame {
   sort(fieldName: string, descending: boolean = false): DataFrame {
     const field = this.getField(fieldName);
     if (!field) {
-      throw new Error(`字段 "${fieldName}" 不存在`);
+      throw new Error(i18n.t(`datasource:dataframe.t_6`, { p0: fieldName }));
     }
 
     const indices = Array.from({ length: this.getRowCount() }, (_, i) => i);

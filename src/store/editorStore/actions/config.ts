@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { EditorState, EditorActions } from "../types";
 import type { EditorSet, EditorGet } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
@@ -96,7 +97,7 @@ export function createConfigActions(set: EditorSet, get: EditorGet): Pick<Editor
   addEventDefinition: (definition) => {
     const base: SceneEventDefinition = {
       id: `evt_def_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
-      name: "事件定义",
+      name: i18n.t("store:config.name_1"),
     };
     const created: SceneEventDefinition = {
       ...base,

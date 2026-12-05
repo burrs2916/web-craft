@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 // 网站认证 Store 的类型与默认配置数据（从 websiteAuthStore.ts 拆分）
 // 纯类型 / 常量，无运行时副作用，供 store 本体与 codegen 共用，保持单一事实来源。
 
@@ -38,8 +39,8 @@ export interface ResponseMappingTemplate {
 export const RESPONSE_MAPPING_TEMPLATES: ResponseMappingTemplate[] = [
   {
     id: "standard-jwt",
-    label: "标准 JWT (token/refreshToken/expiresIn)",
-    description: "响应顶层包含 token, refreshToken, expiresIn, user 字段",
+    label: i18n.t("store:types.label_1"),
+    description: i18n.t("store:types.description_2"),
     mappings: [
       { sourcePath: "token", targetKey: "auth_token", saveToCache: true },
       { sourcePath: "refreshToken", targetKey: "refreshToken", saveToCache: true },
@@ -49,8 +50,8 @@ export const RESPONSE_MAPPING_TEMPLATES: ResponseMappingTemplate[] = [
   },
   {
     id: "nested-jwt",
-    label: "嵌套 JWT (data.token/data.refreshToken)",
-    description: "响应在 data 对象下包含 token, refreshToken, expiresIn, user",
+    label: i18n.t("store:types.label_3"),
+    description: i18n.t("store:types.description_4"),
     mappings: [
       { sourcePath: "data.token", targetKey: "auth_token", saveToCache: true },
       { sourcePath: "data.refreshToken", targetKey: "refreshToken", saveToCache: true },
@@ -61,7 +62,7 @@ export const RESPONSE_MAPPING_TEMPLATES: ResponseMappingTemplate[] = [
   {
     id: "oidc",
     label: "OIDC (access_token/refresh_token/expires_in)",
-    description: "OpenID Connect / OAuth2 标准字段名（下划线命名）",
+    description: i18n.t("store:types.description_5"),
     mappings: [
       { sourcePath: "access_token", targetKey: "auth_token", saveToCache: true },
       { sourcePath: "refresh_token", targetKey: "refreshToken", saveToCache: true },
@@ -71,8 +72,8 @@ export const RESPONSE_MAPPING_TEMPLATES: ResponseMappingTemplate[] = [
   },
   {
     id: "custom",
-    label: "自定义映射",
-    description: "不使用模板，手动配置每个字段路径",
+    label: i18n.t("store:types.label_6"),
+    description: i18n.t("store:types.description_7"),
     mappings: [],
   },
 ];
@@ -132,7 +133,7 @@ export interface UserDisplayConfig {
 export const SUGGESTED_MAPPING_GROUPS = [
   {
     id: "token-group",
-    label: "令牌映射组",
+    label: i18n.t("store:types.label_8"),
     mappings: [
       { sourcePath: "", targetKey: "auth_token", saveToCache: true },
       { sourcePath: "", targetKey: "refreshToken", saveToCache: true },
@@ -141,7 +142,7 @@ export const SUGGESTED_MAPPING_GROUPS = [
   },
   {
     id: "user-group",
-    label: "用户信息映射组",
+    label: i18n.t("store:types.label_9"),
     mappings: [
       { sourcePath: "", targetKey: "userId", saveToCache: true },
       { sourcePath: "", targetKey: "username", saveToCache: true },
@@ -150,7 +151,7 @@ export const SUGGESTED_MAPPING_GROUPS = [
   },
   {
     id: "tenant-group",
-    label: "租户信息映射组",
+    label: i18n.t("store:types.label_10"),
     mappings: [
       { sourcePath: "", targetKey: "tenantId", saveToCache: true },
       { sourcePath: "", targetKey: "tenantName", saveToCache: true },
@@ -166,32 +167,32 @@ export const SUGGESTED_HEADERS: Record<string, { headerName: string; valueTempla
   authorization: {
     headerName: "Authorization",
     valueTemplate: "Bearer ${auth_token}",
-    label: "认证令牌",
-    description: "自动添加认证令牌到请求头",
+    label: i18n.t("store:types.label_11"),
+    description: i18n.t("store:types.description_12"),
   },
   tenantId: {
     headerName: "tenant-id",
     valueTemplate: "${tenantId}",
-    label: "租户ID",
-    description: "多租户系统的租户标识",
+    label: i18n.t("store:types.label_13"),
+    description: i18n.t("store:types.description_14"),
   },
   visitTenantId: {
     headerName: "visit-tenant-id",
     valueTemplate: "${visit_tenant_id}",
-    label: "访问租户ID",
-    description: "访问租户的标识",
+    label: i18n.t("store:types.label_15"),
+    description: i18n.t("store:types.description_16"),
   },
   apiKey: {
     headerName: "X-API-Key",
     valueTemplate: "${api_key}",
     label: "API Key",
-    description: "API 密钥认证",
+    description: i18n.t("store:types.description_17"),
   },
   contentType: {
     headerName: "Content-Type",
     valueTemplate: "application/json",
-    label: "JSON 格式",
-    description: "请求体为 JSON 格式",
+    label: i18n.t("store:types.label_18"),
+    description: i18n.t("store:types.description_19"),
   },
 };
 
@@ -240,7 +241,7 @@ export const DEFAULT_RESPONSE_VALIDATION: ResponseValidationConfig = {
   codePath: "",
   successCodes: [0, 200],
   msgPath: "msg",
-  msgFallback: "请求失败",
+  msgFallback: i18n.t("store:types.msgFallback_20"),
 };
 
 export interface WebsiteAuthConfig {

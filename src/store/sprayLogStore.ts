@@ -12,6 +12,7 @@
  *   - 纯前端内存，不落库、不查后端；刷新页面即清空（后端历史由 log-monitor/operations 兜底）。
  *   - 仅记录本会话喷雾控制工具栏下发的指令（强喷/强停/循环喷/获取参数/参数设置/工作时间等）。
  */
+import i18n from "../core/i18n";
 import { create } from "zustand";
 
 // ─── 类型（原 SprayControlLog.LogEntry）──
@@ -45,17 +46,17 @@ export const MAX_LOGS = 50;
 export const NON_COMMAND_CODE = "-";
 
 export const ACTION_LABELS: Record<string, string> = {
-  forceSpray: "强喷", forceStop: "强停", autoMode: "自动",
-  fetchParams: "获取参数", loopStart: "循环喷", loopStop: "停循环",
-  setSprayParams: "喷雾参数", setWorkTime: "工作时间",
-  selectAll: "全选在线", selectNone: "全不选", selectGroup: "按集控分组选",
+  forceSpray: i18n.t("store:sprayLogStore.forceSpray_1"), forceStop: i18n.t("store:sprayLogStore.forceStop_2"), autoMode: i18n.t("store:sprayLogStore.autoMode_3"),
+  fetchParams: i18n.t("store:sprayLogStore.fetchParams_4"), loopStart: i18n.t("store:sprayLogStore.loopStart_5"), loopStop: i18n.t("store:sprayLogStore.loopStop_6"),
+  setSprayParams: i18n.t("store:sprayLogStore.setSprayParams_7"), setWorkTime: i18n.t("store:sprayLogStore.setWorkTime_8"),
+  selectAll: i18n.t("store:sprayLogStore.selectAll_9"), selectNone: i18n.t("store:sprayLogStore.selectNone_10"), selectGroup: i18n.t("store:sprayLogStore.selectGroup_11"),
 };
 
 export const RESULT_META: Record<string, { color: string; label: string }> = {
-  ok:      { color: "#4ade80", label: "成功" },
-  partial: { color: "#facc15", label: "部分失败" },
-  fail:    { color: "#f87171", label: "失败" },
-  pending: { color: "#94a3b8", label: "等待中" },
+  ok:      { color: "#4ade80", label: i18n.t("store:sprayLogStore.label_12") },
+  partial: { color: "#facc15", label: i18n.t("store:sprayLogStore.label_13") },
+  fail:    { color: "#f87171", label: i18n.t("store:sprayLogStore.label_14") },
+  pending: { color: "#94a3b8", label: i18n.t("store:sprayLogStore.label_15") },
 };
 
 // ─── Store ───

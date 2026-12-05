@@ -16,6 +16,7 @@
  * 4. **JSON 完整、MD 截断**：regression.json 是机器事实源（完整 changes），
  *    report 面向人/AI 摘要（上限截断并明示）。
  */
+import i18n from "../../core/i18n";
 import type { IrBlock, SiteIR } from "../siteIr";
 import type { ThemeSpec } from "../types";
 
@@ -282,71 +283,71 @@ export function diffSiteIr(baseline: SiteIR, current: SiteIR): IrRegression {
 // ───────────────────────── 报告渲染 ─────────────────────────
 
 const SEVERITY_LABEL: Record<RegressionSeverity, string> = {
-  same: "无变化（same）",
-  cosmetic: "仅主题漂移（cosmetic）",
-  content: "内容/角色变化（content）",
-  structural: "结构变化（structural）",
+  same: i18n.t("reverse:diffIr.same_1"),
+  cosmetic: i18n.t("reverse:diffIr.cosmetic_2"),
+  content: i18n.t("reverse:diffIr.content_3"),
+  structural: i18n.t("reverse:diffIr.structural_4"),
 };
 
 const KIND_LABEL: Record<BlockChangeKind, string> = {
-  "block-added": "新增区块",
-  "block-removed": "缺失区块",
-  "role-changed": "角色变化",
-  "text-changed": "文案变化",
-  "items-changed": "归并项数变化",
+  "block-added": i18n.t("reverse:diffIr.s_5"),
+  "block-removed": i18n.t("reverse:diffIr.s_6"),
+  "role-changed": i18n.t("reverse:diffIr.s_7"),
+  "text-changed": i18n.t("reverse:diffIr.s_8"),
+  "items-changed": i18n.t("reverse:diffIr.s_9"),
 };
 
 /** 确定性渲染（无时间戳；时间由 LEDGER 记）。同 diff 两次渲染字节级一致。 */
 export function renderRegressionMd(reg: IrRegression): string {
   const L: string[] = [];
-  L.push("# 回归对照报告（regression.md）");
+  L.push(i18n.t("reverse:diffIr.s_10"));
   L.push("");
-  L.push(`- 基线作业：\`${reg.baseline.jobId}\`（${reg.baseline.sourceKind}，${reg.baseline.pageCount} 页）`);
-  L.push(`- 回归作业：\`${reg.current.jobId}\`（${reg.current.sourceKind}，${reg.current.pageCount} 页）`);
-  L.push(`- 结论：**${SEVERITY_LABEL[reg.severity]}**`);
+  L.push(i18n.t(`reverse:diffIr.t_11`, { p0: reg.baseline.jobId, p1: reg.baseline.sourceKind, p2: reg.baseline.pageCount }));
+  L.push(i18n.t(`reverse:diffIr.t_12`, { p0: reg.current.jobId, p1: reg.current.sourceKind, p2: reg.current.pageCount }));
+  L.push(i18n.t(`reverse:diffIr.t_13`, { p0: SEVERITY_LABEL[reg.severity] }));
   L.push("");
   L.push(
-    `> 变更处理建议按 severity 分档：structural = 组件树需要重新审视（增删页/块、归并项数变化），` +
-      `建议对相关块走「这块反推不对」repair 或重走向导；content = 编辑器改字段即可；cosmetic = 站点主题微调即可。` +
-      `任何再落库都是用户在「我的网站」的确认动作。`,
+    i18n.t(`reverse:diffIr.t_14`) +
+      i18n.t(`reverse:diffIr.t_15`) +
+      i18n.t(`reverse:diffIr.t_16`),
   );
   L.push("");
-  L.push("## 统计");
+  L.push(i18n.t("reverse:diffIr.s_17"));
   L.push("");
-  L.push("| 指标 | 值 |");
+  L.push(i18n.t("reverse:diffIr.s_18"));
   L.push("| --- | --- |");
-  L.push(`| 页面新增/移除 | ${reg.stats.pagesAdded} / ${reg.stats.pagesRemoved} |`);
-  L.push(`| 内容变化页数 | ${reg.stats.pagesChanged} |`);
-  L.push(`| 区块新增/移除 | ${reg.stats.blocksAdded} / ${reg.stats.blocksRemoved} |`);
-  L.push(`| 区块字段变化 | ${reg.stats.blocksChanged} |`);
-  L.push(`| 主题令牌漂移 | ${reg.stats.themeChanged} |`);
+  L.push(i18n.t(`reverse:diffIr.t_19`, { p0: reg.stats.pagesAdded, p1: reg.stats.pagesRemoved }));
+  L.push(i18n.t(`reverse:diffIr.t_20`, { p0: reg.stats.pagesChanged }));
+  L.push(i18n.t(`reverse:diffIr.t_21`, { p0: reg.stats.blocksAdded, p1: reg.stats.blocksRemoved }));
+  L.push(i18n.t(`reverse:diffIr.t_22`, { p0: reg.stats.blocksChanged }));
+  L.push(i18n.t(`reverse:diffIr.t_23`, { p0: reg.stats.themeChanged }));
   L.push("");
-  L.push("## 页面变化");
+  L.push(i18n.t("reverse:diffIr.s_24"));
   L.push("");
-  L.push("| 页面 | 状态 | 新增块 | 移除块 | 变化块 |");
+  L.push(i18n.t("reverse:diffIr.s_25"));
   L.push("| --- | --- | --- | --- | --- |");
   for (const p of reg.pages) {
     if (p.status === "same") continue;
     L.push(`| \`${p.viewSlug}\` | ${p.status} | ${p.blocksAdded} | ${p.blocksRemoved} | ${p.blocksChanged} |`);
   }
-  if (reg.pages.every((p) => p.status === "same")) L.push("| （无） | | | | |");
+  if (reg.pages.every((p) => p.status === "same")) L.push(i18n.t("reverse:diffIr.s_26"));
   L.push("");
-  L.push("## 区块变更");
+  L.push(i18n.t("reverse:diffIr.s_27"));
   L.push("");
   const shown = reg.changes.slice(0, REGRESSION_MD_MAX_CHANGES);
-  if (shown.length === 0) L.push("（无）");
+  if (shown.length === 0) L.push(i18n.t("reverse:diffIr.s_28"));
   for (const c of shown) {
     const detail = c.before != null && c.after != null ? `${c.before} → ${c.after}` : (c.after ?? c.before ?? "");
     L.push(`- [${KIND_LABEL[c.kind]}] \`${c.page}\` \`${c.selector}\`${detail ? `：${detail}` : ""}`);
   }
   if (reg.changes.length > shown.length) {
-    L.push(`- …（其余 ${reg.changes.length - shown.length} 条见 regression.json 的 changes 数组，未截断）`);
+    L.push(i18n.t(`reverse:diffIr.t_29`, { p0: reg.changes.length - shown.length }));
   }
   L.push("");
-  L.push("## 主题漂移");
+  L.push(i18n.t("reverse:diffIr.s_30"));
   L.push("");
-  if (reg.theme.length === 0) L.push("（无 / 一侧缺主题事实，不猜）");
-  for (const t of reg.theme) L.push(`- \`${t.path}\`：${t.before} → ${t.after}`);
+  if (reg.theme.length === 0) L.push(i18n.t("reverse:diffIr.s_31"));
+  for (const t of reg.theme) L.push(i18n.t(`reverse:diffIr.t_32`, { p0: t.path, p1: t.before, p2: t.after }));
   L.push("");
   return L.join("\n");
 }

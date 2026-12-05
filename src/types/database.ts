@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export type DatabaseType =
   | "greptimedb"
   | "mysql"
@@ -29,10 +30,10 @@ export interface DatabaseTestConfig {
 }
 
 export const GREPTIMEDB_CONNECTION_MODE_LABELS: Record<GreptimeDBConnectionMode, string> = {
-  postgresql: "PostgreSQL 协议 (端口 4003)",
-  mysql: "MySQL 协议 (端口 4002)",
-  "http-sql": "HTTP SQL API (端口 4000)",
-  "http-promql": "HTTP PromQL API (端口 4000)",
+  postgresql: i18n.t("types:database.postgresql_1"),
+  mysql: i18n.t("types:database.mysql_2"),
+  "http-sql": i18n.t("types:database.s_3"),
+  "http-promql": i18n.t("types:database.s_4"),
 };
 
 export const GREPTIMEDB_CONNECTION_MODE_DEFAULTS: Record<GreptimeDBConnectionMode, { port: number; query: string }> = {

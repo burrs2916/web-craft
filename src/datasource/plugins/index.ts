@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSourceAdapter } from "../adapters/types";
 import type { DataSourceType } from "../../types/dataSource";
 import { adapterRegistry } from "../adapters/registry";
@@ -17,7 +18,7 @@ class PluginManager {
 
   register(plugin: DataSourcePlugin): void {
     if (this.plugins.has(plugin.name)) {
-      console.warn(`[Plugin] 插件已存在: ${plugin.name}，将覆盖`);
+      console.warn(i18n.t(`datasource:index.t_1`, { p0: plugin.name }));
       this.unregister(plugin.name);
     }
 
@@ -26,7 +27,7 @@ class PluginManager {
     plugin.initialize?.();
 
     this.plugins.set(plugin.name, plugin);
-    console.log(`[Plugin] 已注册: ${plugin.name} v${plugin.version} (${plugin.type})`);
+    console.log(i18n.t(`datasource:index.t_2`, { p0: plugin.name, p1: plugin.version, p2: plugin.type }));
   }
 
   unregister(name: string): void {

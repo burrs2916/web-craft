@@ -1,0 +1,59 @@
+{
+  "dataframe": {
+    "t_1": "Field \"{{p0}}\" already exists",
+    "t_2": "The value array for field \"{{p0}}\" is empty",
+    "t_3": "Field \"{{p0}}\" does not exist",
+    "t_4": "Row index {{p0}} is out of range",
+    "t_5": "Field \"{{p0}}\" does not exist",
+    "t_6": "Field \"{{p0}}\" does not exist"
+  },
+  "MqttAdapter": {
+    "s_1": "MQTT connection parameters not configured",
+    "t_2": "[MqttAdapter] Failed to subscribe to {{p0}}:",
+    "message_3": "MQTT connection failed",
+    "t_4": "[MqttAdapter] Failed to subscribe to {{p0}}:",
+    "t_5": "[MqttAdapter] Failed to unsubscribe from {{p0}}:",
+    "s_6": "MQTT does not support proactive fetch; use connect to subscribe to data"
+  },
+  "HttpAdapter": {
+    "s_1": "HTTP URL not configured",
+    "message_2": "Connection test failed",
+    "s_3": "HTTP request URL not configured",
+    "t_4": "Request failed ({{p0}}): {{p1}}",
+    "s_5": "Token refresh failed",
+    "s_6": "Token refresh reached the maximum retry limit"
+  },
+  "DataPipeline": {
+    "t_1": "[ManagedDataPipeline] {{p0}} failed; using cached data",
+    "t_2": "[ManagedDataPipeline] {{p0}} failed:",
+    "t_3": "[ManagedDataPipeline] Auto-refresh failed:",
+    "t_4": "Pipeline {{p0}} already exists"
+  },
+  "WebSocketAdapter": {
+    "s_1": "WebSocket URL not configured",
+    "s_2": "WebSocket connection error",
+    "message_3": "Connection failed",
+    "s_4": "WebSocket does not support proactive fetch; use connect to subscribe to data"
+  },
+  "DatabaseAdapter": {
+    "s_1": "Database connection parameters not configured",
+    "message_2": "Connection test failed",
+    "s_3": "Database request is missing connection configuration"
+  },
+  "index": {
+    "message_1": "Unknown error",
+    "message_2": "Connection failed",
+    "t_1": "[Pipeline] Step execution failed ({{p0}}):",
+    "t_2": "[Plugin] Registered: {{p0}} v{{p1}} ({{p2}})"
+  },
+  "DataBindingEngine": {
+    "t_1": "[BindingEngine] Failed to apply binding rules: {{p0}}",
+    "t_2": "[BindingEngine] Binding event handler error:"
+  },
+  "events": {
+    "t_1": "[EventBus] Event handler error ({{p0}}):"
+  },
+  "registry": {
+    "t_1": "Unregistered adapter type: {{p0}}"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "EdgeView 空间数据可视化系统": "EdgeView Spatial Data Visualization System",
+  "面向矿山喷雾降尘场景的实时空间数据可视化与设备监控桌面平台": "Real-time spatial data visualization and equipment monitoring desktop platform for mine spray dust suppression",
+  "Tauri 2（桌面外壳 / 跨平台）": "Tauri 2 (desktop shell / cross-platform)",
+  "MUI（Material UI）组件库": "MUI (Material UI) component library",
+  "Three.js / WebGL（CAD 与 3D 渲染）": "Three.js / WebGL (CAD and 3D rendering)",
+  "ECharts（图表与趋势）": "ECharts (charts and trends)",
+  "Zustand（状态管理）": "Zustand (state management)",
+  "实时态势监控（告警 / 通信概览 / 粉尘浓度）": "Real-time situation monitoring (alarms / communication overview / dust concentration)",
+  "CAD / 瓦片 / 蓝图地图浏览与预览": "CAD / tile / blueprint map browsing and preview",
+  "场景组态与发布管理": "Scene configuration and publishing management",
+  "数据源管理（HTTP / 设备适配器）": "Data source management (HTTP / device adapters)",
+  "告警中心（实时告警确认与归档）": "Alarm center (real-time alarm acknowledgment and archiving)",
+  "系统日志（操作 / 事件 / 系统 / 传感器）": "System logs (operations / events / system / sensors)",
+  "历史事件（报警触发 / 解除全量归档）": "History events (full archive of alarm triggers / clears)",
+  "组件库与图库管理": "Component library and gallery management"
+}

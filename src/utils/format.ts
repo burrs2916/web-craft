@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat("zh-CN", options).format(value);
 }
@@ -29,10 +30,10 @@ export function formatDuration(ms: number): string {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (days > 0) return `${days}天 ${hours % 24}小时`;
-  if (hours > 0) return `${hours}小时 ${minutes % 60}分钟`;
-  if (minutes > 0) return `${minutes}分钟 ${seconds % 60}秒`;
-  return `${seconds}秒`;
+  if (days > 0) return i18n.t(`utils:format.t_1`, { p0: days, p1: hours % 24 });
+  if (hours > 0) return i18n.t(`utils:format.t_2`, { p0: hours, p1: minutes % 60 });
+  if (minutes > 0) return i18n.t(`utils:format.t_3`, { p0: minutes, p1: seconds % 60 });
+  return i18n.t(`utils:format.t_4`, { p0: seconds });
 }
 
 export function formatFileSize(bytes: number): string {

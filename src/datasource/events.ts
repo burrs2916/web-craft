@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 type EventHandler<T = unknown> = (payload: T) => void;
 
 export interface DataSourceEventMap {
@@ -37,7 +38,7 @@ class DataSourceEventBus {
       try {
         handler(payload);
       } catch (error) {
-        console.error(`[EventBus] 事件处理器错误 (${event}):`, error);
+        console.error(i18n.t(`datasource:events.t_1`, { p0: event }), error);
       }
     });
   }

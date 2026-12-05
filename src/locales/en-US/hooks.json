@@ -1,0 +1,11 @@
+{
+  "useFrameworkGuardConfirm": {
+    "s_1": "No",
+    "t_2": "This site takes over the {{p0}} project",
+    "t_3": "Cancel, switch framework",
+    "t_4": "Continue with {{p0}} anyway"
+  },
+  "useWidgetData": {
+    "message_1": "Failed to fetch data"
+  }
+}

@@ -285,7 +285,7 @@ export const CAPABILITY_REGISTRY: readonly Capability[] = [
     confirmRequired: false,
     executor: "frontend",
     argsKeys: ["config", "layerId", "name", "parentId", "transform", "type"], argsRequired: ["type"],
-    example: {"type": "text", "name": "标题文本", "transform": {"x": 120, "y": 80}},
+    example: {"type": "text", "name": i18n.t("canvasops:capabilities.s_1"), "transform": {"x": 120, "y": 80}},
   },
   {
     name: "component_update", category: i18n.t("canvasops:capabilities.category_组件写_108"),
@@ -296,7 +296,7 @@ export const CAPABILITY_REGISTRY: readonly Capability[] = [
     confirmRequired: false,
     executor: "frontend",
     argsKeys: ["breakpoint", "config", "id", "locked", "name", "parentId", "responsiveOverrides", "transform", "visible", "zIndex"], argsRequired: ["id"],
-    example: {"id": "comp_xxx", "config": {"content": "新文案"}, "transform": {"width": 320, "scale": {"x": 1, "y": 1}}, "breakpoint": "desktop"},
+    example: {"id": "comp_xxx", "config": {"content": i18n.t("canvasops:capabilities.s_2")}, "transform": {"width": 320, "scale": {"x": 1, "y": 1}}, "breakpoint": "desktop"},
   },
   {
     name: "component_remove", category: i18n.t("canvasops:capabilities.category_组件写_109"),

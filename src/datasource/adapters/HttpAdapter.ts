@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSource, DataSourceStatus } from "../../types/dataSource";
 import type { DataSourceAdapter, AdapterFetchResult, AdapterConnectOptions, FetchRequestConfig } from "./types";
 import { extractData } from "./types";
@@ -37,7 +38,7 @@ export class HttpAdapter implements DataSourceAdapter {
     }
 
     if (!ds.connection.url) {
-      options.onStatusChange("error", "HTTP 未配置 URL");
+      options.onStatusChange("error", i18n.t("datasource:HttpAdapter.s_1"));
       return;
     }
 
@@ -85,7 +86,7 @@ export class HttpAdapter implements DataSourceAdapter {
       }
     } catch (error) {
       this.connections[ds.id] = { controller: null, status: "error" };
-      options.onStatusChange("error", error instanceof Error ? error.message : "连接测试失败");
+      options.onStatusChange("error", error instanceof Error ? error.message: i18n.t("datasource:HttpAdapter.message_2"));
     }
   }
 
@@ -99,7 +100,7 @@ export class HttpAdapter implements DataSourceAdapter {
 
   async fetch(config: FetchRequestConfig): Promise<AdapterFetchResult> {
     if (!config.url) {
-      throw new Error("HTTP 请求未配置 URL");
+      throw new Error(i18n.t("datasource:HttpAdapter.s_3"));
     }
 
     const authState = getWebsiteAuthState();
@@ -196,7 +197,7 @@ export class HttpAdapter implements DataSourceAdapter {
           }
         }
         const errorText = await response.text();
-        throw new Error(`请求失败 (${response.status}): ${errorText}`);
+        throw new Error(i18n.t(`datasource:HttpAdapter.t_4`, { p0: response.status, p1: errorText }));
       }
 
       const contentType = response.headers.get("content-type") || "";
@@ -272,7 +273,7 @@ export class HttpAdapter implements DataSourceAdapter {
       });
 
       if (!response.ok) {
-        authState.setError("Token 刷新失败");
+        authState.setError(i18n.t("datasource:HttpAdapter.s_5"));
         authState.logout();
         return false;
       }
@@ -332,7 +333,7 @@ export class HttpAdapter implements DataSourceAdapter {
           }
         }, retryDelay);
       } else {
-        authState.setError("Token 刷新达到最大重试次数");
+        authState.setError(i18n.t("datasource:HttpAdapter.s_6"));
         authState.logout();
       }
       return false;

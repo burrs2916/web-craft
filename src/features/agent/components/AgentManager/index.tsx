@@ -18,7 +18,7 @@ export function AgentManager() {
     <Box sx={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column', p: { xs: 2, md: 2.5 }, gap: 2, minWidth: 0, minHeight: 0 }}>
       {/*
         工具条（刀 102 · r215 补丁）：标题 + **覆盖面计数** + 搜索 + 新建，一行收完。
-        计数条是硬规矩：列表类页面第一行必须先说"共有多少"，不能让用户自己数。
+        计数条是硬规矩：列表类页面第一行必须先说i18n.t("features:index.s_1")，不能让用户自己数。
         r215：工具条升格为 header 带（抬起面 + 描边）—— 此前裸底浮在页面背景上，
         与下方内容区没有分区；配色走刀 101 的 surfaceOf，搜索凹槽嵌在 header 里层次不乱。
       */}

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * asset_import 的闸门半段（第七十二轮 · 刀 74）。
  *
@@ -87,7 +88,7 @@ export type AssetImportOutcome =
  * 发布产物里必挂的死链（本地路径在产物里不存在）。
  */
 export const ASSET_IMPORT_HOW_TO_USE =
-  "把 imported[].source（站点相对路径）写进 image/背景类组件的 config.source；绝对不要把目标项目的本地绝对路径或远程 URL 写进场景。failed 逐条带原因，如实向用户汇报，不要静默换图。";
+  i18n.t("canvasops:assetGate.s_1");
 
 function badArgs(detail: string): string {
   return `WC_CANVAS_BAD_ARGS: ${detail}`;
@@ -118,7 +119,7 @@ export function gateAssetImport(input: AssetImportGateInput): AssetImportDecisio
     if (!isHttpUrl(t)) {
       return {
         ok: false,
-        error: badArgs(`asset_import 的 urls 只收 http/https 的完整地址，收到的是 ${JSON.stringify(t)}`),
+        error: badArgs(i18n.t(`canvasops:assetGate.t_2`, { p0: JSON.stringify(t) })),
       };
     }
     urls.push(t);
@@ -129,17 +130,17 @@ export function gateAssetImport(input: AssetImportGateInput): AssetImportDecisio
     // 于是按旧契约调过来必然走到这里。给出「键名已改」的具体出路，别只说「缺参数」。
     const legacyHint =
       args.kind !== undefined || args.source !== undefined
-        ? "（你传的 kind / source 是旧契约的键，当前动作不受理 —— 素材文件路径请放 paths: [\"绝对路径1\", …]，远程素材请放 urls: [\"https://…\"]）"
+        ? i18n.t("canvasops:assetGate.s_3")
         : "";
     return {
       ok: false,
-      error: badArgs(`asset_import 需要 {paths:[绝对路径…]}（来自目标项目目录的真实文件，不许编造）或 {urls:["https://…"]}（远程素材）${legacyHint}`),
+      error: badArgs(i18n.t(`canvasops:assetGate.t_5`, { p0: legacyHint })),
     };
   }
   if (paths.length + urls.length > ASSET_IMPORT_MAX_FILES) {
     return {
       ok: false,
-      error: badArgs(`单次最多 ${ASSET_IMPORT_MAX_FILES} 个文件（paths + urls 合计，多了分批，失败逐条可见）`),
+      error: badArgs(i18n.t(`canvasops:assetGate.t_6`, { p0: ASSET_IMPORT_MAX_FILES })),
     };
   }
 
@@ -154,9 +155,9 @@ export function gateAssetImport(input: AssetImportGateInput): AssetImportDecisio
       return {
         ok: false,
         error:
-          "WC_CANVAS_NO_SITE: 场景 metadata.boundSiteId 不是字符串（当前是 " +
+          i18n.t("canvasops:assetGate.s_7") +
           typeof bound +
-          "），已拒绝写入 —— 媒体库是站点级资产，请在参数里给正确的 siteId，或让用户重新绑定站点",
+          i18n.t("canvasops:assetGate.s_8"),
       };
     }
   }
@@ -164,7 +165,7 @@ export function gateAssetImport(input: AssetImportGateInput): AssetImportDecisio
     return {
       ok: false,
       error:
-        "WC_CANVAS_NO_SITE: 媒体库是站点级资产，当前场景没有绑定站点 —— 请让用户从「我的网站」该站点卡片打开编辑器/工作台，或在参数里给 siteId",
+        i18n.t("canvasops:assetGate.s_9"),
     };
   }
 
@@ -202,7 +203,7 @@ export async function runAssetImport(
   // 远程来源（P1-14b）：先跑远程（慢），失败逐条回，不中断本地那批。
   for (const url of gate.urls) {
     if (!importRemote) {
-      failed.push({ path: url, error: "当前环境没有远程素材导入能力（未接入远程导入内核）" });
+      failed.push({ path: url, error: i18n.t("canvasops:assetGate.error_10") });
       continue;
     }
     try {

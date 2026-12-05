@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { cleanupDisallowedKeys } from "../../../utils/cacheWhitelist";
 import { parseExpireTime, type AuthGet, type AuthSet } from "../shared";
 import type { AuthState } from "../types";
@@ -77,7 +78,7 @@ export function createSessionActions(
         try {
           await get().executeEndpoint(logoutEndpoint);
         } catch (error) {
-          console.warn("[Logout] 退出接口调用失败，将继续本地登出:", error);
+          console.warn(i18n.t("store:session.s_1"), error);
         }
       }
 

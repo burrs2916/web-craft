@@ -28,6 +28,7 @@
  * 必须得到逐字段相同的结果（LEDGER 续跑重放的前提）。
  */
 
+import i18n from "../../core/i18n";
 import type { BlocksMap, BlockRole, MappingProposal } from "../siteIr";
 import {
   validateProposalEventBindings,
@@ -188,10 +189,10 @@ export function validateProposal(
     degraded = true;
     issues.push({
       code: "unknown-type",
-      detail: `componentType "${requestedType || "(空)"}" 不在组件注册表中，降级为 ${componentType}`,
+      detail: i18n.t(`reverse:validateProposal.t_2`, { p0: requestedType || i18n.t("reverse:validateProposal.s_1"), p1: componentType }),
     });
     unresolved.push(
-      `unknown-type:${requestedType || "(空)"} → 已降级为 ${componentType}，需人工确认组件选型`,
+      i18n.t(`reverse:validateProposal.t_4`, { p0: requestedType || i18n.t("reverse:validateProposal.s_3"), p1: componentType }),
     );
   }
 
@@ -202,8 +203,8 @@ export function validateProposal(
   } else if (typeof raw.config === "object" && !Array.isArray(raw.config)) {
     rawConfig = raw.config as Record<string, unknown>;
   } else {
-    issues.push({ code: "config-not-object", detail: "config 不是对象，已整体忽略" });
-    unresolved.push("config-not-object:提案的 config 不是对象，本次只落默认配置");
+    issues.push({ code: "config-not-object", detail: i18n.t("reverse:validateProposal.detail_5") });
+    unresolved.push(i18n.t("reverse:validateProposal.s_6"));
   }
 
   // ── ③ 字段裁决 ──
@@ -212,22 +213,22 @@ export function validateProposal(
   const droppedKeys: string[] = [];
 
   if (allowed === null && Object.keys(rawConfig).length > 0) {
-    issues.push({ code: "schema-unknown", detail: `${componentType} 无 configSchema 可查，字段未校验` });
-    unresolved.push(`schema-unknown:${componentType} 无属性表可校验，字段需人工核对`);
+    issues.push({ code: "schema-unknown", detail: i18n.t(`reverse:validateProposal.t_7`, { p0: componentType }) });
+    unresolved.push(i18n.t(`reverse:validateProposal.t_8`, { p0: componentType }));
   }
 
   for (const [key, value] of Object.entries(rawConfig)) {
     if (value === undefined) continue; // 空键不落库（组件默认值优先）
     if (allowed !== null && !allowed.has(key)) {
       droppedKeys.push(key);
-      issues.push({ code: "key-not-in-schema", detail: `字段 ${key} 不在 ${componentType} 的属性表内，已丢弃` });
-      unresolved.push(`key-not-in-schema:${componentType}.${key}（提案字段越界，已丢弃）`);
+      issues.push({ code: "key-not-in-schema", detail: i18n.t(`reverse:validateProposal.t_9`, { p0: key, p1: componentType }) });
+      unresolved.push(i18n.t(`reverse:validateProposal.t_10`, { p0: componentType, p1: key }));
       continue;
     }
     if (!isPlainJsonValue(value)) {
       droppedKeys.push(key);
-      issues.push({ code: "key-value-unserializable", detail: `字段 ${key} 的值不是纯数据，已丢弃` });
-      unresolved.push(`key-value-unserializable:${componentType}.${key}（值含函数/类实例/超深结构）`);
+      issues.push({ code: "key-value-unserializable", detail: i18n.t(`reverse:validateProposal.t_11`, { p0: key }) });
+      unresolved.push(i18n.t(`reverse:validateProposal.t_12`, { p0: componentType, p1: key }));
       continue;
     }
     // 值级裁决（2026-11-19）：与 Agent API gateConfig 共用 judgeFieldValue 单一口径 ——
@@ -236,13 +237,13 @@ export function validateProposal(
     const verdict = judgeFieldValue(spec.configField?.(componentType, key) ?? undefined, value);
     if (verdict.action === "drop") {
       droppedKeys.push(key);
-      issues.push({ code: "value-rejected", detail: `字段 ${key} 的值未通过类型校验：${verdict.reason}，已丢弃` });
-      unresolved.push(`value-rejected:${componentType}.${key}（${verdict.reason}）`);
+      issues.push({ code: "value-rejected", detail: i18n.t(`reverse:validateProposal.t_13`, { p0: key, p1: verdict.reason }) });
+      unresolved.push(i18n.t(`reverse:validateProposal.t_14`, { p0: componentType, p1: key, p2: verdict.reason }));
       continue;
     }
     if (verdict.action === "coerce") {
       config[key] = verdict.value;
-      issues.push({ code: "value-coerced", detail: `字段 ${key}：${verdict.reason}（已按字段语义归一为 ${JSON.stringify(verdict.value)}）` });
+      issues.push({ code: "value-coerced", detail: i18n.t(`reverse:validateProposal.t_15`, { p0: key, p1: verdict.reason, p2: JSON.stringify(verdict.value) }) });
       continue;
     }
     config[key] = value;
@@ -252,11 +253,11 @@ export function validateProposal(
   let confidence = Number(raw.confidence);
   if (!Number.isFinite(confidence)) {
     confidence = 0;
-    issues.push({ code: "confidence-clamped", detail: "confidence 非数字，按 0 处理" });
+    issues.push({ code: "confidence-clamped", detail: i18n.t("reverse:validateProposal.detail_16") });
   } else if (confidence < 0 || confidence > 1) {
     issues.push({
       code: "confidence-clamped",
-      detail: `confidence ${confidence} 越出 0–1，已收敛`,
+      detail: i18n.t(`reverse:validateProposal.t_17`, { p0: confidence }),
     });
     confidence = Math.min(1, Math.max(0, confidence));
   }
@@ -315,7 +316,7 @@ export function validateBlocksMap(
     : null;
 
   if (!proposals) {
-    rejected.push({ blockId: "(whole-file)", reason: "blocks.map.json 缺 proposals 数组" });
+    rejected.push({ blockId: "(whole-file)", reason: i18n.t("reverse:validateProposal.reason_18") });
     return { jobId, accepted, rejected, stats: statsOf(accepted, rejected, 0) };
   }
 
@@ -329,14 +330,14 @@ export function validateBlocksMap(
     const v = validateProposal(p, spec, roleOf(String((p as MappingProposal)?.blockId ?? "")), events);
     if (!v) {
       rejected.push({
-        blockId: String((p as MappingProposal)?.blockId ?? "(无 blockId)"),
-        reason: "提案结构畸形（缺 blockId 或非对象）",
+        blockId: String((p as MappingProposal)?.blockId ?? i18n.t("reverse:validateProposal.s_19")),
+        reason: i18n.t("reverse:validateProposal.reason_20"),
       });
       continue;
     }
     // 同一区块多条提案：后到的不覆盖先到的（确定性重放的前提）
     if (seen.has(v.blockId)) {
-      rejected.push({ blockId: v.blockId, reason: "同区块重复提案，保留首条" });
+      rejected.push({ blockId: v.blockId, reason: i18n.t("reverse:validateProposal.reason_21") });
       continue;
     }
     seen.add(v.blockId);

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * canvasops/snapshot —— 场景检查点的"快照内容与回放校验"纯逻辑（刀 46）。
  *
@@ -109,22 +110,22 @@ export function validateSnapshot(raw: string | unknown): SnapshotValidation {
     try {
       data = JSON.parse(raw);
     } catch (e) {
-      return { ok: false, error: `WC_CP_BAD_JSON: 快照不是合法 JSON（${e instanceof Error ? e.message : String(e)}）` };
+      return { ok: false, error: i18n.t(`canvasops:snapshot.t_1`, { p0: e instanceof Error ? e.message : String(e) }) };
     }
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    return { ok: false, error: "WC_CP_BAD_SHAPE: 快照根节点必须是对象" };
+    return { ok: false, error: i18n.t("canvasops:snapshot.error_2") };
   }
   const s = data as Partial<SceneSnapshot>;
   if (s.version !== SNAPSHOT_VERSION) {
-    return { ok: false, error: `WC_CP_VERSION: 快照版本 ${String(s.version)} 与当前 ${SNAPSHOT_VERSION} 不匹配，拒绝恢复` };
+    return { ok: false, error: i18n.t(`canvasops:snapshot.t_3`, { p0: String(s.version), p1: SNAPSHOT_VERSION }) };
   }
   if (!Array.isArray(s.views) || s.views.length === 0) {
-    return { ok: false, error: "WC_CP_NO_VIEWS: 快照里一个视图都没有，恢复等于清空站点" };
+    return { ok: false, error: i18n.t("canvasops:snapshot.error_4") };
   }
   const badView = s.views.findIndex((v) => !v || typeof (v as { id?: unknown }).id !== "string" || !Array.isArray((v as { components?: unknown }).components));
   if (badView >= 0) {
-    return { ok: false, error: `WC_CP_BAD_VIEW: 第 ${badView + 1} 个视图缺 id 或 components，形态不完整` };
+    return { ok: false, error: i18n.t(`canvasops:snapshot.t_5`, { p0: badView + 1 }) };
   }
 
   const notes: string[] = [];
@@ -144,13 +145,13 @@ export function validateSnapshot(raw: string | unknown): SnapshotValidation {
     eventBindings: Array.isArray(s.eventBindings) ? s.eventBindings : [],
   };
   if (snapshot.activeViewId !== s.activeViewId) {
-    notes.push("快照的 activeViewId 不在视图列表里，已回落首个视图");
+    notes.push(i18n.t("canvasops:snapshot.s_6"));
   }
-  if (!Array.isArray(s.dataSources)) notes.push("快照缺 dataSources，恢复后按空处理");
+  if (!Array.isArray(s.dataSources)) notes.push(i18n.t("canvasops:snapshot.s_7"));
   return { ok: true, snapshot, notes };
 }
 
 /** AI 自动快照的 label（UI 中需直观区分「这是 AI 编辑前的自动存档」） */
 export function agentSnapshotLabel(action: string): string {
-  return `AI 编辑前 · ${action}`;
+  return i18n.t(`canvasops:snapshot.t_8`, { p0: action });
 }

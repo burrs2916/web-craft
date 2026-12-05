@@ -8,6 +8,7 @@
  * IO 全部注入（真机 = createJobIo 走 Tauri 命令；测试 = 内存 Map），
  * 与 runPipeline 同一套"可进 node 直渲 harness、可离线重放"的纪律。
  */
+import i18n from "../../core/i18n";
 import type { SiteIR } from "../siteIr";
 import { SITE_IR_VERSION } from "../siteIr";
 import { diffSiteIr, renderRegressionMd, type IrRegression } from "../structure/diffIr";
@@ -30,14 +31,14 @@ export function parseSiteIrForDiff(text: string, label: string): SiteIR {
   try {
     parsed = JSON.parse(text);
   } catch (err) {
-    throw new Error(`WC_REVERSE_IR_PARSE: ${label} 的 site.ir.json 不是合法 JSON: ${err instanceof Error ? err.message : String(err)}`);
+    throw new Error(i18n.t(`reverse:regression.t_1`, { p0: label, p1: err instanceof Error ? err.message : String(err) }));
   }
   const ir = parsed as SiteIR;
   if (!ir || typeof ir !== "object" || !Array.isArray(ir.pages) || !ir.source) {
-    throw new Error(`WC_REVERSE_IR_PARSE: ${label} 的 site.ir.json 形状不对（缺 pages/source）`);
+    throw new Error(i18n.t(`reverse:regression.t_2`, { p0: label }));
   }
   if (typeof ir.version === "number" && ir.version > SITE_IR_VERSION) {
-    throw new Error(`WC_REVERSE_IR_VERSION: ${label} 的 IR 版本 ${ir.version} 高于本工具支持的 ${SITE_IR_VERSION}，先升级再对照`);
+    throw new Error(i18n.t(`reverse:regression.t_3`, { p0: label, p1: ir.version, p2: SITE_IR_VERSION }));
   }
   return ir;
 }
@@ -49,14 +50,14 @@ export function parseSiteIrForDiff(text: string, label: string): SiteIR {
 export async function runRegressionFiles(deps: RegressionDeps): Promise<IrRegression> {
   const bRaw = await deps.readBaselineIr();
   if (bRaw == null) {
-    throw new Error("WC_REVERSE_NO_IR: 基线作业没有 site.ir.json——基线应是至少跑过一次确定性管线（emit_scene）的作业");
+    throw new Error(i18n.t("reverse:regression.s_4"));
   }
   const cRaw = await deps.readCurrentIr();
   if (cRaw == null) {
-    throw new Error("WC_REVERSE_NO_IR: 回归作业没有 site.ir.json——先按基线 source.json 的同一来源 capture_start 采齐并 emit_scene，再来对照");
+    throw new Error(i18n.t("reverse:regression.s_5"));
   }
-  const baseline = parseSiteIrForDiff(bRaw, "基线作业");
-  const current = parseSiteIrForDiff(cRaw, "回归作业");
+  const baseline = parseSiteIrForDiff(bRaw, i18n.t("reverse:regression.s_6"));
+  const current = parseSiteIrForDiff(cRaw, i18n.t("reverse:regression.s_7"));
   const reg = diffSiteIr(baseline, current);
   await deps.write(REGRESSION_JSON_REL, JSON.stringify(reg, null, 2));
   await deps.write(REGRESSION_MD_REL, renderRegressionMd(reg));

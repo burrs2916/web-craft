@@ -1,0 +1,115 @@
+{
+  "DeployDialog": {
+    "label_1": "Validate Configuration",
+    "label_2": "Environment Pre-check",
+    "label_3": "Generate Configuration",
+    "label_4": "Upload Files",
+    "label_5": "Blue-Green Switch",
+    "label_6": "Nginx Configuration",
+    "label_7": "Reachability Verification",
+    "label_8": "Clean Up Old Version",
+    "label_9": "Deployment Complete",
+    "s_10": "Environment requirements not met",
+    "s_11": "Static Hosting",
+    "s_12": "Static hosting deployment (Route B)",
+    "s_13": "Nginx Static Serving",
+    "s_14": "Blue-Green Deployment",
+    "s_15": "Atomic Switch",
+    "s_16": "Access URL",
+    "s_17": "Checking deployment prerequisites…",
+    "s_18": "Ready to deploy",
+    "s_19": "Blocking issues found",
+    "s_20": "Nginx available",
+    "s_21": "Nginx not installed",
+    "s_22": "All prerequisites passed. You can deploy.",
+    "t_23": "Nginx serves static files directly — no database, Redis, or backend process needed. Secure and high-performance.",
+    "t_24": "Deployment successful",
+    "t_25": "Click to visit the site",
+    "t_26": "Static file deployment complete",
+    "t_27": "Deployment successful! Your site is live",
+    "t_28": "View deployment history, service status, rollback, and more",
+    "t_29": "Open Deployment Management",
+    "t_30": "Environment requirements not met? Let AI fix it with one click",
+    "t_31": "The AI environment fixer in the Ops Center can automatically install dependencies like Nginx",
+    "t_32": "Go to Ops Center to fix",
+    "t_33": "Start Deployment",
+    "t_34": "Re-check"
+  },
+  "ModelNoticeBridge": {
+    "quota_1": "Quota/usage exhausted (commercial models need a top-up or turn off “Free quota only”)",
+    "auth_2": "API key is invalid or expired",
+    "rate_3": "Provider rate-limited (busy); requests are queued for now",
+    "unreachable_4": "Can't reach the model service (local service not running / network unavailable)",
+    "other_5": "Model error",
+    "s_6": "Unknown model",
+    "t_7": "Model {{p0}} {{p1}}; switched to {{p2}} automatically to keep working.",
+    "t_8": "Switch to {{p0}}",
+    "s_9": "Click “Switch to…” on the right to use an available model right away (after switching, click “Regenerate” yourself — changes already applied shouldn't be redone automatically).",
+    "s_10": "Only 1 model is configured ⇒ no backup to fall back to: add a second one under Settings → AI Models, and when something fails we'll offer a one-click fix here.",
+    "s_11": "None of the fallback models connected — open Settings → AI Models to top up, swap keys, or switch to an available model.",
+    "t_12": "{{p0}} — task stopped. {{p1}}Original error: {{p2}}",
+    "t_13": "Switched to {{p0}}. Click “Regenerate” to continue — tool effects already applied are not redone automatically.",
+    "s_14": "Dismiss notice",
+    "t_15": "Open model settings"
+  },
+  "AgentChatHeader": {
+    "s_1": "This conversation has switched models (assistant default unchanged)",
+    "s_2": "Switch model for this conversation (assistant default unchanged)",
+    "s_3": "You need a conversation before switching models",
+    "t_4": "Original model {{p0}} is unavailable; switched automatically. Choose “Follow assistant” to revert.",
+    "s_5": "Default",
+    "t_6": "({{p0}})",
+    "s_7": "History (pick up where you left off)",
+    "s_8": "Recent",
+    "s_9": "No conversations yet — your working memory builds up here once you start.",
+    "s_10": "Untitled conversation",
+    "s_11": "Untitled conversation",
+    "t_12": "Delete conversation {{p0}}",
+    "s_13": "Delete conversation",
+    "s_14": "Clean up old conversations (keep the 20 most recent)"
+  },
+  "useAgentChat": {
+    "t_1": "Model unavailable — switched automatically: now using {{p0}} (top-bar dropdown and workbench title updated)",
+    "t_2": "Assistant {{p0}} has no model bound yet: finish setup under Settings → AI Models, then pick a model for that assistant on the AI Assistants page.",
+    "s_3": "Task handoff",
+    "t_4": "Failed to send handoff command: {{p0}}",
+    "t_5": "Cleaned up {{p0}} old conversations",
+    "t_6": "Cleanup failed: {{p0}}",
+    "t_7": "Assistant {{p0}} has no model bound yet: finish setup under Settings → AI Models, then pick a model for that assistant on the AI Assistants page."
+  },
+  "RepairProgressPanel": {
+    "s_1": "Collapse all",
+    "s_2": "Expand all",
+    "t_3": "Succeeded {{p0}}",
+    "t_4": "In progress {{p0}}",
+    "t_5": "Failed {{p0}}",
+    "t_6": "Skipped {{p0}}",
+    "t_7": "{{p0}} attempts total",
+    "t_8": "Output summary"
+  },
+  "index": {
+    "s_1": "Total count"
+  },
+  "AgentListPanel": {
+    "s_1": "Sunken groove",
+    "s_2": "Blind-spot full card"
+  },
+  "ThemeConfigDialog": {
+    "t_1": "Change"
+  },
+  "ModelRow": {
+    "s_1": "Type",
+    "s_2": "Alive but can't do this task",
+    "s_3": "Can chat but can't work"
+  },
+  "AgentChat": {
+    "t_1": "The previous session was interrupted unexpectedly; messages were kept. You can continue the conversation or start a new one.",
+    "t_2": "New conversation"
+  },
+  "OllamaModelScanner": {
+    "t_1": "Imported {{p0}} models successfully"
+  },
+  "EndpointDialog": {
+    "t_1": "{{p0}} imported successfully, {{p1}} failed"
+  }
+}

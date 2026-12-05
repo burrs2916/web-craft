@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
@@ -39,15 +40,15 @@ type Phase = 'confirm' | 'running' | 'success' | 'failed';
 
 /// 部署步骤定义（顺序即执行顺序，路线B：静态托管）
 const DEPLOY_STEPS: { key: DeployStep; label: string }[] = [
-  { key: 'validate', label: '校验配置' },
-  { key: 'precheck', label: '环境预检' },
-  { key: 'config', label: '生成配置' },
-  { key: 'upload', label: '上传文件' },
-  { key: 'switch', label: '蓝绿切换' },
-  { key: 'nginx', label: 'Nginx 配置' },
-  { key: 'verify', label: '可达性验证' },
-  { key: 'cleanup', label: '清理旧版本' },
-  { key: 'done', label: '部署完成' },
+  { key: 'validate', label: i18n.t("features:DeployDialog.label_1") },
+  { key: 'precheck', label: i18n.t("features:DeployDialog.label_2") },
+  { key: 'config', label: i18n.t("features:DeployDialog.label_3") },
+  { key: 'upload', label: i18n.t("features:DeployDialog.label_4") },
+  { key: 'switch', label: i18n.t("features:DeployDialog.label_5") },
+  { key: 'nginx', label: i18n.t("features:DeployDialog.label_6") },
+  { key: 'verify', label: i18n.t("features:DeployDialog.label_7") },
+  { key: 'cleanup', label: i18n.t("features:DeployDialog.label_8") },
+  { key: 'done', label: i18n.t("features:DeployDialog.label_9") },
 ];
 
 export function DeployDialog({
@@ -141,7 +142,7 @@ export function DeployDialog({
     return found?.label || step;
   };
 
-  const isEnvFailed = phase === 'failed' && failedMsg.includes('环境未满足');
+  const isEnvFailed = phase === 'failed' && failedMsg.includes(i18n.t("features:DeployDialog.s_10"));
 
   const openOpsCenter = useCallback((targetTab?: 'env' | 'deploy' | 'scripts' | 'tasks' | 'history') => {
     openSiteOpsWindow({
@@ -158,7 +159,7 @@ export function DeployDialog({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {t('contents.deploy_title')}
           {phase === 'confirm' && (
-            <Chip size="small" color="primary" label="静态托管" sx={{ ml: 1 }} />
+            <Chip size="small" color="primary" label={i18n.t("features:DeployDialog.s_11")} sx={{ ml: 1 }} />
           )}
         </Box>
       </DialogTitle>
@@ -176,9 +177,9 @@ export function DeployDialog({
             </Box>
 
             <Alert severity="info" icon={<RocketIcon size={20} />}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>静态托管部署（路线B）</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{i18n.t("features:DeployDialog.s_12")}</Typography>
               <Typography variant="caption" color="text.secondary">
-                Nginx 直接提供静态文件服务，无需数据库/Redis/后端进程，安全且高性能
+                {i18n.t(`features:DeployDialog.t_23`)}
               </Typography>
               <Box
                 sx={{
@@ -188,10 +189,10 @@ export function DeployDialog({
                   gap: 0.5,
                 }}
               >
-                <Chip size="small" variant="outlined" label="Nginx 静态服务" />
-                <Chip size="small" variant="outlined" label="蓝绿部署" />
+                <Chip size="small" variant="outlined" label={i18n.t("features:DeployDialog.s_13")} />
+                <Chip size="small" variant="outlined" label={i18n.t("features:DeployDialog.s_14")} />
                 <Chip size="small" variant="outlined" label="SSL/HTTPS" />
-                <Chip size="small" variant="outlined" label="原子切换" />
+                <Chip size="small" variant="outlined" label={i18n.t("features:DeployDialog.s_15")} />
               </Box>
             </Alert>
 
@@ -269,17 +270,17 @@ export function DeployDialog({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <CheckCircleIcon size={22} weight="fill" color="success.main" />
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                部署成功
+                {i18n.t(`features:DeployDialog.t_24`)}
               </Typography>
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {/* 访问地址 */}
               <Box>
-                <Typography variant="caption" color="text.secondary">访问地址</Typography>
+                <Typography variant="caption" color="text.secondary">{i18n.t("features:DeployDialog.s_16")}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Link component="button" variant="body2" onClick={() => openUrl(progress.message || '').catch(() => undefined)}>
-                    点击访问站点
+                    {i18n.t(`features:DeployDialog.t_25`)}
                   </Link>
                 </Box>
               </Box>
@@ -288,16 +289,16 @@ export function DeployDialog({
 
               {/* 统计 */}
               <Typography variant="caption" color="text.secondary">
-                静态文件部署完成
+                {i18n.t(`features:DeployDialog.t_26`)}
               </Typography>
             </Box>
 
             <Alert severity="info" icon={<RocketIcon size={20} />} sx={{ mt: 1 }}>
               <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                部署成功！站点已上线
+                {i18n.t(`features:DeployDialog.t_27`)}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                查看部署历史、服务状态、回滚等操作
+                {i18n.t(`features:DeployDialog.t_28`)}
               </Typography>
               <Button
                 size="small"
@@ -305,7 +306,7 @@ export function DeployDialog({
                 startIcon={<RocketIcon size={14} />}
                 onClick={() => openOpsCenter('deploy')}
               >
-                打开部署管理
+                {i18n.t(`features:DeployDialog.t_29`)}
               </Button>
             </Alert>
           </>
@@ -325,10 +326,10 @@ export function DeployDialog({
             {isEnvFailed && (
               <Alert severity="info" icon={<WrenchIcon size={20} />} sx={{ mt: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                  环境未满足要求？用 AI 智能修复一键搞定
+                  {i18n.t(`features:DeployDialog.t_30`)}
                 </Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                  运维中心的 AI 环境修复助手可以自动安装 Nginx 等依赖
+                  {i18n.t(`features:DeployDialog.t_31`)}
                 </Typography>
                 <Button
                   size="small"
@@ -336,7 +337,7 @@ export function DeployDialog({
                   startIcon={<WrenchIcon size={14} weight="bold" />}
                   onClick={() => openOpsCenter('env')}
                 >
-                  前往运维中心修复
+                  {i18n.t(`features:DeployDialog.t_32`)}
                 </Button>
               </Alert>
             )}
@@ -353,7 +354,7 @@ export function DeployDialog({
               onClick={start}
               disabled={!!readiness && !readiness.ok}
             >
-              开始部署
+              {i18n.t(`features:DeployDialog.t_33`)}
             </Button>
           </>
         )}
@@ -395,7 +396,7 @@ function DeployReadinessPanel({
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <LinearProgress sx={{ flex: 1, height: 4, borderRadius: 2 }} />
-        <Typography variant="caption" color="text.secondary">检查部署前置条件…</Typography>
+        <Typography variant="caption" color="text.secondary">{i18n.t("features:DeployDialog.s_17")}</Typography>
       </Box>
     );
   }
@@ -410,24 +411,24 @@ function DeployReadinessPanel({
         <Chip
           size="small"
           color={readiness.ok ? 'success' : 'error'}
-          label={readiness.ok ? '部署就绪' : '存在阻断项'}
+          label={readiness.ok ? i18n.t("features:DeployDialog.s_18") : i18n.t("features:DeployDialog.s_19")}
         />
         {readiness.nginxAvailable !== null && (
           <Chip
             size="small"
             variant="outlined"
             color={readiness.nginxAvailable ? 'success' : 'error'}
-            label={readiness.nginxAvailable ? 'Nginx 可用' : 'Nginx 未安装'}
+            label={readiness.nginxAvailable ? i18n.t("features:DeployDialog.s_20") : i18n.t("features:DeployDialog.s_21")}
           />
         )}
         <Box sx={{ flex: 1 }} />
         <Button size="small" color="inherit" disabled={checking} onClick={onRefresh}>
-          重新检查
+          {i18n.t(`features:DeployDialog.t_34`)}
         </Button>
       </Box>
 
       {readiness.issues.length === 0 ? (
-        <Alert severity="success">全部前置条件通过，可以部署。</Alert>
+        <Alert severity="success">{i18n.t("features:DeployDialog.s_22")}</Alert>
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {readiness.issues.map((it, i) => (

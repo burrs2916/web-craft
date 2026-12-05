@@ -1,0 +1,263 @@
+{
+  "reportMarkdown": {
+    "t_1": "# 日志分析洞察报告",
+    "t_2": "- **生成时间**：{{p0}}",
+    "t_3": "- **分析区间**：{{p0}} ~ {{p1}}",
+    "s_4": "全矿",
+    "t_5": "本场景 {{p0}} 台设备",
+    "s_6": "未绑定数据源",
+    "t_7": "- **粉尘报警阈值**：{{p0}} mg/m³　**关联窗口**：{{p1}}s",
+    "t_8": "## 一、综合健康评分",
+    "t_9": "- **健康评分**：{{p0}} / 100",
+    "t_10": "- **等级**：{{p0}}",
+    "t_11": "## 二、异常摘要",
+    "t_12": "| 指标 | 数值 |",
+    "t_13": "| 故障次数 | {{p0}} |",
+    "t_14": "| 故障涉及设备 | {{p0}} 台 |",
+    "t_15": "| 重要告警 | {{p0}} 条 |",
+    "t_16": "| 粉尘超标时长 | {{p0}} min |",
+    "t_17": "| 粉尘平均浓度 | {{p0}} mg/m³ |",
+    "t_18": "| 粉尘峰值浓度 | {{p0}} mg/m³ |",
+    "t_19": "| 指令成功率 | {{p0}}% |",
+    "t_20": "| 指令总数 | {{p0}} |",
+    "t_21": "## 三、粉尘—喷雾关联分析",
+    "t_22": "- 粉尘超标时刻事件数：{{p0}}",
+    "t_23": "- 窗口内触发喷雾次数：{{p0}}",
+    "s_24": "无超标事件（N/A）",
+    "t_25": "## 四、设备健康榜",
+    "s_26": "无",
+    "t_27": "- **最需关注**：{{p0}}",
+    "s_28": "无",
+    "t_29": "- **最稳定**：{{p0}}",
+    "t_30": "## 五、决策建议",
+    "t_31": "- 无",
+    "t_32": "*本报告由 WebCraft 日志监控视图自动生成*",
+    "t_33": "- 关联命中率：{{p0}}",
+    "t_34": "- **作用域**：{{p0}}"
+  },
+  "types": {
+    "label_1": "标准 JWT (token/refreshToken/expiresIn)",
+    "description_2": "响应顶层包含 token, refreshToken, expiresIn, user 字段",
+    "label_3": "嵌套 JWT (data.token/data.refreshToken)",
+    "description_4": "响应在 data 对象下包含 token, refreshToken, expiresIn, user",
+    "description_5": "OpenID Connect / OAuth2 标准字段名（下划线命名）",
+    "label_6": "自定义映射",
+    "description_7": "不使用模板，手动配置每个字段路径",
+    "label_8": "令牌映射组",
+    "label_9": "用户信息映射组",
+    "label_10": "租户信息映射组",
+    "label_11": "认证令牌",
+    "description_12": "自动添加认证令牌到请求头",
+    "label_13": "租户ID",
+    "description_14": "多租户系统的租户标识",
+    "label_15": "访问租户ID",
+    "description_16": "访问租户的标识",
+    "description_17": "API 密钥认证",
+    "label_18": "JSON 格式",
+    "description_19": "请求体为 JSON 格式",
+    "msgFallback_20": "请求失败"
+  },
+  "deviceStore": {
+    "name_1": "未配置数据源",
+    "s_2": "[deviceStore WS] tagValues 收到:",
+    "s_3": "✅有",
+    "s_4": "❌无",
+    "s_5": "✅有",
+    "s_6": "❌无",
+    "s_7": "✅有",
+    "s_8": "❌无",
+    "s_9": "✅有",
+    "s_10": "❌无",
+    "s_11": "WS 粉尘传感器数据",
+    "s_12": "🚨 [SMOKE_ALARM_MERGED] 烟雾传感器触发告警数据合并!",
+    "s_13": "🚨 [SMOKE_ALARM_MERGED] 烟雾传感器状态正常数据合并",
+    "s_14": "[deviceStore WS] !existing 分支：设备不在 store，reload 后补推 tagValues",
+    "s_15": "[deviceStore WS] !existing 分支：reload 后设备仍不在 store，丢弃 tagValues",
+    "s_16": "[deviceStore WS] !existing 分支：reload 后成功补推 tagValues",
+    "s_17": "✅有",
+    "s_18": "❌无",
+    "s_19": "[deviceStore WS] !existing 分支：reload 失败，tagValues 丢失",
+    "s_20": "WS 粉尘数据已合并",
+    "s_21": "🔗 级联联动：集控器离线，子设备同步离线",
+    "s_22": "数据源未连接，设备进入离线态",
+    "s_23": "sendCommand: provider 不支持结构化命令",
+    "msg_24": "当前数据源不支持结构化命令下发",
+    "s_25": "定时主动获取传感器实时状态",
+    "s_26": "实时状态定时获取已启动",
+    "s_27": "实时状态定时获取已停止"
+  },
+  "refresh": {
+    "s_1": "[Refresh] 未配置刷新端点，跳过刷新",
+    "s_2": "刷新端点未配置 URL",
+    "t_3": "刷新请求失败 ({{p0}}): {{p1}}",
+    "s_4": "[Refresh] ============== 刷新请求开始 ==============",
+    "s_5": "[Refresh] 刷新端点信息:",
+    "s_6": "[Refresh] 刷新端点响应映射:",
+    "s_7": "[Refresh] 刷新响应原始数据:",
+    "s_8": "刷新请求业务失败",
+    "s_9": "[Refresh] 刷新请求业务失败:",
+    "s_10": "无效的刷新令牌",
+    "s_11": "[Refresh] 检测到无效刷新令牌，执行强制登出",
+    "s_12": "[Refresh] 新的 accessToken:",
+    "s_13": "已获取",
+    "s_14": "未获取",
+    "s_15": "[Refresh] 新的 refreshToken:",
+    "s_16": "已获取",
+    "s_17": "未获取",
+    "s_18": "[Refresh] 当前所有缓存值:",
+    "s_19": "[Refresh] 所有标记了'用于刷新'的映射:",
+    "s_20": "[Refresh] 过期时间映射信息:",
+    "s_21": "[Refresh] 解析出的新过期时间(秒):",
+    "s_22": "原始值:",
+    "s_23": "[Refresh] 刷新成功但解析出的过期时间无效:",
+    "s_24": "尝试从刷新端点响应映射中查找",
+    "s_25": "[Refresh] 刷新端点过期时间缓存值:",
+    "s_26": "[Refresh] 未找到过期时间映射，尝试从刷新端点响应映射中查找",
+    "s_27": "[Refresh] 刷新端点过期时间缓存值:",
+    "s_28": "[Refresh] 刷新失败:",
+    "s_29": "[Refresh] Token 已过期且刷新失败，执行强制登出",
+    "t_30": "[Refresh] 第 {{p0}}/{{p1}} 次重试，{{p2}} 秒后执行...",
+    "s_31": "[Refresh] 已达最大重试次数，停止重试",
+    "s_32": "[RefreshTimer] expiresIn <= 0, 无法启动计时器:"
+  },
+  "builtinCategories": {
+    "name_1": "基础组件",
+    "description_2": "文本、图片等基础元素",
+    "name_3": "布局组件",
+    "description_4": "容器、栅格、导航栏等布局元素",
+    "name_5": "表单组件",
+    "description_6": "按钮、输入框、选择器等交互元素",
+    "name_7": "认证组件",
+    "description_8": "登录、注册、OAuth、SSO 等用户认证组件",
+    "name_9": "媒体组件",
+    "description_10": "图片、视频、音频等原生多媒体元素",
+    "name_11": "外部嵌入",
+    "description_12": "网页嵌入、第三方内容容器等非原生媒体嵌入组件",
+    "name_13": "图表组件",
+    "description_14": "柱状图、饼图、折线图、仪表盘等数据可视化组件",
+    "name_15": "形状组件",
+    "description_16": "矩形、圆形、线条、箭头等基础形状",
+    "name_17": "表格组件",
+    "description_18": "表格、数据网格等结构化数据展示组件",
+    "name_19": "树形组件",
+    "description_20": "树形结构数据展示：层级、展开折叠、连线等",
+    "name_21": "装饰组件",
+    "description_22": "边框、分割线、渐变、图案等页面装饰元素",
+    "name_23": "图标组件",
+    "description_24": "单图标、图标列表、图标按钮等图标元素"
+  },
+  "datasourceStore": {
+    "s_1": "[DataSource] 持久化失败:",
+    "s_2": "[DataSource] 从后端加载数据源失败:",
+    "error_3": "加载数据源失败",
+    "s_4": "[DataSource] 未注册的适配器类型:",
+    "message_5": "MQTT 连接失败",
+    "message_6": "未知错误",
+    "t_7": "[DataSource] 自动测试 {{p0}}({{p1}}) 失败:",
+    "message_8": "未知错误",
+    "message_9": "未知错误",
+    "s_10": "[DataSource] 未注册的适配器类型:",
+    "message_11": "未知错误"
+  },
+  "store": {
+    "operation_1": "操作日志",
+    "event_2": "设备事件",
+    "system_3": "系统事件",
+    "sensor_4": "传感器数据",
+    "s_5": "日志监控",
+    "title_6": "导出日志 CSV",
+    "reportError_7": "请先生成报告再导出",
+    "s_8": "日志监控",
+    "t_9": "{{p0}}-分析洞察报告-{{p1}}.md",
+    "title_10": "导出分析洞察报告"
+  },
+  "appearanceStore": {
+    "name_1": "标准办公",
+    "description_2": "清爽明亮，适合日常办公",
+    "name_3": "大屏监控",
+    "description_4": "深色科技风，适合数据监控",
+    "name_5": "编辑模式",
+    "description_6": "紧凑布局，高效编辑",
+    "name_7": "夜间模式",
+    "description_8": "柔和暗色，护眼舒适",
+    "s_9": "[AppearanceStore] 持久化失败:",
+    "s_10": "[AppearanceStore] 从后端加载外观方案失败:"
+  },
+  "sprayLogStore": {
+    "forceSpray_1": "强喷",
+    "forceStop_2": "强停",
+    "autoMode_3": "自动",
+    "fetchParams_4": "获取参数",
+    "loopStart_5": "循环喷",
+    "loopStop_6": "停循环",
+    "setSprayParams_7": "喷雾参数",
+    "setWorkTime_8": "工作时间",
+    "selectAll_9": "全选在线",
+    "selectNone_10": "全不选",
+    "selectGroup_11": "按集控分组选",
+    "label_12": "成功",
+    "label_13": "部分失败",
+    "label_14": "失败",
+    "label_15": "等待中"
+  },
+  "deviceStateMachine": {
+    "offline_1": "离线",
+    "normal_2": "正常",
+    "warning_3": "预警",
+    "alarm_4": "报警",
+    "fault_5": "故障"
+  },
+  "pluginSlice": {
+    "t_1": "批量移动: {{p0}}/{{p1}} 个组件持久化失败",
+    "t_2": "批量切换启用: {{p0}}/{{p1}} 个组件持久化失败"
+  },
+  "websiteAuthStore": {
+    "label_1": "用户名",
+    "label_2": "密码"
+  },
+  "helpers": {
+    "s_1": "请求失败"
+  },
+  "themeStore": {
+    "s_1": "[ThemeStore] 持久化失败:",
+    "s_2": "[ThemeStore] 从后端加载主题配置失败:"
+  },
+  "sceneStore": {
+    "name_1": "我的网站",
+    "t_2": "{{p0}} (副本)"
+  },
+  "layoutStore": {
+    "s_1": "[LayoutStore] 持久化失败:",
+    "s_2": "[LayoutStore] 从后端加载布局配置失败:"
+  },
+  "iconStore": {
+    "s_1": "图标库",
+    "message_2": "加载图标库失败"
+  },
+  "initialState": {
+    "name_1": "默认视图",
+    "t_2": "自定义预设（{{p0}}）"
+  },
+  "shared": {
+    "s_1": "[Refresh] 无法识别的过期时间格式:"
+  },
+  "scenePersist": {
+    "error_1": "场景 id 为空"
+  },
+  "config": {
+    "name_1": "事件定义"
+  },
+  "components": {
+    "t_1": "{{p0}} (副本)"
+  },
+  "clipboard": {
+    "t_1": "{{p0}} (副本)"
+  },
+  "session": {
+    "s_1": "[Logout] 退出接口调用失败，将继续本地登出:"
+  },
+  "alarmHistoryStore": {
+    "t_1": "{{p0}} 触发报警",
+    "s_2": "设备报警"
+  }
+}

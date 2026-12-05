@@ -27,6 +27,7 @@
  * 这是 LEDGER 续跑"不重采、不重问"的物质基础。
  */
 
+import i18n from "../../core/i18n";
 import type { SceneComponent, LayerNode, Transform, EventBinding } from "../../types/editor";
 import type { SceneDSL, SceneView } from "../../types/scene";
 import { createDefaultApiConfig } from "../../types/scene";
@@ -187,11 +188,11 @@ function formFieldConfig(field: IrFormField): { type: string; config: Record<str
       return { type: "form-radio", config: cleanCfg({ label, items: field.options && field.options.length > 0 ? field.options : [], direction: "horizontal" }) };
     case "checkbox":
       // 本组件库的 checkbox 是单件（fieldName/label），多选项 = 多件，由调用方展开
-      return { type: "form-checkbox", config: cleanCfg({ label: label ?? "选项" }) };
+      return { type: "form-checkbox", config: cleanCfg({ label: label ?? i18n.t("reverse:materialize.s_1") }) };
     case "date":
       return { type: "form-date", config: cleanCfg({ label, placeholder }) };
     case "submit":
-      return { type: "form-button", config: cleanCfg({ text: label ?? "提交" }) };
+      return { type: "form-button", config: cleanCfg({ text: label ?? i18n.t("reverse:materialize.s_2") }) };
     case "file":
     default:
       return null;
@@ -370,7 +371,7 @@ function materializeEventBindings(ctx: PageCtx, prefix: string): EventBinding[] 
     if (p.eventBindings.length === 0) continue;
     const sourceId = ctx.compIdByBlock.get(blockId);
     if (!sourceId) {
-      ctx.needsReview.push(`event-source-unmaterialized: ${blockId} 的交互提案未落（该块没有落成组件）`);
+      ctx.needsReview.push(i18n.t(`reverse:materialize.t_3`, { p0: blockId }));
       continue;
     }
     for (const eb of p.eventBindings) {
@@ -378,18 +379,18 @@ function materializeEventBindings(ctx: PageCtx, prefix: string): EventBinding[] 
       let targetKey = eb.targetBlockId ?? "";
       if (targetKey.includes("#")) {
         if (!targetKey.startsWith(prefix)) {
-          ctx.needsReview.push(`[${blockId}] event-target-cross-view:${label} 的目标 ${eb.targetBlockId} 属于其他视图（绑定是视图资产），交互未落`);
+          ctx.needsReview.push(i18n.t(`reverse:materialize.t_4`, { p0: blockId, p1: label, p2: eb.targetBlockId }));
           continue;
         }
         targetKey = targetKey.slice(prefix.length);
       }
       const targetId = ctx.compIdByBlock.get(targetKey);
       if (!targetId) {
-        ctx.needsReview.push(`[${blockId}] event-target-unmaterialized:${label} 的目标块 ${eb.targetBlockId} 没有落成组件，交互未落`);
+        ctx.needsReview.push(i18n.t(`reverse:materialize.t_5`, { p0: blockId, p1: label, p2: eb.targetBlockId }));
         continue;
       }
       if (targetId === sourceId) {
-        ctx.needsReview.push(`[${blockId}] event-self-target:${label} 的源与目标是同一组件，交互未落（与 canvas_ops event_bind 闸门同判据）`);
+        ctx.needsReview.push(i18n.t(`reverse:materialize.t_6`, { p0: blockId, p1: label }));
         continue;
       }
       seq += 1;
@@ -420,7 +421,7 @@ function materializeBlock(ctx: PageCtx, block: IrBlock, parent: IrBlock | null, 
   // 无提案：容器有子 → 仍落 container 壳继续下钻；空叶 → 跳过并记 needs-review
   if (!type) {
     if (block.children.length === 0) {
-      ctx.needsReview.push(`unmapped-block: ${block.provenance.sourceSelector}（role=${block.role}）无可用提案`);
+      ctx.needsReview.push(i18n.t(`reverse:materialize.t_7`, { p0: block.provenance.sourceSelector, p1: block.role }));
       return null;
     }
   }
@@ -449,7 +450,7 @@ function materializeBlock(ctx: PageCtx, block: IrBlock, parent: IrBlock | null, 
         for (const field of form.fields) {
           const ctlList = expandFieldToControls(field);
           if (ctlList.length === 0) {
-            ctx.needsReview.push(`[${block.provenance.sourceSelector}] form-field-skipped: ${field.type}（${field.label ?? ""}）v1 不承接，需人工补件`);
+            ctx.needsReview.push(i18n.t(`reverse:materialize.t_8`, { p0: block.provenance.sourceSelector, p1: field.type, p2: field.label ?? "" }));
             continue;
           }
           for (const ctl of ctlList) {
@@ -593,7 +594,7 @@ export function materializePage(
 
   const layer: LayerNode = {
     id: `layer_${page.viewSlug}`,
-    name: "复刻导入",
+    name: i18n.t("reverse:materialize.name_9"),
     type: "layer",
     visible: true,
     locked: false,
@@ -655,7 +656,7 @@ function placeholderViewFor(page: SiteMapPage, ir: SiteIR, width: number): { vie
   const component: SceneComponent = {
     id: compId,
     type: "empty-state",
-    name: "未采集占位",
+    name: i18n.t("reverse:materialize.name_10"),
     transform: {
       x: Math.max(Math.round((width - 420) / 2), 24),
       y: Math.round(height * 0.3),
@@ -673,13 +674,13 @@ function placeholderViewFor(page: SiteMapPage, ir: SiteIR, width: number): { vie
       preset: "custom",
       icon: "material:cloud_off",
       title,
-      description: `源站此页未能采集（skipped）。可重新反推补齐，或在编辑器中手工搭建本页内容。`,
+      description: i18n.t(`reverse:materialize.t_11`),
       showButton: false,
     },
   };
   const layer: LayerNode = {
     id: `layer_${slug}`,
-    name: "未采集占位",
+    name: i18n.t("reverse:materialize.name_12"),
     type: "layer",
     visible: true,
     locked: false,
@@ -724,7 +725,7 @@ function placeholderViewFor(page: SiteMapPage, ir: SiteIR, width: number): { vie
       viewSlug: slug,
       componentCount: 1,
       eventBindingCount: 0,
-      needsReview: [`占位视图：源站页 ${page.url} 未能采集（skipped），链接已保证可导航`],
+      needsReview: [i18n.t(`reverse:materialize.t_13`, { p0: page.url })],
     },
   };
 }
@@ -832,7 +833,7 @@ export function assembleSceneDraft(ir: SiteIR, validation: BlocksMapValidation, 
 
   const scene: SceneDSL = {
     id: `scene_rev_${sanitizeIdent(ir.jobId)}`,
-    name: entry?.name?.trim() || `复刻导入 ${ir.jobId}`,
+    name: entry?.name?.trim() || i18n.t(`reverse:materialize.t_14`, { p0: ir.jobId }),
     status: "draft",
     tags: ["reverse-import"],
     views,
@@ -860,8 +861,8 @@ export function assembleSceneDraft(ir: SiteIR, validation: BlocksMapValidation, 
       totalComponents: reportViews.reduce((n, v) => n + v.componentCount, 0),
       needsReviewTotal,
       caveats: [
-        "多宽度还原度：顶层区块已按纵向堆叠（width-fill 承载），但区块内子件仍是绝对定位；窄屏/宽屏走形属预期，路线 C（流式版面层）落地后重放本 IR 升级。",
-        "本产物是高质量草稿 + needs-review 人工确认清单，不承诺 1:1 全自动。",
+        i18n.t("reverse:materialize.s_15"),
+        i18n.t("reverse:materialize.s_16"),
       ],
     },
   };

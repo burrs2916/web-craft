@@ -17,6 +17,7 @@
  * - 补齐必须**如实记名**（filled 列表进回包 warning），不许让基线值冒充目标站的值；
  * - 只做纯函数：不碰 store、不碰 Tauri、不写库。
  */
+import i18n from "../core/i18n";
 import { createStarterTheme } from "../reverse/theme/deriveTheme";
 import { isSceneTheme } from "./themeVars";
 
@@ -70,7 +71,7 @@ export function completeTheme(input: Record<string, unknown>): ThemeCompletion {
 
 /** 现有令牌包还缺哪些键（patch 模式用：局部更新救不了残破底座，只如实提醒） */
 export function missingThemeTokens(input: unknown): string[] {
-  if (!isPlainObject(input)) return ["(整个主题缺失)"];
+  if (!isPlainObject(input)) return [i18n.t("shared:themeComplete.s_1")];
   const probe = completeTheme(input);
   // completeTheme 的 filled 正是"相对基线缺的键"，这里直接复用，杜绝第二套判据
   return probe.filled;

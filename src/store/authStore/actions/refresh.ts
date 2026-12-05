@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { cleanupDisallowedKeys } from "../../../utils/cacheWhitelist";
 import {
   MAX_REFRESH_RETRY,
@@ -47,7 +48,7 @@ export function createRefreshActions(
       );
 
       if (!refreshEndpoint) {
-        console.warn("[Refresh] 未配置刷新端点，跳过刷新");
+        console.warn(i18n.t("store:refresh.s_1"));
         return;
       }
 
@@ -56,7 +57,7 @@ export function createRefreshActions(
       try {
         const url = get().getEndpointUrl(refreshEndpoint);
         if (!url) {
-          throw new Error("刷新端点未配置 URL");
+          throw new Error(i18n.t("store:refresh.s_2"));
         }
 
         const headers = get().buildHeaders();
@@ -124,23 +125,23 @@ export function createRefreshActions(
 
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(`刷新请求失败 (${response.status}): ${errorText}`);
+          throw new Error(i18n.t(`store:refresh.t_3`, { p0: response.status, p1: errorText }));
         }
 
         const responseData = await response.json();
-        console.log("[Refresh] ============== 刷新请求开始 ==============");
-        console.log("[Refresh] 刷新端点信息:", refreshEndpoint);
-        console.log("[Refresh] 刷新端点响应映射:", refreshEndpoint.responseMapping);
-        console.log("[Refresh] 刷新响应原始数据:", responseData);
+        console.log(i18n.t("store:refresh.s_4"));
+        console.log(i18n.t("store:refresh.s_5"), refreshEndpoint);
+        console.log(i18n.t("store:refresh.s_6"), refreshEndpoint.responseMapping);
+        console.log(i18n.t("store:refresh.s_7"), responseData);
 
         // 检查业务状态码
         if (responseData.code !== 0 && responseData.code !== undefined) {
-          const errorMsg = responseData.msg || "刷新请求业务失败";
-          console.error("[Refresh] 刷新请求业务失败:", errorMsg, "code:", responseData.code);
+          const errorMsg = responseData.msg || i18n.t("store:refresh.s_8");
+          console.error(i18n.t("store:refresh.s_9"), errorMsg, "code:", responseData.code);
 
           // 如果是无效刷新令牌，直接登出
-          if (responseData.code === 400 && responseData.msg?.includes("无效的刷新令牌")) {
-            console.warn("[Refresh] 检测到无效刷新令牌，执行强制登出");
+          if (responseData.code === 400 && responseData.msg?.includes(i18n.t("store:refresh.s_10"))) {
+            console.warn(i18n.t("store:refresh.s_11"));
             get().stopRefreshTimer();
             get().clearAllTokens();
             get().clearAllCachedValues();
@@ -157,14 +158,14 @@ export function createRefreshActions(
 
         const tokenKey = get().webhook.token.key || "accessToken";
         const newToken = get().getCachedValue(tokenKey);
-        console.log("[Refresh] 新的 accessToken:", newToken ? "已获取" : "未获取", "key:", tokenKey);
+        console.log(i18n.t("store:refresh.s_12"), newToken ? i18n.t("store:refresh.s_13") : i18n.t("store:refresh.s_14"), "key:", tokenKey);
         if (newToken) {
           get().setToken(newToken);
         }
 
         const refreshTokenKey = "refreshToken";
         const newRefreshToken = get().getCachedValue(refreshTokenKey);
-        console.log("[Refresh] 新的 refreshToken:", newRefreshToken ? "已获取" : "未获取");
+        console.log(i18n.t("store:refresh.s_15"), newRefreshToken ? i18n.t("store:refresh.s_16") : i18n.t("store:refresh.s_17"));
         if (newRefreshToken) {
           get().setRefreshToken(newRefreshToken);
         }
@@ -172,36 +173,36 @@ export function createRefreshActions(
         refreshRetryCount = 0;
         set({ refreshStatus: "success" });
 
-        console.log("[Refresh] 当前所有缓存值:", memoryCache);
+        console.log(i18n.t("store:refresh.s_18"), memoryCache);
 
         // 查找所有端点中标记了 isExpirationTime 的映射
         const allEndpoints = get().webhook.endpoints;
         const allExpMappings = allEndpoints.flatMap(e =>
           e.responseMapping.filter(m => m.isExpirationTime).map(m => ({ endpoint: e.name, mapping: m }))
         );
-        console.log("[Refresh] 所有标记了'用于刷新'的映射:", allExpMappings);
+        console.log(i18n.t("store:refresh.s_19"), allExpMappings);
 
         const expInfo = get().findExpirationTimeMapping();
-        console.log("[Refresh] 过期时间映射信息:", expInfo);
+        console.log(i18n.t("store:refresh.s_20"), expInfo);
         if (expInfo && expInfo.expiresInStr) {
           const newExpiresIn = parseExpireTime(expInfo.expiresInStr);
-          console.log("[Refresh] 解析出的新过期时间(秒):", newExpiresIn, "原始值:", expInfo.expiresInStr);
+          console.log(i18n.t("store:refresh.s_21"), newExpiresIn, i18n.t("store:refresh.s_22"), expInfo.expiresInStr);
           if (newExpiresIn > 0) {
             get().startRefreshTimer(newExpiresIn);
           } else {
-            console.warn("[Refresh] 刷新成功但解析出的过期时间无效:", newExpiresIn, "尝试从刷新端点响应映射中查找");
+            console.warn(i18n.t("store:refresh.s_23"), newExpiresIn, i18n.t("store:refresh.s_24"));
             const refreshExpMapping = refreshEndpoint.responseMapping.find((m) => m.isExpirationTime);
             if (refreshExpMapping) {
               const rawValue = get().getCachedValue(refreshExpMapping.targetKey);
-              console.log("[Refresh] 刷新端点过期时间缓存值:", rawValue);
+              console.log(i18n.t("store:refresh.s_25"), rawValue);
             }
           }
         } else {
-          console.warn("[Refresh] 未找到过期时间映射，尝试从刷新端点响应映射中查找");
+          console.warn(i18n.t("store:refresh.s_26"));
           const refreshExpMapping = refreshEndpoint.responseMapping.find((m) => m.isExpirationTime);
           if (refreshExpMapping) {
             const rawValue = get().getCachedValue(refreshExpMapping.targetKey);
-            console.log("[Refresh] 刷新端点过期时间缓存值:", rawValue);
+            console.log(i18n.t("store:refresh.s_27"), rawValue);
             if (rawValue) {
               const newExpiresIn = parseExpireTime(rawValue);
               if (newExpiresIn > 0) {
@@ -223,12 +224,12 @@ export function createRefreshActions(
         }, 3000);
 
       } catch (error) {
-        console.error("[Refresh] 刷新失败:", error);
+        console.error(i18n.t("store:refresh.s_28"), error);
         set({ refreshStatus: "error" });
 
         const currentExpiresIn = get().tokenExpiresIn;
         if (currentExpiresIn !== null && currentExpiresIn <= 0) {
-          console.warn("[Refresh] Token 已过期且刷新失败，执行强制登出");
+          console.warn(i18n.t("store:refresh.s_29"));
           get().stopRefreshTimer();
           get().clearAllTokens();
           get().clearAllCachedValues();
@@ -241,7 +242,7 @@ export function createRefreshActions(
         if (refreshRetryCount < MAX_REFRESH_RETRY) {
           const retryDelay = getRetryDelay(refreshRetryCount);
           refreshRetryCount++;
-          console.log(`[Refresh] 第 ${refreshRetryCount}/${MAX_REFRESH_RETRY} 次重试，${retryDelay / 1000} 秒后执行...`);
+          console.log(i18n.t(`store:refresh.t_30`, { p0: refreshRetryCount, p1: MAX_REFRESH_RETRY, p2: retryDelay / 1000 }));
           if (retryTimer !== null) {
             clearTimeout(retryTimer);
           }
@@ -252,7 +253,7 @@ export function createRefreshActions(
             }
           }, retryDelay);
         } else {
-          console.warn("[Refresh] 已达最大重试次数，停止重试");
+          console.warn(i18n.t("store:refresh.s_31"));
         }
 
         if (statusClearTimer !== null) {
@@ -286,7 +287,7 @@ export function createRefreshActions(
       const threshold = refresh.threshold ?? 30;
 
       if (expiresIn <= 0) {
-        console.warn("[RefreshTimer] expiresIn <= 0, 无法启动计时器:", expiresIn);
+        console.warn(i18n.t("store:refresh.s_32"), expiresIn);
         return;
       }
 

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import type {
   SceneComponent,
   LayerNode,
@@ -136,7 +137,7 @@ export interface SceneDataSource {
   responseMapping?: ResponseMappingItem[];
 }
 
-export function createDefaultDataSource(name = "数据源"): SceneDataSource {
+export function createDefaultDataSource(name = i18n.t("types:scene.s_1")): SceneDataSource {
   return {
     id: `ds_${Math.random().toString(36).slice(2, 8)}`,
     name,
@@ -252,36 +253,36 @@ export interface SceneTemplate {
 export const SCENE_TEMPLATES: SceneTemplate[] = [
   {
     id: "blank",
-    name: "空白网站",
-    description: "从零开始创建网站",
+    name: i18n.t("types:scene.name_2"),
+    description: i18n.t("types:scene.description_3"),
     icon: "note_add",
     defaults: {},
   },
   {
     id: "landing-page",
-    name: "落地页",
-    description: "单页落地页，适合产品展示、活动推广",
+    name: i18n.t("types:scene.name_4"),
+    description: i18n.t("types:scene.description_5"),
     icon: "web",
     defaults: {
-      tags: ["landing", "营销"],
+      tags: ["landing", i18n.t("types:scene.s_6")],
     },
   },
   {
     id: "blog",
-    name: "博客网站",
-    description: "文章列表 + 详情页结构",
+    name: i18n.t("types:scene.name_7"),
+    description: i18n.t("types:scene.description_8"),
     icon: "article",
     defaults: {
-      tags: ["blog", "内容"],
+      tags: ["blog", i18n.t("types:scene.s_9")],
     },
   },
   {
     id: "dashboard",
-    name: "数据看板",
-    description: "数据可视化看板，适合展示图表和指标",
+    name: i18n.t("types:scene.name_10"),
+    description: i18n.t("types:scene.description_11"),
     icon: "dashboard",
     defaults: {
-      tags: ["dashboard", "数据"],
+      tags: ["dashboard", i18n.t("types:scene.s_12")],
     },
   },
 ];
@@ -290,7 +291,7 @@ export function createDefaultScene(partial?: Partial<SceneDSL>): SceneDSL {
   const now = Math.floor(Date.now() / 1000);
   return {
     id: `scene_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-    name: "未命名网站",
+    name: i18n.t("types:scene.name_13"),
     tags: [],
     status: "draft",
     metadata: {},
@@ -367,7 +368,7 @@ export interface SceneTransformConfig {
 export function createDefaultSceneLayer(partial?: Partial<SceneLayer>): SceneLayer {
   return {
     id: `layer_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-    name: "未命名图层",
+    name: i18n.t("types:scene.name_14"),
     type: "geojson",
     dimension: "2d",
     source: {},

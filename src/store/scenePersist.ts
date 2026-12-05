@@ -15,6 +15,7 @@
  *
  * 它是纯编排：读 store → 调 `updateScene` → 落脏标记，不含任何 React 依赖。
  */
+import i18n from "../core/i18n";
 import { useEditorStore } from "./editorStore";
 import { useDirtyStore } from "./editorStore/dirtyStore";
 import { useSceneStore } from "./sceneStore";
@@ -32,7 +33,7 @@ export type PersistSceneResult =
  */
 export async function persistEditorStateToScene(sceneId: string): Promise<PersistSceneResult> {
   if (!sceneId) {
-    return { ok: false, saved: false, sceneId, error: "场景 id 为空" };
+    return { ok: false, saved: false, sceneId, error: i18n.t("store:scenePersist.error_1") };
   }
   const sceneExists = useSceneStore.getState().scenes.some((s) => s.id === sceneId);
   if (!sceneExists) {

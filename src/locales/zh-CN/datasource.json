@@ -1,0 +1,59 @@
+{
+  "dataframe": {
+    "t_1": "字段 \"{{p0}}\" 已存在",
+    "t_2": "字段 \"{{p0}}\" 的值数组为空",
+    "t_3": "字段 \"{{p0}}\" 不存在",
+    "t_4": "行索引 {{p0}} 超出范围",
+    "t_5": "字段 \"{{p0}}\" 不存在",
+    "t_6": "字段 \"{{p0}}\" 不存在"
+  },
+  "MqttAdapter": {
+    "s_1": "MQTT 未配置连接参数",
+    "t_2": "[MqttAdapter] 订阅 {{p0}} 失败:",
+    "message_3": "MQTT 连接失败",
+    "t_4": "[MqttAdapter] 订阅 {{p0}} 失败:",
+    "t_5": "[MqttAdapter] 取消订阅 {{p0}} 失败:",
+    "s_6": "MQTT 不支持主动 fetch，请使用 connect 订阅数据"
+  },
+  "HttpAdapter": {
+    "s_1": "HTTP 未配置 URL",
+    "message_2": "连接测试失败",
+    "s_3": "HTTP 请求未配置 URL",
+    "t_4": "请求失败 ({{p0}}): {{p1}}",
+    "s_5": "Token 刷新失败",
+    "s_6": "Token 刷新达到最大重试次数"
+  },
+  "DataPipeline": {
+    "t_1": "[ManagedDataPipeline] {{p0}} 执行失败，使用缓存数据",
+    "t_2": "[ManagedDataPipeline] {{p0}} 执行失败:",
+    "t_3": "[ManagedDataPipeline] 自动刷新失败:",
+    "t_4": "管道 {{p0}} 已存在"
+  },
+  "WebSocketAdapter": {
+    "s_1": "WebSocket 未配置 URL",
+    "s_2": "WebSocket 连接错误",
+    "message_3": "连接失败",
+    "s_4": "WebSocket 不支持主动 fetch，请使用 connect 订阅数据"
+  },
+  "DatabaseAdapter": {
+    "s_1": "数据库未配置连接参数",
+    "message_2": "连接测试失败",
+    "s_3": "数据库请求缺少连接配置"
+  },
+  "index": {
+    "message_1": "未知错误",
+    "message_2": "连接失败",
+    "t_1": "[Pipeline] 步骤执行失败 ({{p0}}):",
+    "t_2": "[Plugin] 已注册: {{p0}} v{{p1}} ({{p2}})"
+  },
+  "DataBindingEngine": {
+    "t_1": "[BindingEngine] 应用绑定规则失败: {{p0}}",
+    "t_2": "[BindingEngine] 绑定事件处理器错误:"
+  },
+  "events": {
+    "t_1": "[EventBus] 事件处理器错误 ({{p0}}):"
+  },
+  "registry": {
+    "t_1": "未注册的适配器类型: {{p0}}"
+  }
+}

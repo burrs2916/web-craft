@@ -648,28 +648,28 @@ export interface LayerNode {
 
 export const CATEGORY_LABELS: Record<string, string> = {
   // ─── ccat_ 前缀（当前标准） ───
-  ccat_basic: "基础组件",
-  ccat_layout: "布局组件",
-  ccat_form: "表单组件",
-  ccat_auth: "认证组件",
-  ccat_media: "媒体组件",
-  ccat_embed: "外部嵌入",
-  ccat_table: "表格组件",
-  ccat_tree: "树形组件",
-  ccat_chart: "图表组件",
-  ccat_shape: "形状组件",
-  ccat_decoration: "装饰组件",
-  ccat_icon: "图标组件",
+  ccat_basic: i18n.t("types:editor.ccat_basic_1"),
+  ccat_layout: i18n.t("types:editor.ccat_layout_2"),
+  ccat_form: i18n.t("types:editor.ccat_form_3"),
+  ccat_auth: i18n.t("types:editor.ccat_auth_4"),
+  ccat_media: i18n.t("types:editor.ccat_media_5"),
+  ccat_embed: i18n.t("types:editor.ccat_embed_6"),
+  ccat_table: i18n.t("types:editor.ccat_table_7"),
+  ccat_tree: i18n.t("types:editor.ccat_tree_8"),
+  ccat_chart: i18n.t("types:editor.ccat_chart_9"),
+  ccat_shape: i18n.t("types:editor.ccat_shape_10"),
+  ccat_decoration: i18n.t("types:editor.ccat_decoration_11"),
+  ccat_icon: i18n.t("types:editor.ccat_icon_12"),
   // ─── 旧 key（向后兼容） ───
-  basic: "基础组件",
-  chart: "图表组件",
-  "line-chart": "折线图",
-  map: "地图组件",
-  media: "媒体组件",
-  decoration: "装饰组件",
-  "decoration-title": "标题栏",
-  table: "表格组件",
-  custom: "自定义组件",
+  basic: i18n.t("types:editor.basic_13"),
+  chart: i18n.t("types:editor.chart_14"),
+  "line-chart": i18n.t("types:editor.s_15"),
+  map: i18n.t("types:editor.map_16"),
+  media: i18n.t("types:editor.media_17"),
+  decoration: i18n.t("types:editor.decoration_18"),
+  "decoration-title": i18n.t("types:editor.s_19"),
+  table: i18n.t("types:editor.table_20"),
+  custom: i18n.t("types:editor.custom_21"),
 };
 
 export interface ViewportState {
@@ -864,9 +864,9 @@ export interface BreakpointConfig {
 }
 
 export const BREAKPOINTS: BreakpointConfig[] = [
-  { id: "desktop", label: "桌面", icon: "desktop", canvasWidth: 1920, minWidth: 1024 },
-  { id: "tablet", label: "平板", icon: "tablet", canvasWidth: 768, minWidth: 768, maxWidth: 1023 },
-  { id: "mobile", label: "手机", icon: "phone", canvasWidth: 393, minWidth: 320, maxWidth: 767 },
+  { id: "desktop", label: i18n.t("types:editor.label_22"), icon: "desktop", canvasWidth: 1920, minWidth: 1024 },
+  { id: "tablet", label: i18n.t("types:editor.label_23"), icon: "tablet", canvasWidth: 768, minWidth: 768, maxWidth: 1023 },
+  { id: "mobile", label: i18n.t("types:editor.label_24"), icon: "phone", canvasWidth: 393, minWidth: 320, maxWidth: 767 },
 ];
 
 export function getBreakpointConfig(id: BreakpointId): BreakpointConfig {

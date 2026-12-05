@@ -13,6 +13,7 @@
  *   再从 datasourceStore.getDataSource(id) 拿到 DataSource，
  *   用 ds.connection.url 作为 baseUrl，ds.connection.headers 作为请求头。
  */
+import i18n from "../core/i18n";
 import { useDeviceStore } from "../store/deviceStore";
 import { useDataSourceStore } from "../store/datasourceStore";
 import { logger } from "../utils/logger";
@@ -260,7 +261,7 @@ function getBackendConfig(): BackendConfig | null {
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const cfg = getBackendConfig();
   if (!cfg) {
-    throw new Error("未配置数据源，无法查询历史数据");
+    throw new Error(i18n.t("services:historyApi.s_1"));
   }
   const url = `${cfg.baseUrl}${path}`;
   const headers = { ...cfg.headers, "Content-Type": "application/json" };
@@ -338,7 +339,7 @@ export async function querySystemHistory(
 export async function exportHistoryCsv(params: ExportParams): Promise<Blob> {
   const cfg = getBackendConfig();
   if (!cfg) {
-    throw new Error("未配置数据源，无法导出数据");
+    throw new Error(i18n.t("services:historyApi.s_2"));
   }
   const url = `${cfg.baseUrl}/api/history/export`;
   const headers = { ...cfg.headers, "Content-Type": "application/json" };

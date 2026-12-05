@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSource, DataSourceStatus } from "../../types/dataSource";
 import type { DataSourceAdapter, AdapterFetchResult, AdapterConnectOptions, FetchRequestConfig } from "./types";
 import { extractData } from "./types";
@@ -31,7 +32,7 @@ export class DatabaseAdapter implements DataSourceAdapter {
     const config = ds.connection.database;
     if (!config) {
       this.connectionStatus[ds.id] = "error";
-      options.onStatusChange("error", "数据库未配置连接参数");
+      options.onStatusChange("error", i18n.t("datasource:DatabaseAdapter.s_1"));
       return;
     }
 
@@ -46,7 +47,7 @@ export class DatabaseAdapter implements DataSourceAdapter {
       }
     } catch (error) {
       this.connectionStatus[ds.id] = "error";
-      options.onStatusChange("error", error instanceof Error ? error.message : "连接测试失败");
+      options.onStatusChange("error", error instanceof Error ? error.message: i18n.t("datasource:DatabaseAdapter.message_2"));
     }
   }
 
@@ -82,7 +83,7 @@ export class DatabaseAdapter implements DataSourceAdapter {
   async fetch(config: FetchRequestConfig): Promise<AdapterFetchResult> {
     const dbConfig = config.databaseConfig;
     if (!dbConfig) {
-      throw new Error("数据库请求缺少连接配置");
+      throw new Error(i18n.t("datasource:DatabaseAdapter.s_3"));
     }
 
     const query = config.body || config.databaseQuery || "SELECT 1";

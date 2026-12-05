@@ -15,6 +15,7 @@
  * - class/aria 等分类信号在构建期折算进 `roleSignals`（IrBlock 无 cls 字段，schema 不外扩）；
  * - Mapper（IR → 组件提案）在下一步，消费本模块产物；画布永远不直接吃原始 DOM。
  */
+import i18n from "../../core/i18n";
 import type {
   BlockRole,
   IrBlock,
@@ -691,7 +692,7 @@ export function buildSiteMap(pages: IrPage[], entryPageSlug: string, doms: Captu
         isEntry: false,
         reachedVia: "link",
         status: "skipped",
-        issue: "同源链接未采集（续采候选）",
+        issue: i18n.t("reverse:buildSiteIr.issue_1"),
       });
     }
   }

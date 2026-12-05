@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { DataSource } from "../../types/dataSource";
 import type { DataSourceAdapter, AdapterFetchResult, AdapterConnectOptions, FetchRequestConfig } from "./types";
 import { extractData } from "./types";
@@ -15,7 +16,7 @@ export class WebSocketAdapter implements DataSourceAdapter {
     this.disconnect(ds.id);
 
     if (!ds.connection.url) {
-      options.onStatusChange("error", "WebSocket 未配置 URL");
+      options.onStatusChange("error", i18n.t("datasource:WebSocketAdapter.s_1"));
       return;
     }
 
@@ -56,7 +57,7 @@ export class WebSocketAdapter implements DataSourceAdapter {
       };
 
       ws.onerror = () => {
-        options.onStatusChange("error", "WebSocket 连接错误");
+        options.onStatusChange("error", i18n.t("datasource:WebSocketAdapter.s_2"));
       };
 
       ws.onclose = () => {
@@ -67,7 +68,7 @@ export class WebSocketAdapter implements DataSourceAdapter {
       this.sockets[dsId] = ws;
       options.onStatusChange("connecting");
     } catch (error) {
-      options.onStatusChange("error", error instanceof Error ? error.message : "连接失败");
+      options.onStatusChange("error", error instanceof Error ? error.message: i18n.t("datasource:WebSocketAdapter.message_3"));
       this.scheduleReconnect(dsId);
     }
   }
@@ -107,7 +108,7 @@ export class WebSocketAdapter implements DataSourceAdapter {
   }
 
   async fetch(_config: FetchRequestConfig): Promise<AdapterFetchResult> {
-    throw new Error("WebSocket 不支持主动 fetch，请使用 connect 订阅数据");
+    throw new Error(i18n.t("datasource:WebSocketAdapter.s_4"));
   }
 
   isConnected(dsId: string): boolean {

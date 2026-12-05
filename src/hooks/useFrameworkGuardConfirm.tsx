@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   Button,
@@ -66,14 +67,14 @@ export function useFrameworkGuardConfirm(): FrameworkGuardConfirm {
   const dialog = (
     <Dialog open={pending !== null} onClose={() => settle(false)}>
       <DialogTitle sx={{ fontSize: 15 }}>
-        该站点接管的是 {pending?.detected} 项目
+        {i18n.t(`hooks:useFrameworkGuardConfirm.t_2`, { p0: pending?.detected })}
       </DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ maxWidth: 420 }}>
           你选择了用 <b>{pending?.selected}</b> 生成。产物会写在{' '}
           <code>{pending?.selected}/</code> 子目录里——你的源码和其他框架的产物
           都不会被覆盖（目录分离 + manifest + diff 确认仍在），但它会与你的{' '}
-          {pending?.detected} 工程并存，也<b>不会</b>自动并入你工程的代码。
+          {pending?.detected} 工程并存，也<b>{i18n.t("hooks:useFrameworkGuardConfirm.s_1")}</b>自动并入你工程的代码。
         </Typography>
         <Typography variant="body2" sx={{ mt: 1 }}>
           若要在原项目基础上继续开发，建议取消，框架选回 <b>{pending?.detected}</b>。
@@ -81,10 +82,10 @@ export function useFrameworkGuardConfirm(): FrameworkGuardConfirm {
       </DialogContent>
       <DialogActions>
         <Button onClick={() => settle(false)} variant="outlined" size="small" sx={{ textTransform: 'none' }}>
-          取消，换框架
+          {i18n.t(`hooks:useFrameworkGuardConfirm.t_3`)}
         </Button>
         <Button onClick={() => settle(true)} color="warning" size="small" sx={{ textTransform: 'none' }}>
-          仍用 {pending?.selected} 继续
+          {i18n.t(`hooks:useFrameworkGuardConfirm.t_4`, { p0: pending?.selected })}
         </Button>
       </DialogActions>
     </Dialog>

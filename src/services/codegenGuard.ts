@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import type { SiteBindingDto } from "../proto";
 
 /// 代码生成守卫 —— 发布/清理链路上的纯判定逻辑（零运行时依赖，可单测）。
@@ -83,10 +84,10 @@ export function formatWriteConflictMessage(c: WriteConflictDto): string {
   // a foreign-file diff.
   if (c.kind === "owner-change" && c.diffPreview) return c.diffPreview;
   return (
-    `发布被拦截：输出目录里已有一个不是本工具生成的同名文件「${c.rel}」` +
-    `（原 ${c.oldLines} 行 → 新 ${c.newLines} 行，+${c.added}/-${c.removed}）。` +
-    `为保护你的项目，本次没有覆盖。确认要覆盖时可重试并选择「保留原件并覆盖」，` +
-    `原件将备份为「${c.backupRel}」。`
+    i18n.t(`services:codegenGuard.t_1`, { p0: c.rel }) +
+    i18n.t(`services:codegenGuard.t_2`, { p0: c.oldLines, p1: c.newLines, p2: c.added, p3: c.removed }) +
+    i18n.t(`services:codegenGuard.t_3`) +
+    i18n.t(`services:codegenGuard.t_4`, { p0: c.backupRel })
   );
 }
 
@@ -106,8 +107,8 @@ export class PublishConflictError extends Error {
     const summary =
       conflicts.length === 1
         ? formatWriteConflictMessage(conflicts[0])
-        : `发布被拦截：输出目录里有 ${conflicts.length} 个不是本工具生成的同名文件` +
-          `（${conflicts.map((c) => c.rel).join("、")}）。为保护你的项目，本次没有写入。`;
+        : i18n.t(`services:codegenGuard.t_5`, { p0: conflicts.length }) +
+          i18n.t(`services:codegenGuard.t_6`, { p0: conflicts.map((c) => c.rel).join("、") });
     super(summary);
     this.name = "PublishConflictError";
     this.conflicts = conflicts;
@@ -117,7 +118,7 @@ export class PublishConflictError extends Error {
 /// 用户在确认弹窗里点「取消发布」——不是故障：一个字都没写，调用方按「已取消」话术处理。
 export class PublishCancelledError extends Error {
   constructor() {
-    super("已取消发布：未改动你的项目里的任何文件。");
+    super(i18n.t("services:codegenGuard.s_7"));
     this.name = "PublishCancelledError";
   }
 }

@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import { settingsApi } from "../services/tauri";
 
@@ -63,7 +64,7 @@ interface LayoutState {
 
 const _persist = (config: LayoutConfig) => {
   settingsApi.set(LAYOUT_SETTINGS_KEY, JSON.stringify(config)).catch((err) => {
-    console.error("[LayoutStore] 持久化失败:", err);
+    console.error(i18n.t("store:layoutStore.s_1"), err);
   });
 };
 
@@ -95,7 +96,7 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
         set({ initialized: true });
       }
     } catch (error) {
-      console.error("[LayoutStore] 从后端加载布局配置失败:", error);
+      console.error(i18n.t("store:layoutStore.s_2"), error);
       set({ initialized: true });
     }
   },

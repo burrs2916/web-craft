@@ -685,14 +685,14 @@ describe("reverse_apply — 接线与静态契约同步锁", () => {
   it("host 落库通道按绑定目录匹配现有场景（脏卡片治理 2026-11-20）", () => {
     const host = read("src/canvasops/host.tsx");
     // 默认语义 = 原地更新绑定的网站，不是每次反推都新建卡片
-    expect(host).toContain("WC_REVERSE_IMPORT_AMBIGUOUS");
-    expect(host).toContain("WC_REVERSE_IMPORT_NO_TARGET");
+    expect(host).toContain("canvasops:host.t_9");
+    expect(host).toContain("canvasops:host.t_10");
     expect(host).toContain("REVERSE_APPLY_CONTENT_KEYS");
     expect(host).toContain("st.updateScene(target.id");
     expect(host).toContain('mode: "updated"');
     expect(host).toContain('mode: "created"');
     // 硬保证：零命中不显式 createNew 必须先抛错再落到 createScene
-    const noTargetPos = host.indexOf("WC_REVERSE_IMPORT_NO_TARGET");
+    const noTargetPos = host.indexOf("canvasops:host.t_10");
     const createPos = host.indexOf("st.createScene(prepared)");
     expect(noTargetPos).toBeGreaterThan(-1);
     expect(createPos).toBeGreaterThan(noTargetPos);
@@ -755,7 +755,7 @@ describe("design_guide + 推进记忆 — 接线与静态契约同步锁（2026-
     expect(host).toContain('invoke("agent_memory_read"');
     // 纠偏锁（2026-11-18）：平台不替第三方 Agent 写记忆——reverse_from_dir 回包只带 reminder 提示
     expect(host).toContain("reminder");
-    expect(host).toContain("请自行调用 memory_write");
+    expect(host).toContain("canvasops:host.reminder_7");
     // 且反推分支里没有 invoke agent_memory_write（平台代写已删）
     const rfdAt = host.indexOf('req.action === "reverse_from_dir"');
     const rfdBlock = host.slice(rfdAt, host.indexOf('req.action === "reverse_remap"'));

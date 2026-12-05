@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import type {
   DataSource,
@@ -113,7 +114,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
     const ds = get().dataSources.find((s) => s.id === dsId);
     if (!ds) return;
     datasourceApi.save(toPersistedDataSource(ds)).catch((err) =>
-      console.error("[DataSource] 持久化失败:", err)
+      console.error(i18n.t("store:datasourceStore.s_1"), err)
     );
   },
 
@@ -157,8 +158,8 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
         isLoading: false,
       });
     } catch (error) {
-      console.error("[DataSource] 从后端加载数据源失败:", error);
-      set({ isLoading: false, error: "加载数据源失败" });
+      console.error(i18n.t("store:datasourceStore.s_2"), error);
+      set({ isLoading: false, error: i18n.t("store:datasourceStore.error_3") });
     }
   },
 
@@ -320,7 +321,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
     if (!ds) return null;
 
     if (!adapterRegistry.hasAdapter(ds.type)) {
-      console.warn("[DataSource] 未注册的适配器类型:", ds.type);
+      console.warn(i18n.t("store:datasourceStore.s_4"), ds.type);
       return null;
     }
 
@@ -348,7 +349,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
         });
         return { connected: true };
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "MQTT 连接失败";
+        const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_5");
         get()._updateConnectionStatus(dsId, { status: "failed", message: errorMsg, testedAt: new Date().toISOString() });
         return null;
       }
@@ -399,7 +400,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
       });
       return result.raw;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "未知错误";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_6");
       get()._updateConnectionStatus(dsId, { status: "failed", message: errorMsg, testedAt: new Date().toISOString() });
       return null;
     }
@@ -419,7 +420,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
           await get().testConnection(ds.id);
         }
       } catch (e) {
-        console.error(`[DataSource] 自动测试 ${ds.name}(${ds.id}) 失败:`, e);
+        console.error(i18n.t(`store:datasourceStore.t_7`, { p0: ds.name, p1: ds.id }), e);
       }
     }
   },
@@ -443,7 +444,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
       }
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "未知错误";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_8");
       get()._updateConnectionStatus(dsId, { status: "error", message: errorMsg, testedAt: new Date().toISOString() });
       return null;
     }
@@ -536,7 +537,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
       }
       return result;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "未知错误";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_9");
       get()._updateConnectionStatus(dsId, { status: "error", message: errorMsg, testedAt: new Date().toISOString() });
       return null;
     }
@@ -584,7 +585,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
     if (!api) return null;
 
     if (!adapterRegistry.hasAdapter(ds.type)) {
-      console.warn("[DataSource] 未注册的适配器类型:", ds.type);
+      console.warn(i18n.t("store:datasourceStore.s_10"), ds.type);
       return null;
     }
 
@@ -606,7 +607,7 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
       });
       return result.raw;
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "未知错误";
+      const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_11");
       get()._updateConnectionStatus(dsId, { status: "failed", message: errorMsg, testedAt: new Date().toISOString() });
       return null;
     }

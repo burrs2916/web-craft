@@ -53,7 +53,7 @@ export function ModelRow({
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: 8 }}>
             {model.refKey}
           </Typography>
-          {/* 刀 111（C 端）：一句话把模型"性质"说清，免得用户自己拼徽标含义 */}
+          {/* 刀 111（C 端）：一句话把模型i18n.t("features:ModelRow.s_1")说清，免得用户自己拼徽标含义 */}
           <Typography variant="caption" color="text.secondary" sx={{ fontSize: 8, display: 'block', mt: 0.25 }}>
             {[
               t('model.nature_chat'),
@@ -81,8 +81,8 @@ export function ModelRow({
             <Chip label={t('model.unreachable')} size="small" color="error" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />
           </Tooltip>
         )}
-        {/* 刀 110：另一种"活着但干不了这活" —— 有工具可用却连催 3 次零 tool_calls。
-            不标出来就只能从日志里读，界面上它会以"能聊不能干活"的形态混在可用模型里。 */}
+        {/* 刀 110：另一种i18n.t("features:ModelRow.s_2") —— 有工具可用却连催 3 次零 tool_calls。
+            不标出来就只能从日志里读，界面上它会以i18n.t("features:ModelRow.s_3")的形态混在可用模型里。 */}
         {model.healthStatus === 'no_tools' && (
           <Tooltip title={`${t('model.no_tools_hint')}${model.healthError ? ` · ${model.healthError}` : ''}${model.healthAt ? ` · ${new Date(model.healthAt).toLocaleString()}` : ''}`}>
             <Chip label={t('model.no_tools')} size="small" color="warning" sx={{ fontSize: 7, height: 12, minWidth: 12 }} />

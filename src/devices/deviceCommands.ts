@@ -86,186 +86,186 @@ export type DeviceCommandCode = (typeof DEVICE_COMMANDS)[keyof typeof DEVICE_COM
 export const DEVICE_COMMAND_DEFS: Record<string, DeviceCommandDef> = {
   "060e": {
     code: "060e",
-    name: "获取传感器设置",
+    name: i18n.t("devices:deviceCommands.name_1"),
     hasParams: false,
-    description: "向设备请求当前传感器配置",
+    description: i18n.t("devices:deviceCommands.description_2"),
   },
   "060f": {
     code: "060f",
-    name: "添加传感器",
+    name: i18n.t("devices:deviceCommands.name_3"),
     hasParams: true,
     params: [
-      { key: "sensorType", label: "传感器类型", type: "uint", required: true },
-      { key: "sensorId", label: "传感器 ID", type: "uint", required: true },
-      { key: "sensorAlias", label: "别名", type: "uint", required: false },
-      { key: "minRange", label: "量程下限", type: "float", required: true },
-      { key: "maxRange", label: "量程上限", type: "float", required: true },
-      { key: "alarmLow", label: "低报警", type: "float", required: true },
-      { key: "alarmHigh", label: "高报警", type: "float", required: true },
-      { key: "calibrationZero", label: "零点校准", type: "float", required: true },
+      { key: "sensorType", label: i18n.t("devices:deviceCommands.label_4"), type: "uint", required: true },
+      { key: "sensorId", label: i18n.t("devices:deviceCommands.label_5"), type: "uint", required: true },
+      { key: "sensorAlias", label: i18n.t("devices:deviceCommands.label_6"), type: "uint", required: false },
+      { key: "minRange", label: i18n.t("devices:deviceCommands.label_7"), type: "float", required: true },
+      { key: "maxRange", label: i18n.t("devices:deviceCommands.label_8"), type: "float", required: true },
+      { key: "alarmLow", label: i18n.t("devices:deviceCommands.label_9"), type: "float", required: true },
+      { key: "alarmHigh", label: i18n.t("devices:deviceCommands.label_10"), type: "float", required: true },
+      { key: "calibrationZero", label: i18n.t("devices:deviceCommands.label_11"), type: "float", required: true },
     ],
-    description: "添加一个传感器并设置量程/报警阈值",
+    description: i18n.t("devices:deviceCommands.description_12"),
   },
   "0611": {
     code: "0611",
-    name: "删除传感器",
+    name: i18n.t("devices:deviceCommands.name_13"),
     hasParams: true,
-    params: [{ key: "sensorIds", label: "传感器 ID 列表", type: "array", required: true }],
-    description: "按 ID 批量删除传感器",
+    params: [{ key: "sensorIds", label: i18n.t("devices:deviceCommands.label_14"), type: "array", required: true }],
+    description: i18n.t("devices:deviceCommands.description_15"),
   },
   "0613": {
     code: "0613",
-    name: "获取喷雾参数",
+    name: i18n.t("devices:deviceCommands.name_16"),
     hasParams: false,
-    description: "向设备请求当前喷雾参数",
+    description: i18n.t("devices:deviceCommands.description_17"),
   },
   "0614": {
     code: "0614",
-    name: "设置喷雾参数",
+    name: i18n.t("devices:deviceCommands.name_18"),
     hasParams: true,
     params: [
-      { key: "sensorType", label: "传感器类型", type: "uint", required: true },
-      { key: "sprayPosition", label: "喷雾位置", type: "uint", required: true },
-      { key: "windDirection", label: "风向", type: "uint", required: true },
-      { key: "waterCurtainInterval", label: "水幕间隔", type: "uint", required: true },
-      { key: "waterCurtainCount", label: "水幕次数", type: "uint", required: true },
-      { key: "sprayDelayTime", label: "喷雾延时", type: "uint", required: true },
+      { key: "sensorType", label: i18n.t("devices:deviceCommands.label_19"), type: "uint", required: true },
+      { key: "sprayPosition", label: i18n.t("devices:deviceCommands.label_20"), type: "uint", required: true },
+      { key: "windDirection", label: i18n.t("devices:deviceCommands.label_21"), type: "uint", required: true },
+      { key: "waterCurtainInterval", label: i18n.t("devices:deviceCommands.label_22"), type: "uint", required: true },
+      { key: "waterCurtainCount", label: i18n.t("devices:deviceCommands.label_23"), type: "uint", required: true },
+      { key: "sprayDelayTime", label: i18n.t("devices:deviceCommands.label_24"), type: "uint", required: true },
     ],
-    description: "设置传感器触发的喷雾参数",
+    description: i18n.t("devices:deviceCommands.description_25"),
   },
   "0616": {
     code: "0616",
-    name: "获取工作时间",
+    name: i18n.t("devices:deviceCommands.name_26"),
     hasParams: false,
-    description: "向设备请求当前工作时间段",
+    description: i18n.t("devices:deviceCommands.description_27"),
   },
   "0617": {
     code: "0617",
-    name: "设置工作时间",
+    name: i18n.t("devices:deviceCommands.name_28"),
     hasParams: true,
-    params: [{ key: "slots", label: "时间段列表", type: "array", required: true }],
-    description: "设置工作时间段（slots: {enabled,startMinute,endMinute}[]）",
+    params: [{ key: "slots", label: i18n.t("devices:deviceCommands.label_29"), type: "array", required: true }],
+    description: i18n.t("devices:deviceCommands.description_30"),
   },
   "0619": {
     code: "0619",
-    name: "喷雾控制",
+    name: i18n.t("devices:deviceCommands.name_31"),
     hasParams: true,
     params: [
-      { key: "controlMode", label: "控制模式", type: "uint", required: true },
-      { key: "controlWord", label: "控制字", type: "uint", required: true },
-      { key: "controlPosition", label: "控制位置", type: "uint", required: true },
-      { key: "controllerIds", label: "分控器 ID 列表", type: "array", required: true },
+      { key: "controlMode", label: i18n.t("devices:deviceCommands.label_32"), type: "uint", required: true },
+      { key: "controlWord", label: i18n.t("devices:deviceCommands.label_33"), type: "uint", required: true },
+      { key: "controlPosition", label: i18n.t("devices:deviceCommands.label_34"), type: "uint", required: true },
+      { key: "controllerIds", label: i18n.t("devices:deviceCommands.label_35"), type: "array", required: true },
     ],
-    description: "手动喷雾控制（开/关/指定分控器）",
+    description: i18n.t("devices:deviceCommands.description_36"),
   },
   "061b": {
     code: "061b",
-    name: "循环喷雾设置",
+    name: i18n.t("devices:deviceCommands.name_37"),
     hasParams: true,
     params: [
-      { key: "continuousCurtainCount", label: "连续水幕次数", type: "uint", required: true },
-      { key: "sprayDurationSecs", label: "喷雾时长(秒)", type: "uint", required: true },
-      { key: "stopDurationSecs", label: "停止时长(秒)", type: "uint", required: true },
+      { key: "continuousCurtainCount", label: i18n.t("devices:deviceCommands.label_38"), type: "uint", required: true },
+      { key: "sprayDurationSecs", label: i18n.t("devices:deviceCommands.label_39"), type: "uint", required: true },
+      { key: "stopDurationSecs", label: i18n.t("devices:deviceCommands.label_40"), type: "uint", required: true },
     ],
-    description: "设置循环喷雾的时长与间隔",
+    description: i18n.t("devices:deviceCommands.description_41"),
   },
   "061d": {
     code: "061d",
-    name: "获取实时状态",
+    name: i18n.t("devices:deviceCommands.name_42"),
     hasParams: false,
-    description: "主动请求设备返回实时状态（0x061e），含传感器数据、分控器状态、报警信息",
+    description: i18n.t("devices:deviceCommands.description_43"),
   },
   "0620": {
     code: "0620",
-    name: "获取分控器工作时间",
+    name: i18n.t("devices:deviceCommands.name_44"),
     hasParams: true,
-    params: [{ key: "position", label: "分控器位置", type: "uint", required: true }],
-    description: "获取指定分控器的当前工作时间段（position: 分控器编号）",
+    params: [{ key: "position", label: i18n.t("devices:deviceCommands.label_45"), type: "uint", required: true }],
+    description: i18n.t("devices:deviceCommands.description_46"),
   },
   "0621": {
     code: "0621",
-    name: "设置分控器工作时间",
+    name: i18n.t("devices:deviceCommands.name_47"),
     hasParams: true,
     params: [
-      { key: "position", label: "分控器位置", type: "uint", required: true },
-      { key: "slots", label: "时间段列表", type: "array", required: true },
+      { key: "position", label: i18n.t("devices:deviceCommands.label_48"), type: "uint", required: true },
+      { key: "slots", label: i18n.t("devices:deviceCommands.label_49"), type: "array", required: true },
     ],
-    description: "设置指定分控器的工作时间段",
+    description: i18n.t("devices:deviceCommands.description_50"),
   },
   "0623": {
     code: "0623",
-    name: "栈桥循环标志",
+    name: i18n.t("devices:deviceCommands.name_51"),
     hasParams: true,
-    params: [{ key: "cycleFlag", label: "循环标志(1=开始,0=结束)", type: "uint", required: true }],
-    description: "控制栈桥循环的启停",
+    params: [{ key: "cycleFlag", label: i18n.t("devices:deviceCommands.label_52"), type: "uint", required: true }],
+    description: i18n.t("devices:deviceCommands.description_53"),
   },
   "0624": {
     code: "0624",
-    name: "栈桥循环参数",
+    name: i18n.t("devices:deviceCommands.name_54"),
     hasParams: true,
     params: [
-      { key: "continuousCurtainCount", label: "连续水幕次数", type: "uint", required: true },
-      { key: "cycleCount", label: "循环次数", type: "uint", required: true },
-      { key: "sprayDurationSecs", label: "喷雾时长(秒)", type: "uint", required: true },
-      { key: "stopDurationSecs", label: "停止时长(秒)", type: "uint", required: true },
+      { key: "continuousCurtainCount", label: i18n.t("devices:deviceCommands.label_55"), type: "uint", required: true },
+      { key: "cycleCount", label: i18n.t("devices:deviceCommands.label_56"), type: "uint", required: true },
+      { key: "sprayDurationSecs", label: i18n.t("devices:deviceCommands.label_57"), type: "uint", required: true },
+      { key: "stopDurationSecs", label: i18n.t("devices:deviceCommands.label_58"), type: "uint", required: true },
     ],
-    description: "设置栈桥循环的水幕次数、循环次数和时长",
+    description: i18n.t("devices:deviceCommands.description_59"),
   },
   "0625": {
     code: "0625",
-    name: "栈桥定时",
+    name: i18n.t("devices:deviceCommands.name_60"),
     hasParams: true,
     params: [
-      { key: "startHour", label: "开始时", type: "uint", required: true },
-      { key: "startMinute", label: "开始分", type: "uint", required: true },
-      { key: "interval", label: "间隔", type: "uint", required: true },
+      { key: "startHour", label: i18n.t("devices:deviceCommands.label_61"), type: "uint", required: true },
+      { key: "startMinute", label: i18n.t("devices:deviceCommands.label_62"), type: "uint", required: true },
+      { key: "interval", label: i18n.t("devices:deviceCommands.label_63"), type: "uint", required: true },
     ],
-    description: "设置栈桥定时的启动时间和间隔",
+    description: i18n.t("devices:deviceCommands.description_64"),
   },
   "0628": {
     code: "0628",
-    name: "喷洒控制2",
+    name: i18n.t("devices:deviceCommands.name_65"),
     hasParams: true,
     params: [
-      { key: "controlWord", label: "控制字", type: "uint", required: true },
-      { key: "controlPosition", label: "控制位置", type: "uint", required: true },
-      { key: "controllerIds", label: "分控器 ID 列表", type: "array", required: true },
+      { key: "controlWord", label: i18n.t("devices:deviceCommands.label_66"), type: "uint", required: true },
+      { key: "controlPosition", label: i18n.t("devices:deviceCommands.label_67"), type: "uint", required: true },
+      { key: "controllerIds", label: i18n.t("devices:deviceCommands.label_68"), type: "array", required: true },
     ],
-    description: "新版喷洒控制（无 controlMode，其余同 0619）",
+    description: i18n.t("devices:deviceCommands.description_69"),
   },
   "062a": {
     code: "062a",
-    name: "粉尘联动",
+    name: i18n.t("devices:deviceCommands.name_70"),
     hasParams: true,
-    params: [{ key: "items", label: "联动数据", type: "array", required: true }],
-    description: "粉尘传感器联动配置",
+    params: [{ key: "items", label: i18n.t("devices:deviceCommands.label_71"), type: "array", required: true }],
+    description: i18n.t("devices:deviceCommands.description_72"),
   },
   "062b": {
     code: "062b",
-    name: "清除设置",
+    name: i18n.t("devices:deviceCommands.name_73"),
     hasParams: false,
-    description: "清除设备所有设置",
+    description: i18n.t("devices:deviceCommands.description_74"),
   },
   "062c": {
     code: "062c",
-    name: "温度联动",
+    name: i18n.t("devices:deviceCommands.name_75"),
     hasParams: true,
-    params: [{ key: "items", label: "联动数据", type: "array", required: true }],
-    description: "温度传感器联动配置",
+    params: [{ key: "items", label: i18n.t("devices:deviceCommands.label_76"), type: "array", required: true }],
+    description: i18n.t("devices:deviceCommands.description_77"),
   },
   "062d": {
     code: "062d",
-    name: "CO联动",
+    name: i18n.t("devices:deviceCommands.name_78"),
     hasParams: true,
-    params: [{ key: "items", label: "联动数据", type: "array", required: true }],
-    description: "CO传感器联动配置",
+    params: [{ key: "items", label: i18n.t("devices:deviceCommands.label_79"), type: "array", required: true }],
+    description: i18n.t("devices:deviceCommands.description_80"),
   },
   "062e": {
     code: "062e",
-    name: "廊桥运行模式",
+    name: i18n.t("devices:deviceCommands.name_81"),
     hasParams: true,
-    params: [{ key: "mode", label: "运行模式", type: "uint", required: true }],
-    description: "设置廊桥运行模式",
+    params: [{ key: "mode", label: i18n.t("devices:deviceCommands.label_82"), type: "uint", required: true }],
+    description: i18n.t("devices:deviceCommands.description_83"),
   },
 };
 
@@ -280,6 +280,7 @@ export function isSupportedCommand(code: string): boolean {
 // 后端协议调整时更新 JSON，前端启动时自动检测不一致。
 // ═══════════════════════════════════════════════════════════════
 
+import i18n from "../core/i18n";
 import protocolSchema from "../../docs/协议相关/命令码映射.json";
 
 interface ProtocolField {
@@ -320,7 +321,7 @@ export function validateCommandDefsAgainstProtocol(): void {
   for (const [code, def] of Object.entries(DEVICE_COMMAND_DEFS)) {
     const proto = protocolCommands[code];
     if (!proto) {
-      console.warn(`[deviceCommands] 命令码 ${code}(${def.name}) 在协议文档中未找到，可能已过期`);
+      console.warn(i18n.t(`devices:deviceCommands.t_84`, { p0: code, p1: def.name }));
       continue;
     }
     if (def.hasParams && def.params) {
@@ -328,8 +329,8 @@ export function validateCommandDefsAgainstProtocol(): void {
       for (const p of def.params) {
         if (!protoFieldNames.includes(p.key)) {
           console.warn(
-            `[deviceCommands] 命令 ${code}(${def.name}) 参数 "${p.key}" 在协议文档字段中未找到，` +
-            `协议字段: [${protoFieldNames.join(", ")}]`,
+            i18n.t(`devices:deviceCommands.t_85`, { p0: code, p1: def.name, p2: p.key }) +
+            i18n.t(`devices:deviceCommands.t_86`, { p0: protoFieldNames.join(", ") }),
           );
         }
       }

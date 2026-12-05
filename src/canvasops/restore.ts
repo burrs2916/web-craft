@@ -8,6 +8,7 @@
  * eventBindings / theme / apiConfig / dataSources。其中 theme·apiConfig·dataSources 是
  * store 的顶层字段，`loadSceneWithViews` 不负责它们（它只管场景结构），必须显式补。
  */
+import i18n from "../core/i18n";
 import { useEditorStore } from "../store/editorStore";
 import { useDirtyStore } from "../store/editorStore/dirtyStore";
 import type { SceneComponent } from "../types/editor";
@@ -55,8 +56,8 @@ export function applySnapshotToStore(snap: SceneSnapshot): string[] {
 
   const sum = summarizeSnapshot(snap);
   return [
-    `已恢复 ${sum.viewCount} 个视图 / ${sum.componentCount} 个组件`,
-    sum.hasTheme ? "主题一并回滚" : "该版本没有主题",
-    sum.dataSourceCount > 0 ? `数据源 ${sum.dataSourceCount} 个` : "无数据源",
+    i18n.t(`canvasops:restore.t_1`, { p0: sum.viewCount, p1: sum.componentCount }),
+    sum.hasTheme ? i18n.t("canvasops:restore.s_2") : i18n.t("canvasops:restore.s_3"),
+    sum.dataSourceCount > 0 ? i18n.t(`canvasops:restore.t_4`, { p0: sum.dataSourceCount }) : i18n.t("canvasops:restore.s_5"),
   ];
 }

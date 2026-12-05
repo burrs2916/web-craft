@@ -17,6 +17,7 @@
  * 探测**不改变任何状态**：它只回答"现在动手会不会有人接住"。真正的装载仍然走
  * setActiveScene → SceneEditor 效应这条既有路径，这里没有第二条。
  */
+import i18n from "../../core/i18n";
 import {
   HOST_PING_EVENT,
   HOST_PONG_EVENT,
@@ -103,14 +104,14 @@ export async function stageAndProbe(input: StageProbeInput, deps: StageProbeDeps
         if (v.kind === "ready") {
           finish({
             ready: true,
-            detail: `窗口 ${v.windowLabel || "主窗口"} · 场景 ${v.sceneName || v.sceneId}`,
+            detail: i18n.t(`reverse:staging.t_2`, { p0: v.windowLabel || i18n.t("reverse:staging.s_1"), p1: v.sceneName || v.sceneId }),
             windowLabel: v.windowLabel || "",
             sceneId: v.sceneId,
             sceneName: v.sceneName || "",
           });
         } else if (v.kind === "wrong_scene") {
           // 不算就位，但这是很有用的事实：差一次场景切换，不是差一个编辑器
-          wrongScene = `编辑器窗口开着，但停在另一个场景（${v.got}）`;
+          wrongScene = i18n.t(`reverse:staging.t_3`, { p0: v.got });
         }
       })
       .then((un) => {
@@ -142,7 +143,7 @@ export async function stageAndProbe(input: StageProbeInput, deps: StageProbeDeps
           ready: false,
           detail:
             wrongScene ||
-            (ackNote ? `暂存回执：${ackNote}` : "没有任何窗口装着已打开场景的网站编辑器"),
+            (ackNote ? i18n.t(`reverse:staging.t_4`, { p0: ackNote }) : i18n.t("reverse:staging.s_5")),
           // 未就位就不带窗口身份：拿一个没验过的 label 去打探针，打中了也是巧合
           windowLabel: "",
           sceneId: "",

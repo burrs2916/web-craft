@@ -13,6 +13,7 @@
  *   （只有 `diagnose` 回调，见 `types/editor.ts:351`），所以它们的档位是 `structured`，
  *   说明写"照抄同类实例"，而不是我猜一个结构给 AI。
  */
+import i18n from "../core/i18n";
 import type { ComponentDefinition, ConfigField } from "../types/editor";
 
 /** 49 种字段类型的档位 */
@@ -38,71 +39,71 @@ export interface FieldTypeDoc {
   hint?: string;
 }
 
-const RUNTIME_HINT = "取值集合来自运行时（设备列表 / 库表结构 / 数据源清单 / 媒体库），**不要凭空造值**：先 `component_get` 找一个同类实例照抄，或干脆不写这个键（宁缺勿假）。";
-const STRUCTURED_HINT = "结构无 JSON Schema（属性面板使用专用编辑器，仅 diagnose 校验可用），**勿臆测结构**：请用 `component_get` 读取同类实例，按其实际形状书写。";
+const RUNTIME_HINT = i18n.t("canvasops:registryCatalog.s_1");
+const STRUCTURED_HINT = i18n.t("canvasops:registryCatalog.s_2");
 
 /**
  * 49 项 = `types/editor.ts:326` 的 `ConfigField["type"]` 联合，逐项对齐（有一条一致性测试锁着）。
  * 分类依据来自源码注释与属性面板实现（`editor/panels/configEditors.tsx`、`chartTableEditors.tsx`）。
  */
 export const FIELD_TYPE_DOCS: Record<string, FieldTypeDoc> = {
-  number: { kind: "scalar", valueShape: "number（受 min/max/step 约束）" },
+  number: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_3") },
   text: { kind: "scalar", valueShape: "string" },
-  select: { kind: "scalar", valueShape: "options[].value 之一；editable=true 时可自由输入" },
-  color: { kind: "scalar", valueShape: "颜色字符串，建议 #RRGGBB（`rgb()` 会被产物层归一，但别依赖）" },
+  select: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_4") },
+  color: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_5") },
   toggle: { kind: "scalar", valueShape: "boolean" },
-  slider: { kind: "scalar", valueShape: "number（min/max/step 必填于面板，写值仍按区间）" },
-  textarea: { kind: "scalar", valueShape: "string（可多行）" },
-  date: { kind: "scalar", valueShape: "日期字符串（面板日期控件的产出格式）" },
-  json: { kind: "json", valueShape: "任意纯 JSON（禁函数 / 类实例 / NaN）", hint: "该组件自己解释含义；写前读同类实例。" },
-  "json-data": { kind: "json", valueShape: "数据集形状通常由组件文档化属性优先；这里只放它接受的结构", hint: STRUCTURED_HINT },
+  slider: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_6") },
+  textarea: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_7") },
+  date: { kind: "scalar", valueShape: i18n.t("canvasops:registryCatalog.valueShape_8") },
+  json: { kind: "json", valueShape: i18n.t("canvasops:registryCatalog.valueShape_9"), hint: i18n.t("canvasops:registryCatalog.hint_10") },
+  "json-data": { kind: "json", valueShape: i18n.t("canvasops:registryCatalog.valueShape_11"), hint: STRUCTURED_HINT },
   group: {
     kind: "structured",
-    valueShape: "对象，子键见该字段的 fields[]（component_schema 递归展开全部嵌套层级）",
-    hint: "按子键各自档位处理：标量子键可直写，复合子键仍需照抄同类实例。",
+    valueShape: i18n.t("canvasops:registryCatalog.valueShape_12"),
+    hint: i18n.t("canvasops:registryCatalog.hint_13"),
   },
-  file: { kind: "runtime", valueShape: "媒体引用（id 或站点内路径）", hint: RUNTIME_HINT },
-  "icon-picker": { kind: "identifier", valueShape: "图标名字符串", hint: "合法图标名来自运行时资源，照抄同类实例最稳。" },
-  "metric-icon-picker": { kind: "identifier", valueShape: "指标图标名", hint: "同上：照抄同类实例。" },
-  mapLibrary: { kind: "runtime", valueShape: "地图资源引用（mapType 见字段声明：cad/tile/blueprint/globe/heatmap）", hint: RUNTIME_HINT },
-  datasource: { kind: "runtime", valueShape: "数据源标识", hint: RUNTIME_HINT },
-  datafield: { kind: "runtime", valueShape: "数据字段名", hint: RUNTIME_HINT },
-  deviceSelect: { kind: "runtime", valueShape: "单个设备标识", hint: RUNTIME_HINT },
-  deviceMultiSelect: { kind: "runtime", valueShape: "设备标识数组（maxSelectable 可限数量）", hint: RUNTIME_HINT },
+  file: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_14"), hint: RUNTIME_HINT },
+  "icon-picker": { kind: "identifier", valueShape: i18n.t("canvasops:registryCatalog.valueShape_15"), hint: i18n.t("canvasops:registryCatalog.hint_16") },
+  "metric-icon-picker": { kind: "identifier", valueShape: i18n.t("canvasops:registryCatalog.valueShape_17"), hint: i18n.t("canvasops:registryCatalog.hint_18") },
+  mapLibrary: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_19"), hint: RUNTIME_HINT },
+  datasource: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_20"), hint: RUNTIME_HINT },
+  datafield: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_21"), hint: RUNTIME_HINT },
+  deviceSelect: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_22"), hint: RUNTIME_HINT },
+  deviceMultiSelect: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_23"), hint: RUNTIME_HINT },
   tagMultiSelect: {
     kind: "runtime",
-    valueShape: "标签名数组（选项由 dynamicOptions 从当前设备的 ProductTag 现取）",
+    valueShape: i18n.t("canvasops:registryCatalog.valueShape_24"),
     hint: RUNTIME_HINT,
   },
-  dbTable: { kind: "runtime", valueShape: "库表名", hint: RUNTIME_HINT },
-  dbColumn: { kind: "runtime", valueShape: "列名（columnFilter 可限 time/numeric）", hint: RUNTIME_HINT },
-  dataSourceInfo: { kind: "runtime", valueShape: "数据源信息对象（由面板写入）", hint: RUNTIME_HINT },
-  "global-datasource": { kind: "runtime", valueShape: "全局数据源引用（配合 datasource_* 动作）", hint: RUNTIME_HINT },
-  action: { kind: "action", valueShape: "不是数据值：点击触发注册在 actionHandlers 的动作", hint: "别把它当可写属性。" },
-  "button-action": { kind: "action", valueShape: "同上（按钮类组件的动作配置）", hint: "别当普通键写。" },
-  keyValueMapping: { kind: "structured", valueShape: "键值对集合（面板双列编辑写入）", hint: STRUCTURED_HINT },
-  "menu-items": { kind: "structured", valueShape: "菜单项数组（nested=true 时允许 children 子级）", hint: STRUCTURED_HINT },
-  "pane-editor": { kind: "structured", valueShape: "面板项数组", hint: STRUCTURED_HINT },
-  "tab-editor": { kind: "structured", valueShape: "标签页数组", hint: STRUCTURED_HINT },
-  "list-editor": { kind: "structured", valueShape: "列表项数组", hint: STRUCTURED_HINT },
-  "tree-editor": { kind: "structured", valueShape: "树节点数组（含层级）", hint: STRUCTURED_HINT },
-  "cascader-options": { kind: "structured", valueShape: "级联选项树数组", hint: STRUCTURED_HINT },
-  "map-editor": { kind: "structured", valueShape: "地图图层/点位集合", hint: STRUCTURED_HINT },
-  "table-editor": { kind: "structured", valueShape: "表格行列集合（表头 + 行数组）", hint: STRUCTURED_HINT },
-  "row-filters": { kind: "structured", valueShape: "行过滤条件数组", hint: STRUCTURED_HINT },
-  "form-fields": { kind: "structured", valueShape: "表单字段描述数组", hint: STRUCTURED_HINT },
-  "api-field-picker": { kind: "runtime", valueShape: "接口返回字段名", hint: RUNTIME_HINT },
-  "api-columns-picker": { kind: "runtime", valueShape: "接口返回的列集合", hint: RUNTIME_HINT },
-  "tree-api-columns-picker": { kind: "runtime", valueShape: "树形接口列集合", hint: RUNTIME_HINT },
-  "chart-api-mapper": { kind: "runtime", valueShape: "接口→图表数据映射（形状由 mapShape 声明，缺省 name-value）", hint: RUNTIME_HINT },
-  "calendar-day-editor": { kind: "structured", valueShape: "日历日配置", hint: STRUCTURED_HINT },
-  "calendar-color-editor": { kind: "structured", valueShape: "日历配色配置", hint: STRUCTURED_HINT },
-  "calendar-grid-editor": { kind: "structured", valueShape: "日历网格配置", hint: STRUCTURED_HINT },
-  "calendar-basic-editor": { kind: "structured", valueShape: "日历基础配置", hint: STRUCTURED_HINT },
-  "category-values": { kind: "structured", valueShape: "平行数组：categories / values（可含 colors 逐项配色，与类目等长）", hint: "仍是两个（或三个）平行数组，长度必须对齐。" },
-  "series-values": { kind: "structured", valueShape: "多系列集合（系列名 + 各自数据 + 可选逐系列配色）", hint: STRUCTURED_HINT },
-  "matrix-values": { kind: "structured", valueShape: "矩阵（行×列数值）", hint: STRUCTURED_HINT },
-  "dataset-transform": { kind: "structured", valueShape: "数据加工步骤集合", hint: STRUCTURED_HINT },
+  dbTable: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_25"), hint: RUNTIME_HINT },
+  dbColumn: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_26"), hint: RUNTIME_HINT },
+  dataSourceInfo: { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_27"), hint: RUNTIME_HINT },
+  "global-datasource": { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_28"), hint: RUNTIME_HINT },
+  action: { kind: "action", valueShape: i18n.t("canvasops:registryCatalog.valueShape_29"), hint: i18n.t("canvasops:registryCatalog.hint_30") },
+  "button-action": { kind: "action", valueShape: i18n.t("canvasops:registryCatalog.valueShape_31"), hint: i18n.t("canvasops:registryCatalog.hint_32") },
+  keyValueMapping: { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_33"), hint: STRUCTURED_HINT },
+  "menu-items": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_34"), hint: STRUCTURED_HINT },
+  "pane-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_35"), hint: STRUCTURED_HINT },
+  "tab-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_36"), hint: STRUCTURED_HINT },
+  "list-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_37"), hint: STRUCTURED_HINT },
+  "tree-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_38"), hint: STRUCTURED_HINT },
+  "cascader-options": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_39"), hint: STRUCTURED_HINT },
+  "map-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_40"), hint: STRUCTURED_HINT },
+  "table-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_41"), hint: STRUCTURED_HINT },
+  "row-filters": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_42"), hint: STRUCTURED_HINT },
+  "form-fields": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_43"), hint: STRUCTURED_HINT },
+  "api-field-picker": { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_44"), hint: RUNTIME_HINT },
+  "api-columns-picker": { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_45"), hint: RUNTIME_HINT },
+  "tree-api-columns-picker": { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_46"), hint: RUNTIME_HINT },
+  "chart-api-mapper": { kind: "runtime", valueShape: i18n.t("canvasops:registryCatalog.valueShape_47"), hint: RUNTIME_HINT },
+  "calendar-day-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_48"), hint: STRUCTURED_HINT },
+  "calendar-color-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_49"), hint: STRUCTURED_HINT },
+  "calendar-grid-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_50"), hint: STRUCTURED_HINT },
+  "calendar-basic-editor": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_51"), hint: STRUCTURED_HINT },
+  "category-values": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_52"), hint: i18n.t("canvasops:registryCatalog.hint_53") },
+  "series-values": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_54"), hint: STRUCTURED_HINT },
+  "matrix-values": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_55"), hint: STRUCTURED_HINT },
+  "dataset-transform": { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_56"), hint: STRUCTURED_HINT },
 };
 
 export interface CatalogFieldBrief {
@@ -132,7 +133,7 @@ export interface CatalogEntry {
 
 export function fieldTypeOf(f: ConfigField): { type: string; doc: FieldTypeDoc } {
   const type = typeof f?.type === "string" && f.type ? f.type : "text";
-  return { type, doc: FIELD_TYPE_DOCS[type] ?? { kind: "structured", valueShape: "未在文档表中（新增字段类型），写前读同类实例", hint: STRUCTURED_HINT } };
+  return { type, doc: FIELD_TYPE_DOCS[type] ?? { kind: "structured", valueShape: i18n.t("canvasops:registryCatalog.valueShape_57"), hint: STRUCTURED_HINT } };
 }
 
 /** 注册表定义 → 目录条目；`fields[]` 展开一层（group 的子键对 AI 判断有用）——

@@ -10,6 +10,7 @@
  * 作业坐标（jobId/jobRoot/磁盘阶段/账本一致性/下一步建议）一次性带全，
  * AI 第一动作即被这些坐标 + 规范锁定，跳过"用户复述进度"环节。
  */
+import i18n from "../../core/i18n";
 import type { ReverseJobListReport, ReverseJobQueueEntry } from "./artifactIo";
 
 const JSON_FENCE_RE = /```json\s*\n([\s\S]*?)\n\s*```/;
@@ -41,15 +42,15 @@ export function buildJobContinuePrompt(
   root?: string,
 ): string {
   const lines = [
-    `【复刻作业交接】继续推进复刻作业 ${entry.jobId}。`,
-    `作业根目录：${root ?? entry.root ?? "未知（先 job_list 定位）"}`,
+    i18n.t(`reverse:handoff.t_1`, { p0: entry.jobId }),
+    i18n.t(`reverse:handoff.t_3`, { p0: root ?? entry.root ?? i18n.t("reverse:handoff.s_2") }),
   ];
-  if (entry.diskStage) lines.push(`磁盘阶段：${entry.diskStage}`);
-  if (entry.consistency) lines.push(`账本一致性：${entry.consistency}`);
-  if (entry.suggestedNextAction) lines.push(`建议下一步：${entry.suggestedNextAction}`);
+  if (entry.diskStage) lines.push(i18n.t(`reverse:handoff.t_4`, { p0: entry.diskStage }));
+  if (entry.consistency) lines.push(i18n.t(`reverse:handoff.t_5`, { p0: entry.consistency }));
+  if (entry.suggestedNextAction) lines.push(i18n.t(`reverse:handoff.t_6`, { p0: entry.suggestedNextAction }));
   lines.push(
-    "按复刻作业规范执行：先 job_list 对账，再 ledger_read 读账本，然后从未完成阶段继续；",
-    "所有落库动作留给我在「我的网站」向导确认，你只推进产物。",
+    i18n.t("reverse:handoff.s_7"),
+    i18n.t("reverse:handoff.s_8"),
   );
   return lines.join("\n");
 }
@@ -64,16 +65,16 @@ export function buildRepairPrompt(info: {
   reason?: string;
 }): string {
   const lines = [
-    `【复刻修复】作业 ${info.jobId} 的区块 ${info.blockId} 复刻结果不对，走 repair 回流。`,
+    i18n.t(`reverse:handoff.t_9`, { p0: info.jobId, p1: info.blockId }),
   ];
-  if (info.componentType) lines.push(`当前落成的组件类型：${info.componentType}`);
-  if (info.sourceSelector) lines.push(`源选择器：${info.sourceSelector}`);
-  if (info.sourcePageUrl) lines.push(`源页面：${info.sourcePageUrl}`);
-  if (info.reason?.trim()) lines.push(`问题描述：${info.reason.trim()}`);
+  if (info.componentType) lines.push(i18n.t(`reverse:handoff.t_10`, { p0: info.componentType }));
+  if (info.sourceSelector) lines.push(i18n.t(`reverse:handoff.t_11`, { p0: info.sourceSelector }));
+  if (info.sourcePageUrl) lines.push(i18n.t(`reverse:handoff.t_12`, { p0: info.sourcePageUrl }));
+  if (info.reason?.trim()) lines.push(i18n.t(`reverse:handoff.t_13`, { p0: info.reason.trim() }));
   lines.push(
-    `请调用 site_reverse 的 repair 动作（jobId=${info.jobId}, blockId=${info.blockId}）取回该块源片段，`,
-    "重新给出这一块的最佳组件提案，并用 submit_proposals 只覆写这一块；",
-    "不要重采集、不要动其他已验收区块，改完提示我回向导重新生成确认。",
+    i18n.t(`reverse:handoff.t_14`, { p0: info.jobId, p1: info.blockId }),
+    i18n.t("reverse:handoff.s_15"),
+    i18n.t("reverse:handoff.s_16"),
   );
   return lines.join("\n");
 }

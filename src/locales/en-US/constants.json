@@ -1,0 +1,19 @@
+{
+  "appInfo": {
+    "s_1": "EdgeView Spatial Data Visualization System",
+    "s_2": "Real-time spatial data visualization and equipment monitoring desktop platform for mine spray dust suppression",
+    "s_3": "Tauri 2 (desktop shell / cross-platform)",
+    "s_4": "MUI (Material UI) component library",
+    "s_5": "Three.js / WebGL (CAD and 3D rendering)",
+    "s_6": "ECharts (charts and trends)",
+    "s_7": "Zustand (state management)",
+    "s_8": "Real-time situation monitoring (alarms / communication overview / dust concentration)",
+    "s_9": "CAD / tile / blueprint map browsing and preview",
+    "s_10": "Scene configuration and publishing management",
+    "s_11": "Data source management (HTTP / device adapters)",
+    "s_12": "Alarm center (real-time alarm acknowledgment and archiving)",
+    "s_13": "System logs (operations / events / system / sensors)",
+    "s_14": "History events (full archive of alarm triggers / clears)",
+    "s_15": "Component library and gallery management"
+  }
+}

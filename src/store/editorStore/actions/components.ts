@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { EditorState, EditorActions } from "../types";
 import type { EditorSet, EditorGet } from "../shared";
 import { useDirtyStore } from "../dirtyStore";
@@ -346,7 +347,7 @@ export function createComponentActions(set: EditorSet, get: EditorGet): Pick<Edi
     const newComps: SceneComponent[] = subtree.map(c => ({
       ...JSON.parse(JSON.stringify(c)),
       id: idMap.get(c.id)!,
-      name: c.id === id ? `${c.name} (副本)` : c.name,
+      name: c.id === id ? i18n.t(`store:components.t_1`, { p0: c.name }) : c.name,
       transform: {
         ...c.transform,
         x: c.transform.x + (c.id === id ? 20 : 0),

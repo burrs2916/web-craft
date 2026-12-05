@@ -36,6 +36,7 @@ export {
   type HostPing,
   type HostPong,
 } from "../../canvasops/presence";
+import i18n from "../../core/i18n";
 import type { HostPong, StageAck, StageRequest } from "../../canvasops/presence";
 
 /** 等待执行端就位的上限：AI 每次 canvas_ops 自己就要等 25s，这里比它短才有意义 */
@@ -111,30 +112,30 @@ export function runStudioPreflight(input: StudioPreflightInput): StudioPreflight
   if (!projectRoot) {
     gaps.push({
       code: "no_project_root",
-      label: "目标项目目录是空的",
-      howToFix: "在左边那个输入框里填目录，或点右侧文件夹图标选一个静态前端项目（可以是它的 dist/build 目录）",
+      label: i18n.t("reverse:preflight.label_1"),
+      howToFix: i18n.t("reverse:preflight.howToFix_2"),
     });
   }
   if (!agent) {
     gaps.push({
       code: "no_agent",
-      label: "右侧对话面板还没绑定助手",
-      howToFix: "在对话面板顶部选一个助手；一个都没有就去「AI 助手」新建",
+      label: i18n.t("reverse:preflight.label_3"),
+      howToFix: i18n.t("reverse:preflight.howToFix_4"),
     });
   }
 
   if (!landingSceneId) {
     warnings.push({
       code: "no_landing_scene",
-      label: "落点场景没随入口带进来",
-      note: "AI 会自己按站点反查、实在查不到才问你一句；正常入口（站点卡片 → 工作目录）不会走到这里",
+      label: i18n.t("reverse:preflight.label_5"),
+      note: i18n.t("reverse:preflight.note_6"),
     });
   }
   if (landingSceneId && !siteId) {
     warnings.push({
       code: "no_site_binding",
-      label: "落点场景没绑定站点",
-      note: "素材桥 asset_import 会被 WC_CANVAS_NO_SITE 拒掉 —— AI 只能把文字与布局搭出来，图片得先绑站点再补",
+      label: i18n.t("reverse:preflight.label_7"),
+      note: i18n.t("reverse:preflight.note_8"),
     });
   }
 
@@ -178,37 +179,37 @@ export function preflightRows(result: StudioPreflightResult): StudioCheckRow[] {
   return [
     {
       key: "project_root",
-      label: "目标目录",
+      label: i18n.t("reverse:preflight.label_9"),
       tone: f.projectRoot ? "ok" : "bad",
-      text: f.projectRoot || "未填 —— 这是本工作台唯一需要你提供的输入",
+      text: f.projectRoot || i18n.t("reverse:preflight.s_10"),
       gapCodes: gapCodes.has("no_project_root") ? ["no_project_root"] : [],
     },
     {
       key: "agent",
-      label: "对话助手",
+      label: i18n.t("reverse:preflight.label_11"),
       tone: gapCodes.has("no_agent") ? "bad" : "ok",
-      text: gapCodes.has("no_agent") ? "右侧面板未绑定助手" : f.agentName,
+      text: gapCodes.has("no_agent") ? i18n.t("reverse:preflight.s_12") : f.agentName,
       gapCodes: gapCodes.has("no_agent") ? ["no_agent"] : [],
     },
     {
       key: "agent_tools",
-      label: "助手的手",
+      label: i18n.t("reverse:preflight.label_13"),
       tone: "ok",
-      text: "工具全部默认开放（2026-11-02 裁决：不再逐助手勾）",
+      text: i18n.t("reverse:preflight.text_14"),
       gapCodes: [],
     },
     {
       key: "landing_scene",
-      label: "落点场景",
+      label: i18n.t("reverse:preflight.label_15"),
       tone: warnCodes.has("no_landing_scene") ? "warn" : "ok",
-      text: f.landingSceneId || "未随入口带入 —— AI 自己反查，最多问你一句",
+      text: f.landingSceneId || i18n.t("reverse:preflight.s_16"),
       gapCodes: [],
     },
     {
       key: "site_binding",
-      label: "站点绑定",
+      label: i18n.t("reverse:preflight.label_17"),
       tone: warnCodes.has("no_site_binding") ? "warn" : "ok",
-      text: f.siteId ? `siteId=${f.siteId}（素材可落库）` : "落点场景未绑站点 —— 素材桥会被拒，先绑站点",
+      text: f.siteId ? i18n.t(`reverse:preflight.t_18`, { p0: f.siteId }) : i18n.t("reverse:preflight.s_19"),
       gapCodes: [],
     },
   ];
@@ -267,11 +268,11 @@ export function judgePong(
 
 /** 暂存被拒时给用户的那句话（受理 ≠ 就位，文案不许假装就位） */
 export function stageAckText(ack: StageAck): string {
-  if (ack.ok) return `主窗口已收到打开场景 ${ack.sceneId} 的指令，等执行端确认…`;
+  if (ack.ok) return i18n.t(`reverse:preflight.t_20`, { p0: ack.sceneId });
   if (ack.error === "WC_STAGING_SCENE_NOT_FOUND") {
-    return `主窗口里找不到场景 ${ack.sceneId}（可能已删除或本窗口场景列表还没刷出来）`;
+    return i18n.t(`reverse:preflight.t_21`, { p0: ack.sceneId });
   }
-  return ack.error ? `主窗口受理失败：${ack.error}` : "主窗口没有受理这次暂存请求";
+  return ack.error ? i18n.t(`reverse:preflight.t_22`, { p0: ack.error }) : i18n.t("reverse:preflight.s_23");
 }
 
 /**
@@ -281,14 +282,14 @@ export function stageAckText(ack: StageAck): string {
  */
 export function kickoffNoticeText(ready: boolean, detail: string): string {
   return ready
-    ? `开工指令已发出，执行端已就位（${detail}）—— 现在看主窗口画布，它应当开始变化`
-    : `开工指令已发出，但执行端未确认就位（${detail}）—— AI 读目录这段照常跑；第一次动画布会超时，请把主窗口停在目标站点的编辑器上，然后在对话里说「继续」`;
+    ? i18n.t(`reverse:preflight.t_24`, { p0: detail })
+    : i18n.t(`reverse:preflight.t_25`, { p0: detail });
 }
 
 /** 就位超时（没开工）的文案：把选择权交回用户，不自动放行也不静默失败 */
 export function stageTimeoutText(detail: string, canForce: boolean): string {
-  const base = `执行端 ${STAGE_WAIT_MS / 1000}s 内没就位（${detail}）。`;
+  const base = i18n.t(`reverse:preflight.t_26`, { p0: STAGE_WAIT_MS / 1000, p1: detail });
   return canForce
-    ? `${base}可以再等等或直接「强行开工」：强行开工后 AI 只读目录不动画布，你把编辑器打开后说「继续」即可`
-    : `${base}请先在「我的网站」打开该站点的编辑器，再点一次开工`;
+    ? i18n.t(`reverse:preflight.t_27`, { p0: base })
+    : i18n.t(`reverse:preflight.t_28`, { p0: base });
 }

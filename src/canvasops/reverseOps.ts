@@ -24,6 +24,7 @@
  * explicit, separate decision (wizard confirmation or canvas_ops writes).
  */
 
+import i18n from "../core/i18n";
 import { isSafeIdent, PRIMARY_CAPTURE_VIEWPORT } from "../reverse/capture/artifacts";
 import { REVERSE_JOB_LAYOUT, reverseJobDir } from "../reverse/siteIr";
 import { RULE_VERSION, STALE_MARKERS, type StaleMarker } from "../reverse/ruleVersion";
@@ -86,18 +87,18 @@ export function gateReverseInspectArgs(args: Record<string, unknown>): GateOk<Re
   let referenceDir: string | undefined;
   if (args.referenceDir !== undefined) {
     const d = absDir(args.referenceDir);
-    if (d === null) return { ok: false, error: "WC_REVERSE_BAD_ARGS: referenceDir 必须是绝对路径" };
+    if (d === null) return { ok: false, error: i18n.t("canvasops:reverseOps.error_1") };
     referenceDir = d;
   }
   let jobId: string | undefined;
   if (args.jobId !== undefined && args.jobId !== null && String(args.jobId).trim()) {
     jobId = String(args.jobId).trim();
     if (!isSafeIdent(jobId)) {
-      return { ok: false, error: `WC_REVERSE_BAD_ARGS: 非法 jobId ${jobId}` };
+      return { ok: false, error: i18n.t(`canvasops:reverseOps.t_2`, { p0: jobId }) };
     }
   }
   if (!referenceDir && !jobId) {
-    return { ok: false, error: "WC_REVERSE_BAD_ARGS: reverse_inspect 需要 {referenceDir} 或 {jobId}（至少一个）" };
+    return { ok: false, error: i18n.t("canvasops:reverseOps.error_3") };
   }
   const detail = args.detail === "full" ? "full" : "summary";
   return { ok: true, value: { referenceDir, jobId, detail } };
@@ -106,13 +107,13 @@ export function gateReverseInspectArgs(args: Record<string, unknown>): GateOk<Re
 export function gateReverseFromDirArgs(args: Record<string, unknown>): GateOk<ReverseFromDirArgs> | GateFail {
   const referenceDir = absDir(args.referenceDir);
   if (!referenceDir) {
-    return { ok: false, error: "WC_REVERSE_BAD_ARGS: reverse_from_dir 需要 {referenceDir:绝对路径}" };
+    return { ok: false, error: i18n.t("canvasops:reverseOps.error_4") };
   }
   let entry: string | undefined;
   if (args.entry !== undefined && args.entry !== null && String(args.entry).trim()) {
     const e = String(args.entry).trim();
     if (e.startsWith("/") || e.split("/").includes("..")) {
-      return { ok: false, error: "WC_REVERSE_BAD_ARGS: entry 必须是项目根内的相对路径且不含 .." };
+      return { ok: false, error: i18n.t("canvasops:reverseOps.error_5") };
     }
     entry = e;
   }
@@ -120,7 +121,7 @@ export function gateReverseFromDirArgs(args: Record<string, unknown>): GateOk<Re
   if (Array.isArray(args.viewports)) {
     const nums = args.viewports.filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0);
     if (nums.length === 0) {
-      return { ok: false, error: "WC_REVERSE_BAD_ARGS: viewports 至少要有一个正数" };
+      return { ok: false, error: i18n.t("canvasops:reverseOps.error_6") };
     }
     viewports = [...new Set(nums)].sort((a, b) => a - b);
   }
@@ -131,7 +132,7 @@ export function gateReverseFromDirArgs(args: Record<string, unknown>): GateOk<Re
   if (args.jobId !== undefined && args.jobId !== null && String(args.jobId).trim()) {
     jobId = String(args.jobId).trim();
     if (!isSafeIdent(jobId)) {
-      return { ok: false, error: `WC_REVERSE_BAD_ARGS: 非法 jobId ${jobId}` };
+      return { ok: false, error: i18n.t(`canvasops:reverseOps.t_7`, { p0: jobId }) };
     }
   }
   return { ok: true, value: { referenceDir, entry, viewports, waitSecs, jobId } };
@@ -143,11 +144,11 @@ export function gateReverseRemapArgs(args: Record<string, unknown>): GateOk<Reve
   if (args.jobId !== undefined && args.jobId !== null && String(args.jobId).trim()) {
     jobId = String(args.jobId).trim();
     if (!isSafeIdent(jobId)) {
-      return { ok: false, error: `WC_REVERSE_BAD_ARGS: 非法 jobId ${jobId}` };
+      return { ok: false, error: i18n.t(`canvasops:reverseOps.t_8`, { p0: jobId }) };
     }
   }
   if (!jobId) {
-    return { ok: false, error: "WC_REVERSE_BAD_ARGS: reverse_remap 需要 {jobId}（已有反推作业；可用 reverse_inspect 列作业，或 reverse_from_dir 新建作业）" };
+    return { ok: false, error: i18n.t("canvasops:reverseOps.error_9") };
   }
   const forceRuleRemap = args.forceRuleRemap === undefined ? true : args.forceRuleRemap === true;
   return { ok: true, value: { jobId, forceRuleRemap } };
@@ -159,23 +160,23 @@ export function gateReverseApplyArgs(args: Record<string, unknown>): GateOk<Reve
   if (args.jobId !== undefined && args.jobId !== null && String(args.jobId).trim()) {
     jobId = String(args.jobId).trim();
     if (!isSafeIdent(jobId)) {
-      return { ok: false, error: `WC_REVERSE_BAD_ARGS: 非法 jobId ${jobId}` };
+      return { ok: false, error: i18n.t(`canvasops:reverseOps.t_10`, { p0: jobId }) };
     }
   }
   if (!jobId) {
-    return { ok: false, error: "WC_REVERSE_BAD_ARGS: reverse_apply 需要 {jobId}（可用 reverse_inspect 列已有作业）" };
+    return { ok: false, error: i18n.t("canvasops:reverseOps.error_11") };
   }
   let name: string | undefined;
   if (args.name !== undefined && args.name !== null) {
     const n = String(args.name).trim();
-    if (!n) return { ok: false, error: "WC_REVERSE_BAD_ARGS: name 给了空白串（省略该键即沿用草稿名）" };
-    if (n.length > 80) return { ok: false, error: "WC_REVERSE_BAD_ARGS: name 最长 80 字符" };
+    if (!n) return { ok: false, error: i18n.t("canvasops:reverseOps.error_12") };
+    if (n.length > 80) return { ok: false, error: i18n.t("canvasops:reverseOps.error_13") };
     name = n;
   }
   let createNew: boolean | undefined;
   if (args.createNew !== undefined && args.createNew !== null) {
     if (typeof args.createNew !== 'boolean') {
-      return { ok: false, error: 'WC_REVERSE_BAD_ARGS: createNew 必须是布尔值（true = 强制新建卡片；缺省 = 按绑定目录匹配现有场景原地更新）' };
+      return { ok: false, error: i18n.t("canvasops:reverseOps.error_14") };
     }
     createNew = args.createNew;
   }
@@ -297,7 +298,7 @@ export function viewPlanFromIr(ir: Record<string, unknown> | null): Array<Record
       name: str(p.title) ?? str(obj(p.meta)?.title) ?? slug,
       id: slug ? `view_${slug}` : null,
       path,
-      source: p.isEntry === true ? "entry" : p.status === "skipped" ? "siteMap/skipped（占位视图）" : "siteMap/captured",
+      source: p.isEntry === true ? "entry" : p.status === "skipped" ? i18n.t("canvasops:reverseOps.s_15") : "siteMap/captured",
       status: str(p.status) ?? null,
     };
   });
@@ -434,8 +435,8 @@ function detectRuleStale(out: Record<string, unknown>): RuleStaleReport {
     versionMismatch,
     matchedMarkers: matchedMarkers.map((m) => ({ marker: m.marker, currentFix: m.currentFix })),
     howToRefresh: versionMismatch || matchedMarkers.length > 0
-      ? "这份作业由旧规则生成：needs-review 里的废弃文案不是当前能力限制。用 reverse_remap {jobId, forceRuleRemap:true} 按当前规则重放（不重采、不重问，LLM 作者档不回写），再读新 fidelity.json"
-      : "规则版本一致，无需重映射",
+      ? i18n.t("canvasops:reverseOps.s_16")
+      : i18n.t("canvasops:reverseOps.s_17"),
   };
 }
 
@@ -482,7 +483,7 @@ async function waitForPages(
         if (typeof s === "string" && (vp == null || Number(vp) === PRIMARY_CAPTURE_VIEWPORT)) failed.add(s);
       }
     } catch (e) {
-      warnings.push(`采集状态查询失败: ${e instanceof Error ? e.message : String(e)}`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_18`, { p0: e instanceof Error ? e.message : String(e) }));
       break;
     }
     for (const s of [...pending]) {
@@ -523,14 +524,14 @@ export async function runReverseInspect(deps: ReverseDeps, args: ReverseInspectA
     try {
       data.probe = await deps.detectProject(args.referenceDir);
     } catch (e) {
-      warnings.push(`目录探测失败: ${e instanceof Error ? e.message : String(e)}`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_19`, { p0: e instanceof Error ? e.message : String(e) }));
       data.probe = null;
     }
   }
   try {
     data.jobs = await deps.jobList();
   } catch (e) {
-    warnings.push(`作业清单读取失败: ${e instanceof Error ? e.message : String(e)}`);
+    warnings.push(i18n.t(`canvasops:reverseOps.t_20`, { p0: e instanceof Error ? e.message : String(e) }));
     data.jobs = null;
   }
 
@@ -539,7 +540,7 @@ export async function runReverseInspect(deps: ReverseDeps, args: ReverseInspectA
     try {
       data.jobScan = await deps.jobScan(args.jobId);
     } catch (e) {
-      warnings.push(`作业扫描失败: ${e instanceof Error ? e.message : String(e)}`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_21`, { p0: e instanceof Error ? e.message : String(e) }));
       data.jobScan = null;
     }
     const { out, present } = await readArtifacts(deps, args.jobId);
@@ -567,19 +568,19 @@ export async function runReverseInspect(deps: ReverseDeps, args: ReverseInspectA
     data.ruleStale = detectRuleStale(out);
     if (args.detail === "full") data.artifacts = out;
     if (!present.includes("fidelity.json")) {
-      warnings.push("缺 fidelity.json：该作业是旧版管线产物（needs-review 只在 report.md 文本里）；用 reverse_from_dir 重跑或 reverse_remap 刷新即可补上结构化账本");
+      warnings.push(i18n.t("canvasops:reverseOps.s_22"));
     }
     if (!present.includes("site.ir.json")) {
-      warnings.push("缺 site.ir.json：该作业还没跑过确定性管线（先 reverse_from_dir，或在向导里执行「生成预览」）");
+      warnings.push(i18n.t("canvasops:reverseOps.s_23"));
     }
   }
 
   data.warnings = warnings;
   data.nextActions = [
-    "【先读源码全貌】直接读 referenceDir 源码目录（路由 src/routes、数据模块如 src/lib/projects.ts、组件模板）拿页面清单与业务目标链接；本作业的 site.ir.json 只是采集到的 DOM 骨架，source.json 的 localPath/deployRoot 指向构建产物（仅供起服务采集），都不是参考项目全貌——只读 IR 会漏掉源码里的业务数据和外链",
-    "reverse_from_dir {referenceDir} 从本地参考项目一键触发采集 + 确定性管线，产出 scene.draft.json（只落作业目录，不改当前场景）",
-    "reverse_inspect {jobId, detail:'full'} 读同一作业的全量反推产物（IR / 提案 / 草稿 / 报告原文）",
-    "草稿不自动落库：确认后用 scene_reset + plan_apply 按 draft 装配，或在导入向导里由用户确认落库",
+    i18n.t("canvasops:reverseOps.s_24"),
+    i18n.t("canvasops:reverseOps.s_25"),
+    i18n.t("canvasops:reverseOps.s_26"),
+    i18n.t("canvasops:reverseOps.s_27"),
   ];
   return data;
 }
@@ -597,7 +598,7 @@ function assetBaseOf(started: unknown): string {
 export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirArgs): Promise<Record<string, unknown>> {
   const jobId = args.jobId ?? `agent-reverse-${deps.now()}`;
   if (!isSafeIdent(jobId)) {
-    return { ok: false, error: `WC_REVERSE_BAD_ARGS: 非法 jobId ${jobId}` };
+    return { ok: false, error: i18n.t(`canvasops:reverseOps.t_28`, { p0: jobId }) };
   }
   const viewports = args.viewports ?? [1440, 768, 390];
   const workdirRoot = deps.workdirRoot();
@@ -648,9 +649,9 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
       ok: false,
       jobId, jobDir, referenceDir: args.referenceDir, probe,
       capture: { started, completed: entryWait.completed.size, expected: viewports.length, failed: entryWait.failed.size, timedOut: entryWait.timedOut, viewports },
-      error: `WC_REVERSE_CAPTURE_TIMEOUT: ${args.waitSecs}s 内没有采集齐入口页（completed=${entryWait.completed.size}, failed=${entryWait.failed.size}）；未跑管线、未生成草稿、未改动当前场景`,
+      error: i18n.t(`canvasops:reverseOps.t_29`, { p0: args.waitSecs, p1: entryWait.completed.size, p2: entryWait.failed.size }),
       warnings,
-      howToContinue: "确认参考项目能本地构建/起服务后重试 reverse_from_dir {referenceDir, waitSecs:120}；或 reverse_inspect {jobId} 看作业产物",
+      howToContinue: i18n.t("canvasops:reverseOps.howToContinue_30"),
     };
   }
   capturedSlugs.add("home");
@@ -667,7 +668,7 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
       capture: { started, completed: capturedSlugs.size, expected: viewports.length, failed: 0, timedOut: false, viewports },
       error: `WC_REVERSE_PIPELINE_FAILED: ${e instanceof Error ? e.message : String(e)}`,
       warnings,
-      howToContinue: "先 reverse_inspect {jobId} 看产物与 LEDGER，修好目录/注册表后重试；未生成草稿、未改动当前场景",
+      howToContinue: i18n.t("canvasops:reverseOps.howToContinue_31"),
     };
   }
 
@@ -731,7 +732,7 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
           pageUrl: p.url, append: true,
         });
       } catch (e) {
-        warnings.push(`续采页面 ${p.slug} 启动失败: ${e instanceof Error ? e.message : String(e)}`);
+        warnings.push(i18n.t(`canvasops:reverseOps.t_32`, { p0: p.slug, p1: e instanceof Error ? e.message : String(e) }));
       }
     }
 
@@ -739,11 +740,11 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
     for (const s of skipped) {
       if (wait.completed.has(s.slug)) capturedSlugs.add(s.slug);
       else if (wait.failed.has(s.slug)) {
-        warnings.push(`续采页面 ${s.slug} 采集失败（404/超时），已留在管线 skipped 清单，跳过`);
+        warnings.push(i18n.t(`canvasops:reverseOps.t_33`, { p0: s.slug }));
       }
     }
     if (wait.timedOut) {
-      warnings.push("续采轮次超时：部分子页未采齐，终产物可能少于源站真实页数");
+      warnings.push(i18n.t("canvasops:reverseOps.s_34"));
     }
     round++;
 
@@ -751,7 +752,7 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
     try {
       await deps.runPipeline(jobId, workdirRoot, assetBaseUrl ? { assetBaseUrl } : undefined);
     } catch (e) {
-      warnings.push(`续采后管线重跑失败: ${e instanceof Error ? e.message : String(e)}`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_35`, { p0: e instanceof Error ? e.message : String(e) }));
       break;
     }
   }
@@ -765,13 +766,13 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
   try {
     primarySlugs = await completedPrimarySlugs(deps, jobId);
   } catch (e) {
-    warnings.push(`主视口对账查询失败: ${e instanceof Error ? e.message : String(e)}`);
+    warnings.push(i18n.t(`canvasops:reverseOps.t_36`, { p0: e instanceof Error ? e.message : String(e) }));
   }
   const missingPrimary = [...capturedSlugs].filter((s) => !primarySlugs.has(s));
   for (const slug of missingPrimary) {
     const url = slugUrl.get(slug) ?? "";
     if (!/^https?:\/\//i.test(url)) {
-      warnings.push(`页面 ${slug} 缺主视口（1440）样本且无法定位采集 URL，已放弃该页（占位视图承接）`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_37`, { p0: slug }));
       capturedSlugs.delete(slug);
       continue;
     }
@@ -782,13 +783,13 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
         pageUrl: url, append: true,
       });
     } catch (e) {
-      warnings.push(`页面 ${slug} 主视口补采启动失败: ${e instanceof Error ? e.message : String(e)}`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_38`, { p0: slug, p1: e instanceof Error ? e.message : String(e) }));
       capturedSlugs.delete(slug);
       continue;
     }
     const rewait = await waitForPages(deps, jobId, [slug], Math.max(args.waitSecs!, 60), warnings);
     if (!rewait.completed.has(slug)) {
-      warnings.push(`页面 ${slug} 主视口补采仍未配齐，已放弃该页（占位视图承接）`);
+      warnings.push(i18n.t(`canvasops:reverseOps.t_39`, { p0: slug }));
       capturedSlugs.delete(slug);
     }
   }
@@ -823,7 +824,7 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
     await deps.sleep(500);
   }
   if (!drained) {
-    warnings.push("次视口收尾等待超时：部分 768/390 样本未落盘（主视口产物与画布统一性不受影响）");
+    warnings.push(i18n.t("canvasops:reverseOps.s_40"));
   }
 
   // 收尾：关窗 + 停本地服务 + 出登记表（产物保留）
@@ -853,11 +854,11 @@ export async function runReverseFromDir(deps: ReverseDeps, args: ReverseFromDirA
     // 结构化保真度：与 report 同源，Agent 直接消费 needsReview/丢键/无样式证据
     fidelity: present.includes("fidelity.json") ? (out["fidelity.json"] ?? null) : null,
     warnings,
-    note: "产物只落在反推作业目录，绝不自动写入当前场景或数据库（DB WRITE RULE）。多页站点会沿同源链接自动续采直到穷尽或触顶",
+    note: i18n.t("canvasops:reverseOps.note_41"),
     howToApply: [
-      "reverse_inspect {jobId, detail:'full'} 读全量产物后自行裁决",
-      "确认复刻方案后用 scene_reset（confirm:true）清残留，再用 plan_apply 依 draft 装配",
-      "或让用户在「我的网站 → 导入为可运维网站」向导里确认落库",
+      i18n.t("canvasops:reverseOps.s_42"),
+      i18n.t("canvasops:reverseOps.s_43"),
+      i18n.t("canvasops:reverseOps.s_44"),
     ],
   };
 }
@@ -891,9 +892,9 @@ export async function runReverseRemap(
       ok: false, jobId, jobDir, forceRuleRemap,
       error: `WC_REVERSE_REMAP_FAILED: ${msg}`,
       howToContinue: noCapture
-        ? "该作业没有采齐的页面样本：用 reverse_from_dir {referenceDir, waitSecs} 重新采集，或换一个已采齐的 jobId"
-        : "reverse_inspect {jobId, detail:'full'} 读产物与 LEDGER 后再重试；本次未改动当前场景与数据库",
-      note: "未生成新草稿、未改动当前场景与数据库（DB WRITE RULE）",
+        ? i18n.t("canvasops:reverseOps.s_45")
+        : i18n.t("canvasops:reverseOps.s_46"),
+      note: i18n.t("canvasops:reverseOps.note_47"),
     };
   }
   const { out, present } = await readArtifacts(deps, jobId);
@@ -912,13 +913,13 @@ export async function runReverseRemap(
     // 结构化保真度：重映射后重放的账本，Agent 据此判断「哪些降级是组件能力缺口」
     fidelity: present.includes("fidelity.json") ? (out["fidelity.json"] ?? null) : null,
     note: forceRuleRemap
-      ? "已忽略盘上陈旧 blocks.map.json，按当前规则版 Mapper 重生成并重放闸门/物化；不重采、不重问，LLM 作者档绝不回写"
-      : "按盘上现有 blocks.map.json 重放闸门与物化；未替换映射",
-    warning: "产物只落反推作业目录，绝不自动创建场景或写入编辑器（DB WRITE RULE）",
+      ? i18n.t("canvasops:reverseOps.s_48")
+      : i18n.t("canvasops:reverseOps.s_49"),
+    warning: i18n.t("canvasops:reverseOps.warning_50"),
     nextActions: [
-      "reverse_inspect {jobId, detail:'full'} 读全量产物与 needs-review",
-      "确认复刻方案后用 scene_reset（confirm:true）清残留，再用 plan_apply 依 draft 装配",
-      "要把这份草稿落库成可编辑场景：reverse_apply {jobId}（显式 DB WRITE，也可用「我的网站 → 导入为可运维网站」向导）",
+      i18n.t("canvasops:reverseOps.s_51"),
+      i18n.t("canvasops:reverseOps.s_52"),
+      i18n.t("canvasops:reverseOps.s_53"),
     ],
   };
 }
@@ -956,18 +957,18 @@ export async function runReverseApply(
   if (text == null) {
     return {
       ok: false, jobId, jobDir,
-      error: "WC_REVERSE_APPLY_NO_DRAFT: 该作业没有 scene.draft.json",
-      howToContinue: "先 reverse_from_dir {referenceDir} 产出草稿，或 reverse_remap {jobId} 重放管线；reverse_inspect {jobId} 可看现有产物清单",
-      note: "未创建场景、未改数据库",
+      error: i18n.t("canvasops:reverseOps.error_54"),
+      howToContinue: i18n.t("canvasops:reverseOps.howToContinue_55"),
+      note: i18n.t("canvasops:reverseOps.note_56"),
     };
   }
   const draft = obj(parseJson(text));
   if (!draft || !Array.isArray(draft.views) || draft.views.length === 0) {
     return {
       ok: false, jobId, jobDir,
-      error: "WC_REVERSE_APPLY_BAD_DRAFT: scene.draft.json 不是可导入的场景草稿（缺 views 或为空）",
-      howToContinue: "reverse_inspect {jobId, detail:'full'} 读产物原文；必要时 reverse_remap {jobId, forceRuleRemap:true} 重出草稿",
-      note: "未创建场景、未改数据库；残缺草稿不会强制落库",
+      error: i18n.t("canvasops:reverseOps.error_57"),
+      howToContinue: i18n.t("canvasops:reverseOps.howToContinue_58"),
+      note: i18n.t("canvasops:reverseOps.note_59"),
     };
   }
   let scene: Record<string, unknown>;
@@ -977,7 +978,7 @@ export async function runReverseApply(
     return {
       ok: false, jobId, jobDir,
       error: `WC_REVERSE_APPLY_FAILED: ${e instanceof Error ? e.message : String(e)}`,
-      note: "落库失败；未对编辑器状态做二次改动",
+      note: i18n.t("canvasops:reverseOps.note_60"),
     };
   }
   const updated = scene.mode === "updated";
@@ -986,11 +987,11 @@ export async function runReverseApply(
     scene,
     draftViews: draft.views.length,
     note: updated
-      ? "该绑定目录已有对应网站：本次落库为原地更新（保留 id/name/绑定与发布配置），未新建卡片；这是外部 Agent 显式请求的 DB WRITE"
-      : "已把该作业的 scene.draft.json 落库为一个新场景（createScene 会把它设为活动场景）；这是外部 Agent 显式请求的 DB WRITE，不是向导自动落库",
+      ? i18n.t("canvasops:reverseOps.s_61")
+      : i18n.t("canvasops:reverseOps.s_62"),
     nextActions: [
-      "scene_list 看场景 id；scene_open {sceneId} 让编辑器切过去核对",
-      "overview 核对装配账；再用 plan_apply / component_* 继续修补",
+      i18n.t("canvasops:reverseOps.s_63"),
+      i18n.t("canvasops:reverseOps.s_64"),
     ],
   };
 }

@@ -6,6 +6,7 @@
  * 所有路径都被 Rust 侧锁死在 `{root}/.webcraft/reverse/{jobId}/` 之内；
  * 本文件只做 wire 类型与错误语义的翻译，不做任何路径猜测。
  */
+import i18n from "../../core/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { isSafeIdent, type CaptureArtifactPaths } from "../capture/artifacts";
 import type { BlockRole } from "../siteIr";
@@ -110,13 +111,13 @@ export async function listReverseJobs(): Promise<ReverseJobListReport> {
 
 /** 单作业对账（产物清单 + 账本 + 磁盘优先续跑定位） */
 export async function scanReverseJob(jobId: string, jobRoot?: string): Promise<ReverseJobScan> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:artifactIo.t_1`, { p0: jobId }));
   return invoke<ReverseJobScan>("reverse_job_scan", { jobId, jobRoot: jobRoot ?? null });
 }
 
 /** 读作业产物；缺文件（WC_REVERSE_ARTIFACT_MISSING）→ null，其余错误上抛 */
 export async function readJobArtifact(jobId: string, relPath: string, jobRoot?: string): Promise<string | null> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:artifactIo.t_2`, { p0: jobId }));
   try {
     return await invoke<string>("reverse_artifact_read", { jobId, relPath, jobRoot: jobRoot ?? null });
   } catch (err) {
@@ -133,13 +134,13 @@ export async function writeJobArtifact(
   content: string,
   jobRoot?: string,
 ): Promise<{ path: string; bytes: number }> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:artifactIo.t_3`, { p0: jobId }));
   return invoke("reverse_artifact_write", { jobId, relPath, content, jobRoot: jobRoot ?? null });
 }
 
 /** LEDGER 写入（与 AI 工具 ledger_write 同一内核） */
 export async function writeReverseLedger(jobId: string, entry: LedgerWriteEntry, jobRoot?: string): Promise<void> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:artifactIo.t_4`, { p0: jobId }));
   await invoke("reverse_ledger_write", {
     jobId,
     stage: entry.stage,

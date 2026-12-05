@@ -19,6 +19,7 @@
  * - 本模块**不参与开工闸门**（刀 59 的硬闸门语义保持原样）。自检失败是重要事实，
  *   但把"能不能读画布"升级成拦开工的新闸门，属于改产品口径，未拍板不动。
  */
+import i18n from "../core/i18n";
 import type { HostPong } from "./presence";
 
 /** 与 Rust `interface::commands::canvas_ops::canvas_ops_probe` 同名（注册见 lib.rs） */
@@ -152,7 +153,7 @@ export async function probeCanvasOps(opts: ProbeOptions = {}): Promise<ProbeOutc
       return {
         kind: "failed",
         code: "WC_PROBE_BAD_REPLY",
-        message: `自检命令返回了看不懂的包：${JSON.stringify(reply ?? null)}`,
+        message: i18n.t(`canvasops:probe.t_1`, { p0: JSON.stringify(reply ?? null) }),
       };
     }
     if (reply.ok === false) {
@@ -163,7 +164,7 @@ export async function probeCanvasOps(opts: ProbeOptions = {}): Promise<ProbeOutc
         return {
           kind: "failed",
           code: "WC_PROBE_BAD_REPLY",
-          message: `自检命令返回了看不懂的包：${JSON.stringify(reply)}`,
+          message: i18n.t(`canvasops:probe.t_2`, { p0: JSON.stringify(reply) }),
         };
       }
       const parsed = probeErrorCode(reply.error);
@@ -178,7 +179,7 @@ export async function probeCanvasOps(opts: ProbeOptions = {}): Promise<ProbeOutc
       return {
         kind: "failed",
         code: "WC_PROBE_BAD_REPLY",
-        message: `自检命令返回了看不懂的包：${JSON.stringify(reply)}`,
+        message: i18n.t(`canvasops:probe.t_3`, { p0: JSON.stringify(reply) }),
       };
     }
     return {
@@ -197,7 +198,7 @@ export async function probeCanvasOps(opts: ProbeOptions = {}): Promise<ProbeOutc
       return {
         kind: "unavailable",
         code: "WC_PROBE_NO_COMMAND",
-        message: "本程序没有 canvas_ops_probe 命令 —— 跑的是没带自检的旧构建，重启 dev 后重试",
+        message: i18n.t("canvasops:probe.message_4"),
       };
     }
     // 探针自己不许（WC_PROBE_*）与真链路失败（WC_CANVAS_*）是两种性质：前者是设计，后者是故障
@@ -231,24 +232,24 @@ function readOverview(data: unknown): { sceneName: string; sceneId: string; coun
  * 不许写成"执行端已就位"，否则两处事实源将来对不上账时没人知道该信谁。
  */
 export function probeRowText(outcome: ProbeOutcome | null, windowLabelHint = ""): ProbeRow {
-  if (!outcome) return { tone: "warn", text: "还没自检 —— AI 的手通不通目前只有推测，没有证据" };
+  if (!outcome) return { tone: "warn", text: i18n.t("canvasops:probe.text_5") };
   if (outcome.kind === "answered") {
     const o = readOverview(outcome.data);
-    const where = outcome.targetWindow || windowLabelHint || "应答窗口";
-    const what = o.count === null ? "已读出场景" : `${o.count} 个组件`;
-    const scene = o.sceneName || o.sceneId || "未命名场景";
+    const where = outcome.targetWindow || windowLabelHint || i18n.t("canvasops:probe.s_6");
+    const what = o.count === null ? i18n.t("canvasops:probe.s_8") : i18n.t(`canvasops:probe.t_7`, { p0: o.count });
+    const scene = o.sceneName || o.sceneId || i18n.t("canvasops:probe.s_9");
     return {
       tone: "ok",
-      text: `工具面真应答：${where} 回了 ${outcome.action}（场景「${scene}」· ${what} · ${outcome.elapsedMs}ms）`,
+      text: i18n.t(`canvasops:probe.t_10`, { p0: where, p1: outcome.action, p2: scene, p3: what, p4: outcome.elapsedMs }),
     };
   }
   if (outcome.kind === "refused") {
-    return { tone: "warn", text: `自检被拒（设计如此）：${outcome.code} —— ${outcome.message}` };
+    return { tone: "warn", text: i18n.t(`canvasops:probe.t_11`, { p0: outcome.code, p1: outcome.message }) };
   }
   if (outcome.kind === "unavailable") {
     return { tone: "warn", text: outcome.message };
   }
-  return { tone: "bad", text: `工具面无应答：${outcome.code} —— ${outcome.message}` };
+  return { tone: "bad", text: i18n.t(`canvasops:probe.t_12`, { p0: outcome.code, p1: outcome.message }) };
 }
 
 /**
@@ -268,23 +269,23 @@ export function probeAssemblyNote(outcome: ProbeOutcome | null): string {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return ""; // 没带账（旧构建）就闭嘴，不猜
   const asm = raw as Record<string, unknown>;
   if (typeof asm.error === "string") {
-    return `装配账没算出来（${asm.error}）—— AI 得自己发一次 layer_tree 复核，别凭记忆说结构核对过`;
+    return i18n.t(`canvasops:probe.t_13`, { p0: asm.error });
   }
   const invisible = typeof asm.notRenderedRoots === "number" ? asm.notRenderedRoots : null;
   const roots = typeof asm.rootComponentTotal === "number" ? asm.rootComponentTotal : null;
   if (invisible === null) return "";
   if (invisible === 0) {
     return roots === 0
-      ? "装配账：场景里还没有根组件（全新落点，正常）"
-      : `装配账：${roots} 个根组件都落在可渲染图层上`;
+      ? i18n.t("canvasops:probe.s_14")
+      : i18n.t(`canvasops:probe.t_15`, { p0: roots });
   }
   const issues = Array.isArray(asm.needsAttention)
     ? (asm.needsAttention as Array<{ issue?: unknown; count?: unknown }>)
     : [];
   const brief = issues.map((x) => `${String(x.issue)}×${String(x.count)}`).join(" / ");
   return (
-    `装配账：${invisible} 件装上了但画布上看不见${brief ? `（${brief}）` : ""}` +
-    " —— AI 开工的第一件事应该是把它们批量挪回可见层，而不是先跟你汇报进度"
+    i18n.t(`canvasops:probe.t_25`, { p0: invisible, p1: brief ? `(${brief})` : "" }) +
+    i18n.t("canvasops:probe.s_16")
   );
 }
 
@@ -298,8 +299,8 @@ export function probeVsPongNote(pong: Pick<HostPong, "sceneId" | "windowLabel"> 
   if (outcome.kind === "answered") return "";
   if (outcome.kind === "refused" || outcome.kind === "unavailable") return "";
   return (
-    "注意：执行端应了 pong 却没接住真请求 —— 这个窗口的 host 很可能被热更新改坏了。" +
-    "别继续排查逻辑，先在那个窗口按 ⌘R 整页刷新再自检一次。"
+    i18n.t("canvasops:probe.s_17") +
+    i18n.t("canvasops:probe.s_18")
   );
 }
 
@@ -328,20 +329,20 @@ export function probeTraceNote(outcome: ProbeOutcome | null): string {
   const trace = outcome.trace ?? null;
   if (trace) {
     if (!trace.logged) {
-      return `本次没留痕（日志目录未就绪或写盘失败）：去 ${PROBE_LOG_FILE_NAME} 里找不到这一条`;
+      return i18n.t(`canvasops:probe.t_19`, { p0: PROBE_LOG_FILE_NAME });
     }
     if (!trace.path) {
-      return `已留痕 → 但这一包没带路径，文件名是 ${PROBE_LOG_FILE_NAME}`;
+      return i18n.t(`canvasops:probe.t_20`, { p0: PROBE_LOG_FILE_NAME });
     }
     return outcome.kind === "answered"
-      ? `已留痕 → ${trace.path}（自动化轮读这一行就能知道上一次真机往返的真值）`
-      : `已留痕 → ${trace.path}（失败那一格也进了文件，行里 evt/err 写着它为什么红）`;
+      ? i18n.t(`canvasops:probe.t_21`, { p0: trace.path })
+      : i18n.t(`canvasops:probe.t_22`, { p0: trace.path });
   }
   if (outcome.kind === "answered") {
-    return `这一包没带留痕状态 —— 跑的是还没有留痕的构建（早于刀 67），这条结论关掉界面就没了`;
+    return i18n.t(`canvasops:probe.t_23`);
   }
   return (
-    `这一包没带留痕状态（旧构建的失败走错误通道，或是个看不懂的包）—— 按设计它也该进 ${PROBE_LOG_FILE_NAME}，` +
-    "以文件里有没有这一条为准，别信界面"
+    i18n.t(`canvasops:probe.t_24`, { p0: PROBE_LOG_FILE_NAME }) +
+    i18n.t("canvasops:probe.s_25")
   );
 }

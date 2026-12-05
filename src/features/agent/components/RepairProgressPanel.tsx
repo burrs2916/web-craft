@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { useState, useMemo } from 'react';
 import {
   Box, Typography, LinearProgress, Chip,
@@ -178,7 +179,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
               {plan.completedSteps + plan.failedSteps}/{plan.totalSteps} {t('repair.steps')}
             </Typography>
             {!compact && hasExpandable && (
-              <Tooltip title={allExpanded ? '收起全部' : '展开全部'}>
+              <Tooltip title={allExpanded ? i18n.t("features:RepairProgressPanel.s_1") : i18n.t("features:RepairProgressPanel.s_2")}>
                 <IconButton
                   size="small"
                   onClick={allExpanded ? collapseAll : expandAll}
@@ -215,7 +216,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
           <Box sx={{ display: 'flex', gap: 2, mt: 1, flexWrap: 'wrap' }}>
             <Chip
               icon={<CheckCircle size={12} weight="fill" />}
-              label={`成功 ${stats.successSteps}`}
+              label={i18n.t(`features:RepairProgressPanel.t_3`, { p0: stats.successSteps })}
               size="small"
               color="success"
               variant="outlined"
@@ -224,7 +225,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
             {stats.runningSteps > 0 && (
               <Chip
                 icon={<PlayCircle size={12} weight="fill" />}
-                label={`进行中 ${stats.runningSteps}`}
+                label={i18n.t(`features:RepairProgressPanel.t_4`, { p0: stats.runningSteps })}
                 size="small"
                 color="primary"
                 variant="outlined"
@@ -234,7 +235,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
             {stats.failedSteps > 0 && (
               <Chip
                 icon={<XCircle size={12} weight="fill" />}
-                label={`失败 ${stats.failedSteps}`}
+                label={i18n.t(`features:RepairProgressPanel.t_5`, { p0: stats.failedSteps })}
                 size="small"
                 color="error"
                 variant="outlined"
@@ -244,7 +245,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
             {stats.skippedSteps > 0 && (
               <Chip
                 icon={<Info size={12} weight="fill" />}
-                label={`跳过 ${stats.skippedSteps}`}
+                label={i18n.t(`features:RepairProgressPanel.t_6`, { p0: stats.skippedSteps })}
                 size="small"
                 color="default"
                 variant="outlined"
@@ -253,7 +254,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
             )}
             {stats.totalAttempts > 0 && (
               <Chip
-                label={`共 ${stats.totalAttempts} 次尝试`}
+                label={i18n.t(`features:RepairProgressPanel.t_7`, { p0: stats.totalAttempts })}
                 size="small"
                 variant="outlined"
                 sx={{ height: 20, fontSize: 10 }}
@@ -367,7 +368,7 @@ export function RepairProgressPanel({ plan, compact = false }: Props) {
                         {hasOutputSummary && (
                           <Box sx={{ mb: hasAttempts ? 1 : 0 }}>
                             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 10, fontWeight: 600, mb: 0.5, display: 'block' }}>
-                              输出摘要
+                              {i18n.t(`features:RepairProgressPanel.t_8`)}
                             </Typography>
                             <Box
                               sx={{

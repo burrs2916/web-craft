@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
@@ -95,7 +96,7 @@ function MediaSettingField({
         </Typography>
         <Box sx={{ display: 'flex', gap: 0.5 }}>
           <Button size="small" onClick={onPick} sx={{ textTransform: 'none', borderRadius: '8px' }}>
-            更换
+            {i18n.t(`features:ThemeConfigDialog.t_1`)}
           </Button>
           <IconButton size="small" onClick={onRemove} color="error" sx={{ width: 28, height: 28 }}>
             <XIcon size={14} />

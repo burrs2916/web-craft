@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 刀 D · Mapper 事件通道 —— 提案 eventBindings 的裁决唯一事实源
  *
@@ -115,27 +116,27 @@ export function validateProposalEventBindings(
   const unresolved: string[] = [];
   if (raw === undefined || raw === null) return { accepted, unresolved };
   if (!Array.isArray(raw)) {
-    unresolved.push("event-bindings-not-array:提案的 eventBindings 不是数组，本次交互全部忽略");
+    unresolved.push(i18n.t("reverse:eventRules.s_1"));
     return { accepted, unresolved };
   }
   if (raw.length === 0) return { accepted, unresolved };
   if (!gate) {
     unresolved.push(
-      `event-gate-unavailable:${raw.length} 条交互提案未校验（事件闸门未注入），全部不落画布`,
+      i18n.t(`reverse:eventRules.t_2`, { p0: raw.length }),
     );
     return { accepted, unresolved };
   }
 
   for (const item of raw) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
-      unresolved.push("event-binding-malformed:交互条目不是对象，已丢弃");
+      unresolved.push(i18n.t("reverse:eventRules.s_3"));
       continue;
     }
     const b = item as Record<string, unknown>;
     const sourceEvent = typeof b.sourceEvent === "string" ? b.sourceEvent.trim() : "";
     const targetAction = typeof b.targetAction === "string" ? b.targetAction.trim() : "";
     if (!sourceEvent || !targetAction) {
-      unresolved.push(`event-binding-malformed:交互条目缺 ${!sourceEvent ? "sourceEvent" : "targetAction"}，已丢弃`);
+      unresolved.push(i18n.t(`reverse:eventRules.t_4`, { p0: !sourceEvent ? "sourceEvent" : "targetAction" }));
       continue;
     }
     const label = describeBinding(b);
@@ -149,32 +150,32 @@ export function validateProposalEventBindings(
     }
 
     if (!gate.hasAction(targetAction)) {
-      unresolved.push(`event-unknown-action:${label} —— targetAction 不是内置动作，交互未落画布`);
+      unresolved.push(i18n.t(`reverse:eventRules.t_5`, { p0: label }));
       continue;
     }
     if (!isMapperLandableAction(targetAction)) {
       unresolved.push(
-        `event-action-deferred:${label} —— 该动作参数指向运行时资源或有副作用，Mapper 不落假绑定；落库后走 repair 用 canvas_ops event_bind 补（先 event_actions_doc 查词表）`,
+        i18n.t(`reverse:eventRules.t_6`, { p0: label }),
       );
       continue;
     }
     const events = gate.eventsForComponent(componentType);
     if (!events.includes(sourceEvent)) {
       unresolved.push(
-        `event-source-unknown:${label} —— ${componentType} 的事件表里没有 ${sourceEvent}（可用：${events.join("/")}），交互未落画布`,
+        i18n.t(`reverse:eventRules.t_7`, { p0: label, p1: componentType, p2: sourceEvent, p3: events.join("/") }),
       );
       continue;
     }
     const targetBlockId = typeof b.targetBlockId === "string" ? b.targetBlockId.trim() : "";
     if (!targetBlockId) {
       unresolved.push(
-        `event-target-missing:${label} 是组件目标型动作，提案必须带页内 targetBlockId，交互未落画布`,
+        i18n.t(`reverse:eventRules.t_8`, { p0: label }),
       );
       continue;
     }
     const pg = gate.gateActionParams(targetAction, b.params);
     if (pg.errors.length > 0) {
-      unresolved.push(`event-params-invalid:${label} —— ${pg.errors.join("；")}，交互未落画布`);
+      unresolved.push(i18n.t(`reverse:eventRules.t_9`, { p0: label, p1: pg.errors.join("；") }));
       continue;
     }
 
@@ -184,10 +185,10 @@ export function validateProposalEventBindings(
     if (typeof b.enabled === "boolean") binding.enabled = b.enabled;
     accepted.push(binding);
     for (const d of pg.droppedKeys) {
-      unresolved.push(`event-param-dropped:${label} 的 ${d.key} 未被采纳（${d.reason}）`);
+      unresolved.push(i18n.t(`reverse:eventRules.t_10`, { p0: label, p1: d.key, p2: d.reason }));
     }
     for (const k of droppedKeys) {
-      unresolved.push(`event-key-dropped:交互条目携带了词表外的键 ${k}（只认 ${PROPOSAL_EB_KEYS.join("/")}），该键已丢弃、绑定保留`);
+      unresolved.push(i18n.t(`reverse:eventRules.t_11`, { p0: k, p1: PROPOSAL_EB_KEYS.join("/") }));
     }
   }
   return { accepted, unresolved };

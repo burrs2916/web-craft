@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 「AI 搭建」任务书（刀 53）。
  *
@@ -56,13 +57,13 @@ export function siteBuildRequiredActions(): readonly string[] {
  * 组装任务书。返回的文本会作为用户消息直接进对话并自动发出。
  */
 export function buildSiteBuildBrief(input: SiteBuildBriefInput): string {
-  const name = input.sceneName?.trim() || "未命名站点";
+  const name = input.sceneName?.trim() || i18n.t("canvasops:aiBrief.s_1");
   const dir = input.sourceDir?.trim();
 
   const state = [
-    `场景 id：${input.sceneId}`,
-    input.viewCount != null ? `当前视图数：${input.viewCount}` : "",
-    input.componentCount != null ? `当前组件数：${input.componentCount}` : "",
+    i18n.t(`canvasops:aiBrief.t_2`, { p0: input.sceneId }),
+    input.viewCount != null ? i18n.t(`canvasops:aiBrief.t_3`, { p0: input.viewCount }) : "",
+    input.componentCount != null ? i18n.t(`canvasops:aiBrief.t_4`, { p0: input.componentCount }) : "",
   ]
     .filter(Boolean)
     .join("；");
@@ -70,7 +71,7 @@ export function buildSiteBuildBrief(input: SiteBuildBriefInput): string {
   const source = dir
     ? `目标项目目录（**只读**，严禁写入任何内容）：${dir}
 使用 file 工具读取其 HTML、文案、图片清单与结构（read/list/exists/analyze），不得使用 terminal，也不得使用 site_reverse 等旧管线工具；目录内容由你自行理解，不得反向询问用户网站外观。`
-    : `目标项目目录：用户尚未提供。这是本任务中**唯一**允许提出的问题——请向用户索要一个绝对路径，获得后立即继续，不得提出第二个问题。`;
+    : i18n.t(`canvasops:aiBrief.t_5`);
 
   return `你现在的身份是本网站的开发者兼决策者。编辑器已打开，你可直接执行操作，无需他人代为点击。
 
@@ -85,7 +86,7 @@ ${source}
 
 【强制约束】
 - 不得虚构取值。avoidKeys/trickyKeys 等结构键必须照抄 \`component_get\` 返回的真实实例；设备、数据表、数据源、媒体等运行时键，无真实值时**留空**，不得以虚构 id 占位。
-- 不得谎报结果。每次写入均返回写后真值：droppedKeys 有内容 = 对应键未生效；applied 为空 = 画布未变化；声称"已改好"之前必须核对回包。
+- 不得谎报结果。每次写入均返回写后真值：droppedKeys 有内容 = 对应键未生效；applied 为空 = 画布未变化；声称i18n.t("canvasops:aiBrief.s_6")之前必须核对回包。
 - 不得代替用户操作。发布、按框架预览、反推草稿落库均为用户按钮，你不代点。目标目录是输入，只允许写入编辑器。
 
 【错误恢复】系统在你首次改动本场景前已自动创建检查点。\`checkpoint_list\` 可查询、\`checkpoint_restore\` 可恢复。注意：组件与画布的改动可通过 Ctrl+Z 撤销，**视图与数据层的改动会清空历史栈、只能依靠检查点恢复**；主题令牌无法通过 Ctrl+Z 撤销，修改前先 \`theme_get\` 留存旧值。

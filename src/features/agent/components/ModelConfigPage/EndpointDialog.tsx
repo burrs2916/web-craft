@@ -1,3 +1,4 @@
+import i18n from "../../../../core/i18n";
 import { useState, useEffect } from 'react';
 import {
   TextField, Button, Switch, FormControlLabel,
@@ -140,7 +141,7 @@ export function EndpointDialog({
         setSelectedModels(new Set());
       }
       if (failCount > 0) {
-        setScanError(`成功导入 ${successCount} 个，失败 ${failCount} 个`);
+        setScanError(i18n.t(`features:EndpointDialog.t_1`, { p0: successCount, p1: failCount }));
       }
     } catch (e) {
       setScanError(localizeBackendError(e));

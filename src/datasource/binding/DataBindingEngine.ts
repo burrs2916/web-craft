@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { DataFrame } from "../dataframe";
 import { dataSourceEventBus } from "../events";
 
@@ -305,7 +306,7 @@ export class DataBindingEngine {
         timestamp: Date.now(),
       });
     } catch (error) {
-      console.error(`[BindingEngine] 应用绑定规则失败: ${rule.id}`, error);
+      console.error(i18n.t(`datasource:DataBindingEngine.t_1`, { p0: rule.id }), error);
       this.emitBindingEvent(rule.id, {
         type: 'error',
         ruleId: rule.id,
@@ -388,7 +389,7 @@ export class DataBindingEngine {
         try {
           listener(event);
         } catch (error) {
-          console.error(`[BindingEngine] 绑定事件处理器错误:`, error);
+          console.error(i18n.t(`datasource:DataBindingEngine.t_2`), error);
         }
       });
     }

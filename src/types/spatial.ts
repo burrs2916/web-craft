@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export type CRSType =
   | "EPSG:4326"
   | "EPSG:3857"
@@ -42,28 +43,28 @@ export const CRS_REGISTRY: Record<CRSType, CRSConfig> = {
     name: "WGS 84",
     type: "geographic",
     unit: "degree",
-    description: "GPS标准坐标系，经纬度表示",
+    description: i18n.t("types:spatial.description_1"),
   },
   "EPSG:3857": {
     id: "EPSG:3857",
     name: "Web Mercator",
     type: "projected",
     unit: "meter",
-    description: "Web地图标准投影，墨卡托投影",
+    description: i18n.t("types:spatial.description_2"),
   },
   "EPSG:4490": {
     id: "EPSG:4490",
     name: "CGCS2000",
     type: "geographic",
     unit: "degree",
-    description: "中国国家大地坐标系",
+    description: i18n.t("types:spatial.description_3"),
   },
   local: {
     id: "local",
-    name: "局部坐标系",
+    name: i18n.t("types:spatial.name_4"),
     type: "local",
     unit: "millimeter",
-    description: "CAD图纸等局部坐标系",
+    description: i18n.t("types:spatial.description_5"),
   },
 };
 
@@ -335,7 +336,7 @@ export function createDefaultSpatialLayer(
 ): SpatialLayerConfig {
   return {
     id: `layer_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-    name: "新图层",
+    name: i18n.t("types:spatial.name_6"),
     type: "tile",
     dimension: "2d",
     source: {

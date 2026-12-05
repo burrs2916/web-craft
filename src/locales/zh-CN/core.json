@@ -1,0 +1,14 @@
+{
+  "window": {
+    "service.t_1": "{{p0}} · 运维中心",
+    "service.s_2": "运维中心",
+    "service.t_3": "AI 编辑器 — {{p0}}",
+    "service.s_4": "AI 编辑器",
+    "service.t_5": "预览 — {{p0}}",
+    "service.s_6": "网站预览",
+    "service.title_7": "参考项目与工作目录"
+  },
+  "bootstrapDiagnostics": {
+    "t_1": "{{p0}}（benign：resize 通知循环，无功能影响）"
+  }
+}

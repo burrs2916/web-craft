@@ -12,6 +12,7 @@ export interface PipelineConfig {
   steps: TransformStep[];
 }
 
+import i18n from "../../core/i18n";
 import { safeFilter, safeRowTransform, safeDataTransform } from "../utils/safeEval";
 
 export class DataPipeline {
@@ -38,7 +39,7 @@ export class DataPipeline {
       try {
         current = this.executeStep(step, current, context);
       } catch (error) {
-        console.error(`[Pipeline] 步骤执行失败 (${step.id}):`, error);
+        console.error(i18n.t(`datasource:index.t_1`, { p0: step.id }), error);
       }
     }
 

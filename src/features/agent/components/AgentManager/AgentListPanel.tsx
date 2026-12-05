@@ -175,7 +175,7 @@ export function AgentListPanel({
               </Typography>
             )}
 
-            {/* 徽标行：全部取"下沉凹槽"底色 —— 与弹窗里的输入凹槽同一层，读起来是卡内元素 */}
+            {/* 徽标行：全部取i18n.t("features:AgentListPanel.s_1")底色 —— 与弹窗里的输入凹槽同一层，读起来是卡内元素 */}
             {/* 单行徽标：实测 flexWrap:wrap 会让「共 N 项工具」单独掉第二行，
                 同一行卡片因此 241 vs 222 不等高 —— 徽标行不许换行，溢出直接裁掉。 */}
             <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 0.6, overflow: 'hidden', minHeight: 22 }}>
@@ -206,7 +206,7 @@ export function AgentListPanel({
               )}
             </Box>
 
-            {/* 动作行：编辑从"盲点整卡"变成明示入口（整卡仍可点） */}
+            {/* 动作行：编辑从i18n.t("features:AgentListPanel.s_2")变成明示入口（整卡仍可点） */}
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, pt: 1, borderTop: `1px solid ${s.cardBorder}` }}>
               <Typography variant="caption" sx={{ fontSize: 11, color: 'text.disabled' }}>
                 {t('agent.last_updated', { date: fmtDate(agent.updatedAt || agent.createdAt) })}

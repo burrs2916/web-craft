@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * Read-only inspection of the PUBLISHED artefact HTML (Phase 9 / P1).
  *
@@ -151,7 +152,7 @@ function parseArtifact(html: string, query: PreviewArtifactQuery, parser: HtmlPa
   try {
     matched = Array.from(doc.querySelectorAll(selector));
   } catch (e) {
-    warnings.push(`非法 selector 被忽略，回落到 body：${e instanceof Error ? e.message : String(e)}`);
+    warnings.push(i18n.t(`canvasops:previewArtifact.t_1`, { p0: e instanceof Error ? e.message : String(e) }));
     matched = Array.from(doc.querySelectorAll("body"));
   }
 
@@ -202,7 +203,7 @@ export function inspectPreviewDom(
     ...base,
     method: "static-html",
     truncated: base.matchedTotal > base.nodes.length,
-    note: "读取的是 previewScene 同源生成的发布产物 HTML 结构（不写盘、不启动窗口）。method=static-html 表示静态 DOM，不是运行时实时 DOM；JS 在加载后动态插入的节点不在此列。",
+    note: i18n.t("canvasops:previewArtifact.note_2"),
   };
 }
 
@@ -264,6 +265,6 @@ export function inspectPreviewComputed(
     cssMatches: blocks.slice(0, 30),
     injectedVars: parsed.injectedVars,
     warnings: parsed.warnings,
-    note: "静态层叠近似：值来自产物 HTML 的 inline style、<style> 规则和注入变量；不是 window.getComputedStyle，不能反映 JS 加载后动态改写的样式，也不计算继承/特异性。验证真像素请用 preview_screenshot。htmlDigest 可用于比对「改配置前后产物是否变化」。",
+    note: i18n.t("canvasops:previewArtifact.note_3"),
   };
 }

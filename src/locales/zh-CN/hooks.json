@@ -1,0 +1,11 @@
+{
+  "useFrameworkGuardConfirm": {
+    "s_1": "不会",
+    "t_2": "该站点接管的是 {{p0}} 项目",
+    "t_3": "取消，换框架",
+    "t_4": "仍用 {{p0}} 继续"
+  },
+  "useWidgetData": {
+    "message_1": "数据获取失败"
+  }
+}

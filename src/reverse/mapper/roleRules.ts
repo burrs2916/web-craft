@@ -24,6 +24,7 @@
  * - 拿不准就降级 container + unresolved，不硬猜（unknown 是唯一兜底）。
  */
 
+import i18n from "../../core/i18n";
 import type { BlockRole, IrBlock, IrContent, IrListItem, IrPage, IrStyleSummary, MappingProposal, SiteIR } from "../siteIr";
 import { SITE_IR_VERSION } from "../siteIr";
 import { parseColor, toHex } from "../theme/deriveTheme";
@@ -497,7 +498,7 @@ function mapItemsBlock(block: IrBlock): MappingProposal | null {
       if (acc.every((a) => a.title)) {
         return proposal(block, "accordion", { items: acc, accordionMode: true }, CONF.itemsGroup);
       }
-      return listFallback(block, "faq-shape-unmet: 问答字段不齐（存在无标题项），退化列表承接");
+      return listFallback(block, i18n.t("reverse:roleRules.s_1"));
     }
     case "steps": {
       const steps = items.map((it) => {
@@ -513,7 +514,7 @@ function mapItemsBlock(block: IrBlock): MappingProposal | null {
           CONF.itemsGroup,
         );
       }
-      return listFallback(block, "steps-shape-unmet: 步骤标题不齐，退化列表承接");
+      return listFallback(block, i18n.t("reverse:roleRules.s_2"));
     }
     case "gallery": {
       const slides = items.map((it) => ({
@@ -524,14 +525,14 @@ function mapItemsBlock(block: IrBlock): MappingProposal | null {
       if (slides.some((s) => s.imageUrl)) {
         return proposal(block, "carousel", { slides }, CONF.itemsGroup);
       }
-      return listFallback(block, "gallery-no-images: 归并组没采到图片 src，退化列表承接");
+      return listFallback(block, i18n.t("reverse:roleRules.s_3"));
     }
     case "table": {
       // 表格门槛：≥2 行、每行 ≥2 格、格数一致 —— 不满足就不硬凑表格（宁可 list）
       const rows = items.map((it) => textsOf(it.content));
       const width = rows[0]?.length ?? 0;
       const tableShaped = rows.length >= 2 && width >= 2 && rows.every((r) => r.length === width);
-      if (!tableShaped) return listFallback(block, "table-shape-unmet: 行列不同构，退化列表承接");
+      if (!tableShaped) return listFallback(block, i18n.t("reverse:roleRules.s_4"));
       const columns = rows[0].map((header, i) => ({
         field: `col${i + 1}`,
         header,
@@ -552,6 +553,7 @@ function mapItemsBlock(block: IrBlock): MappingProposal | null {
       // 退化 list（纵排 + 长描述 nowrap 截断）只作为提不出标题时的兜底。
       const cards = itemsToFeatureCards(items);
       if (!cards) {
+        // reason 前缀是机器可读标识（ruleMapper.test 按 startsWith 匹配），保持字面量不词条化
         return listFallback(block, "feature-cards-shape-unmet: 存在提不出标题的卡片项，退化列表承接");
       }
       return proposal(block, "feature-cards", featureCardsConfigFromBlock(block, cards), CONF.itemsGroup);
@@ -564,7 +566,7 @@ function mapItemsBlock(block: IrBlock): MappingProposal | null {
       const unresolved: string[] = [];
       if (role === "pricing") {
         unresolved.push(
-          "pricing-column-layout-degraded: 价格方案列布局 v1 降级为列表承接；列/流式版面属路线 C，落地后重放本 IR 升级",
+          i18n.t("reverse:roleRules.s_6"),
         );
       }
       return proposal(
@@ -770,12 +772,12 @@ function linkButtonStyleConfig(block: IrBlock): { cfg: Record<string, unknown>; 
       cfg.gradientDirection = dir;
     } else {
       unresolved.push(
-        `gradient-direction-unsupported: 源站渐变方向 ${grad.angle} 不在面板词表（135deg/90deg/180deg），方向未承接`,
+        i18n.t(`reverse:roleRules.t_7`, { p0: grad.angle }),
       );
     }
     if (grad.mid) {
       unresolved.push(
-        `gradient-mid-stop-dropped: 源站渐变含第三个停点 ${grad.mid}，组件渐变仅两色，中间停点未承接`,
+        i18n.t(`reverse:roleRules.t_8`, { p0: grad.mid }),
       );
     }
   } else {
@@ -855,7 +857,7 @@ function linkButtonLinkConfig(
 ): { link: string; linkType: "url" | "page" | "anchor"; sourceUrl?: string; unresolved: string[] } {
   const unresolved: string[] = [];
   if (l.anchor) {
-    unresolved.push("anchor-link: 锚点链接按源站原样承接，跳转需在属性栏核对锚点 id");
+    unresolved.push(i18n.t("reverse:roleRules.s_9"));
     return { link: l.href, linkType: "anchor", unresolved };
   }
   if (l.sameOrigin) {
@@ -866,7 +868,7 @@ function linkButtonLinkConfig(
       return { link: `view_${slug}`, linkType: "page", sourceUrl: l.href, unresolved };
     }
     unresolved.push(
-      "same-origin-link-unmapped: 同源链接目标页未被抓取（skipped），已降级为站点内相对路径，落库后需补抓或人工绑定 view",
+      i18n.t("reverse:roleRules.s_10"),
     );
     return { link: l.href, linkType: "url", unresolved };
   }
@@ -903,7 +905,7 @@ function shellLinkConfig(
       ...(r.sourceUrl ? { sourceUrl: r.sourceUrl } : {}),
     },
     unresolved: [
-      `card-link-shell: 容器壳承接源站整卡 <a href="${href}">`,
+      i18n.t(`reverse:roleRules.t_11`, { p0: href }),
       ...r.unresolved,
     ],
   };
@@ -918,7 +920,7 @@ function shellProposal(block: IrBlock, pagePathToSlug?: Record<string, string>):
     "container",
     { ...shellConfig(block), ...link.config },
     unknown ? CONF.unknown : CONF.shell,
-    [...(unknown ? ["unknown-role: 语义未识别，落通用容器，待人工确认"] : []), ...link.unresolved],
+    [...(unknown ? [i18n.t("reverse:roleRules.s_12")] : []), ...link.unresolved],
   );
 }
 
@@ -1068,11 +1070,11 @@ function mapLeafBlock(block: IrBlock, pagePathToSlug?: Record<string, string>): 
         cfg.gradientDirection = dir;
       } else {
         unresolved.push(
-          `gradient-direction-unsupported: 源站渐变方向 ${grad.angle} 不在面板词表（to-right 系六项），方向未承接`,
+          i18n.t(`reverse:roleRules.t_13`, { p0: grad.angle }),
         );
       }
     }
-    if (kinds.has("link")) unresolved.push("inline-links-flattened: 文内链接按纯文本承接，跳转需在属性栏重新绑定");
+    if (kinds.has("link")) unresolved.push(i18n.t("reverse:roleRules.s_14"));
     return proposal(block, "text", cfg, CONF.content, unresolved);
   }
 
@@ -1085,7 +1087,7 @@ function mapLeafBlock(block: IrBlock, pagePathToSlug?: Record<string, string>): 
     const unresolved = [...linkCfg.unresolved];
     // 悬停：两端采集已能从 CSSOM :hover 规则读声明值；只有没拿到时才降级。
     if (!block.style?.hover || Object.keys(block.style.hover).length === 0) {
-      unresolved.push("link-hover-flattened: 样式表未暴露可解析的 :hover 换色声明（跨域表/JS 切换/var(--x)），组件三色键留空；需按源站 CSS 手动补 hoverBgColor/hoverBorderColor/hoverTextColor");
+      unresolved.push(i18n.t("reverse:roleRules.s_15"));
     }
     const look = linkButtonStyleConfig(block);
     unresolved.push(...look.unresolved);
@@ -1112,7 +1114,7 @@ function mapLeafBlock(block: IrBlock, pagePathToSlug?: Record<string, string>): 
       "text",
       { content: links.map((l) => l.text).join(" / "), textAlign: "left", verticalAlign: "top" },
       CONF.shell,
-      ["multi-links-flattened: 同块并排多链按文本承接，逐个成钮需在属性栏/repair 拆分"],
+      [i18n.t("reverse:roleRules.s_16")],
     );
   }
   return null;
@@ -1143,7 +1145,7 @@ function mapLinkToMenuItem(
   l: Extract<IrContent, { kind: "link" }>,
   pagePathToSlug: Record<string, string> | undefined,
 ): { item: Record<string, unknown>; unmatched: boolean } {
-  const label = l.text.trim() || l.href || "未命名";
+  const label = l.text.trim() || l.href || i18n.t("reverse:roleRules.s_17");
   if (l.anchor) {
     const frag = (l.href.split("#")[1] ?? l.href).replace(/^#/, "");
     return { item: { label, linkType: "anchor", href: frag }, unmatched: false };
@@ -1266,15 +1268,15 @@ function navProposal(block: IrBlock, pagePathToSlug?: Record<string, string>): M
   if (links.length === 0) {
     const labels = textsOfDeep(block);
     menu = labels.map((label) => ({ label }));
-    if (labels.length === 0) unresolved.push("nav-menu-empty: 未采到菜单链接，菜单数组为空，需人工补");
+    if (labels.length === 0) unresolved.push(i18n.t("reverse:roleRules.s_18"));
   } else {
     const mapped = links.map((l) => mapLinkToMenuItem(l, pagePathToSlug));
     menu = mapped.map((m) => m.item);
     const unmatched = mapped.filter((m) => m.unmatched).length;
     if (!pagePathToSlug) {
-      unresolved.push("nav-links-no-sitemap: 单页映射无站点地图，跳转按原 URL 兜底；多页反推导入时自动接站内路由");
+      unresolved.push(i18n.t("reverse:roleRules.s_19"));
     } else if (unmatched > 0) {
-      unresolved.push(`nav-sameorigin-unmapped: ${unmatched} 个同域链接未命中已抓取页面，按原 URL 兜底（站内路由需人工核对）`);
+      unresolved.push(i18n.t(`reverse:roleRules.t_20`, { p0: unmatched }));
     }
   }
   const cfg: Record<string, unknown> = { menuItems: JSON.stringify(menu) };
@@ -1398,7 +1400,7 @@ function linkWithTextOnlyChildren(block: IrBlock, pagePathToSlug?: Record<string
   const linkCfg = linkButtonLinkConfig(links[0], pagePathToSlug);
   const unresolved = [...linkCfg.unresolved];
   if (!block.style?.hover || Object.keys(block.style.hover).length === 0) {
-    unresolved.push("link-hover-flattened: 样式表未暴露可解析的 :hover 换色声明（跨域表/JS 切换/var(--x)），源站悬停换色未写入组件；可按源站 CSS 手动补 hoverBgColor/hoverBorderColor/hoverTextColor");
+    unresolved.push(i18n.t("reverse:roleRules.s_21"));
   }
   const look = linkButtonStyleConfig(block);
   unresolved.push(...look.unresolved);
@@ -1460,7 +1462,7 @@ function mapBlock(block: IrBlock, out: MappingProposal[], pagePathToSlug?: Recor
     // 落不进 items 组件：当容器壳继续下钻（children 契约上与 items 互斥，这里通常是空壳）
     const link = shellLinkConfig(block, pagePathToSlug);
     out.push(proposal(block, "container", { ...shellConfig(block), ...link.config }, CONF.unknown, [
-      `items-group-unmapped: role=${block.role} 的归并组没有可用字段形态，落 container 待人工确认`,
+      i18n.t(`reverse:roleRules.t_22`, { p0: block.role }),
       ...link.unresolved,
     ]));
     return false;
@@ -1505,7 +1507,7 @@ function mapBlock(block: IrBlock, out: MappingProposal[], pagePathToSlug?: Recor
       if (leaf) {
         // 提案仍挂在**外层块**上：坐标用外层 rect，避免"子件顶到父壳内容区"的双重偏移
         const merged = inheritShellLook(leaf, block);
-        out.push({ ...merged, blockId: block.id, unresolved: [...merged.unresolved, "single-child-shell-merged: 单子空壳被合并"] });
+        out.push({ ...merged, blockId: block.id, unresolved: [...merged.unresolved, i18n.t("reverse:roleRules.s_23")] });
         return true;
       }
     }

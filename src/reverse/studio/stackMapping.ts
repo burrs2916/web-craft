@@ -18,6 +18,7 @@
  *
  * 本文件纯、可测、零运行时依赖（除类型）；页面里不许出现第二套判据。
  */
+import i18n from "../../core/i18n";
 import type { CodegenFramework } from "../../codegen/types";
 
 /** 快速上报 chips（仅 UI 快捷，判据只看映射表；表外 chip 演示"其余"桶去向）。 */
@@ -47,14 +48,14 @@ export function stackMappingNote(detected: string | null | undefined): string {
   const raw = (detected ?? "").trim();
   const fw = mapStackToCodegenFramework(raw);
   if (!raw) {
-    return "未上报栈 ⇒ 按平台 static-html 栈出码（V1 缺省）。把 AI「扫完表格」里的技术栈填入即启用同栈。";
+    return i18n.t("reverse:stackMapping.s_1");
   }
   const key = normalizeStackKey(raw);
   if (key === fw) {
-    return `命中平台栈 ⇒ 同栈复现：按 ${fw} 栈生成。`;
+    return i18n.t(`reverse:stackMapping.t_2`, { p0: fw });
   }
   if (STACK_TABLE[key]) {
-    return `上报「${raw}」⇒ 命中平台 ${fw} 栈，同栈复现。`;
+    return i18n.t(`reverse:stackMapping.t_3`, { p0: raw, p1: fw });
   }
-  return `上报「${raw}」⇒ 平台无此栈，按 static-html 栈出码（视觉与结构 1:1，落地后一样可改可发布 —— 这是口径，不是遗憾）。`;
+  return i18n.t(`reverse:stackMapping.t_4`, { p0: raw });
 }

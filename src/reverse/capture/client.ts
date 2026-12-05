@@ -16,6 +16,7 @@
  *
  * 产物绝对路径直接来自事件（domPath/computedPath），Stage 2 结构化按路径读取。
  */
+import i18n from "../../core/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
@@ -43,27 +44,27 @@ export * from "./artifacts";
  * localPath 是绝对路径、entry 是相对路径且不含 `..`。
  */
 function assertInput(input: ReverseCaptureStartInput): void {
-  if (!isSafeIdent(input.jobId)) throw new Error(`非法 jobId: ${input.jobId}`);
-  if (!isSafeIdent(input.pageSlug)) throw new Error(`非法 pageSlug: ${input.pageSlug}`);
-  if (!input.captureRoot.startsWith("/")) throw new Error("captureRoot 必须为绝对路径");
+  if (!isSafeIdent(input.jobId)) throw new Error(i18n.t(`reverse:client.t_1`, { p0: input.jobId }));
+  if (!isSafeIdent(input.pageSlug)) throw new Error(i18n.t(`reverse:client.t_2`, { p0: input.pageSlug }));
+  if (!input.captureRoot.startsWith("/")) throw new Error(i18n.t("reverse:client.s_3"));
   const kind = input.source?.kind ?? "url";
   if (kind === "url") {
     if (!/^https?:\/\//i.test(input.url)) throw new Error(`仅支持 http/https: ${input.url}`);
   } else if (kind === "local-dir" || kind === "adopted-project") {
     const localPath = input.source?.localPath ?? "";
     if (!localPath.startsWith("/")) {
-      throw new Error(`${kind} 来源的 localPath 必须是绝对路径: ${localPath || "(空)"}`);
+      throw new Error(i18n.t(`reverse:client.t_5`, { p0: kind, p1: localPath || i18n.t("reverse:client.s_4") }));
     }
     const entry = input.source?.entry;
     if (entry !== undefined && entry !== "") {
       if (entry.startsWith("/") || entry.split("/").includes("..")) {
-        throw new Error(`source.entry 必须是根内相对路径: ${entry}`);
+        throw new Error(i18n.t(`reverse:client.t_6`, { p0: entry }));
       }
     }
   } else {
-    throw new Error(`未知采集来源: ${kind}（支持 url / local-dir / adopted-project）`);
+    throw new Error(i18n.t(`reverse:client.t_7`, { p0: kind }));
   }
-  if (!input.viewports.length) throw new Error("viewports 不能为空");
+  if (!input.viewports.length) throw new Error(i18n.t("reverse:client.s_8"));
 }
 
 /** 起隐藏窗口采集（每视口一个窗口，采齐自动关） */
@@ -73,20 +74,20 @@ export async function startReverseCapture(
   assertInput(input);
   const raw = await invoke("reverse_capture_start", { input });
   const parsed = parseCaptureStartResult(raw);
-  if (!parsed) throw new Error("reverse_capture_start 返回结构异常");
+  if (!parsed) throw new Error(i18n.t("reverse:client.s_9"));
   return parsed;
 }
 
 /** 对账视图（LEDGER 续跑：缺哪些页、失败原因） */
 export async function getReverseCaptureStatus(jobId: string): Promise<CaptureJobStatus> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:client.t_10`, { p0: jobId }));
   const raw = await invoke("reverse_capture_status", { jobId });
   return parseCaptureStatus(raw);
 }
 
 /** 结束作业：关隐藏窗口、停本地静态服务、出登记表（产物保留） */
 export async function closeReverseCapture(jobId: string): Promise<boolean> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:client.t_11`, { p0: jobId }));
   return invoke("reverse_capture_close", { jobId });
 }
 
@@ -96,7 +97,7 @@ export async function closeReverseCapture(jobId: string): Promise<boolean> {
  * close 里也有一次兜底 stop，两次调用幂等无害。
  */
 export async function stopReverseLocal(jobId: string): Promise<boolean> {
-  if (!isSafeIdent(jobId)) throw new Error(`非法 jobId: ${jobId}`);
+  if (!isSafeIdent(jobId)) throw new Error(i18n.t(`reverse:client.t_12`, { p0: jobId }));
   return invoke("reverse_local_stop", { jobId });
 }
 
@@ -118,12 +119,12 @@ export interface ReverseBuildResult {
 }
 
 export async function buildLocalProject(dir: string, timeoutSecs?: number): Promise<ReverseBuildResult> {
-  if (!dir.trim()) throw new Error("构建目录不能为空");
+  if (!dir.trim()) throw new Error(i18n.t("reverse:client.s_13"));
   const raw = await invoke<ReverseBuildResult>("reverse_build_project", {
     input: { dir, timeoutSecs },
   });
   if (typeof raw?.ok !== "boolean" || typeof raw?.exitCode !== "number") {
-    throw new Error("reverse_build_project 返回结构异常");
+    throw new Error(i18n.t("reverse:client.s_14"));
   }
   return raw;
 }

@@ -1,61 +1,62 @@
+import i18n from "../../core/i18n";
 import type { AuthPreset, SuggestedEndpoint, SuggestedHeader, SuggestedParam } from "./types";
 
 export const SUGGESTED_HEADERS: Record<string, SuggestedHeader> = {
   authorization: {
     headerName: "Authorization",
     valueTemplate: "Bearer ${auth_token}",
-    label: "认证令牌",
-    description: "自动添加认证令牌到请求头",
-    category: "认证"
+    label: i18n.t("services:constants.label_1"),
+    description: i18n.t("services:constants.description_2"),
+    category: i18n.t("services:constants.category_3")
   },
   tenantId: {
     headerName: "tenant-id",
     valueTemplate: "${tenant_id}",
-    label: "租户ID",
-    description: "多租户系统的租户标识",
-    category: "租户"
+    label: i18n.t("services:constants.label_4"),
+    description: i18n.t("services:constants.description_5"),
+    category: i18n.t("services:constants.category_6")
   },
   visitTenantId: {
     headerName: "visit-tenant-id",
     valueTemplate: "${visit_tenant_id}",
-    label: "访问租户ID",
-    description: "访问租户的标识",
-    category: "租户"
+    label: i18n.t("services:constants.label_7"),
+    description: i18n.t("services:constants.description_8"),
+    category: i18n.t("services:constants.category_9")
   },
   cacheControl: {
     headerName: "Cache-Control",
     valueTemplate: "no-cache",
-    label: "禁用缓存",
-    description: "防止GET请求被缓存",
-    category: "缓存"
+    label: i18n.t("services:constants.label_10"),
+    description: i18n.t("services:constants.description_11"),
+    category: i18n.t("services:constants.category_12")
   },
   pragma: {
     headerName: "Pragma",
     valueTemplate: "no-cache",
     label: "Pragma",
-    description: "HTTP/1.0 缓存控制",
-    category: "缓存"
+    description: i18n.t("services:constants.description_13"),
+    category: i18n.t("services:constants.category_14")
   },
   contentType: {
     headerName: "Content-Type",
     valueTemplate: "application/json",
-    label: "JSON格式",
-    description: "请求体为JSON格式",
-    category: "内容类型"
+    label: i18n.t("services:constants.label_15"),
+    description: i18n.t("services:constants.description_16"),
+    category: i18n.t("services:constants.category_17")
   },
   formData: {
     headerName: "Content-Type",
     valueTemplate: "application/x-www-form-urlencoded",
-    label: "表单数据",
-    description: "请求体为表单数据",
-    category: "内容类型"
+    label: i18n.t("services:constants.label_18"),
+    description: i18n.t("services:constants.description_19"),
+    category: i18n.t("services:constants.category_20")
   },
   apiKey: {
     headerName: "X-API-Key",
     valueTemplate: "${api_key}",
     label: "API Key",
-    description: "API密钥认证",
-    category: "认证"
+    description: i18n.t("services:constants.description_21"),
+    category: i18n.t("services:constants.category_22")
   }
 };
 
@@ -67,19 +68,19 @@ export const AUTH_PRESETS: Record<AuthPreset, {
 }> = {
   keycloak: {
     label: "Keycloak",
-    description: "Keycloak 多租户认证",
+    description: i18n.t("services:constants.description_23"),
     suggestedParams: [
-      { key: "tenant", label: "租户ID", location: "body", required: true, description: "租户标识" },
-      { key: "client_id", label: "客户端ID", location: "body", required: true },
-      { key: "client_secret", label: "客户端密钥", location: "body", required: true },
-      { key: "username", label: "用户名", location: "body", required: true },
-      { key: "password", label: "密码", location: "body", required: true },
-      { key: "grant_type", label: "授权类型", location: "body", required: true },
-      { key: "scope", label: "作用域", location: "body", required: false }
+      { key: "tenant", label: i18n.t("services:constants.label_24"), location: "body", required: true, description: i18n.t("services:constants.description_25") },
+      { key: "client_id", label: i18n.t("services:constants.label_26"), location: "body", required: true },
+      { key: "client_secret", label: i18n.t("services:constants.label_27"), location: "body", required: true },
+      { key: "username", label: i18n.t("services:constants.label_28"), location: "body", required: true },
+      { key: "password", label: i18n.t("services:constants.label_29"), location: "body", required: true },
+      { key: "grant_type", label: i18n.t("services:constants.label_30"), location: "body", required: true },
+      { key: "scope", label: i18n.t("services:constants.label_31"), location: "body", required: false }
     ],
     suggestedEndpoints: [
       {
-        name: "登录接口",
+        name: i18n.t("services:constants.name_32"),
         path: "/realms/{tenant}/protocol/openid-connect/token",
         method: "POST",
         suggestedMappings: [
@@ -91,7 +92,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "login",
       },
       {
-        name: "注销接口",
+        name: i18n.t("services:constants.name_33"),
         path: "/realms/{tenant}/protocol/openid-connect/logout",
         method: "POST",
         suggestedMappings: [],
@@ -99,7 +100,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "logout",
       },
       {
-        name: "验证接口",
+        name: i18n.t("services:constants.name_34"),
         path: "/realms/{tenant}/protocol/openid-connect/userinfo",
         method: "GET",
         suggestedMappings: [],
@@ -107,7 +108,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "verify",
       },
       {
-        name: "刷新接口",
+        name: i18n.t("services:constants.name_35"),
         path: "/realms/{tenant}/protocol/openid-connect/token",
         method: "POST",
         suggestedMappings: [],
@@ -115,7 +116,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "refresh",
       },
       {
-        name: "用户信息",
+        name: i18n.t("services:constants.name_36"),
         path: "/realms/{tenant}/protocol/openid-connect/userinfo",
         method: "GET",
         suggestedMappings: [],
@@ -123,7 +124,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "userInfo",
       },
       {
-        name: "租户信息",
+        name: i18n.t("services:constants.name_37"),
         path: "/admin/realms",
         method: "GET",
         suggestedMappings: [],
@@ -134,20 +135,20 @@ export const AUTH_PRESETS: Record<AuthPreset, {
   },
   auth0: {
     label: "Auth0",
-    description: "Auth0 OAuth2 认证",
+    description: i18n.t("services:constants.description_38"),
     suggestedParams: [
-      { key: "client_id", label: "客户端ID", location: "body", required: true },
-      { key: "client_secret", label: "客户端密钥", location: "body", required: true },
-      { key: "domain", label: "域名", location: "body", required: true },
-      { key: "username", label: "用户名", location: "body", required: true },
-      { key: "password", label: "密码", location: "body", required: true },
-      { key: "grant_type", label: "授权类型", location: "body", required: true },
-      { key: "scope", label: "作用域", location: "body", required: false },
-      { key: "audience", label: "受众", location: "body", required: false }
+      { key: "client_id", label: i18n.t("services:constants.label_39"), location: "body", required: true },
+      { key: "client_secret", label: i18n.t("services:constants.label_40"), location: "body", required: true },
+      { key: "domain", label: i18n.t("services:constants.label_41"), location: "body", required: true },
+      { key: "username", label: i18n.t("services:constants.label_42"), location: "body", required: true },
+      { key: "password", label: i18n.t("services:constants.label_43"), location: "body", required: true },
+      { key: "grant_type", label: i18n.t("services:constants.label_44"), location: "body", required: true },
+      { key: "scope", label: i18n.t("services:constants.label_45"), location: "body", required: false },
+      { key: "audience", label: i18n.t("services:constants.label_46"), location: "body", required: false }
     ],
     suggestedEndpoints: [
       {
-        name: "登录接口",
+        name: i18n.t("services:constants.name_47"),
         path: "/oauth/token",
         method: "POST",
         suggestedMappings: [
@@ -159,7 +160,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "login",
       },
       {
-        name: "注销接口",
+        name: i18n.t("services:constants.name_48"),
         path: "/v2/logout",
         method: "GET",
         suggestedMappings: [],
@@ -167,7 +168,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "logout",
       },
       {
-        name: "验证接口",
+        name: i18n.t("services:constants.name_49"),
         path: "/userinfo",
         method: "GET",
         suggestedMappings: [],
@@ -175,7 +176,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "verify",
       },
       {
-        name: "刷新接口",
+        name: i18n.t("services:constants.name_50"),
         path: "/oauth/token",
         method: "POST",
         suggestedMappings: [],
@@ -183,7 +184,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "refresh",
       },
       {
-        name: "用户信息",
+        name: i18n.t("services:constants.name_51"),
         path: "/userinfo",
         method: "GET",
         suggestedMappings: [],
@@ -193,18 +194,18 @@ export const AUTH_PRESETS: Record<AuthPreset, {
     ],
   },
   internal: {
-    label: "自定义认证",
-    description: "通用自定义认证服务",
+    label: i18n.t("services:constants.label_52"),
+    description: i18n.t("services:constants.description_53"),
     suggestedParams: [
-      { key: "username", label: "用户名", location: "body", required: true },
-      { key: "password", label: "密码", location: "body", required: true },
-      { key: "tenantId", label: "租户ID", location: "body", required: false, description: "多租户场景必填" },
-      { key: "email", label: "邮箱", location: "body", required: false },
-      { key: "phone", label: "手机号", location: "body", required: false },
+      { key: "username", label: i18n.t("services:constants.label_54"), location: "body", required: true },
+      { key: "password", label: i18n.t("services:constants.label_55"), location: "body", required: true },
+      { key: "tenantId", label: i18n.t("services:constants.label_56"), location: "body", required: false, description: i18n.t("services:constants.description_57") },
+      { key: "email", label: i18n.t("services:constants.label_58"), location: "body", required: false },
+      { key: "phone", label: i18n.t("services:constants.label_59"), location: "body", required: false },
     ],
     suggestedEndpoints: [
       {
-        name: "登录接口",
+        name: i18n.t("services:constants.name_60"),
         path: "/auth/login",
         method: "POST",
         suggestedMappings: [
@@ -217,7 +218,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "login",
       },
       {
-        name: "注销接口",
+        name: i18n.t("services:constants.name_61"),
         path: "/auth/logout",
         method: "POST",
         suggestedMappings: [],
@@ -225,7 +226,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "logout",
       },
       {
-        name: "验证接口",
+        name: i18n.t("services:constants.name_62"),
         path: "/auth/validate",
         method: "GET",
         suggestedMappings: [],
@@ -233,7 +234,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "verify",
       },
       {
-        name: "刷新接口",
+        name: i18n.t("services:constants.name_63"),
         path: "/auth/refresh",
         method: "POST",
         suggestedMappings: [],
@@ -241,7 +242,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "refresh",
       },
       {
-        name: "用户信息",
+        name: i18n.t("services:constants.name_64"),
         path: "/auth/userinfo",
         method: "GET",
         suggestedMappings: [],
@@ -251,22 +252,22 @@ export const AUTH_PRESETS: Record<AuthPreset, {
     ],
   },
   custom: {
-    label: "自定义",
-    description: "自定义认证配置",
+    label: i18n.t("services:constants.label_65"),
+    description: i18n.t("services:constants.description_66"),
     suggestedParams: [
-      { key: "username", label: "用户名", location: "body", required: true },
-      { key: "password", label: "密码", location: "body", required: true },
-      { key: "email", label: "邮箱", location: "body", required: false },
-      { key: "phone", label: "手机号", location: "body", required: false },
+      { key: "username", label: i18n.t("services:constants.label_67"), location: "body", required: true },
+      { key: "password", label: i18n.t("services:constants.label_68"), location: "body", required: true },
+      { key: "email", label: i18n.t("services:constants.label_69"), location: "body", required: false },
+      { key: "phone", label: i18n.t("services:constants.label_70"), location: "body", required: false },
       { key: "api_key", label: "API Key", location: "body", required: false },
-      { key: "client_id", label: "客户端ID", location: "body", required: false },
-      { key: "client_secret", label: "客户端密钥", location: "body", required: false },
-      { key: "grant_type", label: "授权类型", location: "body", required: false },
-      { key: "scope", label: "作用域", location: "body", required: false }
+      { key: "client_id", label: i18n.t("services:constants.label_71"), location: "body", required: false },
+      { key: "client_secret", label: i18n.t("services:constants.label_72"), location: "body", required: false },
+      { key: "grant_type", label: i18n.t("services:constants.label_73"), location: "body", required: false },
+      { key: "scope", label: i18n.t("services:constants.label_74"), location: "body", required: false }
     ],
     suggestedEndpoints: [
       {
-        name: "登录接口",
+        name: i18n.t("services:constants.name_75"),
         path: "/auth/login",
         method: "POST",
         suggestedMappings: [
@@ -276,7 +277,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "login",
       },
       {
-        name: "注销接口",
+        name: i18n.t("services:constants.name_76"),
         path: "/auth/logout",
         method: "POST",
         suggestedMappings: [],
@@ -284,7 +285,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "logout",
       },
       {
-        name: "验证接口",
+        name: i18n.t("services:constants.name_77"),
         path: "/auth/validate",
         method: "GET",
         suggestedMappings: [],
@@ -292,7 +293,7 @@ export const AUTH_PRESETS: Record<AuthPreset, {
         menuIcon: "verify",
       },
       {
-        name: "刷新接口",
+        name: i18n.t("services:constants.name_78"),
         path: "/auth/refresh",
         method: "POST",
         suggestedMappings: [

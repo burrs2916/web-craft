@@ -116,7 +116,7 @@ describe("scene_open 的落库顺序（源码级锁 · 防回归）", () => {
   });
 
   it("落库失败必须 fail-closed（不切场 + 明确错误码）", () => {
-    const failIdx = branch.indexOf("WC_CANVAS_SCENE_SAVE_FAILED");
+    const failIdx = branch.indexOf("canvasops:host.t_44");
     const setIdx = branch.indexOf("setActiveScene");
     expect(failIdx, "失败分支没有明确错误码").toBeGreaterThan(-1);
     expect(setIdx).toBeGreaterThan(failIdx);

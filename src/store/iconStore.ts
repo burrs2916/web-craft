@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import { iconsApi } from "../services/tauri";
 import type { SystemIcon } from "../services/tauri";
@@ -18,7 +19,7 @@ async function ensureRootGroupId(): Promise<string> {
     rootGroupId = groups[0].id;
     return rootGroupId;
   }
-  const created = await iconsApi.createIconGroup("图标库");
+  const created = await iconsApi.createIconGroup(i18n.t("store:iconStore.s_1"));
   rootGroupId = created.id;
   return rootGroupId;
 }
@@ -56,7 +57,7 @@ export const useIconStore = create<IconStore>((set, get) => ({
       ]);
       set({ icons, urls, loaded: true });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "加载图标库失败";
+      const errorMessage = error instanceof Error ? error.message: i18n.t("store:iconStore.message_2");
       set({ error: errorMessage });
       console.error("[IconStore] fetchAll failed:", error);
     } finally {

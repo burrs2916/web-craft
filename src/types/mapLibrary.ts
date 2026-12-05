@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 export type MapLibraryType = "cad" | "tile" | "blueprint" | "globe" | "heatmap";
 
 export type MapLibraryStatus = "draft" | "published" | "archived";
@@ -44,11 +45,11 @@ export interface MapLibraryGroup {
 }
 
 export const MAP_LIBRARY_TYPE_LABELS: Record<MapLibraryType, string> = {
-  cad: "CAD图纸",
-  tile: "瓦片地图",
-  blueprint: "图片蓝图",
-  globe: "三维地球",
-  heatmap: "热力地图",
+  cad: i18n.t("types:mapLibrary.cad_1"),
+  tile: i18n.t("types:mapLibrary.tile_2"),
+  blueprint: i18n.t("types:mapLibrary.blueprint_3"),
+  globe: i18n.t("types:mapLibrary.globe_4"),
+  heatmap: i18n.t("types:mapLibrary.heatmap_5"),
 };
 
 export const MAP_LIBRARY_TYPE_ICONS: Record<MapLibraryType, string> = {
@@ -60,7 +61,7 @@ export const MAP_LIBRARY_TYPE_ICONS: Record<MapLibraryType, string> = {
 };
 
 export const MAP_LIBRARY_STATUS_LABELS: Record<MapLibraryStatus, string> = {
-  draft: "草稿",
-  published: "已发布",
-  archived: "已归档",
+  draft: i18n.t("types:mapLibrary.draft_6"),
+  published: i18n.t("types:mapLibrary.published_7"),
+  archived: i18n.t("types:mapLibrary.archived_8"),
 };

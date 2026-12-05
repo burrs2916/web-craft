@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 /**
  * 结构化字段的路径读写原语（2026-11-10 · 全量打通 · 层 2）
  *
@@ -41,21 +42,21 @@ export interface PathParseResult {
  */
 export function parseFieldPath(path: string): PathParseResult {
   const raw = String(path ?? "").trim();
-  if (!raw) return { ok: false, segments: [], error: "path 不能为空" };
+  if (!raw) return { ok: false, segments: [], error: i18n.t("canvasops:fieldPath.error_1") };
 
   const segments: PathSegment[] = [];
   // 先把 [n] 换成 .n，随后按点切
   const dotted = raw.replace(/\[(\d+)\]/g, ".$1");
-  if (dotted.includes("[")) return { ok: false, segments: [], error: `path「${raw}」的下标必须是数字` };
+  if (dotted.includes("[")) return { ok: false, segments: [], error: i18n.t(`canvasops:fieldPath.t_2`, { p0: raw }) };
 
   for (const part of dotted.split(".")) {
-    if (part === "") return { ok: false, segments: [], error: `path「${raw}」有空段` };
+    if (part === "") return { ok: false, segments: [], error: i18n.t(`canvasops:fieldPath.t_3`, { p0: raw }) };
     if (/^\d+$/.test(part)) {
       segments.push(String(Number(part)));
       continue;
     }
     if (!/^[A-Za-z_$][\w$-]*$/.test(part)) {
-      return { ok: false, segments: [], error: `path「${raw}」的段「${part}」不是合法键名` };
+      return { ok: false, segments: [], error: i18n.t(`canvasops:fieldPath.t_4`, { p0: raw, p1: part }) };
     }
     segments.push(part);
   }
@@ -92,36 +93,36 @@ export interface PathWriteResult {
  * 末段：对象可新建键；数组下标 == length 时追加（等价 push），> length 报错。
  */
 export function setAtPath(root: unknown, segments: PathSegment[], value: unknown): PathWriteResult {
-  if (segments.length === 0) return { ok: false, error: "path 不能为空" };
+  if (segments.length === 0) return { ok: false, error: i18n.t("canvasops:fieldPath.error_5") };
   let cur: unknown = root;
   for (let i = 0; i < segments.length - 1; i += 1) {
     const seg = segments[i];
-    if (cur == null) return { ok: false, error: `path 第 ${i + 1} 段「${seg}」不存在（中间层不会被自动创建）` };
+    if (cur == null) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_6`, { p0: i + 1, p1: seg }) };
     if (Array.isArray(cur)) {
       const idx = Number(seg);
       if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
-        return { ok: false, error: `path 第 ${i + 1} 段下标 ${seg} 越界（数组长度 ${cur.length}）` };
+        return { ok: false, error: i18n.t(`canvasops:fieldPath.t_7`, { p0: i + 1, p1: seg, p2: cur.length }) };
       }
       cur = cur[idx];
       continue;
     }
-    if (typeof cur !== "object") return { ok: false, error: `path 第 ${i + 1} 段「${seg}」所在的值不是对象` };
+    if (typeof cur !== "object") return { ok: false, error: i18n.t(`canvasops:fieldPath.t_8`, { p0: i + 1, p1: seg }) };
     const next = (cur as Record<string, unknown>)[seg];
-    if (next == null) return { ok: false, error: `path 第 ${i + 1} 段「${seg}」不存在（中间层不会被自动创建）` };
+    if (next == null) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_9`, { p0: i + 1, p1: seg }) };
     cur = next;
   }
 
   const last = segments[segments.length - 1];
   if (Array.isArray(cur)) {
     const idx = Number(last);
-    if (!Number.isInteger(idx) || idx < 0) return { ok: false, error: `数组下标「${last}」非法` };
-    if (idx > cur.length) return { ok: false, error: `数组下标 ${idx} 越界（长度 ${cur.length}）` };
+    if (!Number.isInteger(idx) || idx < 0) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_10`, { p0: last }) };
+    if (idx > cur.length) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_11`, { p0: idx, p1: cur.length }) };
     if (idx === cur.length) cur.push(value);
     else cur[idx] = value;
     return { ok: true };
   }
   if (cur == null || typeof cur !== "object") {
-    return { ok: false, error: `path 末段「${last}」所在的值不是对象` };
+    return { ok: false, error: i18n.t(`canvasops:fieldPath.t_12`, { p0: last }) };
   }
   (cur as Record<string, unknown>)[last] = value;
   return { ok: true };
@@ -133,22 +134,22 @@ export function setAtPath(root: unknown, segments: PathSegment[], value: unknown
  * 对象：删键（键必须存在）；数组：splice 掉该元素（后续下标整体前移）。
  */
 export function deleteAtPath(root: unknown, segments: PathSegment[]): PathWriteResult {
-  if (segments.length === 0) return { ok: false, error: "path 不能为空" };
+  if (segments.length === 0) return { ok: false, error: i18n.t("canvasops:fieldPath.error_13") };
   let cur: unknown = root;
   for (let i = 0; i < segments.length - 1; i += 1) {
     const seg = segments[i];
-    if (cur == null) return { ok: false, error: `path 第 ${i + 1} 段「${seg}」不存在` };
+    if (cur == null) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_14`, { p0: i + 1, p1: seg }) };
     if (Array.isArray(cur)) {
       const idx = Number(seg);
       if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
-        return { ok: false, error: `path 第 ${i + 1} 段下标 ${seg} 越界（数组长度 ${cur.length}）` };
+        return { ok: false, error: i18n.t(`canvasops:fieldPath.t_15`, { p0: i + 1, p1: seg, p2: cur.length }) };
       }
       cur = cur[idx];
       continue;
     }
-    if (typeof cur !== "object") return { ok: false, error: `path 第 ${i + 1} 段「${seg}」所在的值不是对象` };
+    if (typeof cur !== "object") return { ok: false, error: i18n.t(`canvasops:fieldPath.t_16`, { p0: i + 1, p1: seg }) };
     const next = (cur as Record<string, unknown>)[seg];
-    if (next == null) return { ok: false, error: `path 第 ${i + 1} 段「${seg}」不存在` };
+    if (next == null) return { ok: false, error: i18n.t(`canvasops:fieldPath.t_17`, { p0: i + 1, p1: seg }) };
     cur = next;
   }
 
@@ -156,17 +157,17 @@ export function deleteAtPath(root: unknown, segments: PathSegment[]): PathWriteR
   if (Array.isArray(cur)) {
     const idx = Number(last);
     if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) {
-      return { ok: false, error: `数组下标 ${last} 越界（长度 ${cur.length}）` };
+      return { ok: false, error: i18n.t(`canvasops:fieldPath.t_18`, { p0: last, p1: cur.length }) };
     }
     cur.splice(idx, 1);
     return { ok: true };
   }
   if (cur == null || typeof cur !== "object") {
-    return { ok: false, error: `path 末段「${last}」所在的值不是对象` };
+    return { ok: false, error: i18n.t(`canvasops:fieldPath.t_19`, { p0: last }) };
   }
   const obj = cur as Record<string, unknown>;
   if (!Object.prototype.hasOwnProperty.call(obj, last)) {
-    return { ok: false, error: `键「${last}」不存在（没有可删的东西）` };
+    return { ok: false, error: i18n.t(`canvasops:fieldPath.t_20`, { p0: last }) };
   }
   delete obj[last];
   return { ok: true };

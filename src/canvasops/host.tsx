@@ -16,6 +16,7 @@
  * - 图层级联、defaultChildren 展开、zIndex 计算、断点响应式等语义都在 store 里，
  *   自己实现一遍就是第二事实源（这条是本仓库的反推铁律）。
  */
+import i18n from "../core/i18n";
 import { useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -117,11 +118,11 @@ const UNDO_STACK_CAP = 60;
 async function restoreCheckpointById(sceneId: string, targetId: string, req: CanvasOpsRequest): Promise<CanvasOpsReply> {
   const base = { requestId: req.requestId, ok: true as const };
   const cp = await getCheckpoint(targetId);
-  if (!cp) return { requestId: req.requestId, ok: false, error: `WC_CP_NOT_FOUND: 检查点 ${targetId} 不存在（先 checkpoint_list 看有哪些版本）` };
-  if (cp.sceneId !== sceneId) return { requestId: req.requestId, ok: false, error: `WC_CP_SCENE_MISMATCH: 该检查点属于其他场景，拒绝恢复到当前场景` };
+  if (!cp) return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_1`, { p0: targetId }) };
+  if (cp.sceneId !== sceneId) return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_2`) };
   const v = validateSnapshot(cp.payload);
   if (!v.ok) return { requestId: req.requestId, ok: false, error: v.error };
-  const undoLabel = `恢复前自动存版 · ${cp.label}`;
+  const undoLabel = i18n.t(`canvasops:host.t_3`, { p0: cp.label });
   const guard = await saveCheckpoint({ sceneId, label: undoLabel, source: checkpointSourceOf(req.source), payload: captureSnapshot(undoLabel) }).catch(() => null);
   const notes = applySnapshotToStore(v.snapshot);
   if (v.notes.length > 0) notes.push(...v.notes);
@@ -134,7 +135,7 @@ async function restoreCheckpointById(sceneId: string, targetId: string, req: Can
  * 锚点创建失败不阻断发布回包（fail-open，只少一版锚点，不少一条回执）。
  */
 async function savePublishAnchor(sceneId: string, framework: string): Promise<string | null> {
-  const label = `发布锚点 · ${framework}`;
+  const label = i18n.t(`canvasops:host.t_4`, { p0: framework });
   return saveAnchorCheckpoint(sceneId, label, captureSnapshot(label));
 }
 
@@ -165,7 +166,7 @@ async function previewArtifactReply(
 ): Promise<CanvasOpsReply> {
   const scene = (useSceneStore.getState().scenes ?? []).find((s) => s.id === sceneId);
   if (!scene) {
-    return { requestId: req.requestId, ok: false, error: `WC_PREVIEW_NO_SCENE: 场景 ${sceneId} 不在已载入列表（先用 scene_open / stage_editor）` };
+    return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_5`, { p0: sceneId }) };
   }
   try {
     const framework = resolveSceneFramework(
@@ -328,7 +329,7 @@ async function handleOrchestratedAction(
     if (!root) {
       return {
         requestId: req.requestId, ok: false,
-        error: "WC_REVERSE_NO_WORKDIR: 当前场景没有绑定工作目录（localWorkDir），反推产物无处落盘 —— 请先在「我的网站」给该站点指定工作目录",
+        error: i18n.t("canvasops:host.error_6"),
       };
     }
     const deps = buildReverseDeps(root);
@@ -353,7 +354,7 @@ async function handleOrchestratedAction(
         // 推进记忆语义（2026-11-18 纠偏）：记忆由**第三方 Agent 自己写**（调 memory_write），
         // 平台绝不代写——平台无法替 Agent 表达「它这一轮做了什么、下一步是什么」，
         // 代写出来的条目是噪音。回包里只提示 Agent 自行记录。
-        return { requestId: req.requestId, ok: true, data: { ...data, reminder: "本轮反推完成：请自行调用 memory_write 记录进度（jobId、视图清单、下一步）。注意：IR 只是采集到的 DOM 骨架，source.json 的 localPath 指向构建产物仅供启动服务；全貌需直接读取 project.json.referenceDir 源码目录（路由/数据模块/组件模板），否则会遗漏源码里的业务数据与外链。" } };
+        return { requestId: req.requestId, ok: true, data: { ...data, reminder: i18n.t("canvasops:host.reminder_7") } };
       } catch (e) {
         return { requestId: req.requestId, ok: false, error: `WC_REVERSE_FROM_DIR_FAILED: ${e instanceof Error ? e.message : String(e)}` };
       }
@@ -383,7 +384,7 @@ async function handleOrchestratedAction(
         applySceneDraft: async (text, name, createNew) => {
           const { parseSceneDraftJson, prepareImportedScene } = await import("../reverse/pipeline/importScene");
           const draft = parseSceneDraftJson(text);
-          if (!draft) throw new Error("scene.draft.json 解析失败：不是合法的反推场景草稿");
+          if (!draft) throw new Error(i18n.t("canvasops:host.s_8"));
           const st = useSceneStore.getState();
           const scenes = st.scenes ?? [];
           const active = scenes.find((s) => s.id === st.activeSceneId) ?? null;
@@ -408,7 +409,7 @@ async function handleOrchestratedAction(
             );
             if (matches.length > 1) {
               throw new Error(
-                `WC_REVERSE_IMPORT_AMBIGUOUS: 有 ${matches.length} 个场景绑定同一目录 ${root}（${matches.map((m) => m.name).join("、")}）。请先在「我的网站」清理重复卡片，本动作不推断落库目标`,
+                i18n.t(`canvasops:host.t_9`, { p0: matches.length, p1: root, p2: matches.map((m) => m.name).join("、") }),
               );
             }
             if (matches.length === 0) {
@@ -416,7 +417,7 @@ async function handleOrchestratedAction(
               // 该目录没有已绑定的网站，落库无目标；新建必须由 Agent 显式声明
               // createNew:true（且过 create_scene 的一目录一活场景闸门）。
               throw new Error(
-                `WC_REVERSE_IMPORT_NO_TARGET: 目录 ${root} 没有已绑定的网站卡，默认语义不新建卡片（防止产生冗余卡片）。若用户确实要求新建网站，请显式传 createNew:true 重试`,
+                i18n.t(`canvasops:host.t_10`, { p0: root }),
               );
             }
             if (matches.length === 1) {
@@ -441,7 +442,7 @@ async function handleOrchestratedAction(
                 componentCount:
                   (prepared.views ?? []).reduce((n, v) => n + (v.components?.length ?? 0), 0) +
                   (prepared.globalComponents?.length ?? 0),
-                note: "已原地更新绑定同目录的现有网站；未新建卡片，发布状态等身份字段原样保留",
+                note: i18n.t("canvasops:host.note_11"),
               };
             }
           }
@@ -455,7 +456,7 @@ async function handleOrchestratedAction(
             componentCount:
               (created.views ?? []).reduce((n, v) => n + (v.components?.length ?? 0), 0) +
               (created.globalComponents?.length ?? 0),
-            note: "createScene 已把新场景设为活动场景（既有 store 语义）",
+            note: i18n.t("canvasops:host.note_12"),
           };
         },
       };
@@ -471,7 +472,7 @@ async function handleOrchestratedAction(
       }
     }
     // reverse_from_dir 已在本块上方独立分支处理（含成功后自动写推进记忆）。
-    return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ACTION: 未知反推动作" };
+    return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_13") };
   }
 
   // ───── 第十九轮：推进记忆（agent_memory_write/read，文件 IO 在 Rust 侧）─────
@@ -483,12 +484,12 @@ async function handleOrchestratedAction(
     if (!root) {
       return {
         requestId: req.requestId, ok: false,
-        error: "WC_MEMORY_NO_WORKDIR: 当前场景没有绑定工作目录（localWorkDir），记忆无处落盘 —— 请先绑定站点工作目录",
+        error: i18n.t("canvasops:host.error_14"),
       };
     }
     const content = typeof args.content === "string" ? args.content : "";
     if (!content.trim()) {
-      return { requestId: req.requestId, ok: false, error: "WC_MEMORY_EMPTY: memory_write 需要 {content}（这一轮做了什么、改了什么、下一步）" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_15") };
     }
     try {
       const data = await invoke("agent_memory_write", {
@@ -507,7 +508,7 @@ async function handleOrchestratedAction(
     if (!root) {
       return {
         requestId: req.requestId, ok: false,
-        error: "WC_MEMORY_NO_WORKDIR: 当前场景没有绑定工作目录（localWorkDir），记忆无处读取 —— 请先绑定站点工作目录",
+        error: i18n.t("canvasops:host.error_16"),
       };
     }
     try {
@@ -534,11 +535,11 @@ async function handleOrchestratedAction(
   ) {
     const siteId = typeof args.siteId === "string" ? args.siteId.trim() : "";
     if (req.action !== "site_list" && !siteId) {
-      return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: 该动作需要 {siteId}（先用 site_list 取站点清单）" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_17") };
     }
     // Defensive double-check: Rust guardrails::check_confirm is authoritative.
     if (req.action === "site_deploy" && args.confirm !== true) {
-      return { requestId: req.requestId, ok: false, error: "WC_GUARD_CONFIRM_REQUIRED: site_deploy 是破坏性动作，必须带 confirm:true" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_18") };
     }
     try {
       let data: unknown;
@@ -552,7 +553,7 @@ async function handleOrchestratedAction(
     }
   }
 
-  if (!sceneId) return { requestId: req.requestId, ok: false, error: "WC_CANVAS_NO_SCENE: 编辑器没有载入场景" };
+  if (!sceneId) return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_19") };
 
   // Phase 9 (P1-3): prove "my config change landed in the published HTML".
   // Deliberately TWO branches: each consumes only the args keys it declares in
@@ -582,13 +583,13 @@ async function handleOrchestratedAction(
 
     // confirm 双保险（Rust guardrails 也会拦）
     if (args.confirm !== true) {
-      return fail("WC_GUARD_CONFIRM_REQUIRED: codegen_publish 是破坏性动作（写磁盘），必须带 confirm:true");
+      return fail(i18n.t("canvasops:host.s_20"));
     }
     const dir = typeof args.dir === "string" ? args.dir.trim() : "";
-    if (!dir) return fail("WC_CANVAS_BAD_ARGS: codegen_publish 必填 {dir} — 产物写入目录");
+    if (!dir) return fail(i18n.t("canvasops:host.s_21"));
 
     const activeScene = useSceneStore.getState().scenes.find((s) => s.id === sceneId);
-    if (!activeScene) return fail(`WC_CANVAS_NO_SCENE: 编辑器当前打开的场景 ${sceneId} 已不在 store`);
+    if (!activeScene) return fail(i18n.t(`canvasops:host.t_22`, { p0: sceneId }));
 
     try {
       const framework = resolveSceneFramework(
@@ -645,8 +646,8 @@ async function handleOrchestratedAction(
       const hasSubmitDegrade = degradedComponents.some((d) => d.kind === "submit");
       const degradedNote = effectiveStatic
         ? hasSubmitDegrade
-          ? "静态站降级（siteMode=static）：认证组件渲染降级、callApi 不发请求、表单提交降级为告警（收集/校验/GET 跳转仍可用）"
-          : "后端依赖组件已降级渲染（siteMode=static）：认证 / 提交联动未生效"
+          ? i18n.t("canvasops:host.s_23")
+          : i18n.t("canvasops:host.s_24")
         : "";
       return wrap({
         dir,
@@ -664,8 +665,8 @@ async function handleOrchestratedAction(
           : {}),
         scene: { id: activeScene.id, name: activeScene.name, published: activeScene.status === "published" },
         nextActions: [
-          "site_list 看已绑定站点",
-          "site_deploy 把产物部署到服务器（需要先绑 site）",
+          i18n.t("canvasops:host.s_25"),
+          i18n.t("canvasops:host.s_26"),
         ],
       });
     } catch (e) {
@@ -694,7 +695,7 @@ async function handleOrchestratedAction(
         icons: icons ?? [],
         totalIcons: (icons ?? []).length,
         totalGroups: (groups ?? []).length,
-        note: "用 icons[].id 作为 component_update.icon 字段值（link-button / backtop / icon-button 等）。upload/delete 不对外暴露——需要文件二进制或破坏性操作。",
+        note: i18n.t("canvasops:host.note_27"),
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -710,14 +711,14 @@ async function handleOrchestratedAction(
     const componentId = typeof args.componentId === "string" ? args.componentId.trim() : "";
     const actionName = typeof args.action === "string" ? args.action.trim() : "";
     if (!componentId || !actionName) {
-      return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: action_invoke 需要 {componentId, action, params?}（动作名词表见 event_actions_doc）" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_28") };
     }
     const comp = useEditorStore.getState().getComponent(componentId);
     if (!comp) {
-      return { requestId: req.requestId, ok: false, error: `WC_CANVAS_NOT_FOUND: 组件 ${componentId} 不在当前场景的活动视图里（component_list 可查）` };
+      return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_29`, { p0: componentId }) };
     }
     if (comp.locked) {
-      return { requestId: req.requestId, ok: false, error: `WC_CANVAS_LOCKED: 组件 ${componentId} 已锁定 —— 锁定是用户明确的不可改动指令，动作直调同样拒绝` };
+      return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_30`, { p0: componentId }) };
     }
     const verdict = gateInvokeAction(actionName, comp.type);
     if (verdict.kind === "unknown") {
@@ -726,20 +727,20 @@ async function handleOrchestratedAction(
         requestId: req.requestId,
         ok: false,
         error: types
-          ? `WC_ACTION_UNKNOWN: "${actionName}" 是组件动作，只对 ${types.join("/")} 成立；目标组件 ${componentId} 是 ${comp.type}（event_actions_doc 有全表）`
-          : `WC_ACTION_UNKNOWN: "${actionName}" 不是内置动作，也不是 ${comp.type} 支持的组件动作（event_actions_doc 有全表）。未知名会落进引擎 default 被当成组件属性写进 config —— 那个形态不接受`,
+          ? i18n.t(`canvasops:host.t_31`, { p0: actionName, p1: types.join("/"), p2: componentId, p3: comp.type })
+          : i18n.t(`canvasops:host.t_32`, { p0: actionName, p1: comp.type }),
       };
     }
     if (verdict.kind === "denied") {
-      return { requestId: req.requestId, ok: false, error: `WC_ACTION_DENIED: ${actionName} —— ${verdict.reason}。可即时直调 = ${INVOKE_SAFE_ACTIONS.join("/")}` };
+      return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_33`, { p0: actionName, p1: verdict.reason, p2: INVOKE_SAFE_ACTIONS.join("/") }) };
     }
     const paramsGate = gateActionParams(actionName, args.params, comp.type);
     if (paramsGate.errors.length > 0) {
-      return { requestId: req.requestId, ok: false, error: `WC_CANVAS_BAD_ARGS: ${paramsGate.errors.join("；")}` };
+      return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_34`, { p0: paramsGate.errors.join("；") }) };
     }
     const invoker = getCanvasActionInvoker();
     if (!invoker) {
-      return { requestId: req.requestId, ok: false, error: "WC_CANVAS_NO_INVOKER: 编辑器运行期引擎未挂载（这个窗口不是完整打开的网站编辑器）—— 请让用户打开编辑器；不得改用其它通道兜底" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_35") };
     }
     try {
       invoker(componentId, actionName, paramsGate.value);
@@ -753,11 +754,11 @@ async function handleOrchestratedAction(
         invoked: { componentId, action: actionName, params: paramsGate.value ?? {} },
         ...(paramsGate.droppedKeys.length > 0 ? { droppedKeys: paramsGate.droppedKeys } : {}),
         notes: [
-          "已按事件触发的同一条动作链发射一次；droppedKeys 是参数被注册表闸门忽略的项（不影响发射本身，需如实向用户说明）",
-          "部分动作异步落地（toggleVisible/toggleData/setVariable 走微任务）：声称生效前先用 component_get/overview 回读",
-          "本动作不建立任何持久交互 —— 要让行为留在发布产物里，用 event_bind 配置绑定",
-          "视觉类动作（hide/show/setData 等）改的是场景内存态，进 Ctrl+Z 撤销栈；setVariable 写场景变量，不在撤销范围",
-          "组件动作（openModal/closeModal/openDrawer/closeDrawer/switchTab）只改目标组件自身显隐/切换，参数是条目 id（modalId/drawerId/tabId，见 event_actions_doc 的 params.source），不是组件 id",
+          i18n.t("canvasops:host.s_36"),
+          i18n.t("canvasops:host.s_37"),
+          i18n.t("canvasops:host.s_38"),
+          i18n.t("canvasops:host.s_39"),
+          i18n.t("canvasops:host.s_40"),
         ],
       },
     };
@@ -765,14 +766,14 @@ async function handleOrchestratedAction(
 
   if (req.action === "scene_open") {
     const id = typeof args.sceneId === "string" ? args.sceneId.trim() : "";
-    if (!id) return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: scene_open 需要 {sceneId}（先用 scene_list 看有哪些）" };
+    if (!id) return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_41") };
     const target = useSceneStore.getState().scenes.find((sc) => sc.id === id);
-    if (!target) return { requestId: req.requestId, ok: false, error: `WC_CANVAS_NOT_FOUND: 场景 ${id} 不存在（scene_list 里有全部可编辑场景）` };
+    if (!target) return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_42`, { p0: id }) };
     if (id === sceneId) {
       return {
         requestId: req.requestId,
         ok: true,
-        data: { openedSceneId: id, openedSceneName: target.name, previousSceneId: sceneId, alreadyOpen: true, notes: ["该场景已经在编辑器里打开，本次未做切换"] },
+        data: { openedSceneId: id, openedSceneName: target.name, previousSceneId: sceneId, alreadyOpen: true, notes: [i18n.t("canvasops:host.s_43")] },
       };
     }
 
@@ -790,7 +791,7 @@ async function handleOrchestratedAction(
         requestId: req.requestId,
         ok: false,
         error:
-          `WC_CANVAS_SCENE_SAVE_FAILED: 未切换场景 —— 当前场景 ${sceneId} 的改动落库失败：${persist.error}（改动仍在编辑器里，没有丢；请先修复存储问题，或让用户在编辑器里手动保存后重试）`,
+          i18n.t(`canvasops:host.t_44`, { p0: sceneId, p1: persist.error }),
       };
     }
 
@@ -819,16 +820,16 @@ async function handleOrchestratedAction(
               previousSceneSaveSkipped: persist.skipped ?? null,
               notes: [
                 persist.saved
-                  ? "切换前当前场景的改动已落库（等落定后才切）"
+                  ? i18n.t("canvasops:host.s_45")
                   : dirtyBefore
-                    ? "切换前当前场景无改动，未落库"
-                    : "切换前无未保存改动",
-                "切场会清空编辑器历史栈：如需回退请使用 checkpoint_restore（undo 栈不可跨场景恢复）",
-                "组件/画布类动作现在作用于新场景 —— 执行前先 overview 核对",
+                    ? i18n.t("canvasops:host.s_46")
+                    : i18n.t("canvasops:host.s_47"),
+                i18n.t("canvasops:host.s_48"),
+                i18n.t("canvasops:host.s_49"),
               ],
             },
           }
-        : { error: `WC_CANVAS_SCENE_SWITCH_TIMEOUT: 4s 内编辑器没有切到 ${id}（可能该窗口不在前台或场景装载失败），请让用户在「我的网站」里手动打开` }),
+        : { error: i18n.t(`canvasops:host.t_50`, { p0: id }) }),
     };
   }
 
@@ -844,9 +845,9 @@ async function handleOrchestratedAction(
         policy: { agent: 50, user: 20, anchor: 30 },
         ...(workRoot ? { snapshotDir: `${workRoot}/snapshots` } : {}),
         howToUse:
-          "撤销最近写动作：scene_undo（steps 缺省 1，无需预先查询 id）；恢复指定版本：checkpoint_restore {id}，恢复前自动创建快照。" +
-          "分池保留额度：agent 50 / user 20 / anchor 30；checkpoint_save {pin:true} 创建锚点。" +
-          "快照纪律：写前快照由系统强制创建，调用方不得跳过；显式存版（user/anchor）前系统自动清理工作目录可再生产物，并同步镜像至统一快照目录",
+          i18n.t("canvasops:host.s_51") +
+          i18n.t("canvasops:host.s_52") +
+          i18n.t("canvasops:host.s_53"),
       },
     };
   }
@@ -857,7 +858,7 @@ async function handleOrchestratedAction(
     const isPin = args.pin === true;
     const label = typeof args.label === "string" && args.label.trim()
       ? args.label.trim()
-      : isPin ? "锚点" : "AI 主动存版";
+      : isPin ? i18n.t("canvasops:host.s_54") : i18n.t("canvasops:host.s_55");
     const cp = await saveCheckpoint({
       sceneId,
       label,
@@ -872,9 +873,9 @@ async function handleOrchestratedAction(
   // 无意义，且占用保留额度）。
   if (req.action === "checkpoint_delete") {
     const id = typeof args.id === "string" ? args.id.trim() : "";
-    if (!id) return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: checkpoint_delete 需要 {id}" };
+    if (!id) return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_56") };
     const existing = await getCheckpoint(id);
-    if (!existing) return { requestId: req.requestId, ok: false, error: `WC_CP_NOT_FOUND: 检查点 ${id} 不存在（先 checkpoint_list 看有哪些版本）` };
+    if (!existing) return { requestId: req.requestId, ok: false, error: i18n.t(`canvasops:host.t_57`, { p0: id }) };
     await deleteCheckpoint(id);
     return { ...base, data: { deleted: id, deletedLabel: existing.label } };
   }
@@ -891,11 +892,11 @@ async function handleOrchestratedAction(
       // 2) 栈空（应用刚重启 / 新会话）：兜底从检查点池找"写前快照/AI 编辑前"版
       const rows = await listCheckpoints(sceneId, 60, "agent").catch(() => []);
       stack = rows
-        .filter((r) => r.label.startsWith("写前快照") || r.label.startsWith("AI 编辑前"))
+        .filter((r) => r.label.startsWith(i18n.t("canvasops:host.s_58")) || r.label.startsWith(i18n.t("canvasops:host.s_59")))
         .map((r) => r.id);
     }
     if (stack.length === 0) {
-      return { requestId: req.requestId, ok: false, error: "WC_UNDO_EMPTY: 没有可撤销的 AI 写动作（本会话还没有写动作，或撤销额度已用尽）。checkpoint_list 可看全部历史版本。" };
+      return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_60") };
     }
     let undone = 0;
     let lastReply: CanvasOpsReply | null = null;
@@ -918,7 +919,7 @@ async function handleOrchestratedAction(
     }
     undoStacks.set(sceneId, stack);
     if (undone === 0) {
-      return lastReply ?? { requestId: req.requestId, ok: false, error: "WC_UNDO_EMPTY: 没有可撤销的 AI 写动作。" };
+      return lastReply ?? { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_61") };
     }
     const d = (lastReply!.data ?? {}) as Record<string, unknown>;
     return {
@@ -927,15 +928,15 @@ async function handleOrchestratedAction(
         ...d,
         undone,
         requested: steps,
-        ...(undone < steps ? { partial: true, note: `撤销了 ${undone} 步（请求 ${steps} 步，更早的撤销点已不在池内）` } : {}),
-        nextActionTip: undone > 0 ? "复核画布状态确认撤销结果；不满足预期可继续 scene_undo，或 checkpoint_restore 至更早版本" : undefined,
+        ...(undone < steps ? { partial: true, note: i18n.t(`canvasops:host.t_62`, { p0: undone, p1: steps }) } : {}),
+        nextActionTip: undone > 0 ? i18n.t("canvasops:host.s_63") : undefined,
       },
     };
   }
 
   // checkpoint_restore
   const id = typeof args.id === "string" ? args.id.trim() : "";
-  if (!id) return { requestId: req.requestId, ok: false, error: "WC_CANVAS_BAD_ARGS: checkpoint_restore 需要 {id}" };
+  if (!id) return { requestId: req.requestId, ok: false, error: i18n.t("canvasops:host.error_64") };
   return restoreCheckpointById(sceneId, id, req);
 }
 
@@ -981,10 +982,10 @@ export function CanvasOpsHost({ sceneId, sceneName, disabled }: CanvasOpsHostPro
           requestId: req.requestId,
           ok: false,
           error:
-            "WC_CANVAS_TARGET_REQUIRED: 写动作必须定向到单一编辑器窗口；不带目标会被整进程广播、" +
-            "多个站点各写一次（跨站误写）。先 window_list 看有哪些窗口，再把目标窗口 label 发过来：" +
-            "HTTP /canvas-ops 放请求体顶层 target 字段（形如 {\"action\":...,\"args\":{...},\"target\":\"main\"}），" +
-            "MCP 工具调用放 windowLabel 参数。",
+            i18n.t("canvasops:host.s_65") +
+            i18n.t("canvasops:host.s_66") +
+            i18n.t("canvasops:host.s_67") +
+            i18n.t("canvasops:host.s_68"),
         });
         return;
       }
@@ -1002,7 +1003,7 @@ export function CanvasOpsHost({ sceneId, sceneName, disabled }: CanvasOpsHostPro
             //（DB 故障不应阻塞 Agent，但也不得虚报撤销能力）。
             const isFirstWrite = snapshotted.current !== sid;
             const writeNo = (writeCount.current.sid === sid ? writeCount.current.n : 0) + 1;
-            const label = isFirstWrite ? agentSnapshotLabel(req.action) : `写前快照 · ${req.action} #${writeNo}`;
+            const label = isFirstWrite ? agentSnapshotLabel(req.action) : i18n.t(`canvasops:host.t_69`, { p0: req.action, p1: writeNo });
             let undoHandle: { checkpointId: string; label: string } | null = null;
             let undoNote: string | null = null;
             try {
@@ -1021,13 +1022,13 @@ export function CanvasOpsHost({ sceneId, sceneName, disabled }: CanvasOpsHostPro
                   requestId: req.requestId,
                   ok: false,
                   error:
-                    `WC_CP_SNAPSHOT_FAILED: 无法保存编辑前自动检查点（${err instanceof Error ? err.message : String(err)}），` +
-                    "本次改动已放弃 —— 没有回滚通路时不修改场景。",
+                    i18n.t(`canvasops:host.t_70`, { p0: err instanceof Error ? err.message : String(err) }) +
+                    i18n.t("canvasops:host.s_71"),
                 };
                 await reply(res);
                 return;
               }
-              undoNote = `本步写前快照保存失败（${err instanceof Error ? err.message : String(err)}），该步暂无撤销点；上一撤销点仍可用（scene_undo）`;
+              undoNote = i18n.t(`canvasops:host.t_72`, { p0: err instanceof Error ? err.message : String(err) });
             }
             res = executeCanvasOps(req, buildCtx(propsRef.current));
             // 回包带撤销句柄：Agent 立刻知道怎么撤，不用先 checkpoint_list 查 id

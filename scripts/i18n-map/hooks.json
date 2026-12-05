@@ -1,0 +1,7 @@
+{
+  "不会": "No",
+  "该站点接管的是 {{p0}} 项目": "This site takes over the {{p0}} project",
+  "取消，换框架": "Cancel, switch framework",
+  "仍用 {{p0}} 继续": "Continue with {{p0}} anyway",
+  "数据获取失败": "Failed to fetch data"
+}

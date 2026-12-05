@@ -402,7 +402,7 @@ describe("Capability Registry — single source of truth", () => {
     expect(real).toContain("duplicateComponent: (id) =>");
     expect(store).toContain("duplicateComponent: (id) =>");
     // 缺口表：复制/克隆从「缺口」升级为已覆盖
-    expect(parity).toContain('"复制/粘贴/克隆组件", api: ["component_duplicate"]');
+    expect(parity).toContain('i18n.t("canvasops:parityFacts.feature_41"), api: ["component_duplicate"]');
   });
 
   it("editor_undo/editor_redo 复用 store 原生撤销栈：写类、非破坏、不需确认、已填缺口表", () => {
@@ -431,7 +431,7 @@ describe("Capability Registry — single source of truth", () => {
     expect(store).toContain("undo: () => {");
     expect(store).toContain("redo: () => {");
     // 缺口表：撤销/重做从「缺口」升级为已覆盖
-    expect(parity).toContain('"撤销/重做", api: ["editor_undo", "editor_redo"]');
+    expect(parity).toContain('i18n.t("canvasops:parityFacts.feature_39"), api: ["editor_undo", "editor_redo"]');
   });
 });
 

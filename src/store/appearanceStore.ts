@@ -1,3 +1,4 @@
+import i18n from "../core/i18n";
 import { create } from "zustand";
 import { settingsApi } from "../services/tauri";
 import type { ThemeConfig } from "./themeStore";
@@ -19,32 +20,32 @@ const APPEARANCE_PROFILES_KEY = "appearance_profiles";
 const BUILT_IN_PROFILES: AppearanceProfile[] = [
   {
     id: "office",
-    name: "标准办公",
-    description: "清爽明亮，适合日常办公",
+    name: i18n.t("store:appearanceStore.name_1"),
+    description: i18n.t("store:appearanceStore.description_2"),
     theme: { mode: "light", preset: "default", fontSize: "medium", borderRadius: "medium" },
     layout: { preset: "default", sidebarCollapsed: false, sidebarWidth: 240, sidebarPosition: "left", contentPadding: "medium", navbarStyle: "standard" },
     isBuiltIn: true,
   },
   {
     id: "monitor",
-    name: "大屏监控",
-    description: "深色科技风，适合数据监控",
+    name: i18n.t("store:appearanceStore.name_3"),
+    description: i18n.t("store:appearanceStore.description_4"),
     theme: { mode: "dark", preset: "blue", fontSize: "medium", borderRadius: "small" },
     layout: { preset: "wide", sidebarCollapsed: false, sidebarWidth: 280, sidebarPosition: "left", contentPadding: "large", navbarStyle: "slim" },
     isBuiltIn: true,
   },
   {
     id: "editor",
-    name: "编辑模式",
-    description: "紧凑布局，高效编辑",
+    name: i18n.t("store:appearanceStore.name_5"),
+    description: i18n.t("store:appearanceStore.description_6"),
     theme: { mode: "dark", preset: "purple", fontSize: "medium", borderRadius: "small" },
     layout: { preset: "compact", sidebarCollapsed: true, sidebarWidth: 64, sidebarPosition: "left", contentPadding: "small", navbarStyle: "slim" },
     isBuiltIn: true,
   },
   {
     id: "night",
-    name: "夜间模式",
-    description: "柔和暗色，护眼舒适",
+    name: i18n.t("store:appearanceStore.name_7"),
+    description: i18n.t("store:appearanceStore.description_8"),
     theme: { mode: "dark", preset: "default", fontSize: "medium", borderRadius: "large" },
     layout: { preset: "compact", sidebarCollapsed: true, sidebarWidth: 64, sidebarPosition: "left", contentPadding: "small", navbarStyle: "slim" },
     isBuiltIn: true,
@@ -93,7 +94,7 @@ interface AppearanceState {
 const _persist = (profiles: AppearanceProfile[]) => {
   const customProfiles = profiles.filter((p) => !p.isBuiltIn);
   settingsApi.set(APPEARANCE_PROFILES_KEY, JSON.stringify(customProfiles)).catch((err) => {
-    console.error("[AppearanceStore] 持久化失败:", err);
+    console.error(i18n.t("store:appearanceStore.s_9"), err);
   });
 };
 
@@ -118,7 +119,7 @@ export const useAppearanceStore = create<AppearanceState>((set, get) => ({
         set({ initialized: true });
       }
     } catch (error) {
-      console.error("[AppearanceStore] 从后端加载外观方案失败:", error);
+      console.error(i18n.t("store:appearanceStore.s_10"), error);
       set({ initialized: true });
     }
   },

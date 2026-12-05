@@ -20,6 +20,7 @@
  * - 本文件**不得** import 任何 `@tauri-apps/*`：这是它可脱 Tauri 驱动的唯一前提，
  *   有源码级测试锁着（见 __tests__/realRegistryOps.test.ts）。
  */
+import i18n from "../core/i18n";
 import { useEditorStore } from "../store/editorStore";
 import { useSceneStore } from "../store/sceneStore";
 import { componentRegistry } from "../editor/registry";
@@ -198,7 +199,7 @@ function fieldStateOf(type: string, config: Record<string, unknown>): FieldState
     try {
       isHidden = Boolean(hidden(merged));
     } catch (e) {
-      unresolved.push(`${f.key}: hidden 求值失败（${e instanceof Error ? e.message : String(e)}）`);
+      unresolved.push(i18n.t(`canvasops:realCtx.t_1`, { p0: f.key, p1: e instanceof Error ? e.message : String(e) }));
       continue;
     }
     if (!isHidden) continue;
@@ -209,7 +210,7 @@ function fieldStateOf(type: string, config: Record<string, unknown>): FieldState
     inactive.push({ key: f.key, requires });
     // 诚实性：字段确实被屏蔽（这是确定事实），但依赖键名提不出时如实说明，不假装"无依赖"
     if (requires.length === 0) {
-      unresolved.push(`${f.key}: 该键当前被 hidden 屏蔽，但依赖的 config 键无法静态提取，需运行时确认`);
+      unresolved.push(i18n.t(`canvasops:realCtx.t_2`, { p0: f.key }));
     }
   }
   const activeKeys = configKeysOf(def).filter((k) => !inactiveKeys.includes(k));
@@ -523,7 +524,7 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
         treeNode: TREE_NODE_EVENTS,
         triggerSources: ["interaction", "data", "threshold", "timer", "state"],
         byComponentType: {
-          note: "getEventsForComponent(type, triggerSource) 是唯一真源；下列为常见类别的现算结果",
+          note: i18n.t("canvasops:realCtx.note_3"),
           text: getEventsForComponent("text"),
           "form-button": getEventsForComponent("form-button"),
           "tree-checkbox": getEventsForComponent("tree-checkbox"),
@@ -545,7 +546,7 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
         types: Object.keys(LINK_TYPE_LABELS),
         labels: LINK_TYPE_LABELS,
         dataAttrs: LINK_DATA_ATTRS,
-        note: "菜单项 / 树节点链接共用 menuItems.ts 真源；发布端交页面全局委托处理，组件不 stopPropagation。",
+        note: i18n.t("canvasops:realCtx.note_4"),
       },
       coverage: UI_FEATURE_COVERAGE,
       parity: {
@@ -559,7 +560,7 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
         events: "src/editor/utils/eventActionRegistry.ts",
         links: "src/editor/utils/menuItems.ts + src/codegen/components/layout/shared.ts + treeRuntime.ts",
         coverage: "src/canvasops/parityFacts.ts::UI_FEATURE_COVERAGE",
-        parity: "src/canvasops/parityFacts.ts（由 src/codegen/** 实际扫描得出）",
+        parity: i18n.t("canvasops:realCtx.parity_5"),
       },
     }),
     addView: (name) => st().addView(name) || null,
@@ -641,7 +642,7 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
     },
 
     // —— 刀 48：批量事务的回滚基座（复用检查点取景器与回放器，不新造机制）——
-    captureRaw: () => captureSnapshot("plan 回滚点"),
+    captureRaw: () => captureSnapshot(i18n.t("canvasops:realCtx.s_6")),
     rollback: (raw) => {
       const v = validateSnapshot(raw);
       // 解析不了就抛：plan 会把它升级成 WC_CANVAS_PLAN_ROLLBACK_FAILED 并让 AI 如实报给用户

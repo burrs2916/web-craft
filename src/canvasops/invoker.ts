@@ -16,6 +16,7 @@
  * 语义边界（重要）：action_invoke 是"现在就按事件触发的同一条链子跑一次"，
  * 不是交互配置。持久的交互行为仍必须走 event_bind（发布产物里才有）。
  */
+import i18n from "../core/i18n";
 import { BUILTIN_ACTIONS, COMPONENT_ACTIONS, componentActionByName } from "../editor/utils/eventActionRegistry";
 
 /** 执行器形状：由 SceneEditorContext 注册；抛错 = 本次触发失败（host 如实回传） */
@@ -125,7 +126,7 @@ export function gateInvokeAction(action: string, componentType?: string): Invoke
     return {
       kind: "denied",
       action,
-      reason: "该动作有离开画布/外发/出声/执行脚本级别的副作用，即时直调被拒绝；要让它成为站点的持久行为请用 event_bind 配置",
+      reason: i18n.t("canvasops:invoker.reason_1"),
     };
   }
   return { kind: "allow", action };
