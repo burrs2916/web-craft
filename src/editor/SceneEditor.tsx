@@ -69,7 +69,8 @@ import { PanelResizeHandle } from "./components/PanelResizeHandle";
 import { clampNum } from "./data/cssDecls";
 import { PerformanceMonitor } from "./monitors/PerformanceMonitor";
 import { useEditorStore, useDirtyStore } from "../store/editorStore";
-import { BREAKPOINTS, createDefaultLayer } from "../types/editor";
+import { BREAKPOINTS, createDefaultLayer, ensureComponentCodes } from "../types/editor";
+import { allSceneComponents } from "../store/editorStore/actions/components";
 import i18n from "../core/i18n";
 import { useSceneStore } from "../store/sceneStore";
 import { persistEditorStateToScene } from "../store/scenePersist";
@@ -290,6 +291,15 @@ export function SceneEditor() {
 
   // 编辑器打开时：保存防抖已在上方处理，此处无需额外初始化
   // （原设备/产品数据加载已移除，网站编辑器不需要 IoT 设备状态）
+
+  // 组件代号兜底（挂载时执行一次）：场景可能在补号逻辑上线前就已加载进内存
+  // （热更新不重跑上面的场景加载 effect），此时画布组件没有 code → 徽标永远不渲染。
+  // 这里对内存态就地补号：只补不改（已有 code 不动），有变更则标脏走既有自动保存落库。
+  useEffect(() => {
+    const st = useEditorStore.getState();
+    const changed = ensureComponentCodes(allSceneComponents(st));
+    if (changed) useDirtyStore.getState().markDirty();
+  }, []);
 
   useEffect(() => {
     if (!activeSceneId) return;
