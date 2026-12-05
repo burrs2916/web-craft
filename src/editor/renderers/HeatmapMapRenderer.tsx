@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useMemo } from "react";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -240,10 +241,10 @@ export function HeatmapMapRenderer({ config, componentId, width, height, spatial
           }}
         >
           <Typography variant="body2" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            请配置热力数据
+            {i18n.t(`editor:HeatmapMapRenderer.t_1`)}
           </Typography>
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)" }}>
-            支持通过数据源动态绑定
+            {i18n.t(`editor:HeatmapMapRenderer.t_2`)}
           </Typography>
         </Box>
       )}
@@ -262,7 +263,7 @@ export function HeatmapMapRenderer({ config, componentId, width, height, spatial
         >
           <CircularProgress size={24} sx={{ color: "rgba(33,150,243,0.6)" }} />
           <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.5)" }}>
-            热力图加载中...
+            {i18n.t(`editor:HeatmapMapRenderer.t_3`)}
           </Typography>
         </Box>
       )}

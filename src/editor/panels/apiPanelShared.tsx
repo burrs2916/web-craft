@@ -3,6 +3,7 @@
 // f.group === "数据源"/API_MAPPING_RENDERED_KEYS/api* 键），契约测试聚合扫描
 // EditorApiConfigPanel/ 目录下的 .tsx（含 ComponentApiSection.tsx），本文件在目录之外，故
 // 仅把这些无锁的共用件外移，被锁逻辑集中在 ComponentApiSection.tsx。
+import i18n from "../../core/i18n";
 import { forwardRef } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -131,8 +132,8 @@ export const inputSx = {
 export type HeaderRow = { key: string; value: string };
 
 export const RULE_HINTS: Array<{ title: string; desc: string }> = [
-  { title: "完整 URL 直连", desc: "组件 apiUrl 为 http(s):// 开头时原样使用，忽略基地址" },
-  { title: "相对路径拼接", desc: "组件 apiUrl 为相对路径时自动拼接基地址（处理首尾斜杠）" },
-  { title: "基地址兜底", desc: "组件 apiUrl 为空且使用 apiPath 时，用基地址 + apiPath 拼接" },
-  { title: "全局兜底", desc: "apiUrl/apiPath 均为空时，请求基线即基地址本身" },
+  { title: i18n.t("editor:apiPanelShared.title_1"), desc: i18n.t("editor:apiPanelShared.desc_2") },
+  { title: i18n.t("editor:apiPanelShared.title_3"), desc: i18n.t("editor:apiPanelShared.desc_4") },
+  { title: i18n.t("editor:apiPanelShared.title_5"), desc: i18n.t("editor:apiPanelShared.desc_6") },
+  { title: i18n.t("editor:apiPanelShared.title_7"), desc: i18n.t("editor:apiPanelShared.desc_8") },
 ];

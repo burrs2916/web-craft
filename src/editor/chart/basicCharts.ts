@@ -202,7 +202,7 @@ export function registerBasicCharts(): void {
       // 轴与网格、提示/动画/标题落点的默认状态写成真值（面板开关不许与画面相反）
       ...CHART_CARTESIAN_DEFAULTS,
       ...CHART_COMMON_DEFAULTS,
-      seriesNames: ["今年", "去年"],
+      seriesNames: [i18n.t("editor:basicCharts.s_1"), i18n.t("editor:basicCharts.s_2")],
       seriesData: [
         [120, 200, 150, 80, 170, 230, 190],
         [90, 140, 110, 130, 160, 150, 170],
@@ -321,7 +321,7 @@ export function registerBasicCharts(): void {
       // 缺省不写 = 面板开关显示「关」而画面是开的（状态撒谎）→ 新实例预置为开，老实例零变化。
       ...CHART_CARTESIAN_DEFAULTS,
       ...CHART_COMMON_DEFAULTS,
-      seriesNames: ["邮件营销", "联盟广告", "视频广告", "直接访问", "搜索引擎"],
+      seriesNames: [i18n.t("editor:basicCharts.s_3"), i18n.t("editor:basicCharts.s_4"), i18n.t("editor:basicCharts.s_5"), i18n.t("editor:basicCharts.s_6"), i18n.t("editor:basicCharts.s_7")],
       seriesData: [
         [120, 132, 101, 134, 90, 230, 210],
         [220, 182, 191, 234, 290, 330, 310],
@@ -329,7 +329,7 @@ export function registerBasicCharts(): void {
         [320, 332, 301, 334, 390, 330, 320],
         [820, 932, 901, 934, 1290, 1330, 1320],
       ],
-      xAxisData: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+      xAxisData: [i18n.t("editor:basicCharts.s_8"), i18n.t("editor:basicCharts.s_9"), i18n.t("editor:basicCharts.s_10"), i18n.t("editor:basicCharts.s_11"), i18n.t("editor:basicCharts.s_12"), i18n.t("editor:basicCharts.s_13"), i18n.t("editor:basicCharts.s_14")],
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/echarts/LineChartRenderer").then(m => ({ default: m.LineChartRenderer }))),
@@ -464,7 +464,7 @@ export function registerBasicCharts(): void {
       // 通用显示类开关默认全开（CHART_COMMON_DEFAULTS，与柱状图定稿口径一致）：
       // 2026-10-29 两端同形修复后，编辑区与发布端都是「显式 false 才关」，默认值写清 = 新实例所见即所得。
       ...CHART_COMMON_DEFAULTS,
-      seriesNames: ["极坐标数据"],
+      seriesNames: [i18n.t("editor:basicCharts.s_15")],
       seriesData: [[[0, 50], [30, 80], [60, 60], [90, 90], [120, 70], [150, 85], [180, 55], [210, 75], [240, 65], [270, 88], [300, 72], [330, 60]]],
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
@@ -635,7 +635,7 @@ export function registerBasicCharts(): void {
         { left: "5%", top: "55%", width: "40%", height: "30%" },
         { left: "55%", top: "55%", width: "40%", height: "30%" },
       ],
-      seriesNames: ["温度", "湿度", "压力", "流量"],
+      seriesNames: [i18n.t("editor:basicCharts.s_16"), i18n.t("editor:basicCharts.s_17"), i18n.t("editor:basicCharts.s_18"), i18n.t("editor:basicCharts.s_19")],
       seriesData: [
         [22, 23, 24, 25, 26, 24, 23],
         [45, 50, 55, 60, 58, 52, 48],

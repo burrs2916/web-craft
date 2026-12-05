@@ -743,7 +743,7 @@ export function SceneEditor() {
               return <>
                 <IconComp sx={{ fontSize: 15, color: "text.secondary" }} />
                 <Typography variant="body2" sx={{ fontSize: 12, fontWeight: 500, color: "text.primary" }}>
-                  {current ? `${current.label} ${current.canvasWidth}px` : `${canvasConfig.width}px`}
+                  {current ? `${i18n.t(`editor:breakpoint.${current.id}`)} ${current.canvasWidth}px` : `${canvasConfig.width}px`}
                 </Typography>
                 <ArrowDropDownIcon sx={{ fontSize: 16, color: "text.secondary" }} />
               </>;
@@ -774,7 +774,7 @@ export function SceneEditor() {
                 >
                   <IconComp sx={{ fontSize: 18, color: "text.secondary" }} />
                   <Typography variant="body2" sx={{ fontSize: 13 }}>
-                    {bp.label}
+                    {i18n.t(`editor:breakpoint.${bp.id}`)}
                   </Typography>
                   <Typography variant="caption" sx={{ fontSize: 11, color: "text.disabled", ml: "auto" }}>
                     {bp.canvasWidth}px

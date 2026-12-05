@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -67,9 +68,9 @@ export function PageHeaderRenderer({ config }: ComponentRendererProps) {
     : undefined;
 
   const isThumb = config._thumbnail === true;
-  const title = toText(fetchedTitle ?? config.title ?? "") || "页面标题";
+  const title = toText(fetchedTitle ?? config.title ?? "") || i18n.t("editor:PageHeaderRenderer.s_1");
   const subtitle = toText(fetchedSubtitle ?? config.subtitle ?? "");
-  const backText = (config.backText as string) || "返回";
+  const backText = (config.backText as string) || i18n.t("editor:PageHeaderRenderer.s_2");
   const showBack = (config.showBack as boolean) ?? true;
   const backIcon = (config.backIcon as string) || "material:arrow_back";
   const backAction = (config.backAction as string) || "back";

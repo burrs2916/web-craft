@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, THEME_COLORS, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -20,9 +21,9 @@ export function FunnelChartRenderer({ config, width, height }: ComponentRenderer
   // categories+values（成对编辑器 / 接口映射）> 历史 data [{name,value}] > 内置示例。
   // 空态时 useChartApiView 已按 CHART_API_DATA_KEYS 把三键清空 → 不再回落示例。
   const FUNNEL_SAMPLE = [
-    { name: "展现", value: 100 }, { name: "点击", value: 80 },
-    { name: "访问", value: 60 }, { name: "咨询", value: 40 },
-    { name: "成交", value: 20 },
+    { name: i18n.t("editor:FunnelChartRenderer.name_1"), value: 100 }, { name: i18n.t("editor:FunnelChartRenderer.name_2"), value: 80 },
+    { name: i18n.t("editor:FunnelChartRenderer.name_3"), value: 60 }, { name: i18n.t("editor:FunnelChartRenderer.name_4"), value: 40 },
+    { name: i18n.t("editor:FunnelChartRenderer.name_5"), value: 20 },
   ];
   const cats = Array.isArray(config.categories) ? (config.categories as unknown[]) : [];
   const vals = Array.isArray(config.values) ? (config.values as unknown[]) : [];

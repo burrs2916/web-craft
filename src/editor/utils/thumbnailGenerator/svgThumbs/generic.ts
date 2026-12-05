@@ -17,7 +17,7 @@ export function generateSvgThumbnail(type: string): string | null {
       <text x="${w / 2}" y="${h / 2}" text-anchor="middle" dominant-baseline="central"
             font-family="sans-serif" font-size="16" font-weight="bold" fill="#e0e0e0">Aa</text>
       <text x="${w / 2}" y="${h / 2 + 18}" text-anchor="middle" dominant-baseline="central"
-            font-family="sans-serif" font-size="8" fill="#7acaec">文本</text>
+            font-family="sans-serif" font-size="8" fill="#7acaec">{i18n.t("editor:generic.s_1")}</text>
     </svg>`;
   }
 
@@ -37,7 +37,7 @@ export function generateSvgThumbnail(type: string): string | null {
                fill="rgba(122,202,236,0.25)" stroke="#7acaec" stroke-width="0.5"/>
       <circle cx="${w - 38}" cy="26" r="6" fill="#ffd54f" opacity="0.7"/>
       <text x="${w / 2}" y="${h / 2 + 2}" text-anchor="middle" dominant-baseline="central"
-            font-family="sans-serif" font-size="8" fill="rgba(255,255,255,0.4)">图片</text>
+            font-family="sans-serif" font-size="8" fill="rgba(255,255,255,0.4)">{i18n.t("editor:generic.s_2")}</text>
     </svg>`;
   }
 
@@ -58,7 +58,7 @@ export function generateSvgThumbnail(type: string): string | null {
       <line x1="16" y1="62" x2="${w - 16}" y2="62"
             stroke="#2196F3" stroke-width="2"/>
       <text x="${w / 2}" y="${h - 6}" text-anchor="middle" dominant-baseline="central"
-            font-family="sans-serif" font-size="7" fill="rgba(255,255,255,0.35)">形状</text>
+            font-family="sans-serif" font-size="7" fill="rgba(255,255,255,0.35)">{i18n.t("editor:generic.s_3")}</text>
     </svg>`;
   }
 

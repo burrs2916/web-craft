@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -17,7 +18,7 @@ export function PictorialBarChartRenderer({ config, width, height }: ComponentRe
   const categories = (config.categories as string[]) || ["A", "B", "C", "D", "E"];
   const values = (config.values as number[]) || [60, 80, 45, 90, 70];
   // 系列名（成对编辑器 / 接口映射产出的 seriesName 可为数组，取首项）：缺省 = 原写死「数据」
-  const seriesName = String(Array.isArray(config.seriesName) ? (config.seriesName[0] ?? "") : (config.seriesName ?? "") || "") || "数据";
+  const seriesName = String(Array.isArray(config.seriesName) ? (config.seriesName[0] ?? "") : (config.seriesName ?? "") || "") || i18n.t("editor:PictorialBarChartRenderer.s_1");
   const max = (config.max as number) ?? 100;
   const symbol = (config.symbol as string) || "rect";
   const symbolRepeat = (config.symbolRepeat as boolean) ?? true;
@@ -64,7 +65,7 @@ export function PictorialBarChartRenderer({ config, width, height }: ComponentRe
     },
     series: [
       {
-        name: "背景", type: "pictorialBar", symbol, symbolSize: scaledSymbolSize, symbolBoundingData: max,
+        name: i18n.t("editor:PictorialBarChartRenderer.name_2"), type: "pictorialBar", symbol, symbolSize: scaledSymbolSize, symbolBoundingData: max,
         itemStyle: { color: barBgColor },
         data: categories.map(() => max), z: -1,
       },

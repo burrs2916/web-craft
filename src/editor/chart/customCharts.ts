@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { componentRegistry, lazy } from "../registryCore";
 import { dataSourceSchemaFields } from "../dataSourceFields";
 import { chartCommonFields, CHART_COMMON_DEFAULTS } from "./chartCommonFields";
@@ -6,9 +7,9 @@ export function registerCustomCharts(): void {
   // ─── 自定义图表 ───
   componentRegistry.register({
     type: "echart-custom",
-    name: "自定义图表",
+    name: i18n.t("editor:customCharts.name_1"),
     icon: "code",
-    description: "ECharts 自定义系列，完全自定义 renderItem 渲染逻辑",
+    description: i18n.t("editor:customCharts.description_2"),
     category: "ccat_chart",
     version: "1.0.0",
     builtIn: true,
@@ -26,15 +27,15 @@ export function registerCustomCharts(): void {
     },
     capabilities: { resizable: true, rotatable: false, draggable: true, connectable: true, embeddable: false },
     renderer: lazy(() => import("../renderers/echarts/CustomChartRenderer").then(m => ({ default: m.CustomChartRenderer }))),
-    events: [{ id: "click", name: "点击" }],
-    actions: [{ id: "updateData", name: "更新数据" }, { id: "updateConfig", name: "更新配置" }],
+    events: [{ id: "click", name: i18n.t("editor:customCharts.name_3") }],
+    actions: [{ id: "updateData", name: i18n.t("editor:customCharts.name_4") }, { id: "updateConfig", name: i18n.t("editor:customCharts.name_5") }],
     dataSchema: { sourceType: "static", staticData: {} },
     configSchema: [
       // —— 数据源（共享字段组）——
       ...dataSourceSchemaFields,
       // 主内容：自定义 option（逃生舱型图表，option 不是兜底后门而是本体，
       // 因此自己声明，chartCommonFields 置 withAdvanced:false 不重复产同键）
-      { key: "option", label: "ECharts配置", type: "json", group: "内容" },
+      { key: "option", label: i18n.t("editor:customCharts.label_6"), type: "json", group: i18n.t("editor:customCharts.group_7") },
       // ─── 辅助元素 / 主题与动效：柱状图同款通用组（2026-10-29 补齐）───
       // 编辑区 CustomChartRenderer 一直走 useEchartOptions（通用项本就生效），此前面板只给了
       // 主题+背景三项，标题/图例/提示/动画四项能力藏在代码里；发布端同批改走 applyCommonOptions。

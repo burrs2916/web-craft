@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -30,7 +31,7 @@ export function FormFileRenderer({ config, mode, width, height }: ComponentRende
   const accept = (config.accept as string) ?? "";
   const maxCount = Math.max(0, Math.floor(Number(config.maxCount) || 0));
   const maxFileSizeMB = Math.max(0, Number(config.maxFileSize) || 0);
-  const placeholder = s.placeholder || "点击或拖拽文件到此处";
+  const placeholder = s.placeholder || i18n.t("editor:FormFileRenderer.s_1");
   const isEdit = mode === "edit";
   const interactive = !isEdit && !s.disabled;
 
@@ -205,7 +206,7 @@ export function FormFileRenderer({ config, mode, width, height }: ComponentRende
               <Box
                 component="button"
                 type="button"
-                aria-label={`移除 ${f.name}`}
+                aria-label={i18n.t(`editor:FormFileRenderer.t_2`, { p0: f.name })}
                 onClick={() => { if (interactive) onDelete(idx); }}
                 sx={{
                   flexShrink: 0,

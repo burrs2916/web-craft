@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -80,8 +81,8 @@ export function CandlestickChartRenderer({ config, width, height }: ComponentRen
         markLine: {
           silent: true, symbol: "none",
           lineStyle: { color: avgLineColor, type: "dashed" as const, width: 1 },
-          label: { formatter: "均价 {c}", color: avgLineColor, fontSize: fs.label },
-          data: [{ type: "average", name: "均价" }],
+          label: { formatter: i18n.t("editor:CandlestickChartRenderer.formatter_1"), color: avgLineColor, fontSize: fs.label },
+          data: [{ type: "average", name: i18n.t("editor:CandlestickChartRenderer.name_2") }],
         },
       } : {}),
     }],

@@ -18,6 +18,7 @@
  * ③ 编解码器不碰 config，只在「结构 ⇄ 存储值」之间转换。
  */
 
+import i18n from "../../core/i18n";
 import { parseMenuItems, serializeMenuItems, type MenuItem } from "../utils/menuItems";
 
 /**
@@ -154,15 +155,15 @@ export function parseStructuredField(
 ): { ok: true; codec: StructuredFieldCodec; structure: unknown } | { ok: false; error: string } {
   const codec = codecFor(field);
   if (!codec || !field) {
-    return { ok: false, error: `字段类型「${String(field?.type ?? "未知")}」暂不支持结构化路径写入` };
+    return { ok: false, error: i18n.t(`editor:structuredFieldCodec.t_2`, { p0: String(field?.type ?? i18n.t("editor:structuredFieldCodec.s_1")) }) };
   }
   const structure = codec.parse(raw, field);
   if (structure === undefined) {
     return {
       ok: false,
       error:
-        `字段「${field.key}」当前值不是可解析的结构（${codec.type} 读不出来）——` +
-        `请改用 component_config_set 整键覆盖，或先在编辑器里把它整理成可解析的结构`,
+        i18n.t(`editor:structuredFieldCodec.t_3`, { p0: field.key, p1: codec.type }) +
+        i18n.t(`editor:structuredFieldCodec.t_4`),
     };
   }
   return { ok: true, codec, structure };

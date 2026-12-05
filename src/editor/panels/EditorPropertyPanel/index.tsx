@@ -177,7 +177,7 @@ export function EditorPropertyPanelContent({
       )}
 
       {/* form-container × 静态站：行为级警示（组件可用，不拦截）—— 收集/校验/GET 跳转纯前端，
-          仅"提交到地址"在产物端降级为告警；按生效站点性质提示（显式声明与自动识别同口径） */}
+          仅i18n.t("editor:index.s_1")在产物端降级为告警；按生效站点性质提示（显式声明与自动识别同口径） */}
       {comp.type === "form-container" && effectiveSiteMode === "static" && (
         <Alert
           severity="warning"

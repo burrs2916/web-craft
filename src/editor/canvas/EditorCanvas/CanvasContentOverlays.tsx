@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import AddIcon from '@mui/icons-material/Add';
@@ -21,7 +22,7 @@ export function CanvasContentOverlays({
 }) {
   return (
     <>
-      {/* 空状态提示：拖拽入库期间也隐藏，避免"拖动组件后提示字还在" */}
+      {/* 空状态提示：拖拽入库期间也隐藏，避免i18n.t("editor:CanvasContentOverlays.s_1") */}
       {!isPreview && visibleCount === 0 && !isDragOver && (
         <Box
           sx={{
@@ -55,7 +56,7 @@ export function CanvasContentOverlays({
             <AddIcon sx={{ fontSize: 32, opacity: 0.3 }} />
           </Box>
           <Typography variant="body2" color="text.secondary">
-            从左侧组件库拖入元素开始编辑
+            {i18n.t(`editor:CanvasContentOverlays.t_2`)}
           </Typography>
         </Box>
       )}

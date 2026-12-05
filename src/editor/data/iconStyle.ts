@@ -14,6 +14,7 @@
  * 空值时两端都落默认图标（`widgets`），保证永不空白。
  */
 
+import i18n from "../../core/i18n";
 import { SHAPE_RADIUS } from "./fieldStyle";
 import { type CssDecls, clampNum, num, str } from "./cssDecls";
 import { scaleStageCss } from "./scaleFit";
@@ -24,9 +25,9 @@ export const DEFAULT_ICON_REF = `material:${DEFAULT_ICON_NAME}`;
 
 /** 图标列表的默认条目（未配置任何内容时展示，两端同一份） */
 export const DEFAULT_ICON_ITEMS = [
-  { icon: "material:dashboard", label: "总览" },
-  { icon: "material:bar_chart", label: "统计" },
-  { icon: "material:settings", label: "设置" },
+  { icon: "material:dashboard", label: i18n.t("editor:iconStyle.label_1") },
+  { icon: "material:bar_chart", label: i18n.t("editor:iconStyle.label_2") },
+  { icon: "material:settings", label: i18n.t("editor:iconStyle.label_3") },
 ];
 
 export interface IconStyle {

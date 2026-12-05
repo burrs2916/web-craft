@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
@@ -11,9 +12,9 @@ import type { SpatialLayer } from "../layers/SpatialLayer";
 
 function getLayerTypeLabel(type: SpatialLayer["type"]): string {
   switch (type) {
-    case "spatial": return "空间";
-    case "overlay": return "叠加";
-    case "widget": return "组件";
+    case "spatial": return i18n.t("editor:SpatialLayerPanel.s_1");
+    case "overlay": return i18n.t("editor:SpatialLayerPanel.s_2");
+    case "widget": return i18n.t("editor:SpatialLayerPanel.s_3");
     default: return type;
   }
 }
@@ -40,7 +41,7 @@ export function SpatialLayerPanel() {
       <Box sx={{ p: 2, textAlign: "center", color: "text.disabled" }}>
         <LayersIcon sx={{ fontSize: 32, mb: 1, opacity: 0.5 }} />
         <Typography variant="caption" sx={{ display: "block" }}>
-          暂无空间图层
+          {i18n.t(`editor:SpatialLayerPanel.t_6`)}
         </Typography>
       </Box>
     );
@@ -95,7 +96,7 @@ export function SpatialLayerPanel() {
           >
             z:{layer.zIndex}
           </Typography>
-          <Tooltip title={layer.visible ? "隐藏" : "显示"}>
+          <Tooltip title={layer.visible ? i18n.t("editor:SpatialLayerPanel.s_4") : i18n.t("editor:SpatialLayerPanel.s_5")}>
             <IconButton
               size="small"
               sx={{ p: 0.25 }}

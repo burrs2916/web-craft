@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
@@ -82,7 +83,7 @@ export function HeaderSection({ cfg, st, isEdit }: HeaderSectionProps) {
                 marginBottom: "-1px",
               }}
             >
-              {tab === "password" ? "账号密码" : "手机验证码"}
+              {tab === "password" ? i18n.t("editor:HeaderSection.s_1") : i18n.t("editor:HeaderSection.s_2")}
             </Box>
           ))}
         </Box>

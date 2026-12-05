@@ -1,9 +1,10 @@
+import i18n from "../../../core/i18n";
 import type { Tool, ToolPointerEvent, ToolKeyEvent, ToolContext } from "../../tools/Tool";
 import type { CadViewerEngine } from "../CadViewerEngine";
 
 export class CadSelectTool implements Tool {
   readonly id = "cad-select";
-  readonly name = "CAD选择";
+  readonly name = i18n.t("editor:CadTools.s_1");
   readonly icon = "NearMe";
   readonly cursor = "default" as const;
   readonly shortcut = "V";
@@ -55,7 +56,7 @@ export class CadSelectTool implements Tool {
 
 export class CadPanTool implements Tool {
   readonly id = "cad-pan";
-  readonly name = "CAD平移";
+  readonly name = i18n.t("editor:CadTools.s_2");
   readonly icon = "PanToolAlt";
   readonly cursor = "grab" as const;
   readonly shortcut = "H";
@@ -87,7 +88,7 @@ export class CadPanTool implements Tool {
 
 export class CadDrawLineTool implements Tool {
   readonly id = "cad-draw-line";
-  readonly name = "画线";
+  readonly name = i18n.t("editor:CadTools.s_3");
   readonly icon = "ShowChart";
   readonly cursor = "crosshair" as const;
   readonly shortcut = "L";
@@ -120,7 +121,7 @@ export class CadDrawLineTool implements Tool {
 
 export class CadDrawCircleTool implements Tool {
   readonly id = "cad-draw-circle";
-  readonly name = "画圆";
+  readonly name = i18n.t("editor:CadTools.s_4");
   readonly icon = "Circle";
   readonly cursor = "crosshair" as const;
   readonly shortcut = "C";

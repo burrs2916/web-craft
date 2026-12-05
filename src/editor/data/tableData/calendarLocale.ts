@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 /**
  * 日历文案口径（中文 / English）—— 面向海外客户的产品，发布出去的日历不该长着一张中文脸。
  *
@@ -16,31 +17,31 @@ export function calendarLocale(v: unknown): CalendarLocale {
 }
 
 export const CALENDAR_LOCALE_OPTIONS: Array<{ label: string; value: string }> = [
-  { label: "中文", value: "zh" },
+  { label: i18n.t("editor:calendarLocale.label_1"), value: "zh" },
   { label: "English", value: "en" },
 ];
 
 /** 星期栏（索引 0 = 周日）；标题栏顺序由 weekStartsOn 决定 */
 export const CALENDAR_WEEKDAY_LABELS: Record<CalendarLocale, readonly string[]> = {
-  zh: ["日", "一", "二", "三", "四", "五", "六"],
+  zh: [i18n.t("editor:calendarLocale.s_2"), i18n.t("editor:calendarLocale.s_3"), i18n.t("editor:calendarLocale.s_4"), i18n.t("editor:calendarLocale.s_5"), i18n.t("editor:calendarLocale.s_6"), i18n.t("editor:calendarLocale.s_7"), i18n.t("editor:calendarLocale.s_8")],
   en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
 };
 
 export const CALENDAR_MONTH_LABELS: Record<CalendarLocale, readonly string[]> = {
-  zh: ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"],
+  zh: [i18n.t("editor:calendarLocale.s_9"), i18n.t("editor:calendarLocale.s_10"), i18n.t("editor:calendarLocale.s_11"), i18n.t("editor:calendarLocale.s_12"), i18n.t("editor:calendarLocale.s_13"), i18n.t("editor:calendarLocale.s_14"), i18n.t("editor:calendarLocale.s_15"), i18n.t("editor:calendarLocale.s_16"), i18n.t("editor:calendarLocale.s_17"), i18n.t("editor:calendarLocale.s_18"), i18n.t("editor:calendarLocale.s_19"), i18n.t("editor:calendarLocale.s_20")],
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
 };
 
 /** 「今天」按钮（nav 里的 today 按钮） */
 export const CALENDAR_TODAY_LABELS: Record<CalendarLocale, string> = {
-  zh: "今天",
+  zh: i18n.t("editor:calendarLocale.zh_21"),
   en: "Today",
 };
 
 /** 月份标题：中文「2026年 三月」/ 英文「March 2026」 */
 export function calendarTitle(locale: CalendarLocale, year: number, monthIndex: number): string {
   const m = CALENDAR_MONTH_LABELS[calendarLocale(locale)][monthIndex];
-  return locale === "en" ? `${m} ${year}` : `${year}年 ${m}`;
+  return locale === "en" ? `${m} ${year}` : i18n.t(`editor:calendarLocale.t_22`, { p0: year, p1: m });
 }
 
 /** 星期栏文本（weekStartsOn=1 时把首位移到末尾） */

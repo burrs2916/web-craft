@@ -599,7 +599,26 @@
     "valuesLabel_Y轴数值_纵_425": "Y Values (Vertical)",
     "valuesLabel_Y轴数值_纵_426": "Y Values (Vertical)",
     "addItemLabel_添加子图_1": "Add Subplot",
-    "seriesName_数据_2": "Data"
+    "seriesName_数据_2": "Data",
+    "s_1": "This Year",
+    "s_2": "Last Year",
+    "s_3": "Email Marketing",
+    "s_4": "Affiliate Ad",
+    "s_5": "Video Ad",
+    "s_6": "Direct Access",
+    "s_7": "Search Engine",
+    "s_8": "Monday",
+    "s_9": "Tuesday",
+    "s_10": "Wednesday",
+    "s_11": "Thursday",
+    "s_12": "Friday",
+    "s_13": "Saturday",
+    "s_14": "Sunday",
+    "s_15": "Polar Data",
+    "s_16": "Temperature",
+    "s_17": "Humidity",
+    "s_18": "Pressure",
+    "s_19": "Flow"
   },
   "pieScatterRadarCharts": {
     "label_接口数据映射_1": "API Data Mapping",
@@ -1845,7 +1864,20 @@
     "valuesLabel_数值_192": "Value",
     "addItemLabel_添加节点_1": "Add Node",
     "addItemLabel_添加航线_2": "Add Line",
-    "seriesName_数据_3": "Data"
+    "seriesName_数据_3": "Data",
+    "s_1": "Beijing",
+    "s_2": "Shanghai",
+    "s_3": "Guangdong",
+    "s_4": "Sichuan",
+    "s_5": "Zhejiang",
+    "toggleLabel_6": "Always Show Region Labels",
+    "contentLabel_7": "Region Label Content",
+    "colorLabel_8": "Label Color",
+    "fontSizeLabel_9": "Label Font Size",
+    "t_10": "Route {{p0}}",
+    "toggleLabel_11": "Show Point Labels",
+    "colorLabel_12": "Label Color",
+    "fontSizeLabel_13": "Label Font Size"
   },
   "loginForm": {
     "label_微信_1": "WeChat",
@@ -4929,7 +4961,9 @@
     "help_浏览器策略要求自动播放必须静音_开启_84": "Browser policies require autoplay to be muted; enabling this will automatically fall back to muted",
     "help_内容在拖动框内的水平位置_85": "Horizontal position of the content within the drag box",
     "help_面板值_主题圆角基数_10_86": "Panel value × theme radius base (10)",
-    "help_完整_CSS_box_shadow_87": "Full CSS box-shadow value; leave empty for no shadow. Same convention as image/video"
+    "help_完整_CSS_box_shadow_87": "Full CSS box-shadow value; leave empty for no shadow. Same convention as image/video",
+    "emptyText_1": "No audio set",
+    "s_2": "Links"
   },
   "avatar": {
     "label_名称_1": "Name",
@@ -5465,7 +5499,10 @@
     "help_留空随主题令牌_var_wc_sur_55": "Empty = theme token var(--wc-surface); fill rgba(…,0.5) for a translucent panel feel",
     "help_标题_引导语的水平位置_图格阵列恒满_56": "Horizontal position of the title/lead; image grid arrays are always full-width (align does not reach into cells)",
     "help_与_section_band_同尺_57": "Same sizing as section-band: full-bleed placement with centered, width-capped content",
-    "addItemLabel_添加图片_58": "Add Image"
+    "addItemLabel_添加图片_58": "Add Image",
+    "caption_1": "Morning Mountain Mist",
+    "caption_2": "Coastline",
+    "caption_3": "City Night Scene"
   },
   "heroBand": {
     "label_徽章文字_1": "Badge Text",
@@ -6530,7 +6567,12 @@
     "help_留空随主题令牌_var_wc_sur_53": "Empty = theme token var(--wc-surface); fill rgba(…,0.5) for a translucent panel feel",
     "help_标题_引导语的水平位置_证言卡内恒左_54": "Horizontal position of the title/lead; text inside testimonial cards is always left-aligned (long-form reading direction, follows the shared rule)",
     "help_与_section_band_同尺_55": "Same sizing as section-band: full-bleed placement with centered, width-capped content",
-    "addItemLabel_添加证言_56": "Add Testimonial"
+    "addItemLabel_添加证言_56": "Add Testimonial",
+    "role_1": "Some Tech Co. · Architect",
+    "role_2": "E-commerce Operations Lead",
+    "role_3": "Independent Developer",
+    "defaultValue_4": "This is the customer's original testimonial.",
+    "defaultValue_5": "Attribution"
   },
   "video": {
     "label_视频源_1": "Video Source",
@@ -6920,7 +6962,11 @@
     "help_提交成功后派发该事件绑定_96": "Dispatch this event binding after successful submission",
     "help_提交期间按钮显示加载转圈并禁用_防止_97": "During submission, the button shows a loading spinner and is disabled to prevent duplicate submissions",
     "help_需同时填写标题或副标题后生效_98": "Takes effect once a title or subtitle is also filled in",
-    "help_空态占位示意图的列数_发布端子控件按_99": "Number of columns in the empty-state placeholder illustration; on the published site, child controls are freely arranged by canvas position and not constrained by the column count"
+    "help_空态占位示意图的列数_发布端子控件按_99": "Number of columns in the empty-state placeholder illustration; on the published site, child controls are freely arranged by canvas position and not constrained by the column count",
+    "okMessage_1": "Submission Successful",
+    "errMessage_2": "Submission Failed",
+    "submitText_3": "Submit",
+    "resetText_4": "Reset"
   },
   "formDate": {
     "label_选择日期_1": "Choose Date",
@@ -9803,7 +9849,19 @@
     "group_布局_11": "Layout",
     "group_布局_12": "Layout",
     "group_动画_13": "Animation",
-    "group_布局_14": "Layout"
+    "group_布局_14": "Layout",
+    "s_1": "Primary Color (Glow + Border + Outer Corners)",
+    "s_2": "Primary Color (Static Bottom Edge)",
+    "s_3": "Primary Color (Gradient Dark Base)",
+    "s_4": "Primary Color",
+    "s_5": "Secondary Color (Inner Corners)",
+    "s_6": "Secondary Color (Flowing Light Highlight)",
+    "s_7": "Secondary Color (Gradient Highlight)",
+    "s_8": "Secondary Color",
+    "s_9": "Reverse Light-Chase Direction",
+    "s_10": "Reverse Direction",
+    "s_11": "Flowing Light Cycle (s)",
+    "s_12": "Animation Duration (seconds)"
   },
   "datavDecorations": {
     "label_主色_1": "Primary Color",
@@ -11365,7 +11423,8 @@
     "label_当前页_3": "Current Page",
     "label_1": "Home",
     "label_2": "Categories",
-    "label_3": "Current Page"
+    "label_3": "Current Page",
+    "t_4": "The API has no data yet"
   },
   "RegisterFormRenderer": {
     "label_用户名_1": "Username",
@@ -11872,7 +11931,7 @@
     "t_12": "Other Versions (New → Old)"
   },
   "index": {
-    "s_1": "Event Definition Reference (optional)",
+    "s_1": "Submit To Address",
     "s_2": "Event Definition",
     "s_3": "No Reference (Inline Binding)",
     "s_4": "Do not reference",
@@ -12472,9 +12531,10 @@
     "relativePathNote": "Relative paths are joined to the global base URL · editing the definition applies to this binding"
   },
   "ActionParamsFields": {
-    "s_1": "URL Address",
-    "s_2": "Property Name",
-    "s_3": "Value"
+    "s_1": "Action Parameters",
+    "s_2": "URL Address",
+    "s_3": "Property Name",
+    "s_4": "Value"
   },
   "EventBindingListItem": {
     "t_1": "(API Definition: {{p0}})",
@@ -12574,7 +12634,8 @@
     "s_2": "Overlay",
     "s_3": "Component",
     "s_4": "Hidden",
-    "s_5": "Show"
+    "s_5": "Show",
+    "t_6": "No spatial Layers yet"
   },
   "GlobalDataSourcePanel": {
     "t_1": "Data Source {{p0}}",
@@ -12722,7 +12783,8 @@
     "t_2": "[UserProfile] Detected {{p0}} displayType=avatar configs; only the first one takes effect"
   },
   "ContentPanelRenderer": {
-    "s_1": "Untitled Panel"
+    "s_1": "Untitled Panel",
+    "t_2": "No panel configured; please add one in the \"Panel List\" of the properties panel"
   },
   "BadgeRenderer": {
     "s_1": "Message"
@@ -12817,13 +12879,17 @@
   "MapRenderer": {
     "s_1": "3D map (please use the globe-map component)",
     "s_2": "CAD drawing (please use the cad-map component)",
-    "s_3": "Tile map (please use the tile-map component)"
+    "s_3": "Tile map (please use the tile-map component)",
+    "t_4": "This Component is deprecated; please use the dedicated map Component",
+    "t_5": "Zoom: {{p0}}x"
   },
   "FormCheckboxRenderer": {
     "s_1": "This field is required"
   },
   "LogoutButtonRenderer": {
-    "s_1": "Logout API call failed; the local login state has been cleared"
+    "s_1": "Logout API call failed; the local login state has been cleared",
+    "t_2": "Cancel",
+    "t_3": "Confirm Exit"
   },
   "FormRadioRenderer": {
     "s_1": "This field is required"
@@ -12954,7 +13020,8 @@
     "s_3": "Embedded Content Load Timeout",
     "s_4": "Loading embedded content",
     "s_5": "Loading timed out, please check the embed URL",
-    "s_6": "Loading…"
+    "s_6": "Loading…",
+    "s_7": "This embedded content is not available in print preview"
   },
   "SchemaDrivenRenderer": {
     "s_1": "Not set",
@@ -12981,7 +13048,11 @@
     "treemap_13": "Level"
   },
   "LineChartRenderer": {
-    "s_1": "[LineChartRenderer] Database query failed:"
+    "s_1": "[LineChartRenderer] Batch query SQL:",
+    "s_2": "[LineChartRenderer] Query result:",
+    "s_3": "[LineChartRenderer] Parsed data:",
+    "s_4": "entries, first:",
+    "s_5": "[LineChartRenderer] Database query failed:"
   },
   "LineChartConfigBuilder": {
     "t_1": "Series {{p0}}",
@@ -14498,5 +14569,157 @@
     "s_4": "Follow Site Global: include the Token when site authentication is enabled, otherwise omit it; Force Inject: include it even if site-wide auth is off; Do Not Inject: public API, explicitly omit it",
     "s_5": "Authentication Injection",
     "s_6": "Data Source"
+  },
+  "layers": {
+    "s_1": "The current document was not opened from the map library; cannot persistently save Layer properties",
+    "s_2": "The current document was not opened from the map library; cannot persistently create a new Layer",
+    "s_3": "The current document was not opened from the map library; cannot persistently delete the Layer",
+    "s_4": "The current document was not opened from the map library; cannot persistently rename the Layer",
+    "s_5": "The current document was not opened from the map library; cannot persistently save Layer properties",
+    "s_6": "The current document was not opened from the map library; cannot persistently save Layer properties"
+  },
+  "useTreeLazyLoad": {
+    "s_1": "Selected a data source but nothing changed"
+  },
+  "EventBindingEngine": {
+    "message_1": "Missing url parameter",
+    "message_2": "callApi skipped: siteMode=static (static sites send no requests, consistent with the published output)",
+    "message_3": "API definition reference invalid (definition does not exist or the address is not filled in)"
+  },
+  "rows": {
+    "s_1": "Yes",
+    "s_2": "No",
+    "s_3": "Yes",
+    "s_4": "No",
+    "s_5": "Yes",
+    "s_6": "No",
+    "s_7": "Field",
+    "s_8": "Value"
+  },
+  "calendarLocale": {
+    "label_1": "Chinese",
+    "s_2": "Day",
+    "s_3": "One",
+    "s_4": "Two",
+    "s_5": "Three",
+    "s_6": "Four",
+    "s_7": "Five",
+    "s_8": "Six",
+    "s_9": "January",
+    "s_10": "February",
+    "s_11": "March",
+    "s_12": "April",
+    "s_13": "May",
+    "s_14": "June",
+    "s_15": "July",
+    "s_16": "August",
+    "s_17": "September",
+    "s_18": "October",
+    "s_19": "November",
+    "s_20": "December",
+    "zh_21": "Today",
+    "t_22": "Year {{p0}} {{p1}}"
+  },
+  "navigationContract": {
+    "s_1": "linkType: page (in-site view switch) | url (external link) | anchor (anchor); linkTarget: _self (current page) | _blank (new window)",
+    "s_2": "linkType: page (in-site view switch) | url (external link) | anchor (anchor) | pane (content panel) | modal (popup) | none; href: page=view id / url=full URL / anchor=element id; newTab: open in a new window when url",
+    "s_3": "For pure navigation, prefer setting the declarative link/href field (publish/preview emits an <a> directly), no need to bind events;",
+    "s_4": "Only bind onClick→navigate/switchView when composite behavior is needed (other actions after navigation / conditions / throttling / data triggers).",
+    "s_5": "When both exist, the declarative link is the single source of truth; the event side is deduplicated by codegen to avoid double triggering between <a href> and addEventListener."
+  },
+  "breadcrumbsData": {
+    "label_1": "Home",
+    "label_2": "Categories",
+    "label_3": "Current Page",
+    "t_4": "Breadcrumb {{p0}}",
+    "t_5": "Breadcrumb {{p0}}"
+  },
+  "customCharts": {
+    "name_1": "Custom Chart",
+    "description_2": "ECharts custom series with fully custom renderItem rendering logic",
+    "name_3": "Click",
+    "name_4": "Update Data",
+    "name_5": "Update Config",
+    "label_6": "ECharts Config",
+    "group_7": "Content"
+  },
+  "CanvasContentOverlays": {
+    "s_1": "The hint text remains after dragging the Component",
+    "t_2": "Drag elements from the Component library on the left to start editing"
+  },
+  "GlobalDataSourceSelect": {
+    "label_1": "Not Bound (use this Component's data)",
+    "s_2": "Not Bound",
+    "t_3": "The referenced data source has been deleted; falling back to this Component's built-in data",
+    "t_4": "Unbind"
+  },
+  "toggleStyle": {
+    "label_1": "Regular",
+    "label_2": "Medium",
+    "label_3": "Semi Bold",
+    "label_4": "Bold"
+  },
+  "structuredFieldCodec": {
+    "s_1": "Unknown",
+    "t_2": "Field type \"{{p0}}\" does not support structured path writes yet",
+    "t_3": "The current value of field \"{{p0}}\" is not a parsable structure ({{p1}} cannot be read) —",
+    "t_4": "Please use component_config_set whole-key overwrite instead, or first organize it into a parsable structure in the editor"
+  },
+  "CadTools": {
+    "s_1": "CAD Select",
+    "s_2": "CAD Pan",
+    "s_3": "Draw Line",
+    "s_4": "Draw Circle"
+  },
+  "generic": {
+    "s_1": "Text",
+    "s_2": "Image",
+    "s_3": "Shape"
+  },
+  "BuiltinTools": {
+    "s_1": "Pan",
+    "s_2": "Scale",
+    "s_3": "Selection"
+  },
+  "HeatmapMapRenderer": {
+    "t_1": "Please configure heatmap data",
+    "t_2": "Supports dynamic binding via a data source",
+    "t_3": "Heatmap loading..."
+  },
+  "segmentedStyle": {
+    "label_1": "Option One",
+    "label_2": "Option Two",
+    "label_3": "Option Three"
+  },
+  "iconStyle": {
+    "label_1": "Overview",
+    "label_2": "Analytics",
+    "label_3": "Settings"
+  },
+  "datePickerPopup": {
+    "s_1": "Year",
+    "s_2": "Month",
+    "s_3": "Day",
+    "s_4": "One",
+    "s_5": "Two",
+    "s_6": "Three",
+    "s_7": "Four",
+    "s_8": "Five",
+    "s_9": "Six"
+  },
+  "MeasureTool": {
+    "t_1": "Distance: {{p0}}  Angle: {{p1}}°  ΔX: {{p2}}  ΔY: {{p3}}",
+    "t_2": "Angle: {{p0}}°",
+    "t_3": "Area: {{p0}}  Perimeter: {{p1}}"
+  },
+  "core": {
+    "t_1": "Container size is zero ({{p0}}x{{p1}}), cannot initialize the CAD viewer",
+    "t_2": "Invalid entityId: {{p0}}",
+    "t_3": "Engine not initialized (cannot {{p0}})"
+  },
+  "breakpoint": {
+    "desktop": "Desktop",
+    "tablet": "Tablet",
+    "mobile": "Mobile"
   }
 }

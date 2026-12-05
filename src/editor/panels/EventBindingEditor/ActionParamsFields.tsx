@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import { NavigateToSceneParamsEditor } from "../NavigateToSceneParamsEditor";
@@ -12,13 +13,13 @@ export function ActionParamsFields({ form }: { form: EventBindingForm }) {
 
   return (
     <Box>
-      <SectionLabel>动作参数</SectionLabel>
+      <SectionLabel>{i18n.t("editor:ActionParamsFields.s_1")}</SectionLabel>
       {targetAction === "navigateToScene" ? (
         <NavigateToSceneParamsEditor params={params} onChange={setParams} />
       ) : targetAction === "navigate" ? (
         <TextField
           size="small"
-          label="URL 地址"
+          label={i18n.t("editor:ActionParamsFields.s_2")}
           value={(params.url as string) ?? ""}
           onChange={(e) => setParams({ ...params, url: e.target.value })}
           placeholder="https://..."
@@ -29,7 +30,7 @@ export function ActionParamsFields({ form }: { form: EventBindingForm }) {
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           <TextField
             size="small"
-            label="属性名"
+            label={i18n.t("editor:ActionParamsFields.s_3")}
             value={(params.property as string) ?? ""}
             onChange={(e) => setParams({ ...params, property: e.target.value })}
             fullWidth
@@ -37,7 +38,7 @@ export function ActionParamsFields({ form }: { form: EventBindingForm }) {
           />
           <TextField
             size="small"
-            label="值"
+            label={i18n.t("editor:ActionParamsFields.s_4")}
             value={(params.value as string) ?? ""}
             onChange={(e) => setParams({ ...params, value: e.target.value })}
             fullWidth

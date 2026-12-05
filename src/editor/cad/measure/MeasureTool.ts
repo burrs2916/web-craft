@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import * as THREE from 'three';
 
 export type MeasureMode = 'distance' | 'area' | 'angle' | 'coordinate';
@@ -152,7 +153,7 @@ export class MeasureTool {
         return {
           mode: 'distance',
           value: dist,
-          formatted: `距离: ${dist.toFixed(4)}  角度: ${angle.toFixed(2)}°  ΔX: ${dx.toFixed(4)}  ΔY: ${dy.toFixed(4)}`,
+          formatted: i18n.t(`editor:MeasureTool.t_1`, { p0: dist.toFixed(4), p1: angle.toFixed(2), p2: dx.toFixed(4), p3: dy.toFixed(4) }),
           points: [a, b],
         };
       }
@@ -167,7 +168,7 @@ export class MeasureTool {
         return {
           mode: 'angle',
           value: angle,
-          formatted: `角度: ${angle.toFixed(4)}°`,
+          formatted: i18n.t(`editor:MeasureTool.t_2`, { p0: angle.toFixed(4) }),
           points: [p1, vertex, p3],
         };
       }
@@ -191,7 +192,7 @@ export class MeasureTool {
         return {
           mode: 'area',
           value: area,
-          formatted: `面积: ${area.toFixed(4)}  周长: ${perimeter.toFixed(4)}`,
+          formatted: i18n.t(`editor:MeasureTool.t_3`, { p0: area.toFixed(4), p1: perimeter.toFixed(4) }),
           points: [...points],
         };
       }

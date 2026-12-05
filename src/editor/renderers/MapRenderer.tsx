@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import PublicIcon from "@mui/icons-material/Public";
@@ -9,10 +10,10 @@ export function MapRenderer({ config }: ComponentRendererProps) {
 
   const mapLabel =
     mapType === "3d"
-      ? "3D 地图（请使用 globe-map 组件）"
+      ? i18n.t("editor:MapRenderer.s_1")
       : mapType === "cad"
-        ? "CAD 图纸（请使用 cad-map 组件）"
-        : "瓦片地图（请使用 tile-map 组件）";
+        ? i18n.t("editor:MapRenderer.s_2")
+        : i18n.t("editor:MapRenderer.s_3");
 
   return (
     <Box
@@ -48,10 +49,10 @@ export function MapRenderer({ config }: ComponentRendererProps) {
         {mapLabel}
       </Typography>
       <Typography variant="caption" sx={{ color: "rgba(255,152,0,0.5)" }}>
-        此组件已废弃，请使用专用地图组件
+        {i18n.t(`editor:MapRenderer.t_4`)}
       </Typography>
       <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.3)" }}>
-        缩放: {zoom}x
+        {i18n.t(`editor:MapRenderer.t_5`, { p0: zoom })}
       </Typography>
     </Box>
   );

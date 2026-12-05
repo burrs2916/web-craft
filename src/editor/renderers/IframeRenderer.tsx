@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useMemo, useState, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -27,7 +28,7 @@ import { readAuthEnabled } from "../data/authMode";
  *    两端行为一致，加载失败由浏览器自身渲染错误页。
  */
 export function IframeRenderer({ config, mode }: ComponentRendererProps) {
-  const s = resolveMediaStyle(config, { emptyText: "未设置嵌入地址" });
+  const s = resolveMediaStyle(config, { emptyText: i18n.t("editor:IframeRenderer.emptyText_1") });
   const isEdit = mode !== "preview";
 
   // ── 数据源（与发布端同源：全局数据源覆盖 → 统一取数骨架） ──
@@ -87,7 +88,7 @@ export function IframeRenderer({ config, mode }: ComponentRendererProps) {
       : String(config.referrerPolicy ?? "") === "origin"
         ? "origin"
         : "no-referrer-when-downgrade";
-  const title = String(config.title ?? "").trim() || "嵌入式内容";
+  const title = String(config.title ?? "").trim() || i18n.t("editor:IframeRenderer.s_2");
   const ariaLabel = String(config.ariaLabel ?? "").trim() || title;
   const link = String(config.link ?? "").trim();
   const target = String(config.linkTarget ?? "_self") === "_blank" ? "_blank" : "_self";
@@ -241,7 +242,7 @@ export function IframeRenderer({ config, mode }: ComponentRendererProps) {
             <Box
               role="status"
               aria-live="polite"
-              aria-label={timedOut ? "嵌入内容加载超时" : "正在加载嵌入内容"}
+              aria-label={timedOut ? i18n.t("editor:IframeRenderer.s_3") : i18n.t("editor:IframeRenderer.s_4")}
               sx={{
                 position: "absolute",
                 inset: 0,
@@ -257,7 +258,7 @@ export function IframeRenderer({ config, mode }: ComponentRendererProps) {
                 backgroundImage: "repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(0,0,0,0.02) 8px, rgba(0,0,0,0.02) 16px)",
               }}
             >
-              {timedOut ? "加载超时，请检查嵌入地址" : "加载中…"}
+              {timedOut ? i18n.t("editor:IframeRenderer.s_5") : i18n.t("editor:IframeRenderer.s_6")}
             </Box>
           )}
         </Box>
@@ -322,7 +323,7 @@ export function IframeRenderer({ config, mode }: ComponentRendererProps) {
         "@media print": { display: "flex !important" },
       }}
     >
-      <Box sx={{ mb: 1, fontWeight: 500, color: "#333" }}>该嵌入内容在打印预览中不可用</Box>
+      <Box sx={{ mb: 1, fontWeight: 500, color: "#333" }}>{i18n.t("editor:IframeRenderer.s_7")}</Box>
       <Box component="a" href={src} sx={{ color: "#1976d2", wordBreak: "break-all", textDecoration: "none" }}>
         {src}
       </Box>

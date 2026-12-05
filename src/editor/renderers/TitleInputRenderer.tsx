@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -9,7 +10,7 @@ export function TitleInputRenderer({
   onConfigChange,
   onInteractionLockChange,
 }: ComponentRendererProps) {
-  const content = (config.content as string) || "标题";
+  const content = (config.content as string) || i18n.t("editor:TitleInputRenderer.s_1");
   const fontSize = (config.fontSize as number) || 18;
   const fontFamily = (config.fontFamily as string) || "inherit";
   const fontWeight = (config.fontWeight as string) || "normal";
@@ -50,7 +51,7 @@ export function TitleInputRenderer({
   const handleBlur = useCallback(() => {
     setFocused(false);
     onInteractionLockChange?.(false);
-    const trimmed = draft.trim() || "标题";
+    const trimmed = draft.trim() || i18n.t("editor:TitleInputRenderer.s_2");
     if (trimmed !== content) {
       onConfigChange?.("content", trimmed);
     }

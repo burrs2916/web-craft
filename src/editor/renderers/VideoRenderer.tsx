@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -28,7 +29,7 @@ import { readAuthEnabled } from "../data/authMode";
  * 2. 原生控件（`controls`）在编辑区同样渲染，保证编辑区看到的控件布局与发布一致。
  */
 export function VideoRenderer({ config, mode }: ComponentRendererProps) {
-  const s = resolveMediaStyle(config, { fit: "contain", bgColor: "#000000", emptyText: "暂无视频" });
+  const s = resolveMediaStyle(config, { fit: "contain", bgColor: "#000000", emptyText: i18n.t("editor:VideoRenderer.emptyText_1") });
   const isEdit = mode !== "preview";
 
   // ── 数据源（与发布端同源：全局数据源覆盖 → 统一取数骨架） ──

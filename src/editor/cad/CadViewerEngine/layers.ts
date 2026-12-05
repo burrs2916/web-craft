@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { invoke } from '@tauri-apps/api/core';
 import { logger } from '../../../utils/logger';
 import type { CadLayer } from '../types';
@@ -34,7 +35,7 @@ export const layerMethods = {
   async updateLayerProps(this: CadViewerEngine, layerName: string, props: LayerPropsPatch): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update layer props');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化图层属性');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_1"));
     if (props.color !== undefined) f._renderer!.setLayerColor(layerName, props.color);
     if (props.visible !== undefined) f._renderer!.setLayerVisible(layerName, props.visible);
     if (props.locked !== undefined) f._renderer!.setLayerLocked(layerName, props.locked);
@@ -62,7 +63,7 @@ export const layerMethods = {
   async createLayer(this: CadViewerEngine, layerName: string, color?: number): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('create layer');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化新建图层');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_2"));
     await invoke('create_cadbin_layer', {
       libraryId: f._libraryId,
       layerName,
@@ -74,7 +75,7 @@ export const layerMethods = {
   async deleteLayer(this: CadViewerEngine, layerName: string, deleteEntities: boolean = false): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('delete layer');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化删除图层');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_3"));
     await invoke('delete_cadbin_layer', {
       libraryId: f._libraryId,
       layerName,
@@ -87,7 +88,7 @@ export const layerMethods = {
   async renameLayer(this: CadViewerEngine, oldName: string, newName: string): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('rename layer');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化重命名图层');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_4"));
     if (oldName === newName) return;
     await invoke('rename_cadbin_layer', {
       libraryId: f._libraryId,
@@ -101,7 +102,7 @@ export const layerMethods = {
   async updateLayerPropsOnly(this: CadViewerEngine, layerName: string, props: LayerPropsPatch): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('update layer props only');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化图层属性');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_5"));
 
     const existing = f._pendingLayerProps.get(layerName);
     if (existing) {
@@ -126,7 +127,7 @@ export const layerMethods = {
   async batchUpdateLayerProps(this: CadViewerEngine, updates: Array<{ layerName: string; props: LayerPropsPatch }>): Promise<void> {
     const f = this as unknown as CadViewerEngineInternal;
     f._assertInitialized('batch update layer props');
-    if (!f._libraryId) throw new Error('当前文档不是从 map library 打开的，无法持久化图层属性');
+    if (!f._libraryId) throw new Error(i18n.t("editor:layers.s_6"));
 
     for (const { layerName, props } of updates) {
       const existing = f._pendingLayerProps.get(layerName);

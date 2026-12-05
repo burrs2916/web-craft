@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -163,7 +164,7 @@ export function SkeletonRenderer({ config, mode, onConfigChange }: ComponentRend
     <Box
       role="progressbar"
       aria-busy="true"
-      aria-label="内容加载中"
+      aria-label={i18n.t("editor:SkeletonRenderer.s_1")}
       sx={{
         width: "100%",
         height: "100%",

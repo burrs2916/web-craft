@@ -108,7 +108,7 @@ export function useTreeLazyLoad({
 
   /* 取数走**覆盖后**的配置（与发布端 codegen 同口径）：
      绑定了全局数据源时数据完全由源接管 —— 此前这里传裸 config，静态源绑定后
-     编辑区仍渲染组件自带 data（"选了数据源纹丝不动"，与 form 家族同根因）。
+     编辑区仍渲染组件自带 data（i18n.t("editor:useTreeLazyLoad.s_1")，与 form 家族同根因）。
      ⚠️ deps 刻意不含 effective：它是 config+boundSource 的派生对象、每次渲染新标识，
      进 deps 会让 origin 每帧重算 → setNodes(origin) 每帧重置 → 懒合并的子层被冲掉。
      boundSource 是 store 对象，编辑数据源时标识变化 → 自然重算。 */

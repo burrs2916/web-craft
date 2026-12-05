@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { CadRenderer } from '../CadRenderer';
 import { SceneGraph } from '../cad_runtime/scene_graph';
 import { entityRendererRegistry } from '../cad_runtime/entity_renderers';
@@ -79,7 +80,7 @@ export class CadViewerEngine {
 
     const rect = await this._waitForContainerSize(config.container, 8);
     if (rect.width === 0 || rect.height === 0) {
-      const err = new Error(`容器尺寸为零 (${rect.width}x${rect.height})，无法初始化 CAD 查看器`);
+      const err = new Error(i18n.t(`editor:core.t_1`, { p0: rect.width, p1: rect.height }));
       this._emit('error', { error: err });
       throw err;
     }
@@ -149,14 +150,14 @@ export class CadViewerEngine {
   protected _toNumericEntityId(entityId: string): number {
     const numericId = Number(entityId);
     if (!Number.isFinite(numericId)) {
-      throw new Error(`非法 entityId: ${entityId}`);
+      throw new Error(i18n.t(`editor:core.t_2`, { p0: entityId }));
     }
     return numericId;
   }
 
   protected _assertInitialized(action: string): void {
     if (!this._isInitialized || !this._renderer) {
-      const err = new Error(`引擎未初始化 (cannot ${action})`);
+      const err = new Error(i18n.t(`editor:core.t_3`, { p0: action }));
       logger.error(`CadViewerEngine:${this._id}`, err.message);
       this._emit('error', { error: err });
       throw err;

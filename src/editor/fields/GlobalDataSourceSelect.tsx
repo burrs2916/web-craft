@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -14,7 +15,7 @@ import { useEditorStore } from "../../store/editorStore";
 export function GlobalDataSourceSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const dataSources = useEditorStore((s) => s.dataSources);
   const opts = [
-    { label: "不绑定（使用本组件数据）", value: "" },
+    { label: i18n.t("editor:GlobalDataSourceSelect.label_1"), value: "" },
     ...dataSources.map((d) => ({ label: d.name, value: d.id })),
   ];
   const currentVal = value || "";
@@ -35,7 +36,7 @@ export function GlobalDataSourceSelect({ value, onChange }: { value: string; onC
           <TextField
             {...params}
             size="small"
-            placeholder="不绑定"
+            placeholder={i18n.t("editor:GlobalDataSourceSelect.s_2")}
             sx={{
               '& .MuiInputBase-input': { fontSize: 11.5 },
               '& .MuiOutlinedInput-root': { borderRadius: 0.75 },
@@ -59,10 +60,10 @@ export function GlobalDataSourceSelect({ value, onChange }: { value: string; onC
           }}
         >
           <Typography variant="caption" sx={{ color: "#b25f00", flex: 1, lineHeight: 1.4 }}>
-            引用的数据源已被删除，当前回退到本组件自带数据
+            {i18n.t(`editor:GlobalDataSourceSelect.t_3`)}
           </Typography>
           <Button size="small" color="warning" startIcon={<LinkOffIcon sx={{ fontSize: 14 }} />} onClick={() => onChange("")} sx={{ textTransform: "none", fontSize: 11, flexShrink: 0 }}>
-            解除绑定
+            {i18n.t(`editor:GlobalDataSourceSelect.t_4`)}
           </Button>
         </Box>
       )}

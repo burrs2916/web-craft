@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -122,7 +123,7 @@ export function ContentPanelRenderer({ config, mode }: ComponentRendererProps) {
                 transition: "all 0.15s",
               }}
             >
-              {p.name || "未命名面板"}
+              {p.name || i18n.t("editor:ContentPanelRenderer.s_1")}
             </Box>
           ))}
         </Box>
@@ -132,7 +133,7 @@ export function ContentPanelRenderer({ config, mode }: ComponentRendererProps) {
       {panes.length === 0 ? (
         <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.35)", fontStyle: "italic" }}>
-            未配置面板，请在属性栏「面板列表」中添加
+            {i18n.t(`editor:ContentPanelRenderer.t_2`)}
           </Typography>
         </Box>
       ) : (

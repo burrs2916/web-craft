@@ -269,7 +269,7 @@ export function EditorCanvasPanel() {
                 {BREAKPOINTS.map((bp) => (
                   <Chip
                     key={bp.id}
-                    label={bp.label}
+                    label={i18n.t(`editor:breakpoint.${bp.id}`)}
                     icon={BP_ICONS[bp.id]}
                     size="small"
                     color={activeBreakpoint === bp.id ? "primary" : "default"}
@@ -283,7 +283,7 @@ export function EditorCanvasPanel() {
               {/* 当前画布尺寸（只读，由断点与内容决定） */}
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.5, borderRadius: 1, bgcolor: "action.hover" }}>
                 <Typography variant="caption" sx={{ fontSize: 11.5, color: "text.secondary", flex: 1 }}>
-                  {activeBpConfig ? i18n.t(`editor:EditorCanvasPanel.t_27`, { p0: activeBpConfig.label, p1: activeBpConfig.canvasWidth }) : i18n.t("editor:EditorCanvasPanel.s_28")}
+                  {activeBpConfig ? i18n.t(`editor:EditorCanvasPanel.t_27`, { p0: i18n.t(`editor:breakpoint.${activeBpConfig.id}`), p1: activeBpConfig.canvasWidth }) : i18n.t("editor:EditorCanvasPanel.s_28")}
                 </Typography>
                 <Typography variant="caption" sx={{ fontSize: 12, fontWeight: 700, color: "text.primary", fontVariantNumeric: "tabular-nums" }}>
                   {canvasConfig.width} × {canvasConfig.height}

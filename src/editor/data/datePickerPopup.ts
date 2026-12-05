@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 自绘日期（月历）弹层（口径文件，发布端与编辑区**共用同一函数对象**）
  *
@@ -85,7 +86,7 @@ export function installDatePickerPopup(input: HTMLInputElement, trigger?: HTMLEl
   }
   function render(): void {
     if (!panel || !grid || !label) return;
-    label.textContent = viewY + "年" + (viewM + 1) + "月";
+    label.textContent = viewY + i18n.t("editor:datePickerPopup.s_1") + (viewM + 1) + i18n.t("editor:datePickerPopup.s_2");
     // 只清日期格，保留前 7 个星期表头
     while (grid.childNodes.length > 7) {
       const last = grid.childNodes[grid.childNodes.length - 1] as ChildNode;
@@ -146,7 +147,7 @@ export function installDatePickerPopup(input: HTMLInputElement, trigger?: HTMLEl
     panel.appendChild(head);
     grid = doc.createElement("div");
     grid.style.cssText = "display:flex;flex-wrap:wrap";
-    var wd = ["日", "一", "二", "三", "四", "五", "六"];
+    var wd = [i18n.t("editor:datePickerPopup.s_3"), i18n.t("editor:datePickerPopup.s_4"), i18n.t("editor:datePickerPopup.s_5"), i18n.t("editor:datePickerPopup.s_6"), i18n.t("editor:datePickerPopup.s_7"), i18n.t("editor:datePickerPopup.s_8"), i18n.t("editor:datePickerPopup.s_9")];
     for (var i = 0; i < 7; i++) {
       var w = doc.createElement("div");
       w.textContent = wd[i];

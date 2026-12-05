@@ -22,6 +22,7 @@
  * 满足「未配置时产物与历史逐字相同」。
  */
 
+import i18n from "../../core/i18n";
 import { type CssDecls, clampNum, num, str } from "./cssDecls";
 import { SHAPE_RADIUS } from "./fieldStyle";
 
@@ -56,10 +57,10 @@ export const TOGGLE_FONT_WEIGHT_DEFAULT = 400;
 
 /** 字重选项（面板与产物共用同一张表，避免出现表里没有的值） */
 export const TOGGLE_FONT_WEIGHT_OPTIONS: Array<{ label: string; value: number }> = [
-  { label: "常规", value: 400 },
-  { label: "中等", value: 500 },
-  { label: "半粗", value: 600 },
-  { label: "加粗", value: 700 },
+  { label: i18n.t("editor:toggleStyle.label_1"), value: 400 },
+  { label: i18n.t("editor:toggleStyle.label_2"), value: 500 },
+  { label: i18n.t("editor:toggleStyle.label_3"), value: 600 },
+  { label: i18n.t("editor:toggleStyle.label_4"), value: 700 },
 ];
 
 /**

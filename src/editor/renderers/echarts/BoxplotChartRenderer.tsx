@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -54,7 +55,7 @@ export function BoxplotChartRenderer({ config, width, height }: ComponentRendere
     },
     series: [
       {
-        name: "箱线", type: "boxplot", data,
+        name: i18n.t("editor:BoxplotChartRenderer.name_1"), type: "boxplot", data,
         ...(boxWidthCfg ? { barWidth: boxWidthCfg } : {}),
         ...(boxMaxWidthCfg != null && boxMaxWidthCfg !== "" && Number(boxMaxWidthCfg) > 0 ? { barMaxWidth: Number(boxMaxWidthCfg) } : {}),
         itemStyle: {
@@ -64,7 +65,7 @@ export function BoxplotChartRenderer({ config, width, height }: ComponentRendere
         },
       },
       ...(outliers.length > 0 ? [{
-        name: "异常值", type: "scatter", data: outliers,
+        name: i18n.t("editor:BoxplotChartRenderer.name_2"), type: "scatter", data: outliers,
         symbol: outlierSymbol,
         symbolSize: outlierSizeCfg != null ? outlierSizeCfg : Math.max(4, Math.round(8 * scale)),
         itemStyle: { color: outlierColor, ...(isDark ? { shadowColor: outlierColor, shadowBlur: 6 } : {}) },

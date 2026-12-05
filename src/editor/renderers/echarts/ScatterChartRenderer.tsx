@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ReactEChartsCore from "echarts-for-react/lib/core";
@@ -99,7 +100,7 @@ export function ScatterChartRenderer({ config, width, height }: ComponentRendere
   const xAxisData = Array.isArray(config.xAxisData) ? (config.xAxisData as unknown[]) : undefined;
 
   // ── 符号（散点图的视觉主体）──
-  const seriesName = (config.seriesName as string) || "散点";
+  const seriesName = (config.seriesName as string) || i18n.t("editor:ScatterChartRenderer.s_1");
   const symbolType = (config.symbolType as string) || "circle";
   const symbolSize = (config.symbolSize as number) ?? 10;
   const itemColor = (config.itemColor as string) || "";
@@ -195,12 +196,12 @@ export function ScatterChartRenderer({ config, width, height }: ComponentRendere
     : !isApi
       ? null
       : loading
-        ? { label: "数据加载中…", color: "rgba(33,150,243,0.92)" }
+        ? { label: i18n.t("editor:ScatterChartRenderer.label_2"), color: "rgba(33,150,243,0.92)" }
         : error
-          ? { label: `接口错误：${error}`, color: "rgba(211,47,47,0.92)" }
+          ? { label: i18n.t(`editor:ScatterChartRenderer.t_3`, { p0: error }), color: "rgba(211,47,47,0.92)" }
           : blocked
-            ? { label: "静态模式：接口已停用", color: "rgba(237,108,2,0.92)" }
-            : { label: "✓ 接口数据已接入", color: "rgba(46,160,67,0.92)" };
+            ? { label: i18n.t("editor:ScatterChartRenderer.label_4"), color: "rgba(237,108,2,0.92)" }
+            : { label: i18n.t("editor:ScatterChartRenderer.label_5"), color: "rgba(46,160,67,0.92)" };
 
   return (
     <Box sx={{ ...CHART_BOX_SX, position: "relative" }}>

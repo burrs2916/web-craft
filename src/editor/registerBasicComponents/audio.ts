@@ -30,7 +30,7 @@ export function registerAudio(): void {
       muted: false,
       loop: false,
       preload: "metadata",
-      emptyText: "未设置音频",
+      emptyText: i18n.t("editor:audio.emptyText_1"),
       bgColor: "rgba(255,255,255,0.06)",
       textColor: "#E5E7EB",
       subtitleColor: "rgba(229,231,235,0.6)",
@@ -79,7 +79,7 @@ export function registerAudio(): void {
       ] },
       { key: "emptyText", label: i18n.t("editor:audio.label_空态提示_9"), type: "text", group: i18n.t("editor:audio.group_内容_53"), help: i18n.t("editor:audio.help_未设置音频源时显示_81") },
       // ─── 链接（cardLink 四键契约，与 card / link-button / container 逐字同词汇）───
-      ...cardLinkFieldsWithGroup("链接"),
+      ...cardLinkFieldsWithGroup(i18n.t("editor:audio.s_2")),
       // ─── 数据源（接口动态取音频，与图片/视频同构） ───
       ...dataSourceSchemaFieldsNoStatic,
       { key: "apiSrcField", label: i18n.t("editor:audio.label_音频地址字段_10"), type: "text", group: i18n.t("editor:audio.group_数据源_54"), placeholder: i18n.t("editor:audio.placeholder_如_data_audio_44"),

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import NavigateNextIcon from "@mui/icons-material/NavigateNext";
@@ -13,9 +14,9 @@ import {
 } from "../data/breadcrumbsData";
 
 const DEFAULT_ITEMS: BreadcrumbItem[] = [
-  { label: "首页", href: "", icon: "material:home" },
-  { label: "分类", href: "", icon: "material:folder" },
-  { label: "当前页", href: "", icon: "material:article" },
+  { label: i18n.t("editor:BreadcrumbRenderer.label_1"), href: "", icon: "material:home" },
+  { label: i18n.t("editor:BreadcrumbRenderer.label_2"), href: "", icon: "material:folder" },
+  { label: i18n.t("editor:BreadcrumbRenderer.label_3"), href: "", icon: "material:article" },
 ];
 
 export function BreadcrumbRenderer({ config }: ComponentRendererProps) {
@@ -139,7 +140,7 @@ export function BreadcrumbRenderer({ config }: ComponentRendererProps) {
       component="span"
       sx={{ color: iconColor, fontSize: `${fontSize}px`, fontStyle: "italic" }}
     >
-      接口暂无数据
+      {i18n.t(`editor:BreadcrumbRenderer.t_4`)}
     </Typography>
   );
 

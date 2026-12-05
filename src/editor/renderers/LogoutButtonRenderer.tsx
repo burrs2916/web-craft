@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
@@ -78,7 +79,7 @@ export function LogoutButtonRenderer({ config, mode }: ComponentRendererProps) {
         } catch (apiErr) {
           // API 失败不阻断退出流程，但提示用户
           console.warn("[Logout] API error:", apiErr);
-          setErrorMsg("退出接口调用失败，本地登录状态已清除");
+          setErrorMsg(i18n.t("editor:LogoutButtonRenderer.s_1"));
         }
       }
 
@@ -190,7 +191,7 @@ export function LogoutButtonRenderer({ config, mode }: ComponentRendererProps) {
             size="small"
             sx={{ textTransform: "none", borderRadius: 2 }}
           >
-            取消
+            {i18n.t(`editor:LogoutButtonRenderer.t_2`)}
           </Button>
           <Button
             onClick={() => {
@@ -202,7 +203,7 @@ export function LogoutButtonRenderer({ config, mode }: ComponentRendererProps) {
             size="small"
             sx={{ textTransform: "none", borderRadius: 2 }}
           >
-            确认退出
+            {i18n.t(`editor:LogoutButtonRenderer.t_3`)}
           </Button>
         </DialogActions>
       </Dialog>

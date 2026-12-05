@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { useRef, useEffect, useCallback, useState } from "react";
@@ -218,12 +219,12 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
     // 构建 SQL 查询
     const timeCol = dbTimeColumn || dbColumn;
     const sql = `SELECT \`${timeCol}\`, \`${dbColumn}\` FROM \`${dbTable}\` ORDER BY \`${timeCol}\` DESC LIMIT ${dbLimit}`;
-    console.log('[LineChartRenderer] 批量查询 SQL:', sql);
+    console.log(i18n.t("editor:LineChartRenderer.s_1"), sql);
 
     databaseApi.executeQuery(dbConfig, sql)
       .then((result) => {
         if (cancelled) return;
-        console.log('[LineChartRenderer] 查询结果:', result.success, 'rows:', result.rows?.length ?? 0);
+        console.log(i18n.t("editor:LineChartRenderer.s_2"), result.success, 'rows:', result.rows?.length ?? 0);
         if (!result.success || !result.rows || result.rows.length === 0) return;
         // 反转（DESC → ASC，最旧在前）
         const rows = [...result.rows].reverse();
@@ -235,11 +236,11 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
           const v = row[dbColumn];
           return typeof v === "number" ? v : parseFloat(String(v)) || 0;
         });
-        console.log('[LineChartRenderer] 解析数据:', times.length, '条, 首条:', { time: times[0], value: values[0] });
+        console.log(i18n.t("editor:LineChartRenderer.s_3"), times.length, i18n.t("editor:LineChartRenderer.s_4"), { time: times[0], value: values[0] });
         if (!cancelled) setDbQueryResult({ times, values });
       })
       .catch((err) => {
-        console.warn("[LineChartRenderer] 数据库查询失败:", err);
+        console.warn(i18n.t("editor:LineChartRenderer.s_5"), err);
         if (!cancelled) setDbQueryResult(null);
       });
 

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 分段控制器（form-segmented）的**唯一取值口径** —— 编辑区 `SegmentedRenderer` 与
  * 发布端 `codegen/components/segmented.ts` 共用。
@@ -20,9 +21,9 @@ export interface SegOptionItem {
 
 /** 内置示例段（面板留空时兜底，保证拖进来即可见效果） */
 export const SEGMENTED_DEFAULT_ITEMS: SegOptionItem[] = [
-  { label: "选项一", value: "opt1", icon: "" },
-  { label: "选项二", value: "opt2", icon: "" },
-  { label: "选项三", value: "opt3", icon: "" },
+  { label: i18n.t("editor:segmentedStyle.label_1"), value: "opt1", icon: "" },
+  { label: i18n.t("editor:segmentedStyle.label_2"), value: "opt2", icon: "" },
+  { label: i18n.t("editor:segmentedStyle.label_3"), value: "opt3", icon: "" },
 ];
 
 /** 尺寸档位 → 段高 / 段内边距（与注册表 `size` 选项一一对应，勿另写一份） */

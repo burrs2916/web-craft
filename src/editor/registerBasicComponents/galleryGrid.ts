@@ -42,9 +42,9 @@ export function registerGalleryGrid(): void {
       titleColor: "",
       leadColor: "",
       items: [
-        { source: "", caption: "山间晨雾", link: "", linkTarget: "_self" },
-        { source: "", caption: "海岸线", link: "", linkTarget: "_self" },
-        { source: "", caption: "城市夜景", link: "", linkTarget: "_self" },
+        { source: "", caption: i18n.t("editor:galleryGrid.caption_1"), link: "", linkTarget: "_self" },
+        { source: "", caption: i18n.t("editor:galleryGrid.caption_2"), link: "", linkTarget: "_self" },
+        { source: "", caption: i18n.t("editor:galleryGrid.caption_3"), link: "", linkTarget: "_self" },
       ],
       bgKind: "color",
       bgColor: "",

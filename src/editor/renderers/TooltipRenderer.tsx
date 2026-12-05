@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -35,7 +36,7 @@ export function TooltipRenderer({ config, mode }: ComponentRendererProps) {
   const isThumb = config._thumbnail === true;
   const [visible, setVisible] = useState(false);
 
-  const text = (config.text as string) ?? "提示文字";
+  const text = (config.text as string) ?? i18n.t("editor:TooltipRenderer.s_1");
   const placement = (config.placement as string) ?? "top"; // top/bottom/left/right
   const trigger = (config.trigger as string) ?? "hover"; // hover/click
   const showArrow = (config.showArrow as boolean) ?? true;
@@ -47,7 +48,7 @@ export function TooltipRenderer({ config, mode }: ComponentRendererProps) {
   const maxWidth = (config.maxWidth as number) ?? 200;
 
   const triggerStyle = (config.triggerStyle as string) ?? "icon-text"; // icon-text/icon/text
-  const triggerText = (config.triggerText as string) ?? "悬停查看";
+  const triggerText = (config.triggerText as string) ?? i18n.t("editor:TooltipRenderer.s_2");
   const triggerColor = (config.triggerColor as string) || "rgba(255,255,255,0.7)";
   const iconColor = (config.iconColor as string) || triggerColor;
   const triggerIconSize = isThumb ? 14 : ((config.triggerIconSize as number) ?? 16);

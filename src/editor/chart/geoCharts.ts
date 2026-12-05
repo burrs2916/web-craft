@@ -20,7 +20,7 @@ export function registerGeoCharts(): void {
       // 通用显示类开关默认全开（CHART_COMMON_DEFAULTS，与柱状图定稿口径一致）：
       // 两端都是「显式 false 才关」，默认值写清 = 新实例所见即所得。
       ...CHART_COMMON_DEFAULTS,
-      categories: ["北京", "上海", "广东", "四川", "浙江"],
+      categories: [i18n.t("editor:geoCharts.s_1"), i18n.t("editor:geoCharts.s_2"), i18n.t("editor:geoCharts.s_3"), i18n.t("editor:geoCharts.s_4"), i18n.t("editor:geoCharts.s_5")],
       values: [200, 180, 150, 120, 100],
       roam: true,
       visualMapMin: 0,
@@ -53,9 +53,9 @@ export function registerGeoCharts(): void {
       // 不给位置档位（区域标签由 ECharts 按几何中心落点）。键名 showLabel 不变 → 老实例零变化。
       // 标签内容档（同日第二批）：地图数据项 = {name,value}，ECharts 出厂缺省打区域名（SSR 实测）→
       // 第一档沿用区域名 = 原画面；「区域数值 / 区域名 + 数值」是把色阶读数直接写到位图上的常见需求。
-      ...chartLabelFields({ toggleLabel: "常显区域标签", contentLabel: "区域标签内容",
+      ...chartLabelFields({ toggleLabel: i18n.t("editor:geoCharts.toggleLabel_6"), contentLabel: i18n.t("editor:geoCharts.contentLabel_7"),
         contents: CHART_LABEL_CONTENTS.mapRegion,
-        colorLabel: "标签颜色", fontSizeLabel: "标签字号" }),
+        colorLabel: i18n.t("editor:geoCharts.colorLabel_8"), fontSizeLabel: i18n.t("editor:geoCharts.fontSizeLabel_9") }),
       { key: "roam", label: i18n.t("editor:geoCharts.label_可漫游_缩放平移_11"), type: "toggle", group: i18n.t("editor:geoCharts.group_交互_100") },
       ...chartCommonFields({ cartesian: false }),
     ],
@@ -132,7 +132,7 @@ export function registerGeoCharts(): void {
             const a = Array.isArray(cs[0]) ? (cs[0] as unknown[]) : [];
             const b = Array.isArray(cs[1]) ? (cs[1] as unknown[]) : [];
             return {
-              name: String(o.name ?? `航线${i + 1}`),
+              name: String(o.name ?? i18n.t(`editor:geoCharts.t_10`, { p0: i + 1 })),
               fromLng: Number(a[0] ?? 0) || 0, fromLat: Number(a[1] ?? 0) || 0,
               toLng: Number(b[0] ?? 0) || 0, toLat: Number(b[1] ?? 0) || 0,
             };
@@ -236,7 +236,7 @@ export function registerGeoCharts(): void {
       // 用户只开开关时画面与原来一致；想改读坐标才往下选。
       ...chartLabelFields({ positions: CHART_LABEL_POSITIONS.point, defaultOn: true,
         contents: CHART_LABEL_CONTENTS.namedPoint,
-        toggleLabel: "显示点标签", colorLabel: "标签颜色", fontSizeLabel: "标签字号" }),
+        toggleLabel: i18n.t("editor:geoCharts.toggleLabel_11"), colorLabel: i18n.t("editor:geoCharts.colorLabel_12"), fontSizeLabel: i18n.t("editor:geoCharts.fontSizeLabel_13") }),
       // ─── 坐标系（2026-10-29 柱状图规格基座化）：涟漪散点两轴都是数值轴 → dual-value，
       // 两轴各给量程与标签色（沿用散点图既有键名，两图同一能力同一键）。
       ...chartAxisFields("dual-value"),

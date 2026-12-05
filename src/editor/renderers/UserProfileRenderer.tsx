@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect } from "react";
 import Box from "@mui/material/Box";
 import Avatar from "@mui/material/Avatar";
@@ -56,7 +57,7 @@ export function UserProfileRenderer({ config, mode }: ComponentRendererProps) {
   const textColor = (config.textColor as string) || "#333333";
   const avatarBgColor = (config.avatarBgColor as string) || "#1976d2";
   const layout = (config.layout as string) || "horizontal";
-  const placeholderName = (config.placeholderName as string) || "未登录";
+  const placeholderName = (config.placeholderName as string) || i18n.t("editor:UserProfileRenderer.s_1");
 
   const getNested = (obj: unknown, path: string): unknown => {
     if (!obj || !path) return undefined;
@@ -77,7 +78,7 @@ export function UserProfileRenderer({ config, mode }: ComponentRendererProps) {
   if (useDynamic && isEdit) {
     const avatarCount = userDisplayConfig.filter((c) => c.displayType === "avatar").length;
     if (avatarCount > 1) {
-      console.warn(`[UserProfile] 检测到 ${avatarCount} 条 displayType=avatar 配置，仅第一条生效`);
+      console.warn(i18n.t(`editor:UserProfileRenderer.t_2`, { p0: avatarCount }));
     }
   }
 

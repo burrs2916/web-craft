@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Box from "@mui/material/Box";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -128,7 +129,7 @@ export function FormNumberRenderer({ config, mode, width, height }: ComponentRen
         }}
       >
         {placement === "both" && (
-          <Box component="button" type="button" aria-label="减少" disabled={decDisabled}
+          <Box component="button" type="button" aria-label={i18n.t("editor:FormNumberRenderer.s_1")} disabled={decDisabled}
             onPointerDown={startHold(-1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
             onKeyDown={onKeyStep(-1)} sx={btnSx}>
             {icon(FN_MINUS_PATH)}
@@ -171,7 +172,7 @@ export function FormNumberRenderer({ config, mode, width, height }: ComponentRen
         />
 
         {placement === "both" ? (
-          <Box component="button" type="button" aria-label="增加" disabled={incDisabled}
+          <Box component="button" type="button" aria-label={i18n.t("editor:FormNumberRenderer.s_2")} disabled={incDisabled}
             onPointerDown={startHold(1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
             onKeyDown={onKeyStep(1)} sx={btnSx}>
             {icon(FN_PLUS_PATH)}
@@ -188,7 +189,7 @@ export function FormNumberRenderer({ config, mode, width, height }: ComponentRen
             <Box
               component="button"
               type="button"
-              aria-label="增加"
+              aria-label={i18n.t("editor:FormNumberRenderer.s_3")}
               disabled={incDisabled}
               onPointerDown={startHold(1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
               onKeyDown={onKeyStep(1)}
@@ -199,7 +200,7 @@ export function FormNumberRenderer({ config, mode, width, height }: ComponentRen
             <Box
               component="button"
               type="button"
-              aria-label="减少"
+              aria-label={i18n.t("editor:FormNumberRenderer.s_4")}
               disabled={decDisabled}
               onPointerDown={startHold(-1)} onPointerUp={stopHold} onPointerLeave={stopHold} onPointerCancel={stopHold}
               onKeyDown={onKeyStep(-1)}

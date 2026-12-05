@@ -2,6 +2,7 @@
  * 表格模型与行操作：表头、筛选、排序、分页、选择、取值与格式化。
  * 从 tableData.ts 迁出，仅做代码搬迁。
  */
+import i18n from "../../../core/i18n";
 import { headersToColumnDefs, inferColumnDefs, parseColumnDefs, visibleColumnDefs } from './columns';
 import type { ColumnDef } from './columns';
 
@@ -56,9 +57,9 @@ export function filterTableRows(
       if (raw == null) return false;
       if (col.type === "boolean") {
         const on = raw === true || raw === "true" || raw === 1;
-        if (k === "true" || k === "是") return on;
-        if (k === "false" || k === "否") return !on;
-        return (on ? "是" : "否").toLowerCase().includes(k);
+        if (k === "true" || k === i18n.t("editor:rows.s_1")) return on;
+        if (k === "false" || k === i18n.t("editor:rows.s_2")) return !on;
+        return (on ? i18n.t("editor:rows.s_3") : i18n.t("editor:rows.s_4")).toLowerCase().includes(k);
       }
       if (col.type === "number") {
         const n = Number(raw);
@@ -192,7 +193,7 @@ export function formatCellDisplay(row: TableRow, col: ColumnDef): string {
   const raw = row[col.field];
   if (raw == null) return "";
   if (col.type === "boolean") {
-    return raw === true || raw === "true" || raw === 1 ? "是" : "否";
+    return raw === true || raw === "true" || raw === 1 ? i18n.t("editor:rows.s_5") : i18n.t("editor:rows.s_6");
   }
   const fmt = col.format != null ? String(col.format).trim() : "";
   if (fmt && col.type === "date") {
@@ -380,7 +381,7 @@ export function normalizeTablePayload(data: unknown): TableModel | null {
     const entries = Object.entries(obj).filter(([, v]) => typeof v !== "object" || v === null);
     if (entries.length > 0) {
       return {
-        headers: ["字段", "值"],
+        headers: [i18n.t("editor:rows.s_7"), i18n.t("editor:rows.s_8")],
         rows: entries.map(([k, v]) => [k, String(v ?? "")]),
       };
     }

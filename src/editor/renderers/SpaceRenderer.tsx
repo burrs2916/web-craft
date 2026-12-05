@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import type { ComponentRendererProps } from "../../types/editor";
@@ -37,7 +38,7 @@ export function SpaceRenderer({ config, mode }: ComponentRendererProps) {
 
   // 占位提示
   const showPlaceholder = (config.showPlaceholder as boolean) ?? false;
-  const placeholderText = (config.placeholderText as string) || "间距";
+  const placeholderText = (config.placeholderText as string) || i18n.t("editor:SpaceRenderer.s_1");
   const placeholderColor = (config.placeholderColor as string) || "rgba(255,255,255,0.3)";
   const placeholderFontSize = (config.placeholderFontSize as number) ?? 12;
   const placeholderBgColor = (config.placeholderBgColor as string) || "rgba(255,255,255,0.08)";

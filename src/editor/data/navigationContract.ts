@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 外部 Agent 可见的「组件能不能点、链接写在哪」——**唯一裁决源**（2026-11-14 黑盒复检）。
  *
@@ -60,15 +61,15 @@ export const CARD_NAV_KEYS = ["link", "linkType", "linkTarget", "sourceUrl"] as 
 export const MENU_NAV_KEYS = ["href", "linkType", "sourceUrl", "newTab"] as const;
 
 export const CARD_NAV_VOCABULARY =
-  "linkType: page(站内视图切换)|url(外链)|anchor(锚点)；linkTarget: _self(当前页)|_blank(新窗口)";
+  i18n.t("editor:navigationContract.s_1");
 
 export const MENU_NAV_VOCABULARY =
-  "linkType: page(站内视图切换)|url(外链)|anchor(锚点)|pane(内容面板)|modal(弹窗)|none；href: page=视图 id / url=完整 URL / anchor=元素 id；newTab: url 时新窗口打开";
+  i18n.t("editor:navigationContract.s_2");
 
 export const NAV_VIA_EVENT_NOTE =
-  "纯跳转优先设声明式 link/href 字段（发布/预览直接出 <a>），无需绑事件；" +
-  "仅在需复合行为（跳转后再做其他动作 / 条件 / 节流 / 数据触发）时才绑 onClick→navigate/switchView。" +
-  "二者并存时声明式 link 为唯一真源，事件侧会被 codegen 去重，避免 <a href> 与 addEventListener 双触发。";
+  i18n.t("editor:navigationContract.s_3") +
+  i18n.t("editor:navigationContract.s_4") +
+  i18n.t("editor:navigationContract.s_5");
 
 const NOT_CLICKABLE: NavigationFacet = { clickable: false };
 

@@ -9,8 +9,8 @@ export function registerDatavBorders(): void {
   const datavBorderMeta = DATAV_BORDER_META;
 
   for (const meta of datavBorderMeta) {
-    const color1Label = meta.idx === 7 ? "主色(光晕+边框+外角)" : meta.idx === 8 ? "主色(静态底边)" : meta.idx === 9 ? "主色(渐变深底)" : "主色";
-    const color2Label = meta.idx === 7 ? "副色(内角)" : meta.idx === 8 ? "副色(流光高亮)" : meta.idx === 9 ? "副色(渐变高光)" : "副色";
+    const color1Label = meta.idx === 7 ? i18n.t("editor:datavBorders.s_1") : meta.idx === 8 ? i18n.t("editor:datavBorders.s_2") : meta.idx === 9 ? i18n.t("editor:datavBorders.s_3") : i18n.t("editor:datavBorders.s_4");
+    const color2Label = meta.idx === 7 ? i18n.t("editor:datavBorders.s_5") : meta.idx === 8 ? i18n.t("editor:datavBorders.s_6") : meta.idx === 9 ? i18n.t("editor:datavBorders.s_7") : i18n.t("editor:datavBorders.s_8");
     const schema: any[] = [
       { key: "color1", label: color1Label, type: "color", group: i18n.t("editor:datavBorders.group_样式_6") },
       { key: "color2", label: color2Label, type: "color", group: i18n.t("editor:datavBorders.group_样式_7") },
@@ -24,8 +24,8 @@ export function registerDatavBorders(): void {
         : []),
       { key: "padding", label: i18n.t("editor:datavBorders.label_内边距_4"), type: "slider", min: 0, max: 60, step: 2, group: i18n.t("editor:datavBorders.group_布局_11") },
     ];
-    if (meta.hasReverse) schema.push({ key: "reverse", label: meta.idx === 8 ? "反转追光方向" : "反转方向", type: "toggle", group: i18n.t("editor:datavBorders.group_布局_12") });
-    if (meta.hasDur) schema.push({ key: "dur", label: meta.idx === 8 ? "流光周期(秒)" : "动画时长(秒)", type: "number", min: 0.5, step: 0.5, group: i18n.t("editor:datavBorders.group_动画_13") });
+    if (meta.hasReverse) schema.push({ key: "reverse", label: meta.idx === 8 ? i18n.t("editor:datavBorders.s_9") : i18n.t("editor:datavBorders.s_10"), type: "toggle", group: i18n.t("editor:datavBorders.group_布局_12") });
+    if (meta.hasDur) schema.push({ key: "dur", label: meta.idx === 8 ? i18n.t("editor:datavBorders.s_11") : i18n.t("editor:datavBorders.s_12"), type: "number", min: 0.5, step: 0.5, group: i18n.t("editor:datavBorders.group_动画_13") });
     schema.push({ key: "borderRadius", label: i18n.t("editor:datavBorders.label_圆角_5"), type: "number", min: 0, max: 40, step: 1, group: i18n.t("editor:datavBorders.group_布局_14") });
 
     componentRegistry.register({

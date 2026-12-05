@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { Fragment } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -35,12 +36,12 @@ export function TargetActionFields({ form }: { form: EventBindingForm }) {
         renderInput={(inputProps) => (
           <TextField
             {...inputProps}
-            label="目标组件"
+            label={i18n.t("editor:TargetActionFields.s_1")}
             required
-            placeholder="搜索组件..."
+            placeholder={i18n.t("editor:TargetActionFields.s_2")}
           />
         )}
-        noOptionsText="无匹配组件"
+        noOptionsText={i18n.t("editor:TargetActionFields.s_3")}
         slotProps={{
           paper: {
             sx: { zIndex: 1500 },
@@ -51,7 +52,7 @@ export function TargetActionFields({ form }: { form: EventBindingForm }) {
       <TextField
         select
         size="small"
-        label="执行动作"
+        label={i18n.t("editor:TargetActionFields.s_4")}
         value={targetAction}
         onChange={(e) => {
           setTargetAction(e.target.value);

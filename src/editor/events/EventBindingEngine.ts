@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { SceneEventDispatcher } from "../events/SceneEventDispatcher";
 import type { EventBinding } from "../../types/editor";
 import type { DataOrchestrator } from "../../datasource/orchestration/DataOrchestrator";
@@ -649,7 +650,7 @@ export class EventBindingEngine {
           ? (params.refreshSourceIds as string[]).filter(Boolean)
           : [];
         if (!url && !refDsId) {
-          recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: "缺少 url 参数" });
+          recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: i18n.t("editor:EventBindingEngine.message_1") });
           break;
         }
         // callApi 的结果（HTTP 状态/网络错误）由下方 fetch 链自行记录，跳过末尾统一记录
@@ -677,7 +678,7 @@ export class EventBindingEngine {
             globalComponents: es.globalComponents,
           });
           if (effectiveSiteMode === "static") {
-            recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "info", message: "callApi skipped: siteMode=static（静态站不发请求，与发布产物同口径）" });
+            recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "info", message: i18n.t("editor:EventBindingEngine.message_2") });
             return;
           }
 
@@ -688,7 +689,7 @@ export class EventBindingEngine {
             const ds = editorStore.useEditorStore.getState().dataSources?.find((d) => d.id === refDsId);
             const resolved = endpointOfDataSource(ds);
             if (!resolved) {
-              recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: "接口定义引用失效（定义不存在或未填地址）" });
+              recordExecution({ kind: "api", componentId: targetComponentId, action: "callApi", status: "error", message: i18n.t("editor:EventBindingEngine.message_3") });
               return;
             }
             reqUrl = resolved.path;

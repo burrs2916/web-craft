@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 /**
  * 面包屑数据映射工具（零依赖纯函数）
  *
@@ -33,9 +34,9 @@ export interface BreadcrumbMapping {
 }
 
 export const DEFAULT_CRUMB_ITEMS: BreadcrumbItem[] = [
-  { label: "首页", href: "", icon: "material:home" },
-  { label: "分类", href: "", icon: "material:folder" },
-  { label: "当前页", href: "", icon: "material:article" },
+  { label: i18n.t("editor:breadcrumbsData.label_1"), href: "", icon: "material:home" },
+  { label: i18n.t("editor:breadcrumbsData.label_2"), href: "", icon: "material:folder" },
+  { label: i18n.t("editor:breadcrumbsData.label_3"), href: "", icon: "material:article" },
 ];
 
 /** 取对象字段，支持点路径 */
@@ -50,11 +51,11 @@ function pick(obj: Record<string, unknown>, path: string): unknown {
 /** 单个原始项 -> 标准 BreadcrumbItem（应用字段映射，带默认别名兜底） */
 function mapItem(item: unknown, mapping: BreadcrumbMapping, index: number): BreadcrumbItem {
   if (item == null || typeof item !== "object") {
-    return { label: `面包屑 ${index + 1}`, href: "" };
+    return { label: i18n.t(`editor:breadcrumbsData.t_4`, { p0: index + 1 }), href: "" };
   }
   const obj = item as Record<string, unknown>;
   const label =
-    pick(obj, mapping.labelField ?? "") ?? obj.label ?? obj.text ?? obj.title ?? obj.name ?? `面包屑 ${index + 1}`;
+    pick(obj, mapping.labelField ?? "") ?? obj.label ?? obj.text ?? obj.title ?? obj.name ?? i18n.t(`editor:breadcrumbsData.t_5`, { p0: index + 1 });
   const href = pick(obj, mapping.hrefField ?? "") ?? obj.href ?? obj.link ?? obj.url ?? obj.path ?? "";
   const icon = pick(obj, mapping.iconField ?? "") ?? obj.icon ?? obj.iconName ?? undefined;
   const newTab = mapping.newTabField ? pick(obj, mapping.newTabField) === true : obj.newTab === true;

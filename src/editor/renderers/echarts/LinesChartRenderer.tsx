@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { echarts, PALETTE, CHART_BOX_SX, calcFontScale, chartFontSizes, calcDevicePixelRatio } from "./echartsCore";
@@ -21,8 +22,8 @@ export function LinesChartRenderer({ config, width, height }: ComponentRendererP
     { coords: [[121.48, 31.22], [113.23, 23.16]] },
   ];
   const pointsData = (config.pointsData as { name: string; value: [number, number] }[]) || [
-    { name: "北京", value: [116.46, 39.92] }, { name: "上海", value: [121.48, 31.22] },
-    { name: "成都", value: [104.06, 30.67] }, { name: "广州", value: [113.23, 23.16] },
+    { name: i18n.t("editor:LinesChartRenderer.name_1"), value: [116.46, 39.92] }, { name: i18n.t("editor:LinesChartRenderer.name_2"), value: [121.48, 31.22] },
+    { name: i18n.t("editor:LinesChartRenderer.name_3"), value: [104.06, 30.67] }, { name: i18n.t("editor:LinesChartRenderer.name_4"), value: [113.23, 23.16] },
   ];
   const effectShow = (config.effectShow as boolean) ?? true;
   // 2026-10-29 航线图专属项（与发布端 echart-lines 分支逐 key 同构，缺省 = 原行为）

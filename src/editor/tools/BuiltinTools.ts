@@ -1,8 +1,9 @@
+import i18n from "../../core/i18n";
 import type { Tool, ToolPointerEvent, ToolKeyEvent, ToolContext } from "./Tool";
 
 export class PanTool implements Tool {
   readonly id = 'pan';
-  readonly name = '平移';
+  readonly name = i18n.t("editor:BuiltinTools.s_1");
   readonly icon = 'PanToolAlt';
   readonly cursor = 'grab' as const;
   readonly shortcut = 'H';
@@ -59,7 +60,7 @@ export class PanTool implements Tool {
 
 export class ZoomTool implements Tool {
   readonly id = 'zoom';
-  readonly name = '缩放';
+  readonly name = i18n.t("editor:BuiltinTools.s_2");
   readonly icon = 'ZoomIn';
   readonly cursor = 'zoom-in' as const;
   readonly shortcut = 'Z';
@@ -95,7 +96,7 @@ export class ZoomTool implements Tool {
 
 export class SelectTool implements Tool {
   readonly id = 'select';
-  readonly name = '选择';
+  readonly name = i18n.t("editor:BuiltinTools.s_3");
   readonly icon = 'NearMe';
   readonly cursor = 'default' as const;
   readonly shortcut = 'V';

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import { useState, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
@@ -40,7 +41,7 @@ export function NavbarRenderer({ config }: ComponentRendererProps) {
   const itemTextAlign = (config.itemTextAlign as string) || "left"; // left | center | right
 
   // —— 菜单数据 ——
-  const rawItems = (config.menuItems as string) || "首页\n产品\n方案\n关于";
+  const rawItems = (config.menuItems as string) || i18n.t("editor:NavbarRenderer.s_1");
   const items = parseMenuItems(rawItems);
   const activeIndex = (config.activeIndex as number) ?? 0;
 
