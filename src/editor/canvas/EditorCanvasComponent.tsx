@@ -620,6 +620,36 @@ export const EditorCanvasComponent = memo(function EditorCanvasComponent({
           <ComponentFrame frameConfig={component.config?.frame as Record<string, unknown> | undefined} componentId={component.id} width={width} height={height} />
         </Box>
 
+        {/* 组件专属代号常驻徽标（编辑态始终可见，卡片正下方）——
+            用户无需悬浮就能看到编号（如 C-01），直接向第三方 AI 描述"C-01 出了什么问题"，
+            AI 用 canvas_ops component_get {id:"C-01"} 精确定位（id/code 双解析）。
+            悬浮浮层仍显示 名称+类型 的完整信息。 */}
+        {!previewMode && component.code && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: "100%",
+              left: 0,
+              // 数据源提示条同样挂在卡片下方（top:100%），有它时把代号徽标再往下让一格
+              mt: dataHint ? 3.5 : 0.5,
+              fontSize: 10,
+              lineHeight: 1.4,
+              fontWeight: 700,
+              fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+              color: "#ffd54f",
+              backgroundColor: "rgba(33,33,33,0.85)",
+              px: 0.5,
+              py: 0.1,
+              borderRadius: 0.5,
+              whiteSpace: "nowrap",
+              pointerEvents: "none",
+              zIndex: 5,
+            }}
+          >
+            {component.code}
+          </Box>
+        )}
+
         {/* 悬浮时显示组件信息（专属代号 + 名称 + 类型）——
             用户悬浮看到编号（如 C-01）后，可直接向第三方 AI 描述"C-01 出了什么问题"，
             AI 用 canvas_ops component_get {id:"C-01"} 精确定位（id/code 双解析）。
