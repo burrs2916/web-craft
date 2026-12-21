@@ -14,4 +14,10 @@ export interface SiteOpsPanelProps {
   remotePath?: string;
   /** 初始选中的 Tab */
   initialTab?: OpsTab;
+  /**
+   * Tab 导航版本号（可选）：窗口复用时宿主每次收到 'site-ops-open' 递增它，
+   * 面板据此强制同步 initialTab —— 菜单恒传同值 tab（如 env）时仅靠
+   * initialTab prop 变化拉不回面板内部已切走的 tab。
+   */
+  tabVersion?: number;
 }

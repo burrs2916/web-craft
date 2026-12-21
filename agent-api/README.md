@@ -294,6 +294,186 @@ curl -s -X POST http://127.0.0.1:18755/canvas-ops \
   -d '{"action":"component_add","args":{"type":"text","name":"标题","transform":{"x":120,"y":80}}}'
 ```
 
+<!-- GEN:component-numbering -->
+### 组件编号速查（类型号 typeNo ↔ 实例号 code）
+
+**类型号 typeNo**：每个组件类型终身固定的纯数字编号（01、02、03 …，锚点表分配、不随注册顺序漂移）。用户在面板/画布上看到「02 号组件」时，用下表把 typeNo 反查成 `type` 字符串再调用；机器可读位置：`component-brief.json` 的 `components[].typeNo`、运行期 `component_catalog` / `component_schema` 回包。
+
+**实例号 code**：场景内每个组件实例的纯数字编号（1、2、3 …，只增不复用、全场景唯一），就是画布上显示的编号。`id` 类入参（component_get/update/remove/config_set、批量 ids、事件 sourceComponentId/targetComponentId、component_add 的 parentId）**既可传实例号也可传完整 id**，二者一一对应；经 `component_list` / `scene_read` 获取，不得编造。
+
+| 类型号 typeNo | type | 名称 | 分类 |
+| --- | --- | --- | --- |
+| 01 | `text` | 文本 | 基础组件 |
+| 02 | `image` | 图片 | 媒体组件 |
+| 03 | `shape` | 形状 | 形状组件 |
+| 04 | `metric` | 指标卡 | 基础组件 |
+| 05 | `progress` | 进度条 | 基础组件 |
+| 06 | `skeleton` | 骨架屏 | 基础组件 |
+| 07 | `spin` | 加载动画 | 基础组件 |
+| 08 | `empty-state` | 空态占位 | 基础组件 |
+| 09 | `video` | 视频 | 媒体组件 |
+| 10 | `audio` | 音频 | 媒体组件 |
+| 11 | `avatar` | 头像 | 基础组件 |
+| 12 | `backtop` | 返回顶部 | 基础组件 |
+| 13 | `tag` | 标签 | 基础组件 |
+| 14 | `switch` | 开关 | 基础组件 |
+| 15 | `badge` | 徽标 | 基础组件 |
+| 16 | `link-button` | 链接按钮 | 基础组件 |
+| 17 | `hero-band` | 主视觉段 | 基础组件 |
+| 18 | `section-band` | 通栏版式段 | 基础组件 |
+| 19 | `feature-cards` | 内容卡网格 | 基础组件 |
+| 20 | `site-footer` | 站点页脚 | 基础组件 |
+| 21 | `stat-band` | 数据统计带 | 基础组件 |
+| 22 | `logo-marquee` | 品牌跑马灯 | 基础组件 |
+| 23 | `testimonial-wall` | 客户证言墙 | 基础组件 |
+| 24 | `article-list-card` | 文章列表卡 | 基础组件 |
+| 25 | `gallery-grid` | 图片画廊网格 | 基础组件 |
+| 26 | `check-list` | 特性清单 | 基础组件 |
+| 27 | `float-button` | 悬浮按钮 | 基础组件 |
+| 28 | `container` | 容器 | 布局组件 |
+| 29 | `grid` | 栅格 | 布局组件 |
+| 30 | `columns` | 分栏 | 布局组件 |
+| 31 | `navbar-horizontal` | 水平导航栏 | 布局组件 |
+| 32 | `sidebar-menu` | 侧边栏菜单 | 布局组件 |
+| 33 | `tabs` | 标签页 | 布局组件 |
+| 34 | `space` | 间距 | 布局组件 |
+| 35 | `card` | 卡片 | 布局组件 |
+| 36 | `content-panel` | 内容面板 | 布局组件 |
+| 37 | `content-modal` | 弹出框 | 布局组件 |
+| 38 | `content-drawer` | 抽屉 | 布局组件 |
+| 39 | `accordion` | 折叠面板 | 布局组件 |
+| 40 | `carousel` | 轮播 | 布局组件 |
+| 41 | `list` | 列表 | 布局组件 |
+| 42 | `steps` | 水平步骤条 | 布局组件 |
+| 43 | `steps-vertical` | 垂直步骤条 | 布局组件 |
+| 44 | `timeline` | 时间线 | 布局组件 |
+| 45 | `breadcrumb` | 面包屑 | 布局组件 |
+| 46 | `page-header` | 页头 | 布局组件 |
+| 47 | `divider` | 水平分割线 | 布局组件 |
+| 48 | `divider-vertical` | 垂直分割线 | 布局组件 |
+| 49 | `alert` | 警告提示 | 布局组件 |
+| 50 | `tooltip` | 文字提示 | 布局组件 |
+| 51 | `form-container` | 表单容器 | 表单组件 |
+| 52 | `form-button` | 按钮 | 表单组件 |
+| 53 | `form-input` | 输入框 | 表单组件 |
+| 54 | `form-textarea` | 文本域 | 表单组件 |
+| 55 | `form-select` | 下拉选择 | 表单组件 |
+| 56 | `form-checkbox` | 复选框 | 表单组件 |
+| 57 | `form-radio` | 单选组 | 表单组件 |
+| 58 | `form-label` | 标签 | 表单组件 |
+| 59 | `form-switch` | 开关 | 表单组件 |
+| 60 | `form-slider` | 滑块 | 表单组件 |
+| 61 | `form-date` | 日期 | 表单组件 |
+| 62 | `form-time` | 时间 | 表单组件 |
+| 63 | `form-file` | 文件上传 | 表单组件 |
+| 64 | `form-number` | 数字步进 | 表单组件 |
+| 65 | `form-segmented` | 分段控制器 | 表单组件 |
+| 66 | `form-rate` | 评分 | 表单组件 |
+| 67 | `form-cascader` | 级联选择 | 表单组件 |
+| 68 | `decoration-rect` | 矩形 | 装饰组件 |
+| 69 | `decoration-circle` | 圆形 | 装饰组件 |
+| 70 | `decoration-line` | 线条 | 装饰组件 |
+| 71 | `decoration-arrow` | 箭头 | 装饰组件 |
+| 72 | `decoration-ellipse` | 椭圆 | 装饰组件 |
+| 73 | `decoration-triangle` | 三角形 | 装饰组件 |
+| 74 | `decoration-polygon` | 多边形 | 装饰组件 |
+| 75 | `decoration-star` | 星形 | 装饰组件 |
+| 76 | `decoration-ring` | 圆环 | 装饰组件 |
+| 77 | `decoration-diamond` | 菱形 | 装饰组件 |
+| 78 | `decoration-cross` | 十字 | 装饰组件 |
+| 79 | `decoration-divider` | 分隔线 | 装饰组件 |
+| 80 | `decoration-wave` | 波浪线 | 装饰组件 |
+| 81 | `decoration-dashed-box` | 虚线框 | 装饰组件 |
+| 82 | `decoration-gradient` | 渐变块 | 装饰组件 |
+| 83 | `decoration-corner` | 角标 | 装饰组件 |
+| 84 | `decoration-dot` | 标记点 | 装饰组件 |
+| 85 | `decoration-grid` | 网格背景 | 装饰组件 |
+| 86 | `decoration-diagonal` | 斜线背景 | 装饰组件 |
+| 87 | `decoration-dots-pattern` | 点阵背景 | 装饰组件 |
+| 88 | `datav-border-1` | 科技感角标边框 | 装饰组件 |
+| 89 | `datav-border-2` | 线段角标边框 | 装饰组件 |
+| 90 | `datav-border-3` | 渐变线段边框 | 装饰组件 |
+| 91 | `datav-border-4` | 流星边框 | 装饰组件 |
+| 92 | `datav-border-5` | 切角边框 | 装饰组件 |
+| 93 | `datav-border-6` | 三角角标边框 | 装饰组件 |
+| 94 | `datav-border-7` | 光晕边框 | 装饰组件 |
+| 95 | `datav-border-8` | 流光边框 | 装饰组件 |
+| 96 | `datav-border-9` | 微光边框 | 装饰组件 |
+| 97 | `datav-border-10` | 钻石角标边框 | 装饰组件 |
+| 98 | `datav-border-11` | 金箔雕花边框 | 装饰组件 |
+| 99 | `datav-border-12` | 扫描边框 | 装饰组件 |
+| 100 | `datav-border-13` | 折线角标边框 | 装饰组件 |
+| 101 | `datav-decoration-1` | 点阵装饰 | 装饰组件 |
+| 102 | `datav-decoration-2` | 扫描线装饰 | 装饰组件 |
+| 103 | `datav-decoration-3` | 闪烁点阵装饰 | 装饰组件 |
+| 104 | `datav-decoration-4` | 渐变边框装饰 | 装饰组件 |
+| 105 | `datav-decoration-5` | 折线装饰 | 装饰组件 |
+| 106 | `datav-decoration-6` | 柱状跳动装饰 | 装饰组件 |
+| 107 | `datav-decoration-7` | 双翼装饰 | 装饰组件 |
+| 108 | `datav-decoration-8` | 缠枝纹饰带 | 装饰组件 |
+| 109 | `datav-decoration-9` | 流光飘带 | 装饰组件 |
+| 110 | `datav-decoration-10` | 雕花边框 | 装饰组件 |
+| 111 | `datav-decoration-11` | 金色卷草花纹边框 | 装饰组件 |
+| 112 | `datav-decoration-12` | 雷达装饰 | 装饰组件 |
+| 113 | `echart-bar` | 柱状图 | 图表组件 |
+| 114 | `echart-line` | 基础折线图 | 图表组件 |
+| 115 | `echart-line-stacked` | 堆叠折线图 | 图表组件 |
+| 116 | `echart-line-polar` | 极坐标折线图 | 图表组件 |
+| 117 | `echart-line-dataset` | 数据集折线图 | 图表组件 |
+| 118 | `echart-line-sparkline` | 迷你图矩阵 | 图表组件 |
+| 119 | `echart-pie` | 饼图 | 图表组件 |
+| 120 | `echart-scatter` | 散点图 | 图表组件 |
+| 121 | `echart-radar` | 雷达图 | 图表组件 |
+| 122 | `echart-gauge-basic` | 基础仪表盘 | 图表组件 |
+| 123 | `echart-gauge-progress` | 进度条仪表盘 | 图表组件 |
+| 124 | `echart-gauge-percent` | 百分比仪表盘 | 图表组件 |
+| 125 | `echart-heatmap` | 热力图 | 图表组件 |
+| 126 | `echart-treemap` | 矩形树图 | 图表组件 |
+| 127 | `echart-sunburst` | 旭日图 | 图表组件 |
+| 128 | `echart-boxplot` | 箱线图 | 图表组件 |
+| 129 | `echart-candlestick` | K线图 | 图表组件 |
+| 130 | `echart-funnel` | 漏斗图 | 图表组件 |
+| 131 | `echart-sankey` | 桑基图 | 图表组件 |
+| 132 | `echart-graph` | 关系图 | 图表组件 |
+| 133 | `echart-tree` | 树图 | 图表组件 |
+| 134 | `echart-themeriver` | 主题河流图 | 图表组件 |
+| 135 | `echart-parallel` | 平行坐标图 | 图表组件 |
+| 136 | `echart-map` | 地图 | 图表组件 |
+| 137 | `echart-lines` | 线图 | 图表组件 |
+| 138 | `echart-effectscatter` | 涟漪散点图 | 图表组件 |
+| 139 | `echart-pictorialbar` | 象形柱图 | 图表组件 |
+| 140 | `echart-custom` | 自定义图表 | 图表组件 |
+| 141 | `table` | 表格 | 表格组件 |
+| 142 | `calendar` | 日历 | 表格组件 |
+| 143 | `descriptions` | 描述列表 | 表格组件 |
+| 144 | `tree` | 树形控件 | 树形组件 |
+| 145 | `tree-checkbox` | 复选框树 | 树形组件 |
+| 146 | `tree-multiple` | 多选树 | 树形组件 |
+| 147 | `tree-search` | 搜索树 | 树形组件 |
+| 148 | `tree-editable` | 可编辑树 | 树形组件 |
+| 149 | `tree-async` | 异步懒加载树 | 树形组件 |
+| 150 | `tree-draggable` | 拖拽树 | 树形组件 |
+| 151 | `tree-table` | 树形表格 | 树形组件 |
+| 152 | `tree-select` | 树形选择器 | 树形组件 |
+| 153 | `tree-menu` | 导航菜单树 | 树形组件 |
+| 154 | `tree-transfer` | 树形穿梭框 | 树形组件 |
+| 155 | `tree-icon` | 图标树 | 树形组件 |
+| 156 | `tree-badge` | 徽标树 | 树形组件 |
+| 157 | `tree-rich` | 富文本树 | 树形组件 |
+| 158 | `icon` | 图标 | 图标组件 |
+| 159 | `icon-list` | 图标列表 | 图标组件 |
+| 160 | `icon-button` | 图标按钮 | 图标组件 |
+| 161 | `auth-login-form` | 登录表单 | 认证组件 |
+| 162 | `auth-guard` | 路由守卫 | 认证组件 |
+| 163 | `auth-user-profile` | 用户信息 | 认证组件 |
+| 164 | `auth-logout-button` | 退出登录 | 认证组件 |
+| 165 | `auth-oauth-button` | OAuth 登录 | 认证组件 |
+| 166 | `auth-register-form` | 注册表单 | 认证组件 |
+| 167 | `auth-sso-button` | SSO 登录 | 认证组件 |
+| 168 | `auth-api-key-config` | API Key 配置 | 认证组件 |
+| 169 | `iframe` | 网页嵌入 | 外部嵌入 |
+<!-- /GEN:component-numbering -->
+
 ### 整卡链接：`card` / `feature-cards` / `article-list-card` 的四键契约
 
 参考站的产品卡整张就是 `<a href>`。三型 card 组件共用与 `link-button` / `container`

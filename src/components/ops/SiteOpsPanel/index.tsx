@@ -39,14 +39,14 @@ import { DeployPanel } from '../DeployPanel';
 import FileOpsPanel from '../FileOpsPanel';
 import { FlowSteps } from './FlowSteps';
 import { ScriptsTab } from './ScriptsTab';
-import { ScriptRunDialog } from './ScriptRunDialog';
+import { ScriptQuickRunDialog } from './ScriptQuickRunDialog';
 import { DeleteScriptDialog } from './DeleteScriptDialog';
 import type { CategoryKey, OpsTab } from './constants';
 import type { SiteOpsPanelProps } from './types';
 
 export type { SiteOpsPanelProps } from './types';
 
-export function SiteOpsPanel({ connectionId, connections, siteName, domain, siteId, remotePath, initialTab }: SiteOpsPanelProps) {
+export function SiteOpsPanel({ connectionId, connections, siteName, domain, siteId, remotePath, initialTab, tabVersion }: SiteOpsPanelProps) {
   const { t, i18n } = useTranslation('ops');
 
   const [tab, setTab] = useState<OpsTab>(initialTab || 'env');
@@ -58,6 +58,13 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
   const [aiAssistantLoading, setAiAssistantLoading] = useState(false);
   // 文件运维面板中的子视图：false=文件运维, true=脚本库
   const [showScriptLibrary, setShowScriptLibrary] = useState(false);
+
+  // 窗口复用导航（'site-ops-open'）：宿主递增 tabVersion 时强制同步 initialTab。
+  // 菜单恒传同值 tab（如 env），仅靠 initialTab prop 同值变化拉不回
+  // 面板内部已切走的 tab —— 版本号保证每次复用导航都执行一次 setTab。
+  useEffect(() => {
+    if (initialTab) setTab(initialTab);
+  }, [initialTab, tabVersion]);
 
   // 环境检测状态
   const [envResult, setEnvResult] = useState<EnvCheckResult | null>(null);
@@ -80,15 +87,17 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
   const [historyKind, setHistoryKind] = useState<'tasks' | 'scripts'>('tasks');
   const [historyTasks, setHistoryTasks] = useState<AutomationTask[]>([]);
 
-  // 站点列表（供自动化「部署站点」步骤选择目标站点）
+  // 站点列表只供 tasks tab 的「部署站点」步骤下拉 —— 只在进入 tasks 时拉。
+  // 原实现开面板就无条件全量 listSites，从不点 tasks 也拉，纯浪费。
   const [sites, setSites] = useState<SiteSummary[]>([]);
   useEffect(() => {
+    if (tab !== 'tasks') return;
     let alive = true;
     void listSites()
       .then((list) => { if (alive) setSites(list); })
       .catch(() => { /* 站点列表不可用不影响其余功能 */ });
     return () => { alive = false; };
-  }, []);
+  }, [tab]);
 
   const activeConn = useMemo(
     () => connections.find((c) => c.id === connectionId),
@@ -241,10 +250,19 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
   }, [tab, connectionId, envResult, envLoading, envError, runEnvCheck]);
 
   useEffect(() => {
-    if (tab === 'scripts') void refreshScripts();
+    // scripts tab 的脚本库与 tasks tab 的「执行脚本」步骤下拉都要这份清单
+    // （TaskListPanel 的 scripts prop —— 只在 scripts tab 拉会让直进 tasks 的下拉为空）
+    if (tab === 'scripts' || tab === 'tasks') void refreshScripts();
     // 离开脚本 tab 时重置到文件运维视图
     if (tab !== 'scripts') setShowScriptLibrary(false);
   }, [refreshScripts, tab]);
+
+  // 离开 env tab 时清检测错误：自动触发条件含 !envError，失败后不清理会把
+  // 「重进 env 自动重试」锁死到只能手动刷新。留在本 tab 不清 —— 保持
+  // 失败不即时循环重试的防抖语义，重试发生在下次进入 env。
+  useEffect(() => {
+    if (tab !== 'env') setEnvError('');
+  }, [tab]);
 
   // 历史记录 tab 加载任务列表（用于筛选下拉框）
   useEffect(() => {
@@ -450,7 +468,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
       </Box>
 
       {/* 脚本相关弹窗 */}
-      <ScriptRunDialog
+      <ScriptQuickRunDialog
         open={Boolean(active)}
         script={active}
         loading={Boolean(active) && running}

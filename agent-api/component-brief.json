@@ -1,7 +1,7 @@
 {
   "schema": "web-craft/component-brief@1",
-  "generatedAt": "2026-12-03T05:05:26.120Z",
-  "contractDigest": "fnv1a-07e9de29",
+  "generatedAt": "2026-12-07T08:29:48.199Z",
+  "contractDigest": "fnv1a-6eeda81e",
   "specVersion": "1.1.0",
   "reverseRuleVersion": "2026-11-18.r2",
   "stats": {
@@ -214,6 +214,7 @@
   "components": [
     {
       "type": "text",
+      "typeNo": 1,
       "name": "文本",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -393,6 +394,7 @@
     },
     {
       "type": "image",
+      "typeNo": 2,
       "name": "图片",
       "category": "ccat_media",
       "categoryLabel": "媒体组件",
@@ -548,6 +550,7 @@
     },
     {
       "type": "shape",
+      "typeNo": 3,
       "name": "形状",
       "category": "ccat_shape",
       "categoryLabel": "形状组件",
@@ -645,6 +648,7 @@
     },
     {
       "type": "metric",
+      "typeNo": 4,
       "name": "指标卡",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -774,6 +778,7 @@
     },
     {
       "type": "progress",
+      "typeNo": 5,
       "name": "进度条",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -884,6 +889,7 @@
     },
     {
       "type": "skeleton",
+      "typeNo": 6,
       "name": "骨架屏",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -984,6 +990,7 @@
     },
     {
       "type": "spin",
+      "typeNo": 7,
       "name": "加载动画",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -1078,6 +1085,7 @@
     },
     {
       "type": "empty-state",
+      "typeNo": 8,
       "name": "空态占位",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -1207,6 +1215,7 @@
     },
     {
       "type": "video",
+      "typeNo": 9,
       "name": "视频",
       "category": "ccat_media",
       "categoryLabel": "媒体组件",
@@ -1377,6 +1386,7 @@
     },
     {
       "type": "audio",
+      "typeNo": 10,
       "name": "音频",
       "category": "ccat_media",
       "categoryLabel": "媒体组件",
@@ -1546,6 +1556,7 @@
     },
     {
       "type": "avatar",
+      "typeNo": 11,
       "name": "头像",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -1657,6 +1668,7 @@
     },
     {
       "type": "backtop",
+      "typeNo": 12,
       "name": "返回顶部",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -1764,6 +1776,7 @@
     },
     {
       "type": "tag",
+      "typeNo": 13,
       "name": "标签",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -1886,6 +1899,7 @@
     },
     {
       "type": "switch",
+      "typeNo": 14,
       "name": "开关",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2046,6 +2060,7 @@
     },
     {
       "type": "badge",
+      "typeNo": 15,
       "name": "徽标",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2147,6 +2162,7 @@
     },
     {
       "type": "link-button",
+      "typeNo": 16,
       "name": "链接按钮",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2283,6 +2299,7 @@
     },
     {
       "type": "hero-band",
+      "typeNo": 17,
       "name": "主视觉段",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2421,6 +2438,7 @@
     },
     {
       "type": "section-band",
+      "typeNo": 18,
       "name": "通栏版式段",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2514,6 +2532,7 @@
     },
     {
       "type": "feature-cards",
+      "typeNo": 19,
       "name": "内容卡网格",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2649,6 +2668,7 @@
     },
     {
       "type": "site-footer",
+      "typeNo": 20,
       "name": "站点页脚",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2789,6 +2809,7 @@
     },
     {
       "type": "stat-band",
+      "typeNo": 21,
       "name": "数据统计带",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -2875,6 +2896,7 @@
     },
     {
       "type": "logo-marquee",
+      "typeNo": 22,
       "name": "品牌跑马灯",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3001,6 +3023,7 @@
     },
     {
       "type": "testimonial-wall",
+      "typeNo": 23,
       "name": "客户证言墙",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3089,6 +3112,7 @@
     },
     {
       "type": "article-list-card",
+      "typeNo": 24,
       "name": "文章列表卡",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3225,6 +3249,7 @@
     },
     {
       "type": "gallery-grid",
+      "typeNo": 25,
       "name": "图片画廊网格",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3341,6 +3366,7 @@
     },
     {
       "type": "check-list",
+      "typeNo": 26,
       "name": "特性清单",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3426,6 +3452,7 @@
     },
     {
       "type": "float-button",
+      "typeNo": 27,
       "name": "悬浮按钮",
       "category": "ccat_basic",
       "categoryLabel": "基础组件",
@@ -3547,6 +3574,7 @@
     },
     {
       "type": "container",
+      "typeNo": 28,
       "name": "容器",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -3686,6 +3714,7 @@
     },
     {
       "type": "grid",
+      "typeNo": 29,
       "name": "栅格",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -3813,6 +3842,7 @@
     },
     {
       "type": "columns",
+      "typeNo": 30,
       "name": "分栏",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -3944,6 +3974,7 @@
     },
     {
       "type": "navbar-horizontal",
+      "typeNo": 31,
       "name": "水平导航栏",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4107,6 +4138,7 @@
     },
     {
       "type": "sidebar-menu",
+      "typeNo": 32,
       "name": "侧边栏菜单",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4262,6 +4294,7 @@
     },
     {
       "type": "tabs",
+      "typeNo": 33,
       "name": "标签页",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4362,6 +4395,7 @@
     },
     {
       "type": "space",
+      "typeNo": 34,
       "name": "间距",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4453,6 +4487,7 @@
     },
     {
       "type": "card",
+      "typeNo": 35,
       "name": "卡片",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4624,6 +4659,7 @@
     },
     {
       "type": "content-panel",
+      "typeNo": 36,
       "name": "内容面板",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4751,6 +4787,7 @@
     },
     {
       "type": "content-modal",
+      "typeNo": 37,
       "name": "弹出框",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -4890,6 +4927,7 @@
     },
     {
       "type": "content-drawer",
+      "typeNo": 38,
       "name": "抽屉",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5033,6 +5071,7 @@
     },
     {
       "type": "accordion",
+      "typeNo": 39,
       "name": "折叠面板",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5133,6 +5172,7 @@
     },
     {
       "type": "carousel",
+      "typeNo": 40,
       "name": "轮播",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5246,6 +5286,7 @@
     },
     {
       "type": "list",
+      "typeNo": 41,
       "name": "列表",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5381,6 +5422,7 @@
     },
     {
       "type": "steps",
+      "typeNo": 42,
       "name": "水平步骤条",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5496,6 +5538,7 @@
     },
     {
       "type": "steps-vertical",
+      "typeNo": 43,
       "name": "垂直步骤条",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5611,6 +5654,7 @@
     },
     {
       "type": "timeline",
+      "typeNo": 44,
       "name": "时间线",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5719,6 +5763,7 @@
     },
     {
       "type": "breadcrumb",
+      "typeNo": 45,
       "name": "面包屑",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5839,6 +5884,7 @@
     },
     {
       "type": "page-header",
+      "typeNo": 46,
       "name": "页头",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -5974,6 +6020,7 @@
     },
     {
       "type": "divider",
+      "typeNo": 47,
       "name": "水平分割线",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -6059,6 +6106,7 @@
     },
     {
       "type": "divider-vertical",
+      "typeNo": 48,
       "name": "垂直分割线",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -6133,6 +6181,7 @@
     },
     {
       "type": "alert",
+      "typeNo": 49,
       "name": "警告提示",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -6254,6 +6303,7 @@
     },
     {
       "type": "tooltip",
+      "typeNo": 50,
       "name": "文字提示",
       "category": "ccat_layout",
       "categoryLabel": "布局组件",
@@ -6367,6 +6417,7 @@
     },
     {
       "type": "form-container",
+      "typeNo": 51,
       "name": "表单容器",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -6490,6 +6541,7 @@
     },
     {
       "type": "form-button",
+      "typeNo": 52,
       "name": "按钮",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -6589,6 +6641,7 @@
     },
     {
       "type": "form-input",
+      "typeNo": 53,
       "name": "输入框",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -6745,6 +6798,7 @@
     },
     {
       "type": "form-textarea",
+      "typeNo": 54,
       "name": "文本域",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -6881,6 +6935,7 @@
     },
     {
       "type": "form-select",
+      "typeNo": 55,
       "name": "下拉选择",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7053,6 +7108,7 @@
     },
     {
       "type": "form-checkbox",
+      "typeNo": 56,
       "name": "复选框",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7160,6 +7216,7 @@
     },
     {
       "type": "form-radio",
+      "typeNo": 57,
       "name": "单选组",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7281,6 +7338,7 @@
     },
     {
       "type": "form-label",
+      "typeNo": 58,
       "name": "标签",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7394,6 +7452,7 @@
     },
     {
       "type": "form-switch",
+      "typeNo": 59,
       "name": "开关",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7505,6 +7564,7 @@
     },
     {
       "type": "form-slider",
+      "typeNo": 60,
       "name": "滑块",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7657,6 +7717,7 @@
     },
     {
       "type": "form-date",
+      "typeNo": 61,
       "name": "日期",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7799,6 +7860,7 @@
     },
     {
       "type": "form-time",
+      "typeNo": 62,
       "name": "时间",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -7937,6 +7999,7 @@
     },
     {
       "type": "form-file",
+      "typeNo": 63,
       "name": "文件上传",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -8048,6 +8111,7 @@
     },
     {
       "type": "form-number",
+      "typeNo": 64,
       "name": "数字步进",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -8169,6 +8233,7 @@
     },
     {
       "type": "form-segmented",
+      "typeNo": 65,
       "name": "分段控制器",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -8307,6 +8372,7 @@
     },
     {
       "type": "form-rate",
+      "typeNo": 66,
       "name": "评分",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -8451,6 +8517,7 @@
     },
     {
       "type": "form-cascader",
+      "typeNo": 67,
       "name": "级联选择",
       "category": "ccat_form",
       "categoryLabel": "表单组件",
@@ -8600,6 +8667,7 @@
     },
     {
       "type": "decoration-rect",
+      "typeNo": 68,
       "name": "矩形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -8688,6 +8756,7 @@
     },
     {
       "type": "decoration-circle",
+      "typeNo": 69,
       "name": "圆形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -8774,6 +8843,7 @@
     },
     {
       "type": "decoration-line",
+      "typeNo": 70,
       "name": "线条",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -8854,6 +8924,7 @@
     },
     {
       "type": "decoration-arrow",
+      "typeNo": 71,
       "name": "箭头",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -8945,6 +9016,7 @@
     },
     {
       "type": "decoration-ellipse",
+      "typeNo": 72,
       "name": "椭圆",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9031,6 +9103,7 @@
     },
     {
       "type": "decoration-triangle",
+      "typeNo": 73,
       "name": "三角形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9121,6 +9194,7 @@
     },
     {
       "type": "decoration-polygon",
+      "typeNo": 74,
       "name": "多边形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9211,6 +9285,7 @@
     },
     {
       "type": "decoration-star",
+      "typeNo": 75,
       "name": "星形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9303,6 +9378,7 @@
     },
     {
       "type": "decoration-ring",
+      "typeNo": 76,
       "name": "圆环",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9383,6 +9459,7 @@
     },
     {
       "type": "decoration-diamond",
+      "typeNo": 77,
       "name": "菱形",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9471,6 +9548,7 @@
     },
     {
       "type": "decoration-cross",
+      "typeNo": 78,
       "name": "十字",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9559,6 +9637,7 @@
     },
     {
       "type": "decoration-divider",
+      "typeNo": 79,
       "name": "分隔线",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9641,6 +9720,7 @@
     },
     {
       "type": "decoration-wave",
+      "typeNo": 80,
       "name": "波浪线",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9725,6 +9805,7 @@
     },
     {
       "type": "decoration-dashed-box",
+      "typeNo": 81,
       "name": "虚线框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9809,6 +9890,7 @@
     },
     {
       "type": "decoration-gradient",
+      "typeNo": 82,
       "name": "渐变块",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9895,6 +9977,7 @@
     },
     {
       "type": "decoration-corner",
+      "typeNo": 83,
       "name": "角标",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -9979,6 +10062,7 @@
     },
     {
       "type": "decoration-dot",
+      "typeNo": 84,
       "name": "标记点",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10057,6 +10141,7 @@
     },
     {
       "type": "decoration-grid",
+      "typeNo": 85,
       "name": "网格背景",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10135,6 +10220,7 @@
     },
     {
       "type": "decoration-diagonal",
+      "typeNo": 86,
       "name": "斜线背景",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10215,6 +10301,7 @@
     },
     {
       "type": "decoration-dots-pattern",
+      "typeNo": 87,
       "name": "点阵背景",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10293,6 +10380,7 @@
     },
     {
       "type": "datav-border-1",
+      "typeNo": 88,
       "name": "科技感角标边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10379,6 +10467,7 @@
     },
     {
       "type": "datav-border-2",
+      "typeNo": 89,
       "name": "线段角标边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10466,6 +10555,7 @@
     },
     {
       "type": "datav-border-3",
+      "typeNo": 90,
       "name": "渐变线段边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10553,6 +10643,7 @@
     },
     {
       "type": "datav-border-4",
+      "typeNo": 91,
       "name": "流星边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10641,6 +10732,7 @@
     },
     {
       "type": "datav-border-5",
+      "typeNo": 92,
       "name": "切角边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10729,6 +10821,7 @@
     },
     {
       "type": "datav-border-6",
+      "typeNo": 93,
       "name": "三角角标边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10816,6 +10909,7 @@
     },
     {
       "type": "datav-border-7",
+      "typeNo": 94,
       "name": "光晕边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10903,6 +10997,7 @@
     },
     {
       "type": "datav-border-8",
+      "typeNo": 95,
       "name": "流光边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -10992,6 +11087,7 @@
     },
     {
       "type": "datav-border-9",
+      "typeNo": 96,
       "name": "微光边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11079,6 +11175,7 @@
     },
     {
       "type": "datav-border-10",
+      "typeNo": 97,
       "name": "钻石角标边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11166,6 +11263,7 @@
     },
     {
       "type": "datav-border-11",
+      "typeNo": 98,
       "name": "金箔雕花边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11254,6 +11352,7 @@
     },
     {
       "type": "datav-border-12",
+      "typeNo": 99,
       "name": "扫描边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11341,6 +11440,7 @@
     },
     {
       "type": "datav-border-13",
+      "typeNo": 100,
       "name": "折线角标边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11428,6 +11528,7 @@
     },
     {
       "type": "datav-decoration-1",
+      "typeNo": 101,
       "name": "点阵装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11511,6 +11612,7 @@
     },
     {
       "type": "datav-decoration-2",
+      "typeNo": 102,
       "name": "扫描线装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11596,6 +11698,7 @@
     },
     {
       "type": "datav-decoration-3",
+      "typeNo": 103,
       "name": "闪烁点阵装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11679,6 +11782,7 @@
     },
     {
       "type": "datav-decoration-4",
+      "typeNo": 104,
       "name": "渐变边框装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11764,6 +11868,7 @@
     },
     {
       "type": "datav-decoration-5",
+      "typeNo": 105,
       "name": "折线装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11848,6 +11953,7 @@
     },
     {
       "type": "datav-decoration-6",
+      "typeNo": 106,
       "name": "柱状跳动装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -11931,6 +12037,7 @@
     },
     {
       "type": "datav-decoration-7",
+      "typeNo": 107,
       "name": "双翼装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12014,6 +12121,7 @@
     },
     {
       "type": "datav-decoration-8",
+      "typeNo": 108,
       "name": "缠枝纹饰带",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12096,6 +12204,7 @@
     },
     {
       "type": "datav-decoration-9",
+      "typeNo": 109,
       "name": "流光飘带",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12180,6 +12289,7 @@
     },
     {
       "type": "datav-decoration-10",
+      "typeNo": 110,
       "name": "雕花边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12261,6 +12371,7 @@
     },
     {
       "type": "datav-decoration-11",
+      "typeNo": 111,
       "name": "金色卷草花纹边框",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12345,6 +12456,7 @@
     },
     {
       "type": "datav-decoration-12",
+      "typeNo": 112,
       "name": "雷达装饰",
       "category": "ccat_decoration",
       "categoryLabel": "装饰组件",
@@ -12432,6 +12544,7 @@
     },
     {
       "type": "echart-bar",
+      "typeNo": 113,
       "name": "柱状图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -12605,6 +12718,7 @@
     },
     {
       "type": "echart-line",
+      "typeNo": 114,
       "name": "基础折线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -12780,6 +12894,7 @@
     },
     {
       "type": "echart-line-stacked",
+      "typeNo": 115,
       "name": "堆叠折线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -12948,6 +13063,7 @@
     },
     {
       "type": "echart-line-polar",
+      "typeNo": 116,
       "name": "极坐标折线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13089,6 +13205,7 @@
     },
     {
       "type": "echart-line-dataset",
+      "typeNo": 117,
       "name": "数据集折线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13244,6 +13361,7 @@
     },
     {
       "type": "echart-line-sparkline",
+      "typeNo": 118,
       "name": "迷你图矩阵",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13376,6 +13494,7 @@
     },
     {
       "type": "echart-pie",
+      "typeNo": 119,
       "name": "饼图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13542,6 +13661,7 @@
     },
     {
       "type": "echart-scatter",
+      "typeNo": 120,
       "name": "散点图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13723,6 +13843,7 @@
     },
     {
       "type": "echart-radar",
+      "typeNo": 121,
       "name": "雷达图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -13890,6 +14011,7 @@
     },
     {
       "type": "echart-gauge-basic",
+      "typeNo": 122,
       "name": "基础仪表盘",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14066,6 +14188,7 @@
     },
     {
       "type": "echart-gauge-progress",
+      "typeNo": 123,
       "name": "进度条仪表盘",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14242,6 +14365,7 @@
     },
     {
       "type": "echart-gauge-percent",
+      "typeNo": 124,
       "name": "百分比仪表盘",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14418,6 +14542,7 @@
     },
     {
       "type": "echart-heatmap",
+      "typeNo": 125,
       "name": "热力图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14578,6 +14703,7 @@
     },
     {
       "type": "echart-treemap",
+      "typeNo": 126,
       "name": "矩形树图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14714,6 +14840,7 @@
     },
     {
       "type": "echart-sunburst",
+      "typeNo": 127,
       "name": "旭日图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -14854,6 +14981,7 @@
     },
     {
       "type": "echart-boxplot",
+      "typeNo": 128,
       "name": "箱线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15031,6 +15159,7 @@
     },
     {
       "type": "echart-candlestick",
+      "typeNo": 129,
       "name": "K线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15194,6 +15323,7 @@
     },
     {
       "type": "echart-funnel",
+      "typeNo": 130,
       "name": "漏斗图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15334,6 +15464,7 @@
     },
     {
       "type": "echart-sankey",
+      "typeNo": 131,
       "name": "桑基图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15490,6 +15621,7 @@
     },
     {
       "type": "echart-graph",
+      "typeNo": 132,
       "name": "关系图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15653,6 +15785,7 @@
     },
     {
       "type": "echart-tree",
+      "typeNo": 133,
       "name": "树图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15795,6 +15928,7 @@
     },
     {
       "type": "echart-themeriver",
+      "typeNo": 134,
       "name": "主题河流图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -15927,6 +16061,7 @@
     },
     {
       "type": "echart-parallel",
+      "typeNo": 135,
       "name": "平行坐标图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16061,6 +16196,7 @@
     },
     {
       "type": "echart-map",
+      "typeNo": 136,
       "name": "地图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16204,6 +16340,7 @@
     },
     {
       "type": "echart-lines",
+      "typeNo": 137,
       "name": "线图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16375,6 +16512,7 @@
     },
     {
       "type": "echart-effectscatter",
+      "typeNo": 138,
       "name": "涟漪散点图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16544,6 +16682,7 @@
     },
     {
       "type": "echart-pictorialbar",
+      "typeNo": 139,
       "name": "象形柱图",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16714,6 +16853,7 @@
     },
     {
       "type": "echart-custom",
+      "typeNo": 140,
       "name": "自定义图表",
       "category": "ccat_chart",
       "categoryLabel": "图表组件",
@@ -16824,6 +16964,7 @@
     },
     {
       "type": "table",
+      "typeNo": 141,
       "name": "表格",
       "category": "ccat_table",
       "categoryLabel": "表格组件",
@@ -17061,6 +17202,7 @@
     },
     {
       "type": "calendar",
+      "typeNo": 142,
       "name": "日历",
       "category": "ccat_table",
       "categoryLabel": "表格组件",
@@ -17207,6 +17349,7 @@
     },
     {
       "type": "descriptions",
+      "typeNo": 143,
       "name": "描述列表",
       "category": "ccat_table",
       "categoryLabel": "表格组件",
@@ -17350,6 +17493,7 @@
     },
     {
       "type": "tree",
+      "typeNo": 144,
       "name": "树形控件",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -17492,6 +17636,7 @@
     },
     {
       "type": "tree-checkbox",
+      "typeNo": 145,
       "name": "复选框树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -17644,6 +17789,7 @@
     },
     {
       "type": "tree-multiple",
+      "typeNo": 146,
       "name": "多选树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -17790,6 +17936,7 @@
     },
     {
       "type": "tree-search",
+      "typeNo": 147,
       "name": "搜索树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -17932,6 +18079,7 @@
     },
     {
       "type": "tree-editable",
+      "typeNo": 148,
       "name": "可编辑树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18078,6 +18226,7 @@
     },
     {
       "type": "tree-async",
+      "typeNo": 149,
       "name": "异步懒加载树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18224,6 +18373,7 @@
     },
     {
       "type": "tree-draggable",
+      "typeNo": 150,
       "name": "拖拽树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18372,6 +18522,7 @@
     },
     {
       "type": "tree-table",
+      "typeNo": 151,
       "name": "树形表格",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18579,6 +18730,7 @@
     },
     {
       "type": "tree-select",
+      "typeNo": 152,
       "name": "树形选择器",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18743,6 +18895,7 @@
     },
     {
       "type": "tree-menu",
+      "typeNo": 153,
       "name": "导航菜单树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -18893,6 +19046,7 @@
     },
     {
       "type": "tree-transfer",
+      "typeNo": 154,
       "name": "树形穿梭框",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -19028,6 +19182,7 @@
     },
     {
       "type": "tree-icon",
+      "typeNo": 155,
       "name": "图标树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -19173,6 +19328,7 @@
     },
     {
       "type": "tree-badge",
+      "typeNo": 156,
       "name": "徽标树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -19319,6 +19475,7 @@
     },
     {
       "type": "tree-rich",
+      "typeNo": 157,
       "name": "富文本树",
       "category": "ccat_tree",
       "categoryLabel": "树形组件",
@@ -19465,6 +19622,7 @@
     },
     {
       "type": "icon",
+      "typeNo": 158,
       "name": "图标",
       "category": "ccat_icon",
       "categoryLabel": "图标组件",
@@ -19600,6 +19758,7 @@
     },
     {
       "type": "icon-list",
+      "typeNo": 159,
       "name": "图标列表",
       "category": "ccat_icon",
       "categoryLabel": "图标组件",
@@ -19715,6 +19874,7 @@
     },
     {
       "type": "icon-button",
+      "typeNo": 160,
       "name": "图标按钮",
       "category": "ccat_icon",
       "categoryLabel": "图标组件",
@@ -19840,6 +20000,7 @@
     },
     {
       "type": "auth-login-form",
+      "typeNo": 161,
       "name": "登录表单",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20246,6 +20407,7 @@
     },
     {
       "type": "auth-guard",
+      "typeNo": 162,
       "name": "路由守卫",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20339,6 +20501,7 @@
     },
     {
       "type": "auth-user-profile",
+      "typeNo": 163,
       "name": "用户信息",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20439,6 +20602,7 @@
     },
     {
       "type": "auth-logout-button",
+      "typeNo": 164,
       "name": "退出登录",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20524,6 +20688,7 @@
     },
     {
       "type": "auth-oauth-button",
+      "typeNo": 165,
       "name": "OAuth 登录",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20619,6 +20784,7 @@
     },
     {
       "type": "auth-register-form",
+      "typeNo": 166,
       "name": "注册表单",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20732,6 +20898,7 @@
     },
     {
       "type": "auth-sso-button",
+      "typeNo": 167,
       "name": "SSO 登录",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20831,6 +20998,7 @@
     },
     {
       "type": "auth-api-key-config",
+      "typeNo": 168,
       "name": "API Key 配置",
       "category": "ccat_auth",
       "categoryLabel": "认证组件",
@@ -20924,6 +21092,7 @@
     },
     {
       "type": "iframe",
+      "typeNo": 169,
       "name": "网页嵌入",
       "category": "ccat_embed",
       "categoryLabel": "外部嵌入",

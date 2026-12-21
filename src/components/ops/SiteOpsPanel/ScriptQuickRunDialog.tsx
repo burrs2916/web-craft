@@ -19,7 +19,10 @@ import type { OpsScript, RemoteExecResult, ScriptParam } from '../../../proto/op
 import { DANGER_COLOR, dangerLabel } from './constants';
 import { ResultPanel } from './ScriptResultPanel';
 
-export function ScriptRunDialog({
+/** 脚本库快速执行弹窗（SiteOpsPanel 专属）。
+ *  与 FileOpsPanel/ScriptRunDialog 同名不同物曾造成混淆 —— 本组件改名区隔：
+ *  这边是脚本库 tab 的轻量执行器，那边是文件运维视图的完整执行器。 */
+export function ScriptQuickRunDialog({
   open,
   script,
   loading,

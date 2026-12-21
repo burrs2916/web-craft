@@ -42,4 +42,7 @@ export function dangerLabel(d: OpsDanger) {
   return d === 'safe' ? i18n.t("components:constants.s_1") : d === 'careful' ? i18n.t("components:constants.s_2") : i18n.t("components:constants.s_3");
 }
 
-export type OpsTab = 'env' | 'scripts' | 'tasks' | 'deploy' | 'history';
+/** 运维中心全部合法 Tab（顺序即流程顺序：FlowSteps 的完成态判定也用它）。
+ *  URL query 的 tab 值必须过这份白名单 —— 任意字符串 as 强转会让 MUI Tabs 空选中且无反馈。 */
+export const OPS_TABS = ['env', 'deploy', 'scripts', 'tasks', 'history'] as const;
+export type OpsTab = (typeof OPS_TABS)[number];

@@ -720,6 +720,9 @@ export function buildComponentBrief(spec: ComponentApiSpec): ComponentBrief {
       collectNestedItemKeys(objects(c.configSchema), nestedItemKeys);
       return {
         type,
+        // 类型号（锚点表终身心定，与 serializeComponent / component_catalog 同源）：
+        // 冷启动 Agent 拿用户报的 "02 号组件" 直接反查 type，不必再发一次 component_catalog。
+        typeNo: typeof c.typeNo === "number" ? c.typeNo : null,
         name: String(c.name ?? ""),
         category: String(c.category ?? ""),
         categoryLabel: String(c.categoryLabel ?? ""),
@@ -1051,6 +1054,39 @@ function renderSchemaTable(fields: Record<string, unknown>[]): string {
 }
 
 /** 把完整 spec 渲染成 Markdown 手册（人类可读）。 */
+/**
+ * 组件编号速查段（typeNo ↔ type ↔ 名称）——**唯一渲染真源**（2026-12-07）。
+ *
+ * 两处消费，缺一即漂移：
+ * ① `renderApiSpecMarkdown` → COMPONENT_API.md（仓库根全量说明书）；
+ * ② `gen:api` 落盘步 → README.md 的 `<!-- GEN:component-numbering -->` 标记区间
+ *    （工作目录五件套里的手册；README 正文是手工长文，唯独这段归生成规则管 ——
+ *     事故教训：绕过本函数用脚本手工塞段落，截取边界失控把 COMPONENT_API
+ *     整章误带进 README，章节编号出现两个「二」「三」）。
+ * 改词条或表格格式：只改这里 + i18n 词表，重跑 `npm run gen:api` 同步两份。
+ */
+export function renderNumberingSection(spec: ComponentApiSpec): string[] {
+  const lines: string[] = [];
+  const L = (s = "") => lines.push(s);
+  L(i18n.t(`editor:apiSpec.t_191`));
+  L();
+  L(i18n.t(`editor:apiSpec.s_192`));
+  L();
+  L(i18n.t(`editor:apiSpec.s_193`));
+  L();
+  L(i18n.t(`editor:apiSpec.s_194`));
+  L("| --- | --- | --- | --- |");
+  for (const c of [...spec.components]
+    .filter((c) => typeof c.typeNo === "number")
+    .sort((a, b) => (a.typeNo as number) - (b.typeNo as number))) {
+    L(
+      `| ${String(c.typeNo).padStart(2, "0")} | \`${mdCell(String(c.type))}\` | ${mdCell(String(c.name))} | ${mdCell(String(c.categoryLabel ?? c.category ?? ""))} |`,
+    );
+  }
+  L();
+  return lines;
+}
+
 export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
   const out: string[] = [];
   const L = (s = "") => out.push(s);
@@ -1082,6 +1118,9 @@ export function renderApiSpecMarkdown(spec: ComponentApiSpec): string {
     L(`- ${c}`);
   }
   L();
+
+  // ── 组件编号速查（真源 renderNumberingSection；README 标记区间与本段同源）──
+  for (const line of renderNumberingSection(spec)) L(line);
 
   // ── 动作词表 ──
   L(i18n.t(`editor:apiSpec.t_115`, { p0: spec.stats.actionCount }));

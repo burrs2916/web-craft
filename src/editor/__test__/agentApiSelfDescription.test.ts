@@ -274,4 +274,33 @@ describe("静态 README 与代码同源（agent-api/ 未跟踪 → 条件 skip�
     // 先前会话术语专业化后锚点词：wait_secs 采集页级等待与 args 里的 waitSecs 不可混用
     expect(md).toContain("二者不可混用");
   });
+
+  maybe("含组件编号速查章节：typeNo 反查表 + 实例号 code 用法（2026-12-07 契约锁）", () => {
+    const md = readFileSync(readmePath, "utf8");
+    // 第三方 Agent 靠这章拿用户报的「02 号组件」反查 type / 拿编号直接调 id 参数
+    expect(md, "缺编号速查章节").toContain("### 组件编号速查（类型号 typeNo ↔ 实例号 code）");
+    expect(md, "缺 typeNo 反查说明").toContain("`component-brief.json` 的 `components[].typeNo`");
+    expect(md, "缺实例号 code 用法").toContain("既可传实例号也可传完整 id");
+    // 反查表必须与 component-brief 同源：每个带 typeNo 的组件都在表里
+    const briefPath = resolve(process.cwd(), "agent-api/component-brief.json");
+    if (existsSync(briefPath)) {
+      const brief = JSON.parse(readFileSync(briefPath, "utf8")) as {
+        components: Array<{ type: string; typeNo?: number }>;
+      };
+      const missing = brief.components
+        .filter((c) => typeof c.typeNo === "number")
+        .filter((c) => !md.includes(`| ${String(c.typeNo).padStart(2, "0")} | \`${c.type}\``))
+        .map((c) => c.type);
+      expect(missing, `README 速查表漏了：${missing.join(", ")}`).toEqual([]);
+    }
+    // 2026-12-07 事故锁：插入速查表时截取边界曾把 COMPONENT_API.md 的整章
+    // 「## 二、动作词表」「## 三、视图画布数据模型」误带进 README，造成章节
+    // 编号重复（两个「二」/「三」）与词表内容双份。这两章归属 COMPONENT_API.md。
+    expect(md, "COMPONENT_API 专属章节误入 README").not.toContain("## 二、动作词表");
+    expect(md, "COMPONENT_API 专属章节误入 README").not.toContain("## 三、视图画布数据模型");
+    // README 二级章节编号不得重复（零一二三四五六七 各只能出现一次）
+    const h2 = [...md.matchAll(/^## ([零一二三四五六七八九十]+)、/gm)].map((m) => m[1]);
+    const dup = h2.filter((v, i) => h2.indexOf(v) !== i);
+    expect(dup, `README 二级章节编号重复：${dup.join(",")}`).toEqual([]);
+  });
 });

@@ -753,7 +753,7 @@ export function gateConfig(config: unknown, def: OpsRegistryDef | undefined): Co
       accepted[key] = verdict.value;
       warnings.push({
         code: "value-coerced",
-        detail: i18n.t(`canvasops:executor.t_5`, { p0: key, p1: verdict.reason, p2: JSON.stringify(verdict.value) }),
+        detail: i18n.t(`canvasops:executor.t_567`, { p0: key, p1: verdict.reason, p2: JSON.stringify(verdict.value) }),
       });
       continue;
     }

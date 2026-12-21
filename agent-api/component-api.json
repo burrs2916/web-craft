@@ -3,9 +3,9 @@
     "title": "组件接口与外部操控说明书",
     "description": "本说明书描述网站编辑器（视图画布）的组件属性设计、视图画布属性，以及外部 AI 智能体如何经已闸门的 canvas_ops 动作面直接操控它们。机器可读（JSON）+ 人类可读（Markdown）同源生成。",
     "specVersion": "1.1.0",
-    "generatedAt": "2026-12-03T05:05:26.120Z",
+    "generatedAt": "2026-12-07T08:29:48.199Z",
     "generator": "src/editor/apiSpec.ts",
-    "contractDigest": "fnv1a-07e9de29"
+    "contractDigest": "fnv1a-6eeda81e"
   },
   "transport": {
     "requestShape": {
@@ -490,7 +490,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -554,7 +554,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           },
           "transform": {
             "type": "object",
@@ -603,7 +603,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "locked": {
             "type": "boolean",
@@ -615,7 +615,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           },
           "responsiveOverrides": {
             "type": "object",
@@ -674,7 +674,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1006,7 +1006,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1162,7 +1162,7 @@
           },
           "path": {
             "type": "string",
-            "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、'//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
+            "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、''''//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
             "examples": [
               "/",
               "/projects",
@@ -1304,7 +1304,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1333,7 +1333,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1533,7 +1533,7 @@
           },
           "sourceComponentId": {
             "type": "string",
-            "description": "事件源组件 id（绑 onClick 的那一方）。"
+            "description": "事件源组件（绑 onClick 的那一方）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
           },
           "sourceEvent": {
             "type": "string",
@@ -1545,7 +1545,7 @@
           },
           "targetComponentId": {
             "type": "string",
-            "description": "事件目标组件 id（组件级动作的接收方，如 content-modal / tabs）。"
+            "description": "事件目标组件（组件级动作的接收方，如 content-modal / tabs）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
           },
           "triggerSource": {
             "type": "string",
@@ -1581,7 +1581,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1610,7 +1610,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -1719,7 +1719,7 @@
           },
           "componentId": {
             "type": "string",
-            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+            "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
           },
           "params": {
             "type": "object",
@@ -1765,7 +1765,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -1849,7 +1849,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -1904,11 +1904,11 @@
         "properties": {
           "componentId": {
             "type": "string",
-            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+            "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
           },
           "componentIds": {
             "type": "array",
-            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
             "items": {
               "type": "string"
             }
@@ -1948,7 +1948,7 @@
           },
           "componentIds": {
             "type": "array",
-            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
             "items": {
               "type": "string"
             }
@@ -2000,7 +2000,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "style": {
             "type": "object",
@@ -2038,7 +2038,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2072,7 +2072,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "targetProperty": {
             "type": "string",
@@ -2244,7 +2244,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2273,7 +2273,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "layout": {
             "type": "object",
@@ -2495,7 +2495,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2642,7 +2642,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "patch": {
             "type": "object",
@@ -2694,7 +2694,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "path": {
             "type": "string",
@@ -2752,7 +2752,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "type": {
             "type": "string",
@@ -3018,11 +3018,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -3179,7 +3179,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "name": {
             "type": "string",
@@ -3217,7 +3217,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "confirm": {
             "type": "boolean",
@@ -3363,7 +3363,7 @@
         "properties": {
           "ids": {
             "type": "array",
-            "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素都是组件 id，空白会被滤掉；至少 1 条才放行。",
+            "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素是组件 id 或实例编号（纯数字，如 12），两种一一对应、皆可传；空白会被滤掉；至少 1 条才放行。",
             "items": {
               "type": "string"
             }
@@ -3426,7 +3426,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "name": {
             "type": "string",
@@ -3526,7 +3526,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3561,7 +3561,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3620,7 +3620,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3661,6 +3661,7 @@
   "components": [
     {
       "type": "text",
+      "typeNo": 1,
       "name": "文本",
       "icon": "text_fields",
       "description": "文本组件，支持丰富排版、数据绑定、渐变文字、动画效果",
@@ -4693,6 +4694,7 @@
     },
     {
       "type": "image",
+      "typeNo": 2,
       "name": "图片",
       "icon": "image",
       "description": "图片组件：支持静态资源与接口动态取图（含认证接入、全局数据源绑定）、链接跳转、题注、懒加载、悬浮放大",
@@ -5339,6 +5341,7 @@
     },
     {
       "type": "shape",
+      "typeNo": 3,
       "name": "形状",
       "icon": "crop_square",
       "description": "基础形状：矩形/圆形/椭圆/线条/三角/菱形/星形/多边形/十字/虚线框，支持渐变填充、描边细节、透明度与阴影",
@@ -5832,6 +5835,7 @@
     },
     {
       "type": "metric",
+      "typeNo": 4,
       "name": "指标卡",
       "icon": "speed",
       "description": "数据驱动的指标显示组件，支持 API 轮询、认证联动、实时数值、趋势百分比和状态颜色",
@@ -6366,6 +6370,7 @@
     },
     {
       "type": "progress",
+      "typeNo": 5,
       "name": "进度条",
       "icon": "percent",
       "description": "数据驱动的进度条组件，支持线性/圆形、渐变、条纹动画、状态色与 API/数据源绑定",
@@ -6865,6 +6870,7 @@
     },
     {
       "type": "skeleton",
+      "typeNo": 6,
       "name": "骨架屏",
       "icon": "view_agenda",
       "description": "内容加载占位，支持预设模板与自定义行布局，可由接口探测驱动显隐",
@@ -7257,6 +7263,7 @@
     },
     {
       "type": "spin",
+      "typeNo": 7,
       "name": "加载动画",
       "icon": "progress_activity",
       "description": "加载中动画，支持圆环/点阵/条形变体，可由接口探测驱动显隐",
@@ -7644,6 +7651,7 @@
     },
     {
       "type": "empty-state",
+      "typeNo": 8,
       "name": "空态占位",
       "icon": "inbox",
       "description": "无数据占位组件，支持预设图标、渐变光晕、操作按钮与判空驱动的显隐",
@@ -8231,6 +8239,7 @@
     },
     {
       "type": "video",
+      "typeNo": 9,
       "name": "视频",
       "icon": "videocam",
       "description": "视频播放组件：封面图、播放控制、填充模式、题注、起播时间/音量/倍速",
@@ -8914,6 +8923,7 @@
     },
     {
       "type": "audio",
+      "typeNo": 10,
       "name": "音频",
       "icon": "music_note",
       "description": "音频播放组件：封面/图标 + 标题副标题 + 原生播放控件，未设置音源时给出空态占位",
@@ -9589,6 +9599,7 @@
     },
     {
       "type": "avatar",
+      "typeNo": 11,
       "name": "头像",
       "icon": "account_circle",
       "description": "身份头像组件：支持远程图片链接或 API 动态数据（可接入认证体系），图片/名称首字母/占位图标三级降级，登录态徽章",
@@ -10068,6 +10079,7 @@
     },
     {
       "type": "backtop",
+      "typeNo": 12,
       "name": "返回顶部",
       "icon": "vertical_align_top",
       "description": "滚动返回顶部按钮，支持图标/滚动进度环/渐变光晕、固定或绝对定位、悬停动效、可绑定滚动容器",
@@ -10439,6 +10451,7 @@
     },
     {
       "type": "tag",
+      "typeNo": 13,
       "name": "标签",
       "icon": "label",
       "description": "标签组件：支持颜色预设/风格/尺寸/可关闭/图标，可绑定接口按返回值映射为状态色（红灯绿灯式）",
@@ -11117,6 +11130,7 @@
     },
     {
       "type": "switch",
+      "typeNo": 14,
       "name": "开关",
       "icon": "toggle_on",
       "description": "控制型开关：接口轮询回读真实开/关状态，可点击翻转并派发「值变更」事件（事件面板绑「调用接口」下发命令）；填字段名可参与表单提交",
@@ -11755,6 +11769,7 @@
     },
     {
       "type": "badge",
+      "typeNo": 15,
       "name": "徽标",
       "icon": "notifications_active",
       "description": "数字/文字/圆点徽标，支持四角定位、独立显示、边框",
@@ -12123,6 +12138,7 @@
     },
     {
       "type": "link-button",
+      "typeNo": 16,
       "name": "链接按钮",
       "icon": "link",
       "description": "导航型按钮（是链接不是表单控件）：四种风格变体 + 渐变底 + 新窗口打开 + 悬浮上浮/辉光；整块可点，href 原样保留",
@@ -12597,6 +12613,7 @@
     },
     {
       "type": "hero-band",
+      "typeNo": 17,
       "name": "主视觉段",
       "icon": "public",
       "description": "内容站首屏主视觉：徽章胶囊 + 渐变字标题 + 副标题 + 描述 + CTA 按钮组（每钮带链接/打开方式，无链不可点），通栏色带可透出页面背景",
@@ -13134,6 +13151,7 @@
     },
     {
       "type": "section-band",
+      "typeNo": 18,
       "name": "通栏版式段",
       "icon": "view_agenda",
       "description": "内容站通栏区块骨架：色带背景 + 内容居中限宽 + 标题/引导语槽（标题可渐变字、色带可留空随主题令牌）",
@@ -13471,6 +13489,7 @@
     },
     {
       "type": "feature-cards",
+      "typeNo": 19,
       "name": "内容卡网格",
       "icon": "grid_view",
       "description": "内容站特性/价值/定价卡网格：标题引导语槽 + 数据驱动卡片阵列（每卡 emoji 图标/标题/描述，整卡可点带链接/打开方式，无链不可点），auto-fit 响应网格或定列",
@@ -13972,6 +13991,7 @@
     },
     {
       "type": "site-footer",
+      "typeNo": 20,
       "name": "站点页脚",
       "icon": "deployed_code",
       "description": "内容站页脚：品牌名 + 分栏链接（行×列结构：每列有列标题，列下挂各自的链接行，每行带跳转/打开方式，无链诚实不可点）+ 版权行，通栏色带随主题令牌。【层级样式】列=分类、行=子项：组件级 groupFontSize/groupFontWeight/groupColor 定基调，列/行条目可逐条覆盖（fontSize/fontWeight/color，0/空 = 继承上级）—— 拉开分类与子项的视觉层级。【选型引导】只要做站点页脚/底部版权栏/© 版权信息，一律用本组件（把文案填 copyright/band 键），不要用 text 手写版权行——用 text 拼的页脚坐标各异、三视图对不齐、长页会跑中间。【贴底】本组件恒定贴页面最底部、不覆盖上方内容（页面高度自动为页脚让位），reveal 控制展示方式：always 常驻 / hover 悬浮弹出 / on-scroll 滚动到底显示；hover/on-scroll 收起后只保留一条窄条，显示什么由 peekMode 自由选择（版权行文字 / 链接条目任选一条 / 空白）、水平位置由 peekAlign 左/中/右动态调；展开态内容超出组件盒时可在页脚上滚动鼠标查看全量（overflow-y:auto，不写死裁切）；位置由 bottom:0 语义决定、不可拖动，无需设置 y 坐标。",
@@ -14781,6 +14801,7 @@
     },
     {
       "type": "stat-band",
+      "typeNo": 21,
       "name": "数据统计带",
       "icon": "monitoring",
       "description": "营销站数据统计带：通栏色带 + 标题/引导语槽 + 数字阵列（每格 = 数字原文 + 标签，空数字条目诚实不渲染；版式随主题令牌，与 section-band/site-footer 同尺同名）",
@@ -15069,6 +15090,7 @@
     },
     {
       "type": "logo-marquee",
+      "typeNo": 22,
       "name": "品牌跑马灯",
       "icon": "brand_metrics",
       "description": "营销站客户/合作伙伴 logo 跑马灯：通栏色带 + 标题/引导语槽 + logo 无缝循环带（每格 = 品牌名 + 图片路径，无图落文字 wordmark，可点带链接/打开方式，无链不可点）；纯 CSS 动画，悬停可暂停",
@@ -15518,6 +15540,7 @@
     },
     {
       "type": "testimonial-wall",
+      "typeNo": 23,
       "name": "客户证言墙",
       "icon": "format_quote",
       "description": "营销站客户证言墙：通栏色带 + 标题/引导语槽 + 证言卡阵列（每卡 = 引文 + 署名者姓名/身份/头像，空引文条目诚实不渲染；版式随主题令牌，与 section-band/stat-band 同尺同名）",
@@ -15824,6 +15847,7 @@
     },
     {
       "type": "article-list-card",
+      "typeNo": 24,
       "name": "文章列表卡",
       "icon": "article",
       "description": "内容站博客/资讯文章列表：标题引导语槽 + 数据驱动文章卡阵列（每卡 标题/摘要/日期/标签，整卡可点带链接/打开方式，无链不可点），auto-fit 响应网格或定列",
@@ -16336,6 +16360,7 @@
     },
     {
       "type": "gallery-grid",
+      "typeNo": 25,
       "name": "图片画廊网格",
       "icon": "photo_library",
       "description": "内容站图片画廊：通栏色带 + 标题/引导语槽 + 图格阵列（每格 = 图片 + 可选题注，整格可带链接/打开方式，无链不可点；auto-fit 响应网格；灯箱预览属运行时交互，走事件绑定修复通道，本件出静态终态）",
@@ -16707,6 +16732,7 @@
     },
     {
       "type": "check-list",
+      "typeNo": 26,
       "name": "特性清单",
       "icon": "checklist",
       "description": "内容站特性清单：通栏色带 + 标题/引导语槽 + 条目阵列（每条 = 一段文字，前置字形随文字原文；auto-fit 响应网格；条目不是链接 —— 入口由色带/卡片件承接）",
@@ -16980,6 +17006,7 @@
     },
     {
       "type": "float-button",
+      "typeNo": 27,
       "name": "悬浮按钮",
       "icon": "ads_click",
       "description": "营销站悬浮动作件（悬浮咨询/客服/入口小钮）：面形圆角 + 单内容槽（文字或 emoji 原文直出）+ 链接契约（留空不可点）；画布框坐标 = 位置语义，滚动跟随属运行时行为不在本件词表",
@@ -17382,6 +17409,7 @@
     },
     {
       "type": "container",
+      "typeNo": 28,
       "name": "容器",
       "icon": "crop_square",
       "description": "通用容器，可配置背景、边框、圆角、阴影等样式",
@@ -17847,6 +17875,7 @@
     },
     {
       "type": "grid",
+      "typeNo": 29,
       "name": "栅格",
       "icon": "grid_view",
       "description": "CSS Grid 栅格布局，支持多列模式、对齐、间距等完整栅格能力",
@@ -18484,6 +18513,7 @@
     },
     {
       "type": "columns",
+      "typeNo": 30,
       "name": "分栏",
       "icon": "view_column",
       "description": "水平分栏布局，每栏可独立设置宽度（比例/固定/自适应），支持垂直对齐",
@@ -19135,6 +19165,7 @@
     },
     {
       "type": "navbar-horizontal",
+      "typeNo": 31,
       "name": "水平导航栏",
       "icon": "view_list",
       "description": "顶部/底部水平导航栏，支持下拉子菜单、下划线高亮、图标、毛玻璃等",
@@ -19152,7 +19183,7 @@
       "defaultConfig": {
         "horizontalAlign": "center",
         "itemTextAlign": "center",
-        "menuItems": "[\n  { \"label\": \"首页\" },\n  { \"label\": \"产品\", \"children\": [\n    { \"label\": \"产品 A\" },\n    { \"label\": \"产品 B\" }\n  ]},\n  { \"label\": \"方案\" },\n  { \"label\": \"关于\" }\n]",
+        "menuItems": "[\\n  { \"label\": \"首页\" },\\n  { \"label\": \"产品\", \"children\": [\\n    { \"label\": \"产品 A\" },\\n    { \"label\": \"产品 B\" }\\n  ]},\\n  { \"label\": \"方案\" },\\n  { \"label\": \"关于\" }\\n]",
         "menuColor": "rgba(255,255,255,0.85)",
         "menuFontSize": 14,
         "menuFontWeight": "normal",
@@ -19806,6 +19837,7 @@
     },
     {
       "type": "sidebar-menu",
+      "typeNo": 32,
       "name": "侧边栏菜单",
       "icon": "menu",
       "description": "垂直侧边栏菜单，支持多级展开折叠、层级缩进、左侧指示线、分割线等",
@@ -20427,6 +20459,7 @@
     },
     {
       "type": "tabs",
+      "typeNo": 33,
       "name": "标签页",
       "icon": "tab",
       "description": "标签页组件，支持多标签切换内容，4种形态+4个方向，内容区可嵌入任意组件",
@@ -20766,6 +20799,7 @@
     },
     {
       "type": "space",
+      "typeNo": 34,
       "name": "间距",
       "icon": "height",
       "description": "间距组件，支持空白留白和分隔线两种类型；分隔线支持水平/垂直方向和可选标签文字",
@@ -21094,6 +21128,7 @@
     },
     {
       "type": "card",
+      "typeNo": 35,
       "name": "卡片",
       "icon": "dashboard",
       "description": "内容卡片，支持标题、副标题、正文、图片、圆角、阴影等样式",
@@ -21790,6 +21825,7 @@
     },
     {
       "type": "content-panel",
+      "typeNo": 36,
       "name": "内容面板",
       "icon": "view_quilt",
       "description": "与侧边栏菜单配套的内容区组件，菜单项绑定面板后可在同视图内切换内容，无需跨页面跳转",
@@ -22341,6 +22377,7 @@
     },
     {
       "type": "content-modal",
+      "typeNo": 37,
       "name": "弹出框",
       "icon": "open_in_new",
       "description": "弹出框/Modal 组件，为链接、按钮或事件绑定弹出框内容，点击触发弹出",
@@ -22893,6 +22930,7 @@
     },
     {
       "type": "content-drawer",
+      "typeNo": 38,
       "name": "抽屉",
       "icon": "vertical_split",
       "description": "抽屉/Drawer 组件，从四个边（上/下/左/右）滑动出现，为链接、按钮或事件绑定内容，点击触发弹出",
@@ -23485,6 +23523,7 @@
     },
     {
       "type": "accordion",
+      "typeNo": 39,
       "name": "折叠面板",
       "icon": "expand_more",
       "description": "可展开/折叠的内容面板，支持手风琴模式和自定义样式",
@@ -23835,6 +23874,7 @@
     },
     {
       "type": "carousel",
+      "typeNo": 40,
       "name": "轮播",
       "icon": "view_carousel",
       "description": "幻灯片轮播组件，支持自动播放、左右箭头、指示点、淡入淡出/滑动切换",
@@ -24287,6 +24327,7 @@
     },
     {
       "type": "list",
+      "typeNo": 41,
       "name": "列表",
       "icon": "list",
       "description": "通用列表组件，支持图标/头像、副标题、徽章、分隔线、水平/垂直布局",
@@ -24853,6 +24894,7 @@
     },
     {
       "type": "steps",
+      "typeNo": 42,
       "name": "水平步骤条",
       "icon": "view_timeline",
       "description": "水平流程步骤指示器，支持圆点/数字/方形样式、完成/进行/未开始状态",
@@ -25295,6 +25337,7 @@
     },
     {
       "type": "steps-vertical",
+      "typeNo": 43,
       "name": "垂直步骤条",
       "icon": "vertical_align_center",
       "description": "垂直流程步骤指示器，支持圆点/数字/方形样式、完成/进行/未开始状态",
@@ -25737,6 +25780,7 @@
     },
     {
       "type": "timeline",
+      "typeNo": 44,
       "name": "时间线",
       "icon": "linear_scale",
       "description": "时间轴组件，支持左侧/右侧/交替三种布局模式，展示事件时间序列",
@@ -26158,6 +26202,7 @@
     },
     {
       "type": "breadcrumb",
+      "typeNo": 45,
       "name": "面包屑",
       "icon": "breadcrumbs",
       "description": "页面导航路径指示器，支持图标/文本分隔符、链接点击跳转",
@@ -26674,6 +26719,7 @@
     },
     {
       "type": "page-header",
+      "typeNo": 46,
       "name": "页头",
       "icon": "header",
       "description": "页面标题区域，支持标题、副标题、返回按钮、水平/垂直布局",
@@ -27261,6 +27307,7 @@
     },
     {
       "type": "divider",
+      "typeNo": 47,
       "name": "水平分割线",
       "icon": "horizontal_rule",
       "description": "水平分割线，支持实线/虚线/点线/渐变，可带文字与数据源",
@@ -27562,6 +27609,7 @@
     },
     {
       "type": "divider-vertical",
+      "typeNo": 48,
       "name": "垂直分割线",
       "icon": "vertical_align_center",
       "description": "垂直分割线，支持实线/虚线/点线/渐变，默认居中于容器",
@@ -27791,6 +27839,7 @@
     },
     {
       "type": "alert",
+      "typeNo": 49,
       "name": "警告提示",
       "icon": "warning",
       "description": "警告横幅，支持 success/info/warning/error 四种类型、可关闭",
@@ -28292,6 +28341,7 @@
     },
     {
       "type": "tooltip",
+      "typeNo": 50,
       "name": "文字提示",
       "icon": "chat_bubble_outline",
       "description": "悬浮/点击展示提示文字，支持四方向、箭头、主题色",
@@ -28749,6 +28799,7 @@
     },
     {
       "type": "form-container",
+      "typeNo": 51,
       "name": "表单容器",
       "icon": "dynamic_form",
       "description": "表单容器",
@@ -29279,6 +29330,7 @@
     },
     {
       "type": "form-button",
+      "typeNo": 52,
       "name": "按钮",
       "icon": "smart_button",
       "description": "表单按钮",
@@ -29678,6 +29730,7 @@
     },
     {
       "type": "form-input",
+      "typeNo": 53,
       "name": "输入框",
       "icon": "text_fields",
       "description": "单行文本输入框",
@@ -30289,6 +30342,7 @@
     },
     {
       "type": "form-textarea",
+      "typeNo": 54,
       "name": "文本域",
       "icon": "notes",
       "description": "多行文本输入框",
@@ -30737,6 +30791,7 @@
     },
     {
       "type": "form-select",
+      "typeNo": 55,
       "name": "下拉选择",
       "icon": "arrow_drop_down_circle",
       "description": "下拉选择框",
@@ -31422,6 +31477,7 @@
     },
     {
       "type": "form-checkbox",
+      "typeNo": 56,
       "name": "复选框",
       "icon": "check_box",
       "description": "复选框",
@@ -31838,6 +31894,7 @@
     },
     {
       "type": "form-radio",
+      "typeNo": 57,
       "name": "单选组",
       "icon": "radio_button_checked",
       "description": "单选按钮组",
@@ -32359,6 +32416,7 @@
     },
     {
       "type": "form-label",
+      "typeNo": 58,
       "name": "标签",
       "icon": "label",
       "description": "表单标签文字",
@@ -32862,6 +32920,7 @@
     },
     {
       "type": "form-switch",
+      "typeNo": 59,
       "name": "开关",
       "icon": "toggle_on",
       "description": "开关",
@@ -33298,6 +33357,7 @@
     },
     {
       "type": "form-slider",
+      "typeNo": 60,
       "name": "滑块",
       "icon": "tune",
       "description": "范围滑块",
@@ -33864,6 +33924,7 @@
     },
     {
       "type": "form-date",
+      "typeNo": 61,
       "name": "日期",
       "icon": "calendar_today",
       "description": "日期选择器",
@@ -34494,6 +34555,7 @@
     },
     {
       "type": "form-time",
+      "typeNo": 62,
       "name": "时间",
       "icon": "schedule",
       "description": "时间选择器",
@@ -35102,6 +35164,7 @@
     },
     {
       "type": "form-file",
+      "typeNo": 63,
       "name": "文件上传",
       "icon": "upload_file",
       "description": "文件上传",
@@ -35500,6 +35563,7 @@
     },
     {
       "type": "form-number",
+      "typeNo": 64,
       "name": "数字步进",
       "icon": "exposure",
       "description": "数字步进",
@@ -35982,6 +36046,7 @@
     },
     {
       "type": "form-segmented",
+      "typeNo": 65,
       "name": "分段控制器",
       "icon": "view_stream",
       "description": "分段控制器",
@@ -36624,6 +36689,7 @@
     },
     {
       "type": "form-rate",
+      "typeNo": 66,
       "name": "评分",
       "icon": "star_rate",
       "description": "评分",
@@ -37171,6 +37237,7 @@
     },
     {
       "type": "form-cascader",
+      "typeNo": 67,
       "name": "级联选择",
       "icon": "account_tree",
       "description": "级联选择器",
@@ -37839,6 +37906,7 @@
     },
     {
       "type": "decoration-rect",
+      "typeNo": 68,
       "name": "矩形",
       "icon": "crop_square",
       "description": "矩形装饰组件",
@@ -38301,6 +38369,7 @@
     },
     {
       "type": "decoration-circle",
+      "typeNo": 69,
       "name": "圆形",
       "icon": "circle",
       "description": "圆形装饰组件",
@@ -38753,6 +38822,7 @@
     },
     {
       "type": "decoration-line",
+      "typeNo": 70,
       "name": "线条",
       "icon": "horizontal_rule",
       "description": "线条装饰组件",
@@ -39172,6 +39242,7 @@
     },
     {
       "type": "decoration-arrow",
+      "typeNo": 71,
       "name": "箭头",
       "icon": "arrow_forward",
       "description": "箭头装饰组件",
@@ -39681,6 +39752,7 @@
     },
     {
       "type": "decoration-ellipse",
+      "typeNo": 72,
       "name": "椭圆",
       "icon": "panorama_fish_eye",
       "description": "椭圆装饰组件",
@@ -40133,6 +40205,7 @@
     },
     {
       "type": "decoration-triangle",
+      "typeNo": 73,
       "name": "三角形",
       "icon": "change_history",
       "description": "三角形装饰组件",
@@ -40636,6 +40709,7 @@
     },
     {
       "type": "decoration-polygon",
+      "typeNo": 74,
       "name": "多边形",
       "icon": "hexagon",
       "description": "多边形装饰组件",
@@ -41122,6 +41196,7 @@
     },
     {
       "type": "decoration-star",
+      "typeNo": 75,
       "name": "星形",
       "icon": "star",
       "description": "星形装饰组件",
@@ -41620,6 +41695,7 @@
     },
     {
       "type": "decoration-ring",
+      "typeNo": 76,
       "name": "圆环",
       "icon": "trip_origin",
       "description": "圆环装饰组件",
@@ -42008,6 +42084,7 @@
     },
     {
       "type": "decoration-diamond",
+      "typeNo": 77,
       "name": "菱形",
       "icon": "diamond",
       "description": "菱形装饰组件",
@@ -42484,6 +42561,7 @@
     },
     {
       "type": "decoration-cross",
+      "typeNo": 78,
       "name": "十字",
       "icon": "add",
       "description": "十字/加号装饰组件",
@@ -42939,6 +43017,7 @@
     },
     {
       "type": "decoration-divider",
+      "typeNo": 79,
       "name": "分隔线",
       "icon": "remove",
       "description": "装饰性分隔线",
@@ -43365,6 +43444,7 @@
     },
     {
       "type": "decoration-wave",
+      "typeNo": 80,
       "name": "波浪线",
       "icon": "waves",
       "description": "装饰性波浪线",
@@ -43786,6 +43866,7 @@
     },
     {
       "type": "decoration-dashed-box",
+      "typeNo": 81,
       "name": "虚线框",
       "icon": "check_box_outline_blank",
       "description": "虚线边框区域",
@@ -44190,6 +44271,7 @@
     },
     {
       "type": "decoration-gradient",
+      "typeNo": 82,
       "name": "渐变块",
       "icon": "gradient",
       "description": "渐变色块装饰",
@@ -44614,6 +44696,7 @@
     },
     {
       "type": "decoration-corner",
+      "typeNo": 83,
       "name": "角标",
       "icon": "crop_free",
       "description": "四角装饰标记",
@@ -45063,6 +45146,7 @@
     },
     {
       "type": "decoration-dot",
+      "typeNo": 84,
       "name": "标记点",
       "icon": "fiber_manual_record",
       "description": "装饰性标记点，支持多种形状",
@@ -45448,6 +45532,7 @@
     },
     {
       "type": "decoration-grid",
+      "typeNo": 85,
       "name": "网格背景",
       "icon": "grid_on",
       "description": "网格图案背景",
@@ -45826,6 +45911,7 @@
     },
     {
       "type": "decoration-diagonal",
+      "typeNo": 86,
       "name": "斜线背景",
       "icon": "line_style",
       "description": "斜线填充图案",
@@ -46214,6 +46300,7 @@
     },
     {
       "type": "decoration-dots-pattern",
+      "typeNo": 87,
       "name": "点阵背景",
       "icon": "blur_on",
       "description": "点阵填充图案",
@@ -46588,6 +46675,7 @@
     },
     {
       "type": "datav-border-1",
+      "typeNo": 88,
       "name": "科技感角标边框",
       "icon": "crop_free",
       "description": "科技感角标边框",
@@ -46946,6 +47034,7 @@
     },
     {
       "type": "datav-border-2",
+      "typeNo": 89,
       "name": "线段角标边框",
       "icon": "check_box_outline_blank",
       "description": "线段角标边框",
@@ -47314,6 +47403,7 @@
     },
     {
       "type": "datav-border-3",
+      "typeNo": 90,
       "name": "渐变线段边框",
       "icon": "gradient",
       "description": "渐变线段边框",
@@ -47682,6 +47772,7 @@
     },
     {
       "type": "datav-border-4",
+      "typeNo": 91,
       "name": "流星边框",
       "icon": "flare",
       "description": "流星边框",
@@ -48057,6 +48148,7 @@
     },
     {
       "type": "datav-border-5",
+      "typeNo": 92,
       "name": "切角边框",
       "icon": "crop_square",
       "description": "切角边框",
@@ -48432,6 +48524,7 @@
     },
     {
       "type": "datav-border-6",
+      "typeNo": 93,
       "name": "三角角标边框",
       "icon": "change_history",
       "description": "三角角标边框",
@@ -48800,6 +48893,7 @@
     },
     {
       "type": "datav-border-7",
+      "typeNo": 94,
       "name": "光晕边框",
       "icon": "blur_on",
       "description": "光晕边框",
@@ -49168,6 +49262,7 @@
     },
     {
       "type": "datav-border-8",
+      "typeNo": 95,
       "name": "流光边框",
       "icon": "linear_scale",
       "description": "流光边框",
@@ -49552,6 +49647,7 @@
     },
     {
       "type": "datav-border-9",
+      "typeNo": 96,
       "name": "微光边框",
       "icon": "gradient",
       "description": "微光边框",
@@ -49920,6 +50016,7 @@
     },
     {
       "type": "datav-border-10",
+      "typeNo": 97,
       "name": "钻石角标边框",
       "icon": "diamond",
       "description": "钻石角标边框",
@@ -50288,6 +50385,7 @@
     },
     {
       "type": "datav-border-11",
+      "typeNo": 98,
       "name": "金箔雕花边框",
       "icon": "auto_awesome",
       "description": "四周带雕花卷曲装饰的标题边框（继承自 SVG 参考，标题位置可灵活调整）",
@@ -50663,6 +50761,7 @@
     },
     {
       "type": "datav-border-12",
+      "typeNo": 99,
       "name": "扫描边框",
       "icon": "view_stream",
       "description": "扫描边框",
@@ -51031,6 +51130,7 @@
     },
     {
       "type": "datav-border-13",
+      "typeNo": 100,
       "name": "折线角标边框",
       "icon": "show_chart",
       "description": "折线角标边框",
@@ -51399,6 +51499,7 @@
     },
     {
       "type": "datav-decoration-1",
+      "typeNo": 101,
       "name": "点阵装饰",
       "icon": "blur_on",
       "description": "点阵装饰",
@@ -51746,6 +51847,7 @@
     },
     {
       "type": "datav-decoration-2",
+      "typeNo": 102,
       "name": "扫描线装饰",
       "icon": "linear_scale",
       "description": "扫描线装饰",
@@ -52109,6 +52211,7 @@
     },
     {
       "type": "datav-decoration-3",
+      "typeNo": 103,
       "name": "闪烁点阵装饰",
       "icon": "grid_on",
       "description": "闪烁点阵装饰",
@@ -52456,6 +52559,7 @@
     },
     {
       "type": "datav-decoration-4",
+      "typeNo": 104,
       "name": "渐变边框装饰",
       "icon": "gradient",
       "description": "渐变边框装饰",
@@ -52819,6 +52923,7 @@
     },
     {
       "type": "datav-decoration-5",
+      "typeNo": 105,
       "name": "折线装饰",
       "icon": "show_chart",
       "description": "折线装饰",
@@ -53175,6 +53280,7 @@
     },
     {
       "type": "datav-decoration-6",
+      "typeNo": 106,
       "name": "柱状跳动装饰",
       "icon": "bar_chart",
       "description": "柱状跳动装饰",
@@ -53522,6 +53628,7 @@
     },
     {
       "type": "datav-decoration-7",
+      "typeNo": 107,
       "name": "双翼装饰",
       "icon": "arrow_outward",
       "description": "双翼装饰（左右对角张开 + 中间弧形带）",
@@ -53869,6 +53976,7 @@
     },
     {
       "type": "datav-decoration-8",
+      "typeNo": 108,
       "name": "缠枝纹饰带",
       "icon": "change_history",
       "description": "缠枝纹饰带（徽章形双环 + 四角缠枝纹）",
@@ -54209,6 +54317,7 @@
     },
     {
       "type": "datav-decoration-9",
+      "typeNo": 109,
       "name": "流光飘带",
       "icon": "auto_awesome",
       "description": "流光飘带（细弧放射 + 金色渐变上下水流动）",
@@ -54565,6 +54674,7 @@
     },
     {
       "type": "datav-decoration-10",
+      "typeNo": 110,
       "name": "雕花边框",
       "icon": "auto_awesome_motion",
       "description": "雕花边框（4 角花 + 左/右各 3 边花，矩形装饰）",
@@ -54895,6 +55005,7 @@
     },
     {
       "type": "datav-decoration-11",
+      "typeNo": 111,
       "name": "金色卷草花纹边框",
       "icon": "auto_awesome",
       "description": "金色卷草花纹边框（对角线 L 形饰带 + 右上左下卷草花纹，参考古典金箔雕花风格）",
@@ -55249,6 +55360,7 @@
     },
     {
       "type": "datav-decoration-12",
+      "typeNo": 112,
       "name": "雷达装饰",
       "icon": "trip_origin",
       "description": "雷达装饰",
@@ -55618,6 +55730,7 @@
     },
     {
       "type": "echart-bar",
+      "typeNo": 113,
       "name": "柱状图",
       "icon": "bar_chart",
       "description": "ECharts 柱状图，支持纵向/横向、渐变、圆角等配置",
@@ -56455,6 +56568,7 @@
     },
     {
       "type": "echart-line",
+      "typeNo": 114,
       "name": "基础折线图",
       "icon": "show_chart",
       "description": "多系列趋势折线，支持平滑、数据点、面积填充、阶梯线与堆叠",
@@ -57401,6 +57515,7 @@
     },
     {
       "type": "echart-line-stacked",
+      "typeNo": 115,
       "name": "堆叠折线图",
       "icon": "stacked_line_chart",
       "description": "多系列堆叠展示",
@@ -58307,6 +58422,7 @@
     },
     {
       "type": "echart-line-polar",
+      "typeNo": 116,
       "name": "极坐标折线图",
       "icon": "radar",
       "description": "极坐标系双数值轴",
@@ -59047,6 +59163,7 @@
     },
     {
       "type": "echart-line-dataset",
+      "typeNo": 117,
       "name": "数据集折线图",
       "icon": "data_usage",
       "description": "Dataset + Transform 数据驱动",
@@ -59793,6 +59910,7 @@
     },
     {
       "type": "echart-line-sparkline",
+      "typeNo": 118,
       "name": "迷你图矩阵",
       "icon": "grid_view",
       "description": "多图矩阵布局",
@@ -60446,6 +60564,7 @@
     },
     {
       "type": "echart-pie",
+      "typeNo": 119,
       "name": "饼图",
       "icon": "pie_chart",
       "description": "ECharts 饼图，支持南丁格尔玫瑰图、环形图",
@@ -61275,6 +61394,7 @@
     },
     {
       "type": "echart-scatter",
+      "typeNo": 120,
       "name": "散点图",
       "icon": "scatter_plot",
       "description": "ECharts 散点图，用于数据分布与相关性分析；支持第三维度气泡大小",
@@ -62193,6 +62313,7 @@
     },
     {
       "type": "echart-radar",
+      "typeNo": 121,
       "name": "雷达图",
       "icon": "radar",
       "description": "ECharts 雷达图，多维度指标对比",
@@ -63025,6 +63146,7 @@
     },
     {
       "type": "echart-gauge-basic",
+      "typeNo": 122,
       "name": "基础仪表盘",
       "icon": "speed",
       "description": "通用仪表盘，支持自定义范围、单位、颜色",
@@ -63894,6 +64016,7 @@
     },
     {
       "type": "echart-gauge-progress",
+      "typeNo": 123,
       "name": "进度条仪表盘",
       "icon": "data_usage",
       "description": "现代风格仪表盘，渐变色进度条，适合百分比展示",
@@ -64762,6 +64885,7 @@
     },
     {
       "type": "echart-gauge-percent",
+      "typeNo": 124,
       "name": "百分比仪表盘",
       "icon": "percent",
       "description": "半圆仪表盘，0-100% 百分比展示，简洁风格",
@@ -65631,6 +65755,7 @@
     },
     {
       "type": "echart-heatmap",
+      "typeNo": 125,
       "name": "热力图",
       "icon": "grid_on",
       "description": "ECharts 热力图，数据密度与分布可视化",
@@ -66505,6 +66630,7 @@
     },
     {
       "type": "echart-treemap",
+      "typeNo": 126,
       "name": "矩形树图",
       "icon": "view_compact",
       "description": "ECharts 矩形树图，层级数据占比可视化",
@@ -67168,6 +67294,7 @@
     },
     {
       "type": "echart-sunburst",
+      "typeNo": 127,
       "name": "旭日图",
       "icon": "wb_sunny",
       "description": "ECharts 旭日图，多层级数据径向可视化",
@@ -67871,6 +67998,7 @@
     },
     {
       "type": "echart-boxplot",
+      "typeNo": 128,
       "name": "箱线图",
       "icon": "candlestick_chart",
       "description": "ECharts 箱线图，数据分布统计（五数概括法）",
@@ -68776,6 +68904,7 @@
     },
     {
       "type": "echart-candlestick",
+      "typeNo": 129,
       "name": "K线图",
       "icon": "trending_up",
       "description": "ECharts K线图，股票/期货等金融数据",
@@ -69604,6 +69733,7 @@
     },
     {
       "type": "echart-funnel",
+      "typeNo": 130,
       "name": "漏斗图",
       "icon": "filter_alt",
       "description": "ECharts 漏斗图，转化率/流程分析",
@@ -70305,6 +70435,7 @@
     },
     {
       "type": "echart-sankey",
+      "typeNo": 131,
       "name": "桑基图",
       "icon": "account_tree",
       "description": "ECharts 桑基图，能量/物料/资金流动分析",
@@ -71087,6 +71218,7 @@
     },
     {
       "type": "echart-graph",
+      "typeNo": 132,
       "name": "关系图",
       "icon": "hub",
       "description": "ECharts 关系图，节点与边的网络拓扑",
@@ -71910,6 +72042,7 @@
     },
     {
       "type": "echart-tree",
+      "typeNo": 133,
       "name": "树图",
       "icon": "device_hub",
       "description": "ECharts 树图，层级结构可视化",
@@ -72605,6 +72738,7 @@
     },
     {
       "type": "echart-themeriver",
+      "typeNo": 134,
       "name": "主题河流图",
       "icon": "waves",
       "description": "ECharts 主题河流图，时序多主题演变可视化",
@@ -73260,6 +73394,7 @@
     },
     {
       "type": "echart-parallel",
+      "typeNo": 135,
       "name": "平行坐标图",
       "icon": "vertical_align_center",
       "description": "ECharts 平行坐标图，多维数据对比分析",
@@ -73903,6 +74038,7 @@
     },
     {
       "type": "echart-map",
+      "typeNo": 136,
       "name": "地图",
       "icon": "public",
       "description": "ECharts 地图，区域数据可视化",
@@ -74553,6 +74689,7 @@
     },
     {
       "type": "echart-lines",
+      "typeNo": 137,
       "name": "线图",
       "icon": "timeline",
       "description": "ECharts 线图/航线图，地理轨迹与流动效果",
@@ -75453,6 +75590,7 @@
     },
     {
       "type": "echart-effectscatter",
+      "typeNo": 138,
       "name": "涟漪散点图",
       "icon": "bubble_chart",
       "description": "ECharts 涟漪散点图，突出关键数据点",
@@ -76279,6 +76417,7 @@
     },
     {
       "type": "echart-pictorialbar",
+      "typeNo": 139,
       "name": "象形柱图",
       "icon": "view_week",
       "description": "ECharts 象形柱图，使用图形符号填充柱体",
@@ -77082,6 +77221,7 @@
     },
     {
       "type": "echart-custom",
+      "typeNo": 140,
       "name": "自定义图表",
       "icon": "code",
       "description": "ECharts 自定义系列，完全自定义 renderItem 渲染逻辑",
@@ -77590,6 +77730,7 @@
     },
     {
       "type": "table",
+      "typeNo": 141,
       "name": "表格",
       "icon": "table_chart",
       "description": "结构化数据表格：列定义模型（字段/类型/宽度/对齐）、对象数组数据、斑马纹/边框/密度/悬浮高亮/固定表头/空态，支持静态或接口动态数据；兼容旧版逗号分隔表头",
@@ -78882,6 +79023,7 @@
     },
     {
       "type": "calendar",
+      "typeNo": 142,
       "name": "日历",
       "icon": "calendar_month",
       "description": "月视图日历：日期选择、今日高亮、周末区分、接口驱动的日期标记，单元格自适应填满",
@@ -80191,6 +80333,7 @@
     },
     {
       "type": "descriptions",
+      "typeNo": 143,
       "name": "描述列表",
       "icon": "list_alt",
       "description": "键值对详情展示：多列布局、水平/垂直排列、标签宽度与对齐、斑马纹、边框、接口动态数据",
@@ -80830,6 +80973,7 @@
     },
     {
       "type": "tree",
+      "typeNo": 144,
       "name": "树形控件",
       "icon": "account_tree",
       "description": "树形数据展示：展开/折叠、默认展开层级、选中高亮、连线与缩进、接口动态数据、空态",
@@ -81419,6 +81563,7 @@
     },
     {
       "type": "tree-checkbox",
+      "typeNo": 145,
       "name": "复选框树",
       "icon": "checklist",
       "description": "树形多选：复选框勾选、父子级联、半选态、默认勾选、展开层级、接口动态数据",
@@ -82057,6 +82202,7 @@
     },
     {
       "type": "tree-multiple",
+      "typeNo": 146,
       "name": "多选树",
       "icon": "checklist",
       "description": "树形多选：点选切换、可同时选中多个节点、已选计数、默认选中、展开层级、接口动态数据；可选开启虚拟滚动（万级节点不卡）",
@@ -82666,6 +82812,7 @@
     },
     {
       "type": "tree-search",
+      "typeNo": 147,
       "name": "搜索树",
       "icon": "search",
       "description": "可搜索的树：内置搜索框、实时过滤、命中高亮、自动展开到命中、无匹配提示",
@@ -83245,6 +83392,7 @@
     },
     {
       "type": "tree-editable",
+      "typeNo": 148,
       "name": "可编辑树",
       "icon": "edit_note",
       "description": "可编辑的树：双击改名、行尾加/删节点、增删开关、编辑框样式、接口动态数据",
@@ -83842,6 +83990,7 @@
     },
     {
       "type": "tree-async",
+      "typeNo": 149,
       "name": "异步懒加载树",
       "icon": "cloud_download",
       "description": "按需加载的树：展开时才请求子节点、加载中/失败重试、默认选中、键盘导航、节点跳转链接",
@@ -84446,6 +84595,7 @@
     },
     {
       "type": "tree-draggable",
+      "typeNo": 150,
       "name": "拖拽树",
       "icon": "drag_indicator",
       "description": "可拖拽调整结构的树：拖到节点上成为子节点、拖到间隙同层重排、防环、放置指示线",
@@ -85091,6 +85241,7 @@
     },
     {
       "type": "tree-table",
+      "typeNo": 151,
       "name": "树形表格",
       "icon": "table_rows",
       "description": "树结构 + 多列数据：可展开的树列 + 任意业务字段列（大小/类型/时间等），列宽、对齐、排序可配，可开复选框级联多选；默认开启虚拟滚动，万级节点不卡",
@@ -86105,6 +86256,7 @@
     },
     {
       "type": "tree-select",
+      "typeNo": 152,
       "name": "树形选择器",
       "icon": "arrow_drop_down_circle",
       "description": "树形选择：单选/多选、路径回溯显示层级、内置搜索、可清空、失效键自动过滤",
@@ -86786,6 +86938,7 @@
     },
     {
       "type": "tree-menu",
+      "typeNo": 153,
       "name": "导航菜单树",
       "icon": "menu",
       "description": "侧边栏导航菜单：可折叠分组、菜单图标、链接跳转、选中路径高亮、顶级分组样式",
@@ -87410,6 +87563,7 @@
     },
     {
       "type": "tree-transfer",
+      "typeNo": 154,
       "name": "树形穿梭框",
       "icon": "swap_horiz",
       "description": "树形穿梭框：左右两栏分配、复选框勾选、按子树整体搬运、去重、全部移动",
@@ -87935,6 +88089,7 @@
     },
     {
       "type": "tree-icon",
+      "typeNo": 155,
       "name": "图标树",
       "icon": "account_tree",
       "description": "带图标的树：节点配 icon 字段（内置 Material 图形集），未知图标自动兜底",
@@ -88528,6 +88683,7 @@
     },
     {
       "type": "tree-badge",
+      "typeNo": 156,
       "name": "徽标树",
       "icon": "notifications",
       "description": "带计数徽标的树：节点配 badge/count，超上限显示 99+，可设告警阈值分档",
@@ -89129,6 +89285,7 @@
     },
     {
       "type": "tree-rich",
+      "typeNo": 157,
       "name": "富文本树",
       "icon": "subject",
       "description": "节点 + 描述项的树：descs 配标签与值，可横排/竖排，值不出 [object Object]",
@@ -89737,6 +89894,7 @@
     },
     {
       "type": "icon",
+      "typeNo": 158,
       "name": "图标",
       "icon": "star",
       "description": "单个图标：六种图标来源、尺寸/配色/底色/圆角/边框/阴影/透明度、旋转翻转与持续旋转、悬浮放大、可挂链接、可绑定接口动态图标",
@@ -90342,6 +90500,7 @@
     },
     {
       "type": "icon-list",
+      "typeNo": 159,
       "name": "图标列表",
       "icon": "view_list",
       "description": "图标 + 文字的条目列表：横向/纵向排布、多列、条目底色与悬浮态、图标配色，支持接口动态条目与认证联动",
@@ -90795,6 +90954,7 @@
     },
     {
       "type": "icon-button",
+      "typeNo": 160,
       "name": "图标按钮",
       "icon": "smart_button",
       "description": "带图标（可含文字）的按钮：实心/描边/文字三种形态、尺寸档位、配色、投影、禁用与链接、接口动态图标",
@@ -91344,6 +91504,7 @@
     },
     {
       "type": "auth-login-form",
+      "typeNo": 161,
       "name": "登录表单",
       "icon": "login",
       "description": "支持 Session / JWT / Basic Auth 三种模式，每个元素可独立配置样式",
@@ -93716,6 +93877,7 @@
     },
     {
       "type": "auth-guard",
+      "typeNo": 162,
       "name": "路由守卫",
       "icon": "shield",
       "description": "未登录时显示登录入口，已登录时渲染子内容",
@@ -94029,6 +94191,7 @@
     },
     {
       "type": "auth-user-profile",
+      "typeNo": 163,
       "name": "用户信息",
       "icon": "account_circle",
       "description": "展示当前登录用户的头像、名称、角色等信息",
@@ -94397,6 +94560,7 @@
     },
     {
       "type": "auth-logout-button",
+      "typeNo": 164,
       "name": "退出登录",
       "icon": "logout",
       "description": "清除认证状态并跳转，可选调用后端 logout API",
@@ -94683,6 +94847,7 @@
     },
     {
       "type": "auth-oauth-button",
+      "typeNo": 165,
       "name": "OAuth 登录",
       "icon": "vpn_key",
       "description": "OAuth 2.0 授权码模式登录按钮，支持 PKCE",
@@ -95011,6 +95176,7 @@
     },
     {
       "type": "auth-register-form",
+      "typeNo": 166,
       "name": "注册表单",
       "icon": "person_add",
       "description": "用户自助注册表单，字段完全可配置，注册成功后可自动登录并联动认证体系",
@@ -95506,6 +95672,7 @@
     },
     {
       "type": "auth-sso-button",
+      "typeNo": 167,
       "name": "SSO 登录",
       "icon": "domain",
       "description": "SSO 单点登录按钮，支持 CAS / SAML / OIDC 协议，含完整回调处理链",
@@ -95872,6 +96039,7 @@
     },
     {
       "type": "auth-api-key-config",
+      "typeNo": 168,
       "name": "API Key 配置",
       "icon": "admin_panel_settings",
       "description": "API Key 输入组件，支持 header / query 两种注入方式，保存后联动认证体系",
@@ -96193,6 +96361,7 @@
     },
     {
       "type": "iframe",
+      "typeNo": 169,
       "name": "网页嵌入",
       "icon": "web",
       "description": "网页嵌入组件：嵌入外部网页/表单/地图/在线视频，支持全屏、沙箱策略、懒加载与接口动态地址",

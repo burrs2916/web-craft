@@ -7,7 +7,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { HardDriveIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { listen } from '@tauri-apps/api/event';
 import { SiteOpsPanel } from '../components/ops/SiteOpsPanel';
+import { OPS_TABS, type OpsTab } from '../components/ops/SiteOpsPanel/constants';
 import { listConnections } from '../core/services/connection.service';
 import { getSite } from '../core/services/cms.service';
 import type { ConnectionConfig } from '../proto/connection';
@@ -21,9 +23,30 @@ export function SiteOpsWindowPage() {
   const { t } = useTranslation('ops');
   const [searchParams] = useSearchParams();
   const siteId = searchParams.get('siteId') || '';
-  const connectionId = searchParams.get('connectionId') || '';
   const siteName = searchParams.get('siteName') || '';
-  const initialTab = searchParams.get('tab') as 'env' | 'deploy' | 'scripts' | 'tasks' | 'history' | null;
+
+  // connectionId / tab 走 state：URL 只是首次加载来源；同站窗口被复用时
+  // window.service 会 emit 'site-ops-open' 带来新的 tab/connectionId（见 openSiteOpsWindow 复用分支）。
+  // tab 值必须过 OPS_TABS 白名单 —— 任意字符串 as 强转会让 MUI Tabs 空选中且无反馈。
+  const rawTab = searchParams.get('tab');
+  const [connectionId, setConnectionId] = useState(searchParams.get('connectionId') || '');
+  const [tabNav, setTabNav] = useState<{ tab: OpsTab; version: number } | null>(
+    rawTab && (OPS_TABS as readonly string[]).includes(rawTab) ? { tab: rawTab as OpsTab, version: 0 } : null,
+  );
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void listen<{ tab?: string | null; connectionId?: string | null }>('site-ops-open', (e) => {
+      const p = e.payload ?? {};
+      if (p.connectionId) setConnectionId(p.connectionId);
+      if (p.tab && (OPS_TABS as readonly string[]).includes(p.tab)) {
+        // version 必须递增：菜单恒传 tab='env'，payload 可能与既有 state 同值 ——
+        // 同值 state 不重渲染，面板内部已切走的 tab 就同步不回来。
+        setTabNav((prev) => ({ tab: p.tab as OpsTab, version: (prev?.version ?? 0) + 1 }));
+      }
+    }).then((u) => { unlisten = u; });
+    return () => { if (unlisten) unlisten(); };
+  }, []);
 
   const [connections, setConnections] = useState<ConnectionConfig[]>([]);
   const [site, setSite] = useState<Site | null>(null);
@@ -162,7 +185,8 @@ export function SiteOpsWindowPage() {
           domain={site?.domain}
           siteId={site?.id}
           remotePath={siteRemotePath}
-          initialTab={initialTab || undefined}
+          initialTab={tabNav?.tab}
+          tabVersion={tabNav?.version}
         />
       </Box>
     </Box>

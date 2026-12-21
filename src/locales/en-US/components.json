@@ -1045,10 +1045,6 @@
     "s_1": "Floor Plan Blueprint",
     "t_2": "Blueprint View"
   },
-  "SiteOpsDialog": {
-    "s_1": "Ops Center",
-    "t_2": "This site has no server bound yet. Please configure the target server in Site Settings before using ops features."
-  },
   "SystemQuickView": {
     "t_1": "System Files",
     "t_2": "Quick access to common system configuration files"

@@ -15,12 +15,13 @@
  * 这是「落盘」的唯一切口——npm script `gen:api` 就是给它喂这个环境变量。
  */
 import { describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import {
   buildComponentApiSpec,
   renderApiSpecMarkdown,
+  renderNumberingSection,
   buildOpenApi,
   buildActionsManifest,
   buildComponentBrief,
@@ -30,6 +31,34 @@ import { CANVAS_OPS_ACTION_LIST, PLAN_FORBIDDEN } from "../../canvasops/executor
 import i18n from "../../core/i18n";
 
 const GEN_API = process.env.GEN_API === "1";
+
+// ── README 编号段：生成规则管辖区间（2026-12-07 事故锁）──
+// README 正文是手工长文，唯独 `### 组件编号速查` 段归 gen:api 规则重写：
+// 手工脚本塞段落曾把 COMPONENT_API 整章误带进 README（截取边界失控）。
+const README_PATH = resolve(process.cwd(), "agent-api/README.md");
+const RN_START = "<!-- GEN:component-numbering -->";
+const RN_END = "<!-- /GEN:component-numbering -->";
+
+/** 取标记区间正文（trim 后）；标记缺失返回 null。 */
+function readmeRegionOf(readme: string): string | null {
+  const i = readme.indexOf(RN_START);
+  const j = readme.indexOf(RN_END);
+  if (i < 0 || j < 0 || j < i) return null;
+  return readme.slice(i + RN_START.length, j).trim();
+}
+
+/** GEN_API 模式：用渲染真源重写 README 标记区间（标记缺失 = 硬错，不静默追加）。 */
+function syncReadmeNumbering(spec: ComponentApiSpec): void {
+  const readme = readFileSync(README_PATH, "utf8");
+  const i = readme.indexOf(RN_START);
+  const j = readme.indexOf(RN_END);
+  if (i < 0 || j < 0 || j < i) {
+    throw new Error(`README.md 缺编号段标记 ${RN_START} … ${RN_END}，请先在速查段首尾补标记`);
+  }
+  const section = renderNumberingSection(spec).join("\n").trim();
+  const out = readme.slice(0, i + RN_START.length) + "\n" + section + "\n" + readme.slice(j);
+  writeFileSync(README_PATH, out, "utf8");
+}
 
 async function loadRealRegistry(generatedAt = "FIXED-FOR-TEST"): Promise<ComponentApiSpec> {
   const { registerBuiltinComponents, componentRegistry } = await import("../../editor/registry");
@@ -169,6 +198,23 @@ describe("外部操控说明书生成器", () => {
     expect(footerTable).toContain("| ↳ fontWeight |");
   });
 
+  it("Markdown 含组件编号速查章节，且每个组件的 typeNo 都进表（2026-12-07 契约锁）", async () => {
+    const spec = await loadRealRegistry();
+    const md = renderApiSpecMarkdown(spec);
+    expect(md, "缺编号速查章节标题").toContain(i18n.t("editor:apiSpec.t_191"));
+    expect(md, "缺实例号 code 用法说明").toContain(i18n.t("editor:apiSpec.s_193"));
+    // 每个带 typeNo 的组件都必须出现在速查表里（编号 → type 反查可用）
+    const missing = spec.components
+      .filter((c) => typeof (c as Record<string, unknown>).typeNo === "number")
+      .filter((c) => !md.includes(`| ${String((c as Record<string, unknown>).typeNo).padStart(2, "0")} | \`${String(c.type)}\``))
+      .map((c) => String(c.type));
+    expect(missing, `编号速查表漏了：${missing.join(", ")}`).toEqual([]);
+    // 反查方向：至少能从表里读出 typeNo↔type 一一对应（表行数 = 带编号组件数）
+    const rowCount = md.split("\n").filter((l) => /^\| \d{2,3} \| `/.test(l)).length;
+    const withTypeNo = spec.components.filter((c) => typeof (c as Record<string, unknown>).typeNo === "number").length;
+    expect(rowCount).toBe(withTypeNo);
+  });
+
   it("OpenAPI 文档的 action 枚举与 x-agent-actions 双向覆盖动作词表", async () => {
     const spec = await loadRealRegistry();
     const openApi = buildOpenApi(spec) as Record<string, any>;
@@ -192,6 +238,9 @@ describe("外部操控说明书生成器", () => {
     expect(brief.components).toHaveLength(spec.components.length);
     assertNoFunctions(brief);
     const byType = new Map(brief.components.map((c) => [String(c.type), c]));
+    // 2026-12-07 契约锁：typeNo 必须进 brief，外部冷启动 Agent 才能拿编号反查 type
+    const noTypeNo = brief.components.filter((c) => typeof (c as Record<string, unknown>).typeNo !== "number");
+    expect(noTypeNo.map((c) => String(c.type)), "brief 缺 typeNo").toEqual([]);
     const linkButton = byType.get("link-button");
     expect(linkButton).toMatchObject({ type: "link-button", nestable: false });
     expect(linkButton?.writableConfigKeys).toContain("hoverEffect");
@@ -269,6 +318,19 @@ describe("外部操控说明书生成器", () => {
     expect(mism, `actions.json 的 planForbidden 与执行器不一致：${mism.join(", ")}`).toEqual([]);
   });
 
+  // ── README 编号段漂移锁（始终跑）：区间内容必须 = renderNumberingSection 真源 ──
+  it("README 编号段与渲染真源同步（gen:api 规则管辖，禁止手工漂移）", async () => {
+    const spec = await loadRealRegistry();
+    const readme = readFileSync(README_PATH, "utf8");
+    const region = readmeRegionOf(readme);
+    expect(region, `README.md 缺标记区间 ${RN_START} … ${RN_END}`).not.toBeNull();
+    const expected = renderNumberingSection(spec).join("\n").trim();
+    expect(region, "README 编号段与真源不一致 → 跑 npm run gen:api 同步").toBe(expected);
+    // 段落结构锁：标题 + 169 行速查表（与 brief 同源由 agentApiSelfDescription 另锁）
+    expect(region).toContain("### 组件编号速查");
+    expect((region?.match(/^\| \d{2,3} \| `[^`]+`/gm) ?? []).length).toBe(spec.stats.componentCount);
+  });
+
   // ── 落盘（仅在 GEN_API=1 时跑） ──
   (GEN_API ? it : it.skip)("GEN_API=1：写 component-api.json + COMPONENT_API.md + component-brief.json", async () => {
     // On-disk contracts get a REAL timestamp: a black-box agent needs to know
@@ -291,6 +353,8 @@ describe("外部操控说明书生成器", () => {
     writeFileSync(openApiPath, JSON.stringify(openApi, null, 2), "utf8");
     writeFileSync(actionsPath, JSON.stringify(manifest, null, 2), "utf8");
     writeFileSync(briefPath, JSON.stringify(brief, null, 2), "utf8");
+    // README 编号段同步（生成规则管辖区间，唯一写入方）
+    syncReadmeNumbering(spec);
     expect(existsSync(jsonPath)).toBe(true);
     expect(existsSync(mdPath)).toBe(true);
     expect(existsSync(openApiPath)).toBe(true);

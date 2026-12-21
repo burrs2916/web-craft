@@ -1,6 +1,7 @@
 import i18n from "../../core/i18n";
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { invoke } from '@tauri-apps/api/core';
+import { emitTo } from '@tauri-apps/api/event';
 import { localizeBackendError } from '../backendError';
 import type { SshConnectionInfo } from '../../proto/connection';
 import { previewWindowLabel } from './previewWindowLabel';
@@ -19,7 +20,18 @@ export async function openSiteOpsWindow(opts: OpenSiteOpsOptions): Promise<Webvi
   const key = `site-ops-${opts.siteId}`;
 
   const existing = await reuseOrRecreate(key);
-  if (existing) return existing;
+  if (existing) {
+    // 复用已开窗口时把新参数带过去：旧实现直接 return 只聚焦不切页，
+    // 用户从菜单点「运维(env)」而窗口停在别的 tab 时感知为「点了没反应」。
+    // SiteOpsWindowPage 监听本事件更新 initialTab/connectionId（tab 走版本号强制重同步，
+    // 否则 payload 与既有 state 同值时不触发渲染，内部已切走的 tab 拉不回来）。
+    if (opts.tab || opts.connectionId) {
+      void emitTo(key, 'site-ops-open', { tab: opts.tab ?? null, connectionId: opts.connectionId ?? null }).catch(
+        (e) => console.warn('[window] site-ops-open emit failed:', e),
+      );
+    }
+    return existing;
+  }
 
   const params = new URLSearchParams();
   params.set('siteId', opts.siteId);

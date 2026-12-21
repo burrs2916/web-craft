@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import i18n from '../core/i18n';
 import {
   Box,
@@ -126,6 +126,26 @@ export function WebsitesPage() {
   const publishConflict = usePublishConflictConfirm();
   // 第三十二轮审计：生成框架 ≠ 接管项目框架 → 建议性提醒（只提醒不拦截）
   const fwGuard = useFrameworkGuardConfirm();
+  // 工作目录替换确认（2026-12-07）：WKWebView 的 window.confirm 被 dialog 插件
+  // polyfill 转发到 Rust 侧不存在的 plugin:dialog|confirm（Command not found），
+  // 且 polyfill 是 async 的返回 Promise 恒 truthy —— 确认框不弹却直接 adoptWorkdir。
+  // 改用 MUI Dialog + resolver（与 fwGuard 同构）：真弹窗、真等待、取消真生效。
+  const [workdirConfirm, setWorkdirConfirm] = useState<{ name: string; stamp: string } | null>(null);
+  const workdirResolverRef = useRef<((ok: boolean) => void) | null>(null);
+  const settleWorkdirConfirm = useCallback((ok: boolean) => {
+    const resolve = workdirResolverRef.current;
+    workdirResolverRef.current = null;
+    setWorkdirConfirm(null);
+    resolve?.(ok);
+  }, []);
+  const confirmWorkdirReplace = useCallback((name: string, stamp: string) => {
+    return new Promise<boolean>((resolve) => {
+      // 防御：上一问未收口 → 先按取消收敛，绝不悬挂
+      workdirResolverRef.current?.(false);
+      workdirResolverRef.current = resolve;
+      setWorkdirConfirm({ name, stamp });
+    });
+  }, []);
   // 站点项目绑定（M5-B）：siteId → binding；文件夹菜单 / 绑定项目对话框
   const [bindings, setBindings] = useState<Record<string, SiteBindingDto>>({});
   // 解绑确认（M11 刀4）：清/留工作目录显式选择，adopted 缺省清
@@ -228,7 +248,7 @@ export function WebsitesPage() {
       setActiveScene(scene.id);
       navigate('/editor');
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_1`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_22`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     } finally {
       setCreating(false);
     }
@@ -268,7 +288,7 @@ export function WebsitesPage() {
       showSnack(i18n.t("pages:WebsitesPage.s_2"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      showSnack(i18n.t(`pages:WebsitesPage.t_2`, { p0: msg }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_23`, { p0: msg }), 'error');
     } finally {
       setPreviewing(false);
       setPendingPreviewScene(null);
@@ -311,12 +331,12 @@ export function WebsitesPage() {
       // 2. 更新场景状态为已发布
       await publishScene(scene.id);
       // 提示真实产物目录名（工程名），不显示模板名——否则用户以为发布到了 react/
-      showSnack(i18n.t(`pages:WebsitesPage.t_3`, { p0: resolveProjectDirName(scene) }));
+      showSnack(i18n.t(`pages:WebsitesPage.t_24`, { p0: resolveProjectDirName(scene) }));
     } catch (err) {
       if (isPublishCancelledError(err)) {
         showSnack(i18n.t("pages:WebsitesPage.s_3"));
       } else {
-        showSnack(i18n.t(`pages:WebsitesPage.t_4`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+        showSnack(i18n.t(`pages:WebsitesPage.t_25`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
       }
     } finally {
       setPublishing(false);
@@ -341,7 +361,7 @@ export function WebsitesPage() {
       await unpublishScene(scene.id);
       showSnack(i18n.t("pages:WebsitesPage.s_4"));
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_5`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_26`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [unpublishScene, showSnack]);
 
@@ -350,7 +370,7 @@ export function WebsitesPage() {
       await deleteScene(scene.id);
       showSnack(i18n.t("pages:WebsitesPage.s_5"));
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_6`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_27`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [deleteScene, showSnack]);
 
@@ -370,18 +390,16 @@ export function WebsitesPage() {
         try {
           disk = await sceneApi.readWorkdirScene(selected);
         } catch (err) {
-          showSnack(i18n.t(`pages:WebsitesPage.t_7`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+          showSnack(i18n.t(`pages:WebsitesPage.t_28`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
           return;
         }
         if (disk) {
           if (disk.sceneId !== scene.id) {
-            showSnack(i18n.t(`pages:WebsitesPage.t_8`, { p0: disk.sceneId }), 'error');
+            showSnack(i18n.t(`pages:WebsitesPage.t_29`, { p0: disk.sceneId }), 'error');
             return;
           }
           const stamp = new Date(disk.updatedAt * 1000).toLocaleString();
-          const ok = window.confirm(
-            i18n.t('common.dialog.workdir_replace_confirm', { name: disk.scene.name, stamp }),
-          );
+          const ok = await confirmWorkdirReplace(disk.scene.name, stamp);
           if (!ok) return;
           await sceneApi.adoptWorkdir(scene.id, selected);
           await useSceneStore.getState().loadScenes();
@@ -396,18 +414,18 @@ export function WebsitesPage() {
           await writeAgentApiContract(selected);
           contractMsg = i18n.t("pages:WebsitesPage.s_6");
         } catch (ce) {
-          contractMsg = i18n.t(`pages:WebsitesPage.t_9`, { p0: ce instanceof Error ? ce.message : String(ce) });
+          contractMsg = i18n.t(`pages:WebsitesPage.t_30`, { p0: ce instanceof Error ? ce.message : String(ce) });
         }
         showSnack(
           disk
-            ? i18n.t(`pages:WebsitesPage.t_10`, { p0: selected, p1: contractMsg })
-            : i18n.t(`pages:WebsitesPage.t_11`, { p0: selected, p1: contractMsg }),
+            ? i18n.t(`pages:WebsitesPage.t_31`, { p0: selected, p1: contractMsg })
+            : i18n.t(`pages:WebsitesPage.t_32`, { p0: selected, p1: contractMsg }),
         );
       }
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_12`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_33`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
-  }, [setLocalWorkDir, showSnack]);
+  }, [setLocalWorkDir, showSnack, confirmWorkdirReplace]);
 
   // 站点卡片上的目录绑定按钮（与「工作目录」平级）。
   // 目录事实优先级：场景自设工作目录 > 站点 local_workdir > 上次记忆 > 空。
@@ -426,7 +444,7 @@ export function WebsitesPage() {
       domain: site?.domain,
       projectRoot: remembered?.projectRoot || undefined,
       outputDir: sceneWorkDir || site?.local_workdir?.trim() || remembered?.outputDir || undefined,
-    }).catch((err) => showSnack(i18n.t(`pages:WebsitesPage.t_13`, { p0: err instanceof Error ? err.message : String(err) }), "error"));
+    }).catch((err) => showSnack(i18n.t(`pages:WebsitesPage.t_34`, { p0: err instanceof Error ? err.message : String(err) }), "error"));
   };
 
   /// 解绑确认（M11 刀4）：清不清工作目录是破坏性差异，必须显式选择；
@@ -460,7 +478,7 @@ export function WebsitesPage() {
       );
       void refresh();
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_14`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_35`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [unbindDialog.scene, unbindClearDir, showSnack, refresh]);
 
@@ -471,7 +489,7 @@ export function WebsitesPage() {
       showSnack(bindSiteId ? i18n.t("pages:WebsitesPage.s_10") : i18n.t("pages:WebsitesPage.s_11"));
       setBindDialog({ open: false, scene: null });
     } catch (err) {
-      showSnack(i18n.t(`pages:WebsitesPage.t_15`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
+      showSnack(i18n.t(`pages:WebsitesPage.t_36`, { p0: err instanceof Error ? err.message : String(err) }), 'error');
     }
   }, [bindDialog.scene, bindSiteId, bindSite, showSnack]);
 
@@ -774,7 +792,7 @@ export function WebsitesPage() {
                   bgcolor: alpha(SAAS_ACCENT, 0.1),
                 }}
               >
-                {i18n.t(`pages:WebsitesPage.t_1`)}
+                {i18n.t(`pages:WebsitesPage.s_50`)}
               </Box>
             )}
           </Box>
@@ -782,7 +800,7 @@ export function WebsitesPage() {
           <Stack spacing={0.75} sx={{ mt: 1.25 }}>
             {boundSite && metaRow(<GlobeHemisphereWestIcon size={14} />, boundSite.domain || boundSite.name)}
             {workDir && metaRow(<FolderOpenIcon size={14} />, workDir)}
-            {metaRow(<CalendarBlankIcon size={14} />, i18n.t(`pages:WebsitesPage.t_16`, { p0: updatedAt }))}
+            {metaRow(<CalendarBlankIcon size={14} />, i18n.t(`pages:WebsitesPage.t_37`, { p0: updatedAt }))}
           </Stack>
 
           <Box
@@ -813,7 +831,7 @@ export function WebsitesPage() {
                 fontSize: 12,
               }}
             >
-              {i18n.t(`pages:WebsitesPage.t_2`)}
+              {i18n.t(`pages:WebsitesPage.s_51`)}
             </Button>
 
             {/* AI 编辑 — 打开 AI 对话编辑窗口 */}
@@ -868,7 +886,7 @@ export function WebsitesPage() {
             </Button>
 
             {/* 更多操作 — 只留低频 */}
-            <Tooltip title={i18n.t("pages:WebsitesPage.s_17")}>
+            <Tooltip title={i18n.t("pages:WebsitesPage.s_52")}>
               <IconButton
                 size="small"
                 onClick={(e) => setMenuAnchor({ el: e.currentTarget, sceneId: scene.id })}
@@ -1049,7 +1067,7 @@ export function WebsitesPage() {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 2 }}>
         <TextField
           size="small"
-          placeholder={i18n.t("pages:WebsitesPage.s_19")}
+          placeholder={i18n.t("pages:WebsitesPage.s_53")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           slotProps={{
@@ -1105,7 +1123,7 @@ export function WebsitesPage() {
         </Box>
         <Box sx={{ flex: 1 }} />
         <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 11.5 }}>
-          {i18n.t(`pages:WebsitesPage.t_1`, { p0: filteredScenes.length, p1: scenes.length })}
+          {i18n.t(`pages:WebsitesPage.t_38`, { p0: filteredScenes.length, p1: scenes.length })}
         </Typography>
         <ToggleButtonGroup
           value={viewMode}
@@ -1123,10 +1141,10 @@ export function WebsitesPage() {
             },
           }}
         >
-          <ToggleButton value="grid" aria-label={i18n.t("pages:WebsitesPage.s_20")}>
+          <ToggleButton value="grid" aria-label={i18n.t("pages:WebsitesPage.s_54")}>
             <SquaresFourIcon size={16} />
           </ToggleButton>
-          <ToggleButton value="list" aria-label={i18n.t("pages:WebsitesPage.s_21")}>
+          <ToggleButton value="list" aria-label={i18n.t("pages:WebsitesPage.s_55")}>
             <ListIcon size={16} />
           </ToggleButton>
         </ToggleButtonGroup>
@@ -1185,7 +1203,7 @@ export function WebsitesPage() {
           >
             <BrowserIcon size={40} weight="light" />
           </Box>
-          <Typography sx={{ fontSize: 19, fontWeight: 800, mb: 0.75 }}>{i18n.t("pages:WebsitesPage.s_22")}</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, mb: 0.75 }}>{i18n.t("pages:WebsitesPage.s_56")}</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', maxWidth: 460, lineHeight: 1.7 }}>
             {i18n.t(`pages:WebsitesPage.t_9`)}
           </Typography>
@@ -1250,7 +1268,7 @@ export function WebsitesPage() {
           }}
         >
           <MagnifyingGlassIcon size={40} weight="light" color="#94A3B8" />
-          <Typography sx={{ fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_23")}</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_57")}</Typography>
           <Typography variant="body2" color="text.secondary">
             {i18n.t(`pages:WebsitesPage.t_11`)}
           </Typography>
@@ -1334,7 +1352,7 @@ export function WebsitesPage() {
               {/* 卡片上已有的按钮（AI 编辑 / 预览 / 发布）不再重复进菜单 */}
               <MenuItem onClick={() => runSceneAction(handleEdit)}>
                 <ListItemIcon><PencilSimpleIcon size={16} /></ListItemIcon>
-                <ListItemText primary={i18n.t("pages:WebsitesPage.s_24")} />
+                <ListItemText primary={i18n.t("pages:WebsitesPage.s_58")} />
               </MenuItem>
               <MenuItem disabled={!published} onClick={() => runSceneAction(handleOpenBind)}>
                 <ListItemIcon><LinkIcon size={16} /></ListItemIcon>
@@ -1558,7 +1576,7 @@ export function WebsitesPage() {
 
       {/* 绑定站点对话框 */}
       <Dialog open={bindDialog.open} onClose={() => setBindDialog({ open: false, scene: null })} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_39")}</DialogTitle>
+        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>{i18n.t("pages:WebsitesPage.s_59")}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
           {(() => {
             // 只显示已部署过的站点（有 last_deployed_at）
@@ -1585,14 +1603,14 @@ export function WebsitesPage() {
                 <TextField
                   select
                   autoFocus
-                  label={i18n.t("pages:WebsitesPage.s_40")}
+                  label={i18n.t("pages:WebsitesPage.s_60")}
                   value={bindSiteId}
                   onChange={(e) => setBindSiteId(e.target.value)}
                   size="small"
                   fullWidth
                   sx={{ mt: 0.5 }}
                 >
-                  <MenuItem value="">{i18n.t("pages:WebsitesPage.s_41")}</MenuItem>
+                  <MenuItem value="">{i18n.t("pages:WebsitesPage.s_61")}</MenuItem>
                   {deployedSites.map((site) => (
                     <MenuItem key={site.id} value={site.id}>
                       {site.name}{site.domain ? ` (${site.domain})` : ''}
@@ -1609,13 +1627,13 @@ export function WebsitesPage() {
           })()}
           {bindDialog.scene && (
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {i18n.t(`pages:WebsitesPage.t_2`, { p0: bindDialog.scene.name })}
+              {i18n.t(`pages:WebsitesPage.t_39`, { p0: bindDialog.scene.name })}
             </Typography>
           )}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setBindDialog({ open: false, scene: null })} size="small">{i18n.t("pages:WebsitesPage.s_42")}</Button>
-          <Button onClick={() => void handleConfirmBind()} variant="contained" size="small">{i18n.t("pages:WebsitesPage.s_43")}</Button>
+          <Button onClick={() => setBindDialog({ open: false, scene: null })} size="small">{i18n.t("pages:WebsitesPage.s_62")}</Button>
+          <Button onClick={() => void handleConfirmBind()} variant="contained" size="small">{i18n.t("pages:WebsitesPage.s_63")}</Button>
         </DialogActions>
       </Dialog>
 
@@ -1755,6 +1773,26 @@ export function WebsitesPage() {
       {/* 发布写回 diff 确认（刀 2d）：冲突清单 + .orig 备份说明，确认后才覆盖 */}
       {publishConflict.dialog}
       {fwGuard.dialog}
+      {/* 工作目录替换确认：MUI Dialog 替代已损坏的 window.confirm（见 workdirConfirm 声明处注释） */}
+      <Dialog open={workdirConfirm !== null} onClose={() => settleWorkdirConfirm(false)}>
+        <DialogTitle sx={{ fontSize: 15 }}>{i18n.t('pages:WebsitesPage.s_27')}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ maxWidth: 420, whiteSpace: 'pre-line' }}>
+            {i18n.t('common:dialog.workdir_replace_confirm', {
+              name: workdirConfirm?.name ?? '',
+              stamp: workdirConfirm?.stamp ?? '',
+            })}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => settleWorkdirConfirm(false)} variant="outlined" size="small" sx={{ textTransform: 'none' }}>
+            {i18n.t('common:action.cancel')}
+          </Button>
+          <Button onClick={() => settleWorkdirConfirm(true)} color="warning" size="small" sx={{ textTransform: 'none' }}>
+            {i18n.t('common:action.confirm')}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

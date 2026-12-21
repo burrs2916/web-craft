@@ -52,8 +52,11 @@ describe("类型编号锚点表（typeNo 终身固定）", () => {
       name: "Test",
       icon: "help",
       category: "ccat_input",
-      capabilities: { resizable: true, rotatable: true, draggable: true, connectable: false, embedable: false },
-      renderer: { load: () => Promise.resolve({ default: () => null }) },
+      version: "1.0.0",
+      defaultSize: { width: 200, height: 40 },
+      defaultConfig: {},
+      capabilities: { resizable: true, rotatable: true, draggable: true, connectable: false, embeddable: false },
+      renderer: { loader: () => Promise.resolve({ default: () => null }) },
     });
     const no = componentRegistry.get("__test_unpinned_type__")?.typeNo;
     expect(no).toBeGreaterThan(maxPin);

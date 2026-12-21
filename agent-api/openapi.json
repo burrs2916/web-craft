@@ -1,6 +1,6 @@
 {
   "openapi": "3.1.0",
-  "x-contract-digest": "fnv1a-07e9de29",
+  "x-contract-digest": "fnv1a-6eeda81e",
   "info": {
     "title": "Agent API",
     "version": "1.1.0",
@@ -80,7 +80,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -120,7 +120,7 @@
         },
         "parentId": {
           "type": "string",
-          "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
         },
         "transform": {
           "type": "object",
@@ -149,7 +149,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "locked": {
           "type": "boolean",
@@ -161,7 +161,7 @@
         },
         "parentId": {
           "type": "string",
-          "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
         },
         "responsiveOverrides": {
           "type": "object",
@@ -194,7 +194,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -442,7 +442,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -526,7 +526,7 @@
         },
         "path": {
           "type": "string",
-          "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、'//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
+          "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、''''//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
           "examples": [
             "/",
             "/projects",
@@ -608,7 +608,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -625,7 +625,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -753,7 +753,7 @@
         },
         "sourceComponentId": {
           "type": "string",
-          "description": "事件源组件 id（绑 onClick 的那一方）。"
+          "description": "事件源组件（绑 onClick 的那一方）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
         },
         "sourceEvent": {
           "type": "string",
@@ -765,7 +765,7 @@
         },
         "targetComponentId": {
           "type": "string",
-          "description": "事件目标组件 id（组件级动作的接收方，如 content-modal / tabs）。"
+          "description": "事件目标组件（组件级动作的接收方，如 content-modal / tabs）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
         },
         "triggerSource": {
           "type": "string",
@@ -789,7 +789,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -806,7 +806,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -867,7 +867,7 @@
         },
         "componentId": {
           "type": "string",
-          "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+          "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
         },
         "params": {
           "type": "object",
@@ -901,7 +901,7 @@
         },
         "parentId": {
           "type": "string",
-          "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
         }
       },
       "required": [
@@ -961,7 +961,7 @@
         },
         "parentId": {
           "type": "string",
-          "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
         }
       },
       "required": [
@@ -992,11 +992,11 @@
       "properties": {
         "componentId": {
           "type": "string",
-          "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+          "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
         },
         "componentIds": {
           "type": "array",
-          "description": "组件 id 数组，批量操作用；单项也用数组。",
+          "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
           "items": {
             "type": "string"
           }
@@ -1024,7 +1024,7 @@
         },
         "componentIds": {
           "type": "array",
-          "description": "组件 id 数组，批量操作用；单项也用数组。",
+          "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
           "items": {
             "type": "string"
           }
@@ -1064,7 +1064,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "style": {
           "type": "object",
@@ -1090,7 +1090,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -1112,7 +1112,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "targetProperty": {
           "type": "string",
@@ -1200,7 +1200,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -1217,7 +1217,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "layout": {
           "type": "object",
@@ -1355,7 +1355,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -1432,7 +1432,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "patch": {
           "type": "object",
@@ -1465,7 +1465,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "path": {
           "type": "string",
@@ -1505,7 +1505,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "type": {
           "type": "string",
@@ -1653,11 +1653,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "parentId": {
           "type": "string",
-          "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+          "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
         }
       },
       "required": [
@@ -1738,7 +1738,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "name": {
           "type": "string",
@@ -1760,7 +1760,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "confirm": {
           "type": "boolean",
@@ -1831,7 +1831,7 @@
       "properties": {
         "ids": {
           "type": "array",
-          "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素都是组件 id，空白会被滤掉；至少 1 条才放行。",
+          "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素是组件 id 或实例编号（纯数字，如 12），两种一一对应、皆可传；空白会被滤掉；至少 1 条才放行。",
           "items": {
             "type": "string"
           }
@@ -1861,7 +1861,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         },
         "name": {
           "type": "string",
@@ -1909,7 +1909,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -1926,7 +1926,7 @@
         },
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -1954,7 +1954,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+          "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
         }
       },
       "required": [
@@ -2098,7 +2098,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2160,7 +2160,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           },
           "transform": {
             "type": "object",
@@ -2200,7 +2200,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "locked": {
             "type": "boolean",
@@ -2212,7 +2212,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           },
           "responsiveOverrides": {
             "type": "object",
@@ -2256,7 +2256,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2581,7 +2581,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2731,7 +2731,7 @@
           },
           "path": {
             "type": "string",
-            "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、'//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
+            "description": "站内 URL 路径（不是完整 URL、不是文件名）。合法示例：'/'、'/projects'、'/zh/about/'。净化规则 normalizeViewPath：去首尾空白 → 剥掉 ?query 与 #hash → 无前导 / 时自动补 → 合并连续 / → 裁掉结尾 /（根 '/' 保留）。拒收并返回 WC_CANVAS_BAD_PATH：http(s):/mailto: 等任何带 scheme 的外链、''''//' 开头的协议相对地址、含 '..' 回溯段、含反斜杠、含控制字符、非字符串。归一结果参与静态 HTML 文件名 / 脚手架路由 / 菜单 data-href 的派生；与其他视图 path 冲突时默认拒绝（确需复用须携带 confirm:true 强制写入）。传空串或 null = 清除 path，产物文件名回到 slugify(view.name) 的 legacy 规则。",
             "examples": [
               "/",
               "/projects",
@@ -2868,7 +2868,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -2896,7 +2896,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3090,7 +3090,7 @@
           },
           "sourceComponentId": {
             "type": "string",
-            "description": "事件源组件 id（绑 onClick 的那一方）。"
+            "description": "事件源组件（绑 onClick 的那一方）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
           },
           "sourceEvent": {
             "type": "string",
@@ -3102,7 +3102,7 @@
           },
           "targetComponentId": {
             "type": "string",
-            "description": "事件目标组件 id（组件级动作的接收方，如 content-modal / tabs）。"
+            "description": "事件目标组件（组件级动作的接收方，如 content-modal / tabs）。传实例编号（纯数字）或完整 id 皆可，二者一一对应。"
           },
           "triggerSource": {
             "type": "string",
@@ -3137,7 +3137,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3165,7 +3165,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3270,7 +3270,7 @@
           },
           "componentId": {
             "type": "string",
-            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+            "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
           },
           "params": {
             "type": "object",
@@ -3315,7 +3315,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -3397,7 +3397,7 @@
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -3450,11 +3450,11 @@
         "properties": {
           "componentId": {
             "type": "string",
-            "description": "目标组件 id（不是组件类型名）。用 component_list / scene_read 取真 id。"
+            "description": "目标组件（不是组件类型名）。传实例编号（画布显示的纯数字，如 12）或完整 id 皆可，二者一一对应；经 component_list / scene_read 获取，不得编造。"
           },
           "componentIds": {
             "type": "array",
-            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
             "items": {
               "type": "string"
             }
@@ -3493,7 +3493,7 @@
           },
           "componentIds": {
             "type": "array",
-            "description": "组件 id 数组，批量操作用；单项也用数组。",
+            "description": "组件 id 数组，批量操作用；元素可传实例编号（纯数字）或完整 id，二者一一对应；单项也用数组。",
             "items": {
               "type": "string"
             }
@@ -3544,7 +3544,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "style": {
             "type": "object",
@@ -3581,7 +3581,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3614,7 +3614,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "targetProperty": {
             "type": "string",
@@ -3779,7 +3779,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -3807,7 +3807,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "layout": {
             "type": "object",
@@ -4022,7 +4022,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -4154,7 +4154,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "patch": {
             "type": "object",
@@ -4198,7 +4198,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "path": {
             "type": "string",
@@ -4249,7 +4249,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "type": {
             "type": "string",
@@ -4496,11 +4496,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "parentId": {
             "type": "string",
-            "description": "父组件 id（component_add 用）；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
+            "description": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。"
           }
         },
         "required": [
@@ -4636,7 +4636,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "name": {
             "type": "string",
@@ -4669,7 +4669,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "confirm": {
             "type": "boolean",
@@ -4795,7 +4795,7 @@
         "properties": {
           "ids": {
             "type": "array",
-            "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素都是组件 id，空白会被滤掉；至少 1 条才放行。",
+            "description": "多个目标实体 id（批量动作）。component_batch_remove 必填数组元素是组件 id 或实例编号（纯数字，如 12），两种一一对应、皆可传；空白会被滤掉；至少 1 条才放行。",
             "items": {
               "type": "string"
             }
@@ -4847,7 +4847,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           },
           "name": {
             "type": "string",
@@ -4928,7 +4928,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -4956,7 +4956,7 @@
           },
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
@@ -5006,7 +5006,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "目标实体 id。多数动作指组件 id（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id。先经对应 list/read 动作获取真实 id，不得编造。"
+            "description": "目标实体 id。多数动作指组件（component_get/update/remove/style_set/duplicate/config_set/field_set/field_state）——组件类动作传实例编号或完整 id 皆可：实例编号是画布上显示的纯数字（如 12），与 id 一一对应、全场景唯一，经 component_list / scene_read 获取，不得编造；checkpoint_restore 指检查点 id，datasource_* 指数据源 id，event_* 指事件绑定 id，layout_* 指布局 id，这些仍须先经对应 list/read 动作获取真实 id，不得编造。"
           }
         },
         "required": [
