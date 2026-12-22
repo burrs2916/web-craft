@@ -37,6 +37,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run tsc type-check
+        # 仓库体量增长后 tsc 贴着 Node 默认 2GB 堆上限，runner 内存波动会偶发 OOM
+        # （2026-12-22 CI 实测：同代码先过后来 OOM）。显式放宽到 4GB，ubuntu runner 7GB 富余。
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm exec tsc
 
   # ============================================================
