@@ -247,7 +247,10 @@ jobs:
       - name: Build MSIX package
         continue-on-error: true
         if: runner.os == 'Windows'
-        run: npx @choochmeque/tauri-windows-bundle@latest build --runner pnpm 2>&1
+        # 锁 0.2.0：0.3.0（2026-12-15 发布）把主可执行文件找成了不存在的 deploy_cli.exe，
+        # MSIX 静默失败（continue-on-error 掩盖）；0.2.0 是稳定了三个月的版本。
+        # ⚠️ 不要改回 @latest —— 第三方工具未锁版本 = 上游一发布 CI 就随机变红。
+        run: npx @choochmeque/tauri-windows-bundle@0.2.0 build --runner pnpm 2>&1
 
       - name: List MSIX output
         if: runner.os == 'Windows'
