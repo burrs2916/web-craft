@@ -2,7 +2,7 @@
 //!
 //! 动机（第二十二轮路线图"最大的产品级空洞"）：反推落库后，AI 对画布的影响此前只有
 //! 两条间接路——产物级（emit_scene 产草稿 → 用户向导落库）或整场景 JSON 覆盖
-//! （AiEditorPage 老路，一次覆盖全量，风险高、无审计）。本工具补上第三条：
+//! （一次覆盖全量，风险高、无审计）。本工具补上第三条：
 //! **组件级增量操作**，与 repair 回流衔接（"这块反推不对" → AI 直接在已落库
 //! 场景上修这一块）。
 //!
@@ -864,7 +864,7 @@ mod tests {
         let p = PendingCanvasOps::new();
         let mut rx = p.register("r1", Some("main".into())).await;
         // 别的窗口抢答 → Mismatch，且登记项必须留着
-        assert_eq!(p.resolve("r1", "ai-editor-1", json!({"ok": true})).await, ResolveOutcome::Mismatch);
+        assert_eq!(p.resolve("r1", "other-window-1", json!({"ok": true})).await, ResolveOutcome::Mismatch);
         // 正确窗口再答 → 命中
         assert_eq!(p.resolve("r1", "main", json!({"ok": true, "data": {"a": 1}})).await, ResolveOutcome::Delivered);
         assert!(rx.try_recv().is_ok());

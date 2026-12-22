@@ -1,6 +1,7 @@
 import type { CodegenContext } from "./types";
 import { escapeHTML } from "./layout";
 import { MUI_FONT, type FieldStyle } from "../editor/data/fieldStyle";
+import i18n from "../core/i18n";
 
 /**
  * 表单字段级「外壳」的共享实现（发布端）：校验规则序列化 + 校验运行时 + 实时绑定脚本 +
@@ -40,17 +41,17 @@ export function validationHTML(c: Record<string, unknown>): { attr: string; errE
   const rules: Record<string, string | number> = {};
   const num = (v: unknown): number | null =>
     v === undefined || v === null || v === "" ? null : Number(v);
-  if (required) rules.required = msg || "此项为必填项";
-  if (vtype === "email") rules.email = msg || "请输入有效的邮箱地址";
-  else if (vtype === "phone") rules.phone = msg || "请输入有效的手机号码";
+  if (required) rules.required = msg || i18n.t("editor:FormInputRenderer.s_1");
+  if (vtype === "email") rules.email = msg || i18n.t("editor:FormInputRenderer.s_2");
+  else if (vtype === "phone") rules.phone = msg || i18n.t("editor:FormInputRenderer.s_3");
   else if (vtype === "number") {
-    rules.number = msg || "请输入有效数字";
+    rules.number = msg || i18n.t("editor:FormInputRenderer.s_4");
     const vmin = num(c.validateMin);
     const vmax = num(c.validateMax);
-    if (vmin !== null) { rules.min = msg || `数值不能小于 ${vmin}`; rules.minVal = vmin; }
-    if (vmax !== null) { rules.max = msg || `数值不能大于 ${vmax}`; rules.maxVal = vmax; }
+    if (vmin !== null) { rules.min = msg || i18n.t("editor:FormInputRenderer.t_5", { p0: vmin }); rules.minVal = vmin; }
+    if (vmax !== null) { rules.max = msg || i18n.t("editor:FormInputRenderer.t_6", { p0: vmax }); rules.maxVal = vmax; }
   }
-  else if (vtype === "regex" && regex) { rules.regex = msg || "输入格式不正确"; rules.rx = regex; }
+  else if (vtype === "regex" && regex) { rules.regex = msg || i18n.t("editor:FormInputRenderer.s_7"); rules.rx = regex; }
   const errColor = String(c.errorColor ?? "").trim();
   if (errColor) rules.errColor = errColor;
   const hasRules = !!(rules.required || rules.email || rules.phone || rules.number || rules.regex || rules.min || rules.max);

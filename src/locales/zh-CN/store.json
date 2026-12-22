@@ -157,7 +157,8 @@
     "message_8": "未知错误",
     "message_9": "未知错误",
     "s_10": "[DataSource] 未注册的适配器类型:",
-    "message_11": "未知错误"
+    "message_11": "未知错误",
+    "sql_offline": "SQL 数据库数据源通道已下线，请改用 API 或 MQTT 数据源"
   },
   "store": {
     "operation_1": "操作日志",

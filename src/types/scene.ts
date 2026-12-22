@@ -78,6 +78,30 @@ export interface SceneLoadingFeedback {
   masked?: boolean;
 }
 
+/** 全局静态凭证 —— 无登录流时给数据请求统一注入的认证头（区别于 websiteAuthStore 登录会话） */
+export interface SceneStaticAuth {
+  /** bearer = Authorization: Bearer <token>；apiKey = 自定义 header */
+  mode: "bearer" | "apiKey";
+  /** apiKey 模式的 header 名（bearer 模式固定 Authorization） */
+  headerName?: string;
+  /** 凭证值（静态 token / API Key） */
+  token: string;
+}
+
+/** 多环境条目：开发/生产等不同 baseUrl，一键切换激活环境 */
+export interface SceneApiEnvironment {
+  id: string;
+  name: string;
+  baseUrl: string;
+}
+
+/** 请求失败自动重试策略（attempts = 额外重试次数，0 = 不重试） */
+export interface SceneRetryConfig {
+  attempts: number;
+  /** 两次重试间的退避间隔（ms） */
+  backoffMs: number;
+}
+
 export interface SceneApiConfig {
   baseUrl: string;
   authEnabled: boolean;
@@ -91,6 +115,25 @@ export interface SceneApiConfig {
   credentials?: "omit" | "same-origin" | "include";
   /** 数据请求进行中自动显示的全屏加载覆盖层 */
   loadingFeedback?: SceneLoadingFeedback;
+  /** 全局静态凭证（Bearer Token / API Key）：配置后数据请求按需注入认证头 */
+  auth?: SceneStaticAuth;
+  /** 多环境 baseUrl 列表；空 = 未配置多环境，回落 baseUrl（老场景兼容） */
+  environments?: SceneApiEnvironment[];
+  /** 当前激活环境 id；发布产物在 codegen 时锁定该环境的 baseUrl */
+  activeEnvironmentId?: string;
+  /** 请求失败自动重试（缺省 = 不重试，兼容老场景） */
+  retry?: SceneRetryConfig;
+}
+
+/** 解析生效 baseUrl：激活环境优先，无环境配置回落 baseUrl（全链路唯一口径） */
+export function resolveActiveBaseUrl(apiConfig?: Partial<SceneApiConfig> | null): string {
+  if (!apiConfig) return "";
+  const envs = apiConfig.environments;
+  if (envs && envs.length > 0) {
+    const active = envs.find((e) => e.id === apiConfig.activeEnvironmentId) ?? envs[0];
+    if (active?.baseUrl) return active.baseUrl;
+  }
+  return apiConfig.baseUrl ?? "";
 }
 
 export function createDefaultApiConfig(): SceneApiConfig {
@@ -103,6 +146,10 @@ export function createDefaultApiConfig(): SceneApiConfig {
     cacheTtl: 0,
     credentials: "same-origin",
     loadingFeedback: { enabled: true, color: "#0D9488", size: 36, speed: 1, strokeWidth: 4, masked: true },
+    auth: { mode: "bearer", headerName: "X-API-Key", token: "" },
+    environments: [],
+    activeEnvironmentId: "",
+    retry: { attempts: 0, backoffMs: 1000 },
   };
 }
 

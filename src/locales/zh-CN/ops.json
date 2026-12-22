@@ -11,7 +11,6 @@
     "web": "站点服务",
     "cert": "证书",
     "system": "系统",
-    "db": "数据库",
     "backup": "备份",
     "deploy": "部署",
     "general": "通用"
@@ -65,7 +64,7 @@
   },
   "envCheck": {
     "title": "环境检测",
-    "description": "检测服务器的 Web 运行环境，包括系统、Web 服务、数据库、缓存、运行时等",
+    "description": "检测服务器的 Web 运行环境，包括系统、Web 服务、运行时等",
     "checking": "正在检测服务器环境…",
     "noConnection": "请先选择服务器连接",
     "startCheck": "开始检测",

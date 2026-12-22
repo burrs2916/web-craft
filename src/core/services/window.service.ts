@@ -74,6 +74,64 @@ export async function openSiteOpsWindow(opts: OpenSiteOpsOptions): Promise<Webvi
   return webview;
 }
 
+export interface OpenGlobalConfigOptions {
+  sceneId: string;
+  sceneName?: string;
+}
+
+/**
+ * 打开场景级全局配置独立窗口（网站列表卡片 + 编辑器画布共用同一入口）。
+ *
+ * 复用已开窗口时 emitTo 把最新 sceneId/sceneName 带过去：窗口页监听该事件
+ * 切换目标场景（配置窗口一次只服务一个场景，重复打开 = 切换场景）。
+ */
+export async function openGlobalConfigWindow(opts: OpenGlobalConfigOptions): Promise<WebviewWindow | null> {
+  const key = `global-config-${opts.sceneId}`;
+
+  const existing = await reuseOrRecreate(key);
+  if (existing) {
+    void emitTo(key, 'global-config-open', { sceneId: opts.sceneId, sceneName: opts.sceneName ?? null }).catch(
+      (e) => console.warn('[window] global-config-open emit failed:', e),
+    );
+    return existing;
+  }
+
+  const params = new URLSearchParams();
+  params.set('sceneId', opts.sceneId);
+  if (opts.sceneName) params.set('sceneName', opts.sceneName);
+
+  const title = opts.sceneName ? i18n.t(`core:window.service.t_8`, { p0: opts.sceneName }) : i18n.t("core:window.service.s_9");
+
+  const webview = new WebviewWindow(key, {
+    url: `/#/global-config?${params.toString()}`,
+    title,
+    width: 900,
+    height: 700,
+    minWidth: 760,
+    minHeight: 540,
+    center: true,
+    resizable: true,
+    decorations: true,
+    focus: true,
+    // ⚠️ 同 openSiteOpsWindow：Tauri v2 dragDropEnabled 默认 true 会杀掉窗口内一切
+    // HTML5 拖拽交互（色板拖选等），本 App 全栈不用文件拖入，统一关闭。
+    dragDropEnabled: false,
+  });
+
+  openWindows.set(key, webview);
+
+  webview.once('tauri://destroyed', () => {
+    openWindows.delete(key);
+  });
+
+  webview.once('tauri://error', (e) => {
+    console.error('[window] failed to create global config window:', e);
+    openWindows.delete(key);
+  });
+
+  return webview;
+}
+
 interface SshWindowParams {
   host: string;
   port?: number;
@@ -339,56 +397,6 @@ export async function openAiCopilotWindow(opts?: OpenAiCopilotOptions): Promise<
 
   webview.once('tauri://error', (e) => {
     console.error('[window] failed to create ai copilot window:', e);
-    openWindows.delete(key);
-  });
-
-  return webview;
-}
-
-export interface OpenAiEditorOptions {
-  sceneId: string;
-  sceneName?: string;
-}
-
-export async function openAiEditorWindow(opts: OpenAiEditorOptions): Promise<WebviewWindow | null> {
-  const key = `ai-editor-${opts.sceneId}`;
-
-  const existing = await reuseOrRecreate(key);
-  if (existing) return existing;
-
-  const params = new URLSearchParams();
-  params.set('sceneId', opts.sceneId);
-  if (opts.sceneName) params.set('sceneName', opts.sceneName);
-
-  const title = opts.sceneName ? i18n.t(`core:window.service.t_3`, { p0: opts.sceneName }) : i18n.t("core:window.service.s_4");
-
-  const webview = new WebviewWindow(key, {
-    url: `/#/ai-editor?${params.toString()}`,
-    title,
-    width: 1280,
-    height: 820,
-    minWidth: 800,
-    minHeight: 600,
-    center: true,
-    resizable: true,
-    decorations: true,
-    focus: true,
-    // ⚠️ Tauri v2 的 dragDropEnabled 默认 true：Rust 层在 OS 层面接管 webview 拖拽
-    // （为支持「拖文件进窗口」），前端 HTML5 DnD（dragstart/dragover/drop）全部收不到
-    // → 窗口内一切拖拽交互死掉（预览/发布网站里的树拖拽、列表拖排等，2026-10-17 实测：
-    // 系统 Chrome 正常、App 预览窗口全死，根因即此）。本 App 全栈不使用文件拖入
-    // （主窗口 tauri.conf.json 亦为 false，Rust 端零 DragDrop 监听），故统一关闭。
-    dragDropEnabled: false,
-  });
-
-  openWindows.set(key, webview);
-
-  webview.once('tauri://destroyed', () => {
-    openWindows.delete(key);
-  });
-
-  webview.once('tauri://error', (e) => {
-    console.error('[window] failed to create ai editor window:', e);
     openWindows.delete(key);
   });
 

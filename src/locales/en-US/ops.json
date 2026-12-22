@@ -11,7 +11,6 @@
     "web": "Web Services",
     "cert": "Certificates",
     "system": "System",
-    "db": "Database",
     "backup": "Backup",
     "deploy": "Deploy",
     "general": "General"
@@ -65,7 +64,7 @@
   },
   "envCheck": {
     "title": "Environment Check",
-    "description": "Check the server's web runtime environment: system, web services, databases, caches, runtimes, and more",
+    "description": "Check the server's web runtime environment: system, web services, runtimes, and more",
     "checking": "Checking server environment…",
     "noConnection": "Select a server connection first",
     "startCheck": "Start Check",

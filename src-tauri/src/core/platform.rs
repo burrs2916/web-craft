@@ -27,6 +27,57 @@ pub fn default_shell() -> String {
     std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".to_string())
 }
 
+/// Probe the local machine for installed interactive shells.
+///
+/// Used by the settings page so the user picks from real shells instead of
+/// typing a path blind. Deduplicated, existence-filtered, default shell first.
+pub fn list_available_shells() -> Vec<String> {
+    let mut candidates: Vec<String> = Vec::new();
+
+    if cfg!(target_os = "windows") {
+        candidates.extend([
+            "pwsh.exe".into(),
+            "powershell.exe".into(),
+        ]);
+        if let Ok(comspec) = std::env::var("COMSPEC") {
+            candidates.push(comspec);
+        }
+    } else {
+        if let Ok(s) = std::env::var("SHELL") {
+            if !s.is_empty() {
+                candidates.push(s);
+            }
+        }
+        candidates.extend([
+            "/bin/zsh".into(),
+            "/bin/bash".into(),
+            "/usr/bin/bash".into(),
+            "/bin/sh".into(),
+            "/opt/homebrew/bin/fish".into(),
+            "/usr/local/bin/fish".into(),
+            "/usr/bin/fish".into(),
+            "/bin/ksh".into(),
+            "/usr/bin/dash".into(),
+        ]);
+    }
+
+    let mut seen: Vec<String> = Vec::new();
+    let default = default_shell();
+    if !seen.contains(&default) {
+        seen.push(default);
+    }
+    for c in candidates {
+        if c.is_empty() || seen.iter().any(|s| s == &c) {
+            continue;
+        }
+        let exists = std::path::Path::new(&c).is_file() || find_executable(&c).is_some();
+        if exists {
+            seen.push(c);
+        }
+    }
+    seen
+}
+
 /// Resolve the ssh client binary to use for SSH terminals and remote commands.
 ///
 /// On Windows the OpenSSH client lives at C:\Windows\System32\OpenSSH\ssh.exe on

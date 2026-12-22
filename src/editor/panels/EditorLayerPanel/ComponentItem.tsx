@@ -8,6 +8,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { useState } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import type { SceneComponent } from "../../../types/editor";
 import { componentRegistry } from "../../registry";
 
@@ -22,6 +23,8 @@ interface ComponentItemProps {
   onToggleVisibility: (id: string) => void;
   childComponents: SceneComponent[];
   childrenMap: Map<string, SceneComponent[]>;
+  /** 右键：移动到图层（存量错绑组件的手动迁移入口） */
+  onContextMenu?: (e: ReactMouseEvent, compId: string) => void;
 }
 
 /** 图层树中的单个组件节点（可展开子组件）。 */
@@ -36,6 +39,7 @@ export function ComponentItem({
   onToggleVisibility,
   childComponents,
   childrenMap,
+  onContextMenu,
 }: ComponentItemProps) {
   const [expanded, setExpanded] = useState(true);
   const definition = componentRegistry.get(comp.type);
@@ -49,6 +53,7 @@ export function ComponentItem({
         onClick={() => onSelect(comp.id)}
         onMouseEnter={() => onHover(comp.id)}
         onMouseLeave={() => onHover(null)}
+        onContextMenu={(e) => onContextMenu?.(e, comp.id)}
         sx={{
           display: "flex",
           alignItems: "center",
@@ -133,17 +138,20 @@ export function ComponentItem({
         >
           {comp.name}
         </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            fontSize: 9,
-            color: "text.disabled",
-            flexShrink: 0,
-            mr: 0.5,
-          }}
-        >
-          {definition?.name || comp.type}
-        </Typography>
+        {/* 类型名与实例名相同（用户没重命名，name 就是注册表中文名）时不再重复展示 */}
+        {definition?.name && definition.name !== comp.name && (
+          <Typography
+            variant="caption"
+            sx={{
+              fontSize: 9,
+              color: "text.disabled",
+              flexShrink: 0,
+              mr: 0.5,
+            }}
+          >
+            {definition.name}
+          </Typography>
+        )}
         <Box sx={{ display: "flex", gap: 0.25, ml: "auto" }}>
           <IconButton
             size="small"

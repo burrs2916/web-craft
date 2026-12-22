@@ -2,7 +2,13 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Divider from "@mui/material/Divider";
 import AddIcon from "@mui/icons-material/Add";
+import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import { useLayerPanelState } from "./useLayerPanelState";
 import { NewFolderIcon } from "./NewFolderIcon";
 import { LayerItem } from "./LayerItem";
@@ -50,6 +56,11 @@ export function EditorLayerPanelContent() {
     handleDragLeave,
     handleDrop,
     handleDragEnd,
+    handleComponentContextMenu,
+    handleComponentMenuClose,
+    moveComponentToLayer,
+    componentMenu,
+    layers,
   } = st;
 
   return (
@@ -145,6 +156,7 @@ export function EditorLayerPanelContent() {
               setHoveredComponent={setHoveredComponent}
               removeComponent={removeComponent}
               toggleComponentVisibility={toggleComponentVisibility}
+              onComponentContextMenu={handleComponentContextMenu}
             />
           ))
         )}
@@ -153,6 +165,52 @@ export function EditorLayerPanelContent() {
       <LayerInspector st={st} />
 
       <LayerContextMenu st={st} />
+
+      {/* 组件右键菜单：移动到图层（存量错绑组件的手动迁移入口） */}
+      <Menu
+        open={componentMenu !== null}
+        onClose={handleComponentMenuClose}
+        anchorReference="anchorPosition"
+        anchorPosition={
+          componentMenu ? { top: componentMenu.y, left: componentMenu.x } : undefined
+        }
+      >
+        <MenuItem disabled sx={{ fontSize: 11, opacity: 0.7 }}>
+          {i18n.t("editor:EditorLayerPanel.s_5")}
+        </MenuItem>
+        <Divider sx={{ my: 0.25 }} />
+        {(() => {
+          const comp = components.find((c) => c.id === componentMenu?.compId);
+          const targets = layers.filter(
+            (l) => l.type === "layer" && l.id !== comp?.layerId,
+          );
+          if (!comp || targets.length === 0) {
+            return (
+              <MenuItem disabled sx={{ fontSize: 11 }}>
+                {i18n.t("editor:EditorLayerPanel.s_6")}
+              </MenuItem>
+            );
+          }
+          return targets.map((l) => (
+            <MenuItem
+              key={l.id}
+              dense
+              onClick={() => {
+                moveComponentToLayer(l.id);
+                handleComponentMenuClose();
+              }}
+            >
+              <ListItemIcon sx={{ minWidth: 28 }}>
+                <DriveFileMoveOutlinedIcon sx={{ fontSize: 15 }} />
+              </ListItemIcon>
+              <ListItemText
+                primary={l.name}
+                slotProps={{ primary: { sx: { fontSize: 12 } } }}
+              />
+            </MenuItem>
+          ));
+        })()}
+      </Menu>
     </Box>
   );
 }

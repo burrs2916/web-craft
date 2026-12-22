@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -19,11 +20,11 @@ export const emptyStateCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
   const icon = String(c.icon ?? "material:inbox");
-  const title = String(c.title ?? "暂无数据");
+  const title = String(c.title ?? i18n.t("codegen:cg.s_63"));
   const description = String(c.description ?? "");
   const showButton = c.showButton === true;
   const buttonAction = String(c.buttonAction ?? "link");
-  const buttonText = String(c.buttonText ?? "刷新");
+  const buttonText = String(c.buttonText ?? i18n.t("codegen:cg.s_64"));
   const buttonHref = String(c.buttonHref ?? "");
   const buttonTarget = String(c.buttonTarget ?? "_self");
 

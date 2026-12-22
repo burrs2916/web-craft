@@ -3,10 +3,14 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
+import Button from "@mui/material/Button";
 import PublicIcon from "@mui/icons-material/Public";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { ApiDefinitionSection } from "./ApiDefinitionSection";
 import { ComponentApiSection } from "./ComponentApiSection";
 import { useEditorStore } from "../../../store/editorStore";
+import { useSceneStore } from "../../../store/sceneStore";
+import { openGlobalConfigWindow } from "../../../core/services/window.service";
 import { useEffectiveSiteMode } from "../apiPanelShared";
 import i18n from "../../../core/i18n";
 
@@ -89,6 +93,24 @@ export function EditorApiConfigPanel({ componentId, onNavigateToEvent }: EditorA
             {i18n.t("editor:EditorApiConfigPanel.s_10")}
           </Typography>
         </Box>
+
+        {/* L1 全局配置直达入口：独立窗口维护根地址 / 认证 / 多环境 / 重试 / 请求头 / 加载反馈。
+            保存后 webcraft:api-config-updated 广播，SceneEditor 既有监听热重载 apiConfig。 */}
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<SettingsIcon sx={{ fontSize: 14 }} />}
+          onClick={() => {
+            const sceneStore = useSceneStore.getState();
+            const sceneId = sceneStore.activeSceneId;
+            if (!sceneId) return;
+            const scene = sceneStore.scenes.find((s) => s.id === sceneId);
+            void openGlobalConfigWindow({ sceneId, sceneName: scene?.name });
+          }}
+          sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 11 }}
+        >
+          {i18n.t("editor:EditorApiConfigPanel.s_11")}
+        </Button>
 
         {/* L2 接口定义：本站具体的 API（根地址已抽到 L1 全局配置） */}
         <ApiDefinitionSection />

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -28,9 +29,9 @@ function toText(v: unknown): string {
 export const pageHeaderCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
-  const title = toText(c.title ?? "") || "页面标题";
+  const title = toText(c.title ?? "") || i18n.t("codegen:cg.s_65");
   const subtitle = toText(c.subtitle ?? "");
-  const backText = String(c.backText ?? "返回");
+  const backText = String(c.backText ?? i18n.t("codegen:cg.s_66"));
   const showBack = c.showBack !== false;
   const backIcon = String(c.backIcon ?? "material:arrow_back");
   const backAction = String(c.backAction ?? "back");

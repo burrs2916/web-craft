@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 
@@ -31,7 +32,7 @@ export const badgeCodegen: ComponentCodegenFn = (component) => {
   const max = Number(c.max ?? 99);
   const offsetX = Number(c.offsetX ?? 0);
   const offsetY = Number(c.offsetY ?? 0);
-  const triggerText = String(c.triggerText ?? "消息");
+  const triggerText = String(c.triggerText ?? i18n.t("codegen:cg.s_56"));
   const triggerColor = String(c.triggerColor ?? "rgba(255,255,255,0.7)");
   const triggerFontSize = Number(c.triggerFontSize ?? 14);
 

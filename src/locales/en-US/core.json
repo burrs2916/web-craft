@@ -2,11 +2,11 @@
   "window": {
     "service.t_1": "{{p0}} · Ops Center",
     "service.s_2": "Ops Center",
-    "service.t_3": "AI Editor — {{p0}}",
-    "service.s_4": "AI Editor",
     "service.t_5": "Preview — {{p0}}",
     "service.s_6": "Website Preview",
-    "service.title_7": "Reference Projects & Working Directory"
+    "service.title_7": "Reference Projects & Working Directory",
+    "service.t_8": "Global Config — {{p0}}",
+    "service.s_9": "Global Config"
   },
   "bootstrapDiagnostics": {
     "t_1": "{{p0}} (benign: resize notification loop, no functional impact)"

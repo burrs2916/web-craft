@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next';
 import type { OpsDanger, OpsScript, ParamKind } from '../../proto/ops';
 import { opsSaveScript } from '../../core/services/ops.service';
 
-const CATEGORY_OPTIONS = ['web', 'cert', 'system', 'db', 'backup', 'deploy', 'general'] as const;
+const CATEGORY_OPTIONS = ['web', 'cert', 'system', 'backup', 'deploy', 'general'] as const;
 
 const DANGER_OPTIONS: { value: OpsDanger; color: string }[] = [
   { value: 'safe', color: '#66BB6A' },

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { bindVisibilityScript } from "../dataLoader";
@@ -102,7 +103,7 @@ export const skeletonCodegen: ComponentCodegenFn = (component) => {
   const pulseCss = (animated: boolean) => (animated && animation === "pulse" ? `animation:${pulseAnim}` : "");
 
   let html = `<style>${keyframesCSS}</style>`;
-  html += `<div id="${uid}" role="progressbar" aria-busy="true" aria-label="内容加载中" style="width:100%;height:100%;display:flex;flex-direction:column;gap:${gap}px;padding:${paddingY}px ${paddingX}px;background:${bgColor};box-sizing:border-box;overflow:hidden">`;
+  html += `<div id="${uid}" role="progressbar" aria-busy="true" aria-label="${i18n.t("codegen:cg.loadingContent")}" style="width:100%;height:100%;display:flex;flex-direction:column;gap:${gap}px;padding:${paddingY}px ${paddingX}px;background:${bgColor};box-sizing:border-box;overflow:hidden">`;
 
   // 卡片布局：头像 + 标题/副标题 + 正文行
   if (isCardLayout) {

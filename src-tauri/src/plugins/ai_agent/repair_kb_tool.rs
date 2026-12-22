@@ -43,7 +43,7 @@ impl AgentTool for RepairKbTool {
                 },
                 "service": {
                     "type": "string",
-                    "description": "Service name (e.g., 'Nginx', 'PostgreSQL', 'Redis'). Required for 'search', 'save', 'list_service'."
+                    "description": "Service name (e.g., 'Nginx', 'Certbot'). Required for 'search', 'save', 'list_service'."
                 },
                 "query": {
                     "type": "string",

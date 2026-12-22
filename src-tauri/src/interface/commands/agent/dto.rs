@@ -158,12 +158,6 @@ pub(super) fn detect_services_from_message(message: &str) -> Vec<String> {
     if lower.contains("nginx") {
         services.push("Nginx".to_string());
     }
-    if lower.contains("postgresql") || lower.contains("postgres") || lower.contains("pgsql") {
-        services.push("PostgreSQL".to_string());
-    }
-    if lower.contains("redis") {
-        services.push("Redis".to_string());
-    }
     if lower.contains("ssl") || lower.contains("certbot") || lower.contains("https") || lower.contains("证书") {
         services.push("SSL".to_string());
     }

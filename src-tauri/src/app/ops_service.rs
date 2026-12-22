@@ -582,28 +582,6 @@ mod tests {
         let params = HashMap::new();
         assert!(render_script(&script, &params).is_err());
     }
-
-    // 锁定：env-check 脚本的数据库与缓存检测面 —— 检测**始终存在**（不分站点
-    // 性质），PostgreSQL/Redis 均为可选组件：未安装 = info（提示可本机安装或
-    // 连接远程实例，不告警不扣分），已装未运行 = warning。参数经环境变量传递
-    // （WC_*），heredoc 内不得嵌裸占位符（裸值会渲染成 Python 裸标识符导致
-    // 带域名检测崩溃的既有缺陷不得回归）。
-    #[test]
-    fn env_check_script_covers_database_cache_as_optional() {
-        let script = builtin("ops-web-env-check");
-        // 检测项存在且不分站点性质（无 site_mode 门控/参数）
-        assert!(script.script.contains("PostgreSQL"));
-        assert!(script.script.contains("Redis"));
-        assert!(!script.script.contains("site_mode"), "检测不区分站点性质，不得有 site_mode 门控");
-        // 可选组件语义：未安装 = info（区别于必装项的 warning/fail）
-        assert!(script.script.contains(r#""status": "info""#), "Python 版未安装语义");
-        assert!(script.script.contains("\\\"status\\\":\\\"info\\\""), "Bash 降级版未安装语义");
-        // 远程实例提示（数据库不一定在本机）
-        assert!(script.script.contains("其他服务器"));
-        // 参数传递通道：环境变量（不得把占位符嵌进 Python 源码）
-        assert!(script.script.contains("WC_DOMAIN"));
-        assert!(!script.script.contains("if \"{{domain}}\""), "Python 源码内嵌占位符的既有缺陷不得回归");
-    }
 }
 
 struct FileMeta {

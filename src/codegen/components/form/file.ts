@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { resolveFieldStyle } from "../../../editor/data/fieldStyle";
 import { ffZoneIconSvg, ffZoneRadius, fileFieldScript } from "../../../editor/data/fileField";
 import { fieldScaleFactor } from "../../../editor/data/scaleFit";
@@ -38,7 +39,7 @@ export const formFileCodegen: ComponentCodegenFn = (component, ctx) => {
   const maxCount = Math.max(0, Math.floor(Number(c.maxCount) || 0));
   const maxFileSizeMB = Math.max(0, Number(c.maxFileSize) || 0);
   const errColor = String(c.errorColor ?? "").trim() || "#f44336";
-  const placeholder = s.placeholder || "点击或拖拽文件到此处";
+  const placeholder = s.placeholder || i18n.t("codegen:cg.s_57");
   const zonePad = 12;
   const fileFont = Math.max(11, s.fontSize - 2);
   // 拖放区是大块面：圆角按像素生效并封顶 24（不吃输入条的 ×10 口径，8→80px 会变胶囊/按钮观感）

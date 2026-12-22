@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML, toJsString } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -18,7 +19,7 @@ import { readAuthEnabled } from "../../editor/data/authMode";
 export const tagCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
-  const text = String(c.text ?? "标签");
+  const text = String(c.text ?? i18n.t("codegen:cg.s_60"));
   const colorPreset = String(c.colorPreset ?? "default");
   const variant = String(c.variant ?? "light");
   const size = String(c.size ?? "medium");

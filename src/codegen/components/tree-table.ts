@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
@@ -56,7 +57,7 @@ export const treeTableCodegen: ComponentCodegenFn = (component, ctx) => {
   const rowH = s.virtualRowHeight;
   // 虚拟滚动（2026-10-19 下沉为树家族共享能力）：老实例无 virtual 键 → false → 全量渲染，产物逐字节不变
   const virtualEnabled = s.virtual === true;
-  const firstHeader = String(c.firstColumnHeader ?? "名称");
+  const firstHeader = String(c.firstColumnHeader ?? i18n.t("codegen:cg.name"));
 
   // 列口径与编辑区同一套（parseColumnDefs + visibleColumnDefs）
   const columns = visibleColumnDefs(parseColumnDefs(c.columns));
@@ -117,7 +118,7 @@ export const treeTableCodegen: ComponentCodegenFn = (component, ctx) => {
   const searchEnabled = c.searchable === true;
   // 展开/折叠全部工具条（P2-a，默认关：老实例无 showToolbar 键 → 不渲染，产物逐字节不变）
   const barEnabled = c.showToolbar === true;
-  const noMatchText = String(c.noMatchText ?? "无匹配结果");
+  const noMatchText = String(c.noMatchText ?? i18n.t("codegen:cg.noMatch"));
   /* ── 表格形态视觉属性（2026-10-20 P2-a，与表格家族同口径）──
      老实例无键 → resolveTreeStyle 回落值 = 迁移前行为 → 产物逐字节不变：
        showHeader      → true  （表头照常渲染）
@@ -298,7 +299,7 @@ export const treeTableCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // 展开/折叠全部工具条（P2-a）：置于 wrap 内、搜索框之后、表体之前；默认关 → 空串
   const barHtml = barEnabled
-    ? `<div class="${uid}-bar"><span class="${uid}-tbtn" data-act="expand-all">展开全部</span><span class="${uid}-tbtn" data-act="collapse-all">折叠全部</span></div>`
+    ? `<div class="${uid}-bar"><span class="${uid}-tbtn" data-act="expand-all">${i18n.t("codegen:cg.expandAll")}</span><span class="${uid}-tbtn" data-act="collapse-all">${i18n.t("codegen:cg.collapseAll")}</span></div>`
     : "";
 
   /**
@@ -577,7 +578,7 @@ function tcHeaderBoxHTML(){
   if (STRUCT[field]) return '';
   var v = node[field];
   if (v == null) return '';
-  if (typ === 'boolean') { return (v === true || v === 'true' || v === 1) ? '是' : '否'; }
+  if (typ === 'boolean') { return (v === true || v === 'true' || v === 1) ? "${i18n.t("codegen:cg.yes")}" : "${i18n.t("codegen:cg.no")}"; }
   var F = fmt ? String(fmt).trim() : '';
   if (F && typ === 'date' && typeof v === 'string') {
     var d = new Date(v);

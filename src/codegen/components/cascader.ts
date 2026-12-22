@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn, CodegenContext } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
@@ -94,7 +95,7 @@ export const cascaderCodegen: ComponentCodegenFn = (component, ctx: CodegenConte
   const authEnabled = readAuthEnabled(eff.authEnabled);
 
   const accent = String(c.accentColor ?? "#1976d2");
-  const placeholder = String(c.placeholder ?? "请选择");
+  const placeholder = String(c.placeholder ?? i18n.t("codegen:cg.s_70"));
   const showPath = c.showPath !== false;
   const separator = String(c.separator ?? " / ");
   const submitMode: CascaderSubmitMode = (["leaf", "path", "labelPath"] as const).includes(
@@ -137,7 +138,7 @@ export const cascaderCodegen: ComponentCodegenFn = (component, ctx: CodegenConte
     String(c.label ?? "").trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_\-]/gu, "_").replace(/^_+|_+$/g, "") ||
     "cascader";
   // 无障碍名：标签 → 字段名 → 组件名，保证 combobox 恒有可读名称
-  const ariaLabel = String(c.label ?? "").trim() || String(c.fieldName ?? "").trim() || "级联选择";
+  const ariaLabel = String(c.label ?? "").trim() || String(c.fieldName ?? "").trim() || i18n.t("codegen:cg.s_71");
 
   const arrowIcon = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${ICON_ARROW_DROP}"/></svg>`;
   const closeIcon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="${ICON_CLOSE}"/></svg>`;
@@ -148,7 +149,7 @@ export const cascaderCodegen: ComponentCodegenFn = (component, ctx: CodegenConte
     // ⚠️ `opacity` 是状态属性（`:hover` 要改它）→ **只能由类规则给**：写 inline 会把
     // `.cas-clr:hover{opacity:.9}` 永久压死（inline 恒胜过任何非 !important 的样式表规则）。
     // `display` 由脚本切换、无类规则竞争，故仍可 inline。
-    control += `<span class="cas-clr" id="${uid}c" role="button" aria-label="清空" style="flex-shrink:0;display:${initialDisplay ? "flex" : "none"}">${closeIcon}</span>`;
+    control += `<span class="cas-clr" id="${uid}c" role="button" aria-label="${i18n.t("codegen:cg.clear")}" style="flex-shrink:0;display:${initialDisplay ? "flex" : "none"}">${closeIcon}</span>`;
   }
   control += `<span class="cas-arw" style="flex-shrink:0;display:flex;opacity:.6;transition:transform .2s ${EASE}">${arrowIcon}</span>`;
   control += `<input type="hidden" id="${uid}" name="${escapeHTML(fieldName)}" value="${escapeHTML(initialSubmit)}">`;

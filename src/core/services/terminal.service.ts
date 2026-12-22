@@ -32,3 +32,13 @@ export async function getTerminalCwd(sessionId: string): Promise<string | null> 
 export async function terminalSessionAlive(sessionId: string): Promise<boolean> {
   return invoke('terminal_session_alive', { sessionId });
 }
+
+export interface ShellListResult {
+  default: string;
+  shells: string[];
+}
+
+/** Enumerate locally installed shells for the settings-page picker. */
+export async function listAvailableShells(): Promise<ShellListResult> {
+  return invoke('list_available_shells');
+}

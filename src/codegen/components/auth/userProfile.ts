@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
@@ -29,7 +30,7 @@ export const userProfileCodegen: ComponentCodegenFn = (component, ctx) => {
   const textColor = String(c.textColor ?? "#333333");
   const avatarBgColor = String(c.avatarBgColor ?? "#1976d2");
   const layout = String(c.layout ?? "horizontal");
-  const placeholderName = String(c.placeholderName ?? "未登录");
+  const placeholderName = String(c.placeholderName ?? i18n.t("codegen:auth.s_35"));
 
   // v5 动态用户信息展示配置
   const userDisplayConfigRaw = c.userDisplayConfig as Array<{

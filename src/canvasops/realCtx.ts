@@ -697,6 +697,11 @@ export function buildCtx(props: CanvasOpsHostProps): OpsCtx {
       const created = kind === "group" ? st().addLayerGroup(name ?? undefined, parentId) : st().addLayer(name ?? undefined, parentId);
       return created ? layerToOps(created) : null;
     },
+    // 分家防线（2026-12-22）：建层即激活的原语。落 editorStore.setActiveLayer（viewport.ts:59），
+    // 与图层面板 handleAddLayer 的"新建即激活"同一条 store action，不进撤销栈。
+    setActiveLayer: (layerId) => {
+      st().setActiveLayer(layerId);
+    },
     updateLayer: (id, patch) => {
       const s = st();
       if (!(s.layers ?? []).some((l) => l.id === id)) return false;

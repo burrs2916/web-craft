@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import { escapeHTML } from "../../layout";
 import {
   renderCellHtml,
@@ -65,7 +66,7 @@ function buildHeaderHTML(ctx: StaticHtmlContext, columns: ColumnDef[]): string {
     const alignExtra = colSt.align ? `text-align:${colSt.align};` : "";
     const relativeExtra = resizableColumns ? "position:relative;" : "";
     const resizer = resizableColumns
-      ? `<span data-col-resizer="${ci}" style="position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:2" title="拖拽调整列宽"></span>`
+      ? `<span data-col-resizer="${ci}" style="position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:2" title="${i18n.t("codegen:cg.dragResizeCol")}"></span>`
       : "";
     // thStyle / baseStyle 走 cssText() —— 序列化**末尾不带分号**，后面还要接 extra / alignExtra 时
     // 必须在交界补一个完整 ";"，否则粘成 `white-space:nowraptext-align:left` → 整条声明作废。

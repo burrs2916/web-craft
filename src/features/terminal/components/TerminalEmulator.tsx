@@ -116,6 +116,9 @@ export const TerminalEmulator = memo(
     const middleClickHandlerRef = useRef<((e: MouseEvent) => void) | null>(null);
     const dragDropUnlistenRef = useRef<UnlistenFn | null>(null);
     const resizeOffRef = useRef<import('@xterm/xterm').IDisposable | null>(null);
+    // 当前挂载的 WebGL 渲染器 addon；null = canvas 回退。设置页 webglRenderer
+    // 开关通过热更新 effect 对已存在的终端立即生效，无需重建标签页。
+    const webglAddonRef = useRef<WebglAddon | null>(null);
     // React StrictMode re-runs effects on the same instance; refs survive the
     // simulated unmount, so every per-run guard must be re-armed at effect entry.
     const isDisposedRef = useRef(false);
@@ -141,6 +144,8 @@ export const TerminalEmulator = memo(
     const [profileAppearance, setProfileAppearance] = useState<AppearanceConfig | null>(null);
 
     const themeMode = useSettingsStore((s) => s.settings.theme);
+    const settingsAppearance = useSettingsStore((s) => s.settings.appearance);
+    const appearanceCustomized = useSettingsStore((s) => s.settings.appearanceCustomized);
     const scrollback = useSettingsStore((s) => s.settings.scrollback);
     const copyOnSelect = useSettingsStore((s) => s.settings.copyOnSelect);
     const pasteOnMiddleClick = useSettingsStore((s) => s.settings.pasteOnMiddleClick);
@@ -186,7 +191,9 @@ export const TerminalEmulator = memo(
     }, [profileId]);
 
     const appearance = useMemo(() => {
-      const baseAppearance = getThemeAppearance(themeMode);
+      // 用户显式自定义过配色（设置页改过任一颜色）→ 固定使用 settings.appearance；
+      // 未自定义 → 跟随主题套（getThemeAppearance 的 dark/light 常量），保持原主题联动行为。
+      const baseAppearance = appearanceCustomized ? settingsAppearance : getThemeAppearance(themeMode);
       if (!profileAppearance) return baseAppearance;
       return {
         ...baseAppearance,
@@ -196,7 +203,7 @@ export const TerminalEmulator = memo(
         selectionForeground: baseAppearance.selectionForeground,
         cursorColor: baseAppearance.cursorColor,
       };
-    }, [themeMode, profileAppearance]);
+    }, [themeMode, profileAppearance, settingsAppearance, appearanceCustomized]);
 
     // 同样需要稳定引用：theme 对象每次新建会让 xterm 认为"配色变了"而重绘。
     const theme = useMemo(() => buildTheme(appearance), [appearance]);
@@ -444,8 +451,10 @@ export const TerminalEmulator = memo(
               // crash apart from a backend hang.
               termLog('WARN', 'renderer', 'webgl.context-lost', renderFields({ sessionId }));
               try { webglAddon.dispose(); } catch { /* noop */ }
+              if (webglAddonRef.current === webglAddon) webglAddonRef.current = null;
             });
             terminal.loadAddon(webglAddon);
+            webglAddonRef.current = webglAddon;
             termLog('DEBUG', 'renderer', 'webgl.loaded', renderFields({ sessionId }));
           } catch (err) {
             termLog('WARN', 'renderer', 'webgl.unavailable', renderFields({ sessionId, error: String(err) }));
@@ -836,6 +845,10 @@ export const TerminalEmulator = memo(
           unlisten();
         }
         unlistenersRef.current = [];
+        if (webglAddonRef.current) {
+          try { webglAddonRef.current.dispose(); } catch { /* noop */ }
+          webglAddonRef.current = null;
+        }
         try { terminal.dispose(); } catch {}
         terminalRef.current = null;
         fitAddonRef.current = null;
@@ -861,6 +874,35 @@ export const TerminalEmulator = memo(
         terminalRef.current.options.scrollback = scrollback;
       }
     }, [scrollback]);
+
+    // WebGL 渲染器热切换：设置页 webglRenderer 开关对已存在的终端立即生效。
+    // 开=按需加载 addon（与 mount 时同一套 context-loss 降级保护）；
+    // 关=卸载 addon 回退 canvas 渲染，无需重建标签页。
+    useEffect(() => {
+      const terminal = terminalRef.current;
+      if (!terminal) return;
+      if (webglRenderer) {
+        if (webglAddonRef.current) return;
+        try {
+          const webglAddon = new WebglAddon();
+          webglAddon.onContextLoss(() => {
+            termLog('WARN', 'renderer', 'webgl.context-lost', renderFields({ sessionId }));
+            try { webglAddon.dispose(); } catch { /* noop */ }
+            if (webglAddonRef.current === webglAddon) webglAddonRef.current = null;
+          });
+          terminal.loadAddon(webglAddon);
+          webglAddonRef.current = webglAddon;
+          termLog('DEBUG', 'renderer', 'webgl.loaded', renderFields({ sessionId }));
+        } catch (err) {
+          termLog('WARN', 'renderer', 'webgl.unavailable', renderFields({ sessionId, error: String(err) }));
+          console.warn('TerminalEmulator: WebGL renderer unavailable, falling back to canvas', err);
+        }
+      } else if (webglAddonRef.current) {
+        try { webglAddonRef.current.dispose(); } catch { /* noop */ }
+        webglAddonRef.current = null;
+        termLog('DEBUG', 'renderer', 'canvas.selected', renderFields({ sessionId }));
+      }
+    }, [webglRenderer, sessionId]);
 
     useEffect(() => {
       if (!terminalRef.current) return;

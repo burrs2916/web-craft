@@ -1,19 +1,24 @@
 import i18n from "../../core/i18n";
+import { useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import LinkOffIcon from "@mui/icons-material/LinkOff";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useEditorStore } from "../../store/editorStore";
+import { GlobalDataSourcePanel } from "../panels/GlobalDataSourcePanel";
 
 /**
  * 全局数据源绑定下拉。
  * 选中的 dataSourceId 写入组件配置 dataSourceId；空值表示"不绑定，使用本组件自带数据"。
  * 当选中值指向一个已被删除的数据源时，显示失效警告并可一键解绑。
+ * 「管理数据源」就地打开全局面板（抽屉）——数据源是场景级数据，创建/编辑不再跳系统设置页。
  */
 export function GlobalDataSourceSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const dataSources = useEditorStore((s) => s.dataSources);
+  const [manageOpen, setManageOpen] = useState(false);
   const opts = [
     { label: i18n.t("editor:GlobalDataSourceSelect.label_1"), value: "" },
     ...dataSources.map((d) => ({ label: d.name, value: d.id })),
@@ -46,6 +51,14 @@ export function GlobalDataSourceSelect({ value, onChange }: { value: string; onC
         )}
         onChange={(_, newVal) => onChange(typeof newVal === "string" ? newVal : (newVal?.value ?? ""))}
       />
+      <Button
+        size="small"
+        startIcon={<SettingsIcon sx={{ fontSize: 13 }} />}
+        onClick={() => setManageOpen(true)}
+        sx={{ textTransform: "none", fontSize: 11, mt: 0.5, alignSelf: "flex-start", px: 0.75 }}
+      >
+        {i18n.t("editor:GlobalDataSourceSelect.manage")}
+      </Button>
       {orphaned && (
         <Box
           sx={{
@@ -67,6 +80,7 @@ export function GlobalDataSourceSelect({ value, onChange }: { value: string; onC
           </Button>
         </Box>
       )}
+      <GlobalDataSourcePanel open={manageOpen} onClose={() => setManageOpen(false)} />
     </Box>
   );
 }

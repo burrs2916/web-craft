@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
@@ -15,7 +16,7 @@ export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
   const staticSite = ctx.scene.apiConfig?.siteMode === "static";
-  const text = String(c.text ?? "退出登录");
+  const text = String(c.text ?? i18n.t("codegen:auth.s_27"));
   const redirectUrl = String(c.redirectUrl ?? "/login");
   const variant = String(c.variant ?? "contained");
   const bgColor = String(c.bgColor ?? "#f44336");
@@ -23,7 +24,7 @@ export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const fontSize = Number(c.fontSize ?? 14);
   const borderRadius = Number(c.borderRadius ?? 4);
   const confirmBeforeLogout = Boolean(c.confirmBeforeLogout ?? false);
-  const confirmText = String(c.confirmText ?? "确定要退出登录吗？");
+  const confirmText = String(c.confirmText ?? i18n.t("codegen:auth.s_28"));
   const callLogoutApi = Boolean(c.callLogoutApi ?? false);
   const logoutApiUrl = String(c.logoutApiUrl ?? "");
   const logoutMethod = String(c.logoutMethod ?? "POST");
@@ -63,7 +64,7 @@ export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   }
 
   // P1-3: 未认证时按钮禁用（检查 __webcraft_auth_authenticated 标志）；静态站一律禁用
-  const disabledAttr = staticSite ? ' disabled title="此组件需要后端 API，当前站点为静态站"' : "";
+  const disabledAttr = staticSite ? ' disabled title="'+i18n.t("codegen:auth.staticTitle")+'"' : "";
   let html = `<button id="${btnId}"${disabledAttr} style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>`;
   if (staticSite) {
     html += `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:4px;padding:8px 12px;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center;margin-top:4px">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;
@@ -84,8 +85,8 @@ export const logoutButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     html += `<div style="${dialogBoxStyle}">`;
     html += `<div style="${dialogTitleStyle}">${escapeHTML(confirmText)}</div>`;
     html += `<div style="display:flex;justify-content:center">`;
-    html += `<button id="${dialogId}-cancel" style="${cancelBtnStyle}">取消</button>`;
-    html += `<button id="${dialogId}-confirm" style="${confirmBtnStyle}">确认退出</button>`;
+    html += `<button id="${dialogId}-cancel" style="${cancelBtnStyle}">${i18n.t("codegen:auth.cancel")}</button>`;
+    html += `<button id="${dialogId}-confirm" style="${confirmBtnStyle}">${i18n.t("codegen:auth.confirmExit")}</button>`;
     html += `</div></div></div>`;
   }
 

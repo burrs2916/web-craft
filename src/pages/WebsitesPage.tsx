@@ -34,7 +34,6 @@ import {
   BrowserIcon,
   ArrowClockwiseIcon,
   PencilSimpleIcon,
-  SparkleIcon,
   TrashIcon,
   GlobeHemisphereWestIcon,
   PlusIcon,
@@ -65,11 +64,12 @@ import { createDefaultApiConfig } from '../types/scene';
 import { listSites } from '../core/services/cms.service';
 import { getBinding, unbindProject, writeAgentApiContract } from '../core/services/siteBinding.service';
 import type { SiteBindingDto, SiteSummary } from '../proto';
-import { SceneGlobalConfigDialog } from '../components/SceneGlobalConfigDialog';
+
 import { EditWebsiteInfoDialog } from '../components/EditWebsiteInfoDialog';
 import { FloatingLabelField } from '../components/FloatingLabelField';
 
-import { openAiEditorWindow, openReverseStudioWindow, openSiteOpsWindow } from '../core/services/window.service';
+import { openGlobalConfigWindow, openReverseStudioWindow, openSiteOpsWindow } from '../core/services/window.service';
+import { listen } from '@tauri-apps/api/event';
 import { recallSiteContext } from '../reverse/studio/studioPrefs';
 import { open as openDirectoryDialog } from '@tauri-apps/plugin-dialog';
 import { previewScene as codegenPreview, publishScene as codegenPublish } from '../services/codegenService';
@@ -89,7 +89,7 @@ const SAAS_ACCENT = '#6366F1';
 export function WebsitesPage() {
   const navigate = useNavigate();
   const scenes = useSceneStore((s) => s.scenes);
-  const updateScene = useSceneStore((s) => s.updateScene);
+
   const isLoading = useSceneStore((s) => s.isLoading);
   const init = useSceneStore((s) => s.init);
   const setActiveScene = useSceneStore((s) => s.setActiveScene);
@@ -108,14 +108,12 @@ export function WebsitesPage() {
   const [createDesc, setCreateDesc] = useState('');
   // 新建即锁定模板（四选一，无原生）。默认 React —— 用户最常用。
   const [createFramework, setCreateFramework] = useState<CodegenFramework>('react');
-  // 站点性质在创建时声明：auto=按内容自动判定（缺省，字节零变化）；static/dynamic 显式落 apiConfig.siteMode。
-  // 静态站不需要 baseUrl，动态站必须配 —— 这是 API/事件能不能正确设置的先决条件。
+  // 站点性质在创建时声明：auto=按内容自动判定（缺省，字节零变化）；static/dynamic 显式落 apiConfig.siteMode。  // 静态站不需要 baseUrl，动态站必须配 —— 这是 API/事件能不能正确设置的先决条件。
   const [createSiteMode, setCreateSiteMode] = useState<'auto' | 'static' | 'dynamic'>('auto');
   const [creating, setCreating] = useState(false);
   const [bindDialog, setBindDialog] = useState<{ open: boolean; scene: SceneDSL | null }>({ open: false, scene: null });
   const [bindSiteId, setBindSiteId] = useState('');
   const [menuAnchor, setMenuAnchor] = useState<{ el: HTMLElement | null; sceneId: string | null }>({ el: null, sceneId: null });
-  const [apiConfigDialog, setApiConfigDialog] = useState<{ open: boolean; scene: SceneDSL | null }>({ open: false, scene: null });
   const [editDialog, setEditDialog] = useState<{ open: boolean; scene: SceneDSL | null }>({ open: false, scene: null });
   const [previewing, setPreviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -169,6 +167,15 @@ export function WebsitesPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // 全局配置独立窗口保存后广播（webcraft:api-config-updated，与 Agent api_set 同通道）：
+  // 热刷新场景列表，卡片上的按钮状态/配置即时反映
+  useEffect(() => {
+    const unlisten = listen('webcraft:api-config-updated', () => {
+      void useSceneStore.getState().loadScenes();
+    });
+    return () => { unlisten.then((fn) => fn()); };
+  }, []);
 
   // 绑定信息缓存：为所有已绑定站点拉取 binding（卡片徽标 / 解绑菜单项消费）
   useEffect(() => {
@@ -256,10 +263,6 @@ export function WebsitesPage() {
 
   const handleEdit = useCallback((scene: SceneDSL) => {
     setEditDialog({ open: true, scene });
-  }, []);
-
-  const handleOpenEditor = useCallback((scene: SceneDSL) => {
-    void openAiEditorWindow({ sceneId: scene.id, sceneName: scene.name });
   }, []);
 
   const handlePreviewWithFramework = useCallback(async (framework: CodegenFramework) => {
@@ -834,30 +837,12 @@ export function WebsitesPage() {
               {i18n.t(`pages:WebsitesPage.s_51`)}
             </Button>
 
-            {/* AI 编辑 — 打开 AI 对话编辑窗口 */}
-            <Button
-              size="small"
-              variant="outlined"
-              color="secondary"
-              startIcon={<SparkleIcon size={14} />}
-              disabled={!scene.metadata.boundSiteId}
-              onClick={() => handleOpenEditor(scene)}
-              sx={{
-                borderRadius: 1.75,
-                textTransform: 'none',
-                fontWeight: 600,
-                fontSize: 12,
-              }}
-            >
-              {i18n.t(`pages:WebsitesPage.t_3`)}
-            </Button>
-
-            {/* 全局 API 配置 — 场景级 baseUrl / auth / headers / timeout */}
+            {/* 全局配置 — 独立窗口（场景级 baseUrl / 认证 / 多环境 / 重试 / 请求头 / 加载反馈） */}
             <Button
               size="small"
               variant="outlined"
               startIcon={<SettingsIcon fontSize="inherit" sx={{ fontSize: 14 }} />}
-              onClick={() => setApiConfigDialog({ open: true, scene })}
+              onClick={() => void openGlobalConfigWindow({ sceneId: scene.id, sceneName: scene.name })}
               sx={{
                 borderRadius: 1.75,
                 textTransform: 'none',
@@ -1349,7 +1334,7 @@ export function WebsitesPage() {
           const adopted = binding?.bindingMode === 'adopted';
           return (
             <>
-              {/* 卡片上已有的按钮（AI 编辑 / 预览 / 发布）不再重复进菜单 */}
+              {/* 卡片上已有的按钮（预览 / 发布）不再重复进菜单 */}
               <MenuItem onClick={() => runSceneAction(handleEdit)}>
                 <ListItemIcon><PencilSimpleIcon size={16} /></ListItemIcon>
                 <ListItemText primary={i18n.t("pages:WebsitesPage.s_58")} />
@@ -1423,20 +1408,6 @@ export function WebsitesPage() {
         scene={editDialog.scene}
         onClose={() => setEditDialog({ open: false, scene: null })}
         onSaved={() => showSnack(i18n.t("pages:WebsitesPage.s_42"))}
-      />
-
-      {/* 全局 API 配置对话框 */}
-      <SceneGlobalConfigDialog
-        open={apiConfigDialog.open}
-        apiConfig={apiConfigDialog.scene?.apiConfig}
-        onChange={(config) => {
-          const sceneId = apiConfigDialog.scene?.id;
-          if (sceneId) {
-            void updateScene(sceneId, { apiConfig: config });
-            showSnack(i18n.t("pages:WebsitesPage.s_43"));
-          }
-        }}
-        onClose={() => setApiConfigDialog({ open: false, scene: null })}
       />
 
       {/* 新建网站对话框 */}

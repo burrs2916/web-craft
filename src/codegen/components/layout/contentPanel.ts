@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { readAuthEnabled } from "../../../editor/data/authMode";
 import { resolveBoundData } from "../../../editor/data/boundData";
@@ -77,7 +78,7 @@ export const contentPanelCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // —— 面板内容区 ——
   const panesHTML = panes.length === 0
-    ? `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.35);font-style:italic">未配置面板</div>`
+    ? `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.35);font-style:italic">${i18n.t("codegen:cg.noPanelConfig")}</div>`
     : panes.map((pane) => {
       const isActive = pane.id === activePaneId;
       const paneBg = pane.bgColor || contentBg;

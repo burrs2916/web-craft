@@ -87,6 +87,5 @@ sudo systemctl restart {{service_name}} && { \
             created_at: 0,
             updated_at: 0,
         },
-        // ── Redis 运维 ──────────────────────────────────────────────
     ]
 }

@@ -52,7 +52,7 @@
 | ① 分析参考站（可选） | `reverse_inspect` / `reverse_from_dir` | 反推到画布，metadata.provenance 锚定回修 |
 | ② 划视图 | `view_add` / `view_set_path` | 首页先行，URL 路径归一 |
 | ③ 定画布 | `canvas_set` | 1920 宽、背景、字体（先读 canvas_get 契约） |
-| ④ 建图层 | `layer_add` | 背景 / 内容 / 装饰分层 |
+| ④ 建图层 | `layer_add` | 组织模型 = 分组(group，只做组织) ⊃ 图层(layer，管 z 序/可见/锁定) ⊃ 组件(layerId 挂层)——Photoshop 图层组同构，区块解耦、一眼可读。按区块建三到五层（导航/内容/页脚）；**有必要分组就分组**（一批层需要整组显隐/锁定/搬移时建 group，组内经 `parentId` 继续建渲染层），不为分组而分组；建渲染层即自动激活，随后 `component_add` 不带 layerId 也落进新层 |
 | ⑤ 装配组件 | `component_add` | transform 是几何键；config 键须过 component_schema；静态站（siteMode=static）拒收后端依赖组件（`backendRequirement` ≠ null，见 component-api.json；错误码 `WC_SITE_MODE_COMPONENT_BLOCKED`）—— 改判动态（`api_set` 配 baseUrl）或换纯前端组件 |
 | ⑥ 数据接入 | `datasource_add` + `api_set` | 先看 `scenes[].effectiveSiteMode`：**静态站跳过** |
 | ⑦ 事件 | `event_definition_add` → `event_bind` | 先定义再绑定；数据触发只许动态站；state 未实现会被拒 |

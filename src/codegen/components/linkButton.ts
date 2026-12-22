@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { resolveMenuLink } from "./layout/shared";
@@ -13,7 +14,7 @@ import { resolveLinkButtonLook, linkButtonHoverCss } from "../../editor/renderer
 export const linkButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config ?? {};
   const look = resolveLinkButtonLook(c);
-  const text = String(c.text ?? "按钮");
+  const text = String(c.text ?? i18n.t("codegen:cg.s_59"));
   const uid = "lbtn-" + Math.random().toString(36).slice(2, 9);
 
   const style = [

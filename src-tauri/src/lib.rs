@@ -940,6 +940,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             interface::commands::terminal::write_local_text_file,
             interface::commands::terminal::remove_local_dir,
             interface::commands::terminal::append_terminal_log,
+            interface::commands::terminal::list_available_shells,
             interface::commands::terminal::terminal_session_alive,
             interface::commands::session::list_sessions,
             interface::commands::session::create_session,

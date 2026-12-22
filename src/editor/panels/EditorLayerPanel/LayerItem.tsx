@@ -52,6 +52,8 @@ interface LayerItemProps {
   setHoveredComponent: (id: string | null) => void;
   removeComponent: (id: string) => void;
   toggleComponentVisibility: (id: string) => void;
+  /** 组件行右键：移动到图层（透传给本层与递归子图层的所有 ComponentItem） */
+  onComponentContextMenu?: (e: ReactMouseEvent, compId: string) => void;
 }
 
 /** 图层树中的单个图层/分组节点（分组递归渲染子图层）。 */
@@ -84,6 +86,7 @@ export function LayerItem({
   setHoveredComponent,
   removeComponent,
   toggleComponentVisibility,
+  onComponentContextMenu,
 }: LayerItemProps) {
   const isGroup = layer.type === "group";
   const childLayers = isGroup
@@ -323,6 +326,7 @@ export function LayerItem({
                 onToggleVisibility={toggleComponentVisibility}
                 childComponents={layerChildrenMap.get(comp.id) || []}
                 childrenMap={layerChildrenMap}
+                onContextMenu={onComponentContextMenu}
               />
             ))}
         </Collapse>
@@ -361,6 +365,7 @@ export function LayerItem({
               setHoveredComponent={setHoveredComponent}
               removeComponent={removeComponent}
               toggleComponentVisibility={toggleComponentVisibility}
+              onComponentContextMenu={onComponentContextMenu}
             />
           ))}
         </Collapse>

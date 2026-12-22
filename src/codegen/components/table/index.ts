@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { dataLoaderScript } from "../../dataLoader";
 import { normalizeResponseMapping } from "../../../shared/responseMapping";
@@ -200,7 +201,7 @@ export const tableCodegen: ComponentCodegenFn = (component, ctx) => {
     showExportCsv,
     showPagination,
     pagerStyle,
-    searchPlaceholder: String(c.searchPlaceholder ?? "搜索…"),
+    searchPlaceholder: String(c.searchPlaceholder ?? i18n.t("codegen:cg.s_69")),
     hoverRule,
     rowSelectedRule,
     staticColumns,

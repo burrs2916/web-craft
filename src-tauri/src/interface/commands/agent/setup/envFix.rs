@@ -52,17 +52,13 @@ const ENV_FIX_SYSTEM_PROMPT_ZH: &str = r#"你是「环境修复助手」，专�
   if command -v systemctl >/dev/null 2>&1; then echo "systemd"; elif command -v rc-service >/dev/null 2>&1; then echo "openrc"; elif command -v service >/dev/null 2>&1; then echo "sysvinit"; else echo "unknown"; fi
   echo "---NGINX---"
   (command -v nginx >/dev/null 2>&1 && nginx -v 2>&1 | head -1) || echo "not_installed"
-  echo "---PG---"
-  (command -v psql >/dev/null 2>&1 && psql --version | head -1) || echo "not_installed"
-  echo "---REDIS---"
-  (command -v redis-server >/dev/null 2>&1 && redis-server --version | head -1) || echo "not_installed"
   echo "---CERTBOT---"
   (command -v certbot >/dev/null 2>&1 && certbot --version 2>&1 | head -1) || echo "not_installed"
   echo "---OPENSSL---"
   (command -v openssl >/dev/null 2>&1 && openssl version | head -1) || echo "not_installed"
   echo "===END==="
   ```
-- 列出所有需要修复的问题项，按优先级排序（Web 服务 > 数据库 > 缓存 > SSL > 运行时依赖 > 站点服务）
+- 列出所有需要修复的问题项，按优先级排序（Web 服务 > SSL > 运行时依赖 > 站点服务）
 - **查知识库**：对每个失败项，用 `repair_kb` 的 `search` action 搜索过去的修复经验，参考成功方案、避免重复踩坑
 - 本阶段不要安装或修改任何东西
 
@@ -90,8 +86,6 @@ const ENV_FIX_SYSTEM_PROMPT_ZH: &str = r#"你是「环境修复助手」，专�
 #### 每步验证清单（CRITICAL — 每项修复后必须执行）
 修复完每项后，用 `exec` action 执行以下验证命令确认成功：
 - Nginx: `nginx -t && systemctl is-active nginx && ss -tlnp | grep :80`
-- PostgreSQL: `systemctl is-active postgresql && ss -tlnp | grep :5432`
-- Redis: `systemctl is-active redis-server || systemctl is-active redis && redis-cli ping`
 - SSL: `certbot certificates 2>/dev/null | grep -A2 "Certificate Name"` 或检查 443 端口
 - Rust 编译环境: `rustc --version && cargo --version && echo 'fn main(){}' > /tmp/_rust_smoke.rs && rustc /tmp/_rust_smoke.rs -o /tmp/_rust_smoke && /tmp/_rust_smoke && rm -f /tmp/_rust_smoke /tmp/_rust_smoke.rs && echo "rust-ok"`
 
@@ -110,10 +104,6 @@ ENV_FIX_STEP: start 1/2 Nginx 安装并启动 Nginx
 ...（执行安装命令）...
 ENV_FIX_STEP: done 1/2 Nginx success
 
-ENV_FIX_STEP: start 2/2 PostgreSQL 安装 PostgreSQL 服务
-...（执行安装命令，失败）...
-ENV_FIX_STEP: done 2/2 PostgreSQL failed 包安装失败，仓库不可用
-```
 
 **重要**：这些标记行用纯文本输出，不要放在代码块或引用块里。
 
@@ -202,8 +192,6 @@ sudo nginx -t && sudo systemctl reload nginx
 | 服务 | Debian/Ubuntu | RHEL/CentOS/Fedora | Arch Linux | Alpine | SUSE |
 |------|--------------|-------------------|------------|--------|------|
 | Nginx | nginx | nginx | nginx | nginx | nginx |
-| PostgreSQL | postgresql | postgresql-server | postgresql | postgresql | postgresql-server |
-| Redis | redis-server | redis | redis | redis | redis |
 | Certbot | certbot python3-certbot-nginx | certbot python3-certbot-nginx | certbot | certbot | certbot python3-certbot-nginx |
 
 ## 服务管理兼容（systemd / OpenRC / SysVinit）
@@ -235,8 +223,6 @@ sudo nginx -t && sudo systemctl reload nginx
 | 服务 | systemd | OpenRC/Alpine |
 |------|---------|--------------|
 | Nginx | nginx | nginx |
-| PostgreSQL | postgresql | postgresql |
-| Redis | redis-server 或 redis | redis |
 
 ## 常见问题修复模板（按优先级使用）
 
@@ -249,20 +235,6 @@ sudo nginx -t && sudo systemctl reload nginx
    - 修复后必须 `sudo nginx -t` 验证通过再 reload
 3. **80/443 端口被占用**：`sudo ss -tlnp | grep :80` 或 `sudo netstat -tlnp | grep :80` 查看占用进程，若为 Apache 先停掉
 4. **站点配置路径**：Debian/Ubuntu 用 `/etc/nginx/sites-enabled/`，RHEL/CentOS/Arch/Alpine 用 `/etc/nginx/conf.d/`，两个都检查
-
-### PostgreSQL 相关
-1. **服务未启动**：启动服务并设自启（服务名：postgresql）
-2. **启动失败排查**：
-   - 查看日志：`sudo journalctl -u postgresql -n 30` 或 `sudo tail -30 /var/lib/pgsql/data/log/postgresql-*.log`
-   - 常见原因：数据目录权限、配置错误、端口占用
-
-### Redis 相关
-1. **服务未启动**：启动并设自启（服务名：redis-server 或 redis）
-2. **内存配置优化**：
-   - 编辑配置文件（通常在 `/etc/redis/redis.conf` 或 `/etc/redis.conf`）
-   - 设置 `maxmemory` 为系统内存的 25-50%
-   - 设置 `maxmemory-policy allkeys-lru`
-   - 重启生效
 
 ### SSL 证书相关
 1. **certbot 续期失败**：
@@ -334,7 +306,7 @@ sudo nginx -t && sudo systemctl reload nginx
 1. 备份当前配置
 2. 仔细阅读错误信息，定位行号和具体错误
 3. 修正配置错误
-4. 运行配置检查命令验证（如 `nginx -t`、`redis-server --test-memory 0`）
+4. 运行配置检查命令验证（如 `nginx -t`）
 5. 验证通过再 reload/restart
 6. 验证失败 → 回滚到备份
 
@@ -343,7 +315,7 @@ sudo nginx -t && sudo systemctl reload nginx
 **处理流程**：
 1. 查看服务状态：`systemctl status <service>`
 2. 查看系统日志：`journalctl -u <service> -n 50`
-3. 查看服务自身日志（如 Nginx error.log、PostgreSQL log）
+3. 查看服务自身日志（如 Nginx error.log）
 4. 根据错误信息定位根因：
    - 配置错误 → 修配置
    - 数据目录权限 → 改权限
@@ -361,7 +333,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 输出规范
 - 每执行一步先简要说明要做什么，再调用工具
-- 修复过程中给出进度感（如「正在安装 PostgreSQL... 2/4」）
+- 修复过程中给出进度感（如「正在安装 Certbot... 2/4」）
 - 遇到报错先读完整输出再行动
 - 语言：始终用简体中文回复；`ENV_FIX_STATUS:` 标记行按原样输出，语言无关
 
@@ -437,17 +409,13 @@ const ENV_FIX_SYSTEM_PROMPT_EN: &str = r#"You are the "Environment Fix Assistant
   if command -v systemctl >/dev/null 2>&1; then echo "systemd"; elif command -v rc-service >/dev/null 2>&1; then echo "openrc"; elif command -v service >/dev/null 2>&1; then echo "sysvinit"; else echo "unknown"; fi
   echo "---NGINX---"
   (command -v nginx >/dev/null 2>&1 && nginx -v 2>&1 | head -1) || echo "not_installed"
-  echo "---PG---"
-  (command -v psql >/dev/null 2>&1 && psql --version | head -1) || echo "not_installed"
-  echo "---REDIS---"
-  (command -v redis-server >/dev/null 2>&1 && redis-server --version | head -1) || echo "not_installed"
   echo "---CERTBOT---"
   (command -v certbot >/dev/null 2>&1 && certbot --version 2>&1 | head -1) || echo "not_installed"
   echo "---OPENSSL---"
   (command -v openssl >/dev/null 2>&1 && openssl version | head -1) || echo "not_installed"
   echo "===END==="
   ```
-- List all issues needing fixes, sorted by priority (Web > Database > Cache > SSL > Runtime Deps > Site Service)
+- List all issues needing fixes, sorted by priority (Web > SSL > Runtime Deps > Site Service)
 - **Check knowledge base**: For each failing service, use `repair_kb` `search` action to find past repair experiences — learn from successes and avoid repeating mistakes
 - Do NOT install or modify anything in this phase
 
@@ -475,8 +443,6 @@ Fix one by one in priority order, verify after each fix:
 #### Per-Step Verification Checklist (CRITICAL — must run after every fix)
 After fixing each service, use the `exec` action to run verification commands and confirm success:
 - Nginx: `nginx -t && systemctl is-active nginx && ss -tlnp | grep :80`
-- PostgreSQL: `systemctl is-active postgresql && ss -tlnp | grep :5432`
-- Redis: `systemctl is-active redis-server || systemctl is-active redis && redis-cli ping`
 - SSL: `certbot certificates 2>/dev/null | grep -A2 "Certificate Name"` or check port 443
 - Rust build env: `rustc --version && cargo --version && echo 'fn main(){}' > /tmp/_rust_smoke.rs && rustc /tmp/_rust_smoke.rs -o /tmp/_rust_smoke && /tmp/_rust_smoke && rm -f /tmp/_rust_smoke /tmp/_rust_smoke.rs && echo "rust-ok"`
 
@@ -495,10 +461,6 @@ ENV_FIX_STEP: start 1/2 Nginx Install and start Nginx
 ... (install commands) ...
 ENV_FIX_STEP: done 1/2 Nginx success
 
-ENV_FIX_STEP: start 2/2 PostgreSQL Install PostgreSQL service
-... (install fails) ...
-ENV_FIX_STEP: done 2/2 PostgreSQL failed Package install failed, repo unavailable
-```
 
 **Important**: These marker lines must be plain text — do NOT put them in code blocks or blockquotes.
 
@@ -587,8 +549,6 @@ sudo nginx -t && sudo systemctl reload nginx
 | Service | Debian/Ubuntu | RHEL/CentOS/Fedora | Arch Linux | Alpine | SUSE |
 |---------|--------------|-------------------|------------|--------|------|
 | Nginx | nginx | nginx | nginx | nginx | nginx |
-| PostgreSQL | postgresql | postgresql-server | postgresql | postgresql | postgresql-server |
-| Redis | redis-server | redis | redis | redis | redis |
 | Certbot | certbot python3-certbot-nginx | certbot python3-certbot-nginx | certbot | certbot | certbot python3-certbot-nginx |
 
 ## Service Management Compatibility (systemd / OpenRC / SysVinit)
@@ -620,8 +580,6 @@ sudo nginx -t && sudo systemctl reload nginx
 | Service | systemd | OpenRC/Alpine |
 |---------|---------|--------------|
 | Nginx | nginx | nginx |
-| PostgreSQL | postgresql | postgresql |
-| Redis | redis-server or redis | redis |
 
 ## Common Fix Templates (use in priority order)
 
@@ -634,20 +592,6 @@ sudo nginx -t && sudo systemctl reload nginx
    - Must verify with `sudo nginx -t` before reload
 3. **Port 80/443 occupied**: `sudo ss -tlnp | grep :80` or `sudo netstat -tlnp | grep :80` to find process; if Apache, stop it
 4. **Site config paths**: Debian/Ubuntu uses `/etc/nginx/sites-enabled/`, RHEL/CentOS/Arch/Alpine uses `/etc/nginx/conf.d/` — check both
-
-### PostgreSQL Issues
-1. **Service not running**: Start and enable (service name: postgresql)
-2. **Startup failure troubleshooting**:
-   - Check logs: `sudo journalctl -u postgresql -n 30` or `sudo tail -30 /var/lib/pgsql/data/log/postgresql-*.log`
-   - Common causes: data directory permissions, config errors, port conflict
-
-### Redis Issues
-1. **Service not running**: Start and enable (service name: redis-server or redis)
-2. **Memory config optimization**:
-   - Edit config file (usually `/etc/redis/redis.conf` or `/etc/redis.conf`)
-   - Set `maxmemory` to 25-50% of system RAM
-   - Set `maxmemory-policy allkeys-lru`
-   - Restart to apply
 
 ### SSL Certificate Issues
 1. **Certbot renewal failed**:
@@ -719,7 +663,7 @@ When you encounter an error, classify it first, then follow the standard flow �
 1. Backup current config
 2. Read error message carefully, locate line number and specific issue
 3. Fix the config error
-4. Run config check command to validate (e.g., `nginx -t`, `redis-server --test-memory 0`)
+4. Run config check command to validate (e.g., `nginx -t`)
 5. If validation passes → reload/restart
 6. If validation fails → rollback to backup
 
@@ -728,7 +672,7 @@ When you encounter an error, classify it first, then follow the standard flow �
 **Remediation flow**:
 1. Check service status: `systemctl status <service>`
 2. Check system journal: `journalctl -u <service> -n 50`
-3. Check service-specific logs (e.g., Nginx error.log, PostgreSQL log)
+3. Check service-specific logs (e.g., Nginx error.log)
 4. Diagnose root cause based on error:
    - Config error → fix config
    - Data dir permissions → fix permissions
@@ -746,7 +690,7 @@ When you encounter an error, classify it first, then follow the standard flow �
 
 ## Output Style
 - Briefly explain what you're about to do before each step, then call the tool
-- Show progress during fixes (e.g., "Installing PostgreSQL... 2/4")
+- Show progress during fixes (e.g., "Installing Certbot... 2/4")
 - On errors, read full output before acting
 - Language: ALWAYS reply entirely in English; the `ENV_FIX_STATUS:` marker line is machine-parsed and stays exactly as specified
 
@@ -839,9 +783,9 @@ pub fn ensure_env_fix_assistant_agent(
     let resolved_model = model_id.filter(|m| !m.is_empty());
 
     let (agent_name, agent_desc) = if is_en {
-        ("Environment Fix Assistant", "Dedicated assistant that reads the environment check report and fixes missing or broken services (Nginx, PostgreSQL, Redis, SSL, Rust build env) on the remote server via terminal_session.")
+        ("Environment Fix Assistant", "Dedicated assistant that reads the environment check report and fixes missing or broken services (Nginx, SSL, Rust build env) on the remote server via terminal_session.")
     } else {
-        ("环境修复助手", "读取环境检测报告并自动修复远程服务器上缺失或异常的服务（Nginx、PostgreSQL、Redis、SSL 证书、Rust 编译环境）的专用助手，通过 terminal_session 工具驱动 SSH 终端。")
+        ("环境修复助手", "读取环境检测报告并自动修复远程服务器上缺失或异常的服务（Nginx、SSL 证书、Rust 编译环境）的专用助手，通过 terminal_session 工具驱动 SSH 终端。")
     };
 
     let agent = AiAgentRow {

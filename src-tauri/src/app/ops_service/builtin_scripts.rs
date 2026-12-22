@@ -5,9 +5,7 @@
 
 mod backup;
 mod cert;
-mod db;
 mod deploy;
-mod redis;
 mod service;
 mod system;
 mod web;
@@ -22,9 +20,7 @@ pub(super) fn builtin_scripts() -> Vec<OpsScript> {
     scripts.extend(system::scripts());
     scripts.extend(backup::scripts());
     scripts.extend(deploy::scripts());
-    scripts.extend(db::scripts());
     scripts.extend(service::scripts());
-    scripts.extend(redis::scripts());
     scripts
 }
 

@@ -135,6 +135,9 @@ function makeCtx(
         config: { ...(def.defaultConfig ?? {}) },
         transform: { x: opts?.position?.x ?? 0, y: opts?.position?.y ?? 0, width: 200, height: 60 },
         parentId: opts?.parentId ?? null,
+        // 分家防线测试的前提：fake 与真 store 同形 —— 显式 layerId 必须真落到件上，
+        // 否则 component_add 回包的 landedLayer 会把"传了 L2"报成"落在 L1"（假账）。
+        ...(opts?.layerId ? { layerId: opts.layerId } : {}),
       });
       comps.push(created);
       return created;
@@ -1005,6 +1008,43 @@ describe("canvas_ops 执行器 · 视图与数据接入（刀 47B）", () => {
     const r = run(ctx, "api_set", { api: { defaultHeaders: { "X-A": { nested: 1 } } } });
     expect((r.data as { droppedKeys: Array<{ key: string }> }).droppedKeys[0].key).toBe("defaultHeaders");
     expect(calls.filter((c) => c.startsWith("api:"))).toEqual([]);
+  });
+
+  it("api_set 全局配置扩展键：auth/environments/activeEnvironmentId/retry 合法值整包落账", () => {
+    const { ctx, apiOf } = makeCtx();
+    const r = run(ctx, "api_set", {
+      api: {
+        auth: { mode: "bearer", token: "t-1" },
+        environments: [{ id: "env-dev", name: "开发", baseUrl: "http://127.0.0.1:8000" }],
+        activeEnvironmentId: "env-dev",
+        retry: { attempts: 2, backoffMs: 800 },
+      },
+    });
+    expect(r.ok).toBe(true);
+    expect((r.data as { droppedKeys: unknown[] }).droppedKeys).toEqual([]);
+    const api = apiOf() as Record<string, unknown>;
+    expect(api.auth).toEqual({ mode: "bearer", token: "t-1" });
+    expect(api.activeEnvironmentId).toBe("env-dev");
+    expect(api.retry).toEqual({ attempts: 2, backoffMs: 800 });
+  });
+
+  it("api_set 全局配置扩展键：非法形状逐键记名丢弃，不静默改派也不整包拒绝", () => {
+    const { ctx, apiOf } = makeCtx();
+    const r = run(ctx, "api_set", {
+      api: {
+        auth: { mode: "digest", token: 3 },           // mode 词表外 + token 非字符串
+        environments: [{ id: 1, name: "x", baseUrl: "y" }], // id 非字符串
+        activeEnvironmentId: 7,                        // 非字符串
+        retry: { attempts: -1, backoffMs: "fast" },    // 负数 + 非数值
+        baseUrl: "https://keep.test",                  // 合法键不受误伤
+      },
+    });
+    const dropped = (r.data as { droppedKeys: Array<{ key: string }> }).droppedKeys.map((d) => d.key).sort();
+    expect(dropped).toEqual(["activeEnvironmentId", "auth", "environments", "retry"]);
+    const api = apiOf() as Record<string, unknown>;
+    expect(api.baseUrl).toBe("https://keep.test");
+    expect(api.auth).toBeUndefined();
+    expect(api.retry).toBeUndefined();
   });
 
   it("新建数据源：没名字不建；api 模式没有地址不建（两种都零副作用）", () => {
@@ -1884,6 +1924,47 @@ describe("canvas_ops 执行器 · 图层写侧（刀 47D）", () => {
     expect(run(ctx, "layer_add", { parentId: "L1" }).error).toContain("WC_CANVAS_LOCKED");
     expect(calls).toEqual([]);
     expect(ctx.layers().length).toBe(1);
+  });
+
+  // ─────── 分家防线（2026-12-22）：建层即激活 ───────
+  it("分家防线：layer_add 建层即激活 —— ctx 有 setActiveLayer 时调用新层 id，howToUse 多带激活说明", () => {
+    const plain = makeCtx({ layers: [layer({ id: "L1", isDefault: true })] });
+    const withAct = makeCtx({ layers: [layer({ id: "L1", isDefault: true })] });
+    const activated: string[] = [];
+    (withAct.ctx as { setActiveLayer?: (id: string) => void }).setActiveLayer = (id) => {
+      activated.push(id);
+    };
+    const rPlain = run(plain.ctx, "layer_add", { name: "Hero 区" });
+    const rAct = run(withAct.ctx, "layer_add", { name: "Hero 区" });
+    expect(rAct.ok).toBe(true);
+    const node = (rAct.data as Record<string, unknown>).layer as Record<string, unknown>;
+    expect(activated).toEqual([String(node.layerId)]);
+    // 老 fake ctx（没实现 setActiveLayer）照常工作：不激活、不假装
+    expect(rPlain.ok).toBe(true);
+    // 激活版 howToUse = 基础文案 + 激活说明（locale 无关的长度断言）
+    expect(String((rAct.data as Record<string, unknown>).howToUse).length)
+      .toBeGreaterThan(String((rPlain.data as Record<string, unknown>).howToUse).length);
+    // 激活走独立原语，不进写入账（calls 与无激活版相同）
+    expect(withAct.calls).toEqual(["layer:add:layer:root"]);
+  });
+
+  it("分家防线：kind=group 建分组不激活，howToUse 引导组内继续建渲染层（组件不直接挂分组）", () => {
+    const { ctx } = makeCtx({ layers: [layer({ id: "L1", isDefault: true })] });
+    const activated: string[] = [];
+    (ctx as { setActiveLayer?: (id: string) => void }).setActiveLayer = (id) => {
+      activated.push(id);
+    };
+    const r = run(ctx, "layer_add", { kind: "group", name: "页面结构" });
+    expect(r.ok).toBe(true);
+    const d = r.data as Record<string, unknown>;
+    const node = d.layer as Record<string, unknown>;
+    // 分组不激活：组件落点不跟着分组走
+    expect(activated).toEqual([]);
+    // howToUse 必须把"组内建渲染层"的下一步递到 AI 手上（含组 id），且不再是"往这层放组件"
+    const howToUse = String(d.howToUse);
+    expect(howToUse).toContain(String(node.layerId));
+    expect(howToUse).toContain("parentId");
+    expect(howToUse).toContain("渲染层");
   });
 
   // ─────── layer_update ───────
@@ -3231,6 +3312,42 @@ describe("canvas_ops 执行器 · P1 批次：参数指向与坏值闸门", () =
     const r = run(ctx, "component_add", { type: "text", layerId: "L1" });
     expect(r.ok).toBe(true);
     expect(comps).toHaveLength(2);
+  });
+
+  /* ── 分家防线（2026-12-22）：component_add 落点诚实性 ───────────────────── */
+  it("分家防线：不带 layerId 落进默认图层且视图有其他层 → 回包 landedLayer + landed-in-default-layer 警告", () => {
+    const { ctx } = makeCtx({
+      layers: [layer({ id: "L1", name: "默认图层", isDefault: true }), layer({ id: "L2", name: "Hero 区" })],
+    });
+    const r = run(ctx, "component_add", { type: "text" });
+    expect(r.ok).toBe(true);
+    const d = r.data as Record<string, unknown>;
+    expect(d.landedLayer).toEqual({ id: "L1", name: "默认图层", isDefault: true });
+    expect((d.warnings as Array<Record<string, unknown>>).some((w) => w.code === "landed-in-default-layer")).toBe(true);
+  });
+
+  it("分家防线：显式 layerId → landedLayer 如实回报且无落点警告；只挂 parentId（随父落层）同样不误报", () => {
+    const { ctx } = makeCtx({
+      layers: [layer({ id: "L1", name: "默认图层", isDefault: true }), layer({ id: "L2", name: "Hero 区" })],
+    });
+    const explicit = run(ctx, "component_add", { type: "text", layerId: "L2" });
+    expect(explicit.ok).toBe(true);
+    expect((explicit.data as Record<string, unknown>).landedLayer).toEqual({ id: "L2", name: "Hero 区", isDefault: false });
+    expect((explicit.data as Record<string, unknown>).warnings as Array<Record<string, unknown>>)
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ code: "landed-in-default-layer" })]));
+
+    const nested = run(ctx, "component_add", { type: "text", parentId: "c1" });
+    expect(nested.ok).toBe(true);
+    expect((nested.data as Record<string, unknown>).warnings as Array<Record<string, unknown>>)
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ code: "landed-in-default-layer" })]));
+  });
+
+  it("分家防线：视图只有默认图层时隐式落层不警告（没有'别的层'可去，警告只会制造噪音）", () => {
+    const { ctx } = makeCtx(); // 默认层表：只有 L1（isDefault）
+    const r = run(ctx, "component_add", { type: "text" });
+    expect(r.ok).toBe(true);
+    expect((r.data as Record<string, unknown>).warnings as Array<Record<string, unknown>>)
+      .toEqual(expect.not.arrayContaining([expect.objectContaining({ code: "landed-in-default-layer" })]));
   });
 
   /* ── P1-6：宽高边界（桌面几何 + 断点几何同一条） ───────────────────────── */

@@ -12,8 +12,15 @@ import { componentRegistry } from "../../editor/registry";
 import { SKIP_THUMBNAIL_TYPES } from "../../editor/utils/thumbnailGenerator";
 import { useComponentStore } from "../../store/componentStore";
 import { renderCategoryIcon } from "./categoryConstants";
+import { brand } from "../../theme/brand";
 import type { ComponentPluginItem, ComponentCategoryNode } from "../../types/component";
 import type { ComponentDefinition } from "../../types/editor";
+
+/**
+ * 组件卡片固定配色（功能设计，不随应用主题切换）：
+ * 固定使用深色形态（brand.dark），与组件缩略图的深色底浑然一体。
+ * 浅色主题下也保持深色卡片 —— 组件物料面板是独立功能区。
+ */
 
 interface PluginCardProps {
   plugin: ComponentPluginItem;
@@ -108,16 +115,17 @@ export function PluginCard({
         borderRadius: 1,
         cursor: "grab",
         border: "1px solid",
-        borderColor: selected ? "primary.main" : "divider",
-        bgcolor: selected ? "action.selected" : undefined,
+        borderColor: selected ? brand.dark.primary : brand.dark.divider,
+        bgcolor: selected ? brand.dark.selectedBg : brand.dark.paper,
+        color: brand.dark.text,
         opacity: plugin.enabled ? 1 : 0.5,
         position: "relative",
         overflow: "hidden",
         transition: "all 0.15s",
-        boxShadow: selected ? (theme) => `0 0 0 1px ${theme.palette.primary.main} inset` : undefined,
+        boxShadow: selected ? `0 0 0 1px ${brand.dark.primary} inset` : undefined,
         "&:hover": {
-          bgcolor: selected ? "action.selected" : "action.hover",
-          borderColor: "primary.main",
+          bgcolor: selected ? brand.dark.selectedBg : brand.dark.hoverBg,
+          borderColor: brand.dark.primary,
           transform: "scale(1.05)",
         },
         "&:active": { cursor: "grabbing" },
@@ -132,12 +140,9 @@ export function PluginCard({
           justifyContent: "center",
           bgcolor: useThumbnail
             ? "transparent"
-            : (theme) =>
-                theme.palette.mode === "dark"
-                  ? "rgba(255,255,255,0.06)"
-                  : "rgba(0,0,0,0.04)",
+            : "rgba(255,255,255,0.06)",
           borderRadius: 0.75,
-          color: "text.secondary",
+          color: brand.dark.textSecondary,
         }}
       >
         {useThumbnail ? (
@@ -171,8 +176,8 @@ export function PluginCard({
             px: 0.5,
             py: 0,
             borderRadius: 0.5,
-            bgcolor: "warning.main",
-            color: "warning.contrastText",
+            bgcolor: brand.amber400,
+            color: '#0B1220',
             fontSize: 7,
             lineHeight: "12px",
             fontWeight: 600,
@@ -192,7 +197,7 @@ export function PluginCard({
           <IconButton
             size="small"
             onClick={handleMoveClick}
-            sx={{ p: 0.25, bgcolor: "background.paper", color: "text.disabled", "&:hover": { color: "primary.main" } }}
+            sx={{ p: 0.25, bgcolor: brand.dark.elevated, color: brand.dark.textSecondary, "&:hover": { color: brand.dark.primary } }}
           >
             <DriveFileMoveOutlineIcon sx={{ fontSize: 10 }} />
           </IconButton>
@@ -380,15 +385,17 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
           borderRadius: 1,
           cursor: blocked ? "not-allowed" : "grab",
           border: "1px solid",
-          borderColor: "divider",
+          borderColor: brand.dark.divider,
+          bgcolor: brand.dark.paper,
+          color: brand.dark.text,
           overflow: "hidden",
           transition: "all 0.15s",
           opacity: blocked ? 0.4 : 1,
           filter: blocked ? "grayscale(1)" : undefined,
           pointerEvents: blocked ? "auto" : undefined,
           "&:hover": {
-            bgcolor: "action.hover",
-            borderColor: "primary.main",
+            bgcolor: brand.dark.hoverBg,
+            borderColor: brand.dark.primary,
             transform: "scale(1.05)",
           },
           "&:active": {
@@ -406,12 +413,9 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
             justifyContent: "center",
             bgcolor: useThumbnail
               ? "transparent"
-              : (theme) =>
-                  theme.palette.mode === "dark"
-                    ? "rgba(255,255,255,0.06)"
-                    : "rgba(0,0,0,0.04)",
+              : "rgba(255,255,255,0.06)",
             borderRadius: 0.75,
-            color: "text.secondary",
+            color: brand.dark.textSecondary,
           }}
         >
           {useThumbnail ? (
@@ -448,11 +452,8 @@ export const ComponentGridCard = memo(function ComponentGridCard({ definition, o
               textAlign: "center",
               lineHeight: 1.2,
               fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-              color: "primary.main",
-              bgcolor: (theme) =>
-                theme.palette.mode === "dark"
-                  ? "rgba(255,255,255,0.06)"
-                  : "rgba(0,0,0,0.05)",
+              color: brand.dark.primary,
+              bgcolor: "rgba(255,255,255,0.06)",
               px: 0.75,
               py: 0.1,
               borderRadius: 0.5,

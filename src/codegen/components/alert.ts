@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -18,7 +19,7 @@ export const alertCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
   const severity = String(c.severity ?? "info");
-  const title = String(c.title ?? "提示");
+  const title = String(c.title ?? i18n.t("codegen:cg.s_55"));
   const showTitle = c.showTitle !== false;
   const description = String(c.description ?? "");
   const showDescription = c.showDescription !== false;

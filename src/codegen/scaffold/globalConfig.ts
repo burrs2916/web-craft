@@ -6,12 +6,14 @@
  *   - scaffold/{react,vue,angular}.ts（发布工程）：注入 index.html <head>
  *
  * 注入的全局变量（window.__WC_*，在所有页面脚本之前执行）：
- *   - __WC_API_BASE       全局 API 基地址
+ *   - __WC_API_BASE       全局 API 基地址（激活环境优先，无环境配置回落 baseUrl）
  *   - __WC_AUTH_ENABLED   全局认证开关
  *   - __WC_TOKEN_STORAGE  Token 存储方式（localStorage/sessionStorage/memory）
  *   - __WC_TOKEN_KEY      Token 在 storage 中的键名
  *   - __WC_TOKEN_HEADER   注入 Token 的 header 名
  *   - __WC_TOKEN_PREFIX   Token 前缀（如 "Bearer "）
+ *   - __WC_STATIC_AUTH    全局静态凭证（{header, prefix, value}；无登录会话时 http 客户端兜底）
+ *   - __WC_RETRY          失败重试策略（{attempts, backoffMs}）
  *   - __WC_DEFAULT_HEADERS 全局默认请求头
  *   - __WC_TIMEOUT        请求超时（ms）
  *   - __WC_CACHE_TTL      响应缓存 TTL（秒，0=不缓存；仅 GET 生效，http 客户端内存缓存）
@@ -28,6 +30,7 @@
 
 import type { SceneDSL } from "../../types/scene";
 import type { SceneComponent } from "../../types/editor";
+import { resolveActiveBaseUrl } from "../../types/scene";
 import { inferSiteMode } from "../shared/apiClient";
 
 /** 认证组件类型全集（8 类，与 components/index.ts 注册名一致） */
@@ -161,8 +164,16 @@ export function generateGlobalConfigScript(
       : inferSiteMode(scene);
 
   // 构建全局配置对象
+  // API_BASE：激活环境优先（多环境），无环境配置回落 baseUrl —— 发布锁定激活环境
+  const activeAuth = apiConfig?.auth?.token
+    ? {
+        header: apiConfig.auth.mode === "apiKey" ? (apiConfig.auth.headerName || "X-API-Key") : "Authorization",
+        prefix: apiConfig.auth.mode === "apiKey" ? "" : "Bearer ",
+        value: apiConfig.auth.token,
+      }
+    : null;
   const configObj = {
-    API_BASE: apiConfig?.baseUrl || "",
+    API_BASE: resolveActiveBaseUrl(apiConfig),
     AUTH_ENABLED: apiConfig?.authEnabled ?? false,
     SITE_MODE: resolvedSiteMode,
     TOKEN_STORAGE: tokenConfig.tokenStorage,
@@ -173,6 +184,11 @@ export function generateGlobalConfigScript(
     TIMEOUT: apiConfig?.timeout ?? 10000,
     CACHE_TTL: apiConfig?.cacheTtl ?? 0,
     CREDENTIALS: apiConfig?.credentials ?? "same-origin",
+    STATIC_AUTH: activeAuth,
+    RETRY: {
+      attempts: Math.max(0, Math.min(3, apiConfig?.retry?.attempts ?? 0)),
+      backoffMs: Math.max(100, apiConfig?.retry?.backoffMs ?? 1000),
+    },
     LOADING: {
       enabled: apiConfig?.loadingFeedback?.enabled ?? true,
       color: apiConfig?.loadingFeedback?.color || "#0D9488",
@@ -198,6 +214,8 @@ export function generateGlobalConfigScript(
     `window.__WC_TIMEOUT = ${configObj.TIMEOUT};`,
     `window.__WC_CACHE_TTL = ${configObj.CACHE_TTL};`,
     `window.__WC_CREDENTIALS = ${JSON.stringify(configObj.CREDENTIALS)};`,
+    `window.__WC_STATIC_AUTH = ${JSON.stringify(configObj.STATIC_AUTH)};`,
+    `window.__WC_RETRY = ${JSON.stringify(configObj.RETRY)};`,
     `window.__WC_LOADING = ${JSON.stringify(configObj.LOADING)};`,
   ];
 

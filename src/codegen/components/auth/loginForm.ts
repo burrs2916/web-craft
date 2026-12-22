@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 import { resolveEndpointRef } from "../../../editor/data/endpointRef";
@@ -64,7 +65,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
         : [];
     return nums.length > 0 ? nums : [0, 200];
   })();
-  const validationMsgFallback = String(c.msgFallback ?? "请求失败");
+  const validationMsgFallback = String(c.msgFallback ?? i18n.t("codegen:auth.s_7"));
 
   // ─── 自定义 Header 配置（v3 配置驱动，多租户等） ───
   const headerConfigsRaw = c.headerConfigs as Array<{ headerName: string; valueTemplate: string }> | undefined;
@@ -107,7 +108,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 标题 ───
   const showTitle = Boolean(c.showTitle ?? true);
-  const titleText = String(c.titleText ?? "登录");
+  const titleText = String(c.titleText ?? i18n.t("codegen:auth.s_8"));
   const titleFontSize = Number(c.titleFontSize ?? 22);
   const titleColor = String(c.titleColor ?? "#1a1a2e");
   const titleFontWeight = Number(c.titleFontWeight ?? 700);
@@ -116,15 +117,15 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 副标题 ───
   const showSubtitle = Boolean(c.showSubtitle ?? false);
-  const subtitleText = String(c.subtitleText ?? "请输入您的账号信息");
+  const subtitleText = String(c.subtitleText ?? i18n.t("codegen:auth.s_9"));
   const subtitleFontSize = Number(c.subtitleFontSize ?? 13);
   const subtitleColor = String(c.subtitleColor ?? "#999999");
   const subtitleAlign = String(c.subtitleAlign ?? "center");
 
   // ─── 用户名输入框 ───
-  const usernameLabel = String(c.usernameLabel ?? "用户名");
+  const usernameLabel = String(c.usernameLabel ?? i18n.t("codegen:auth.s_10"));
   const usernameLabelColor = String(c.usernameLabelColor ?? "#666666");
-  const usernamePlaceholder = String(c.usernamePlaceholder ?? "请输入用户名");
+  const usernamePlaceholder = String(c.usernamePlaceholder ?? i18n.t("codegen:auth.s_11"));
   const usernameBgColor = String(c.usernameBgColor ?? "#f5f5f5");
   const usernameTextColor = String(c.usernameTextColor ?? "#333333");
   const usernameBorderColor = String(c.usernameBorderColor ?? "#d0d0d8");
@@ -134,9 +135,9 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const usernameFontSize = Number(c.usernameFontSize ?? 14);
 
   // ─── 密码输入框 ───
-  const passwordLabel = String(c.passwordLabel ?? "密码");
+  const passwordLabel = String(c.passwordLabel ?? i18n.t("codegen:auth.s_12"));
   const passwordLabelColor = String(c.passwordLabelColor ?? "#666666");
-  const passwordPlaceholder = String(c.passwordPlaceholder ?? "请输入密码");
+  const passwordPlaceholder = String(c.passwordPlaceholder ?? i18n.t("codegen:auth.s_13"));
   const passwordBgColor = String(c.passwordBgColor ?? "#f5f5f5");
   const passwordTextColor = String(c.passwordTextColor ?? "#333333");
   const passwordBorderColor = String(c.passwordBorderColor ?? "#d0d0d8");
@@ -147,7 +148,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const passwordShowToggle = Boolean(c.passwordShowToggle ?? true);
 
   // ─── 登录按钮 ───
-  const buttonText = String(c.buttonText ?? "登录");
+  const buttonText = String(c.buttonText ?? i18n.t("codegen:auth.s_14"));
   const buttonBgColor = String(c.buttonBgColor ?? "#1976d2");
   const buttonTextColor = String(c.buttonTextColor ?? "#ffffff");
   const buttonHoverColor = String(c.buttonHoverColor ?? "#1565c0");
@@ -158,14 +159,14 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 记住我 ───
   const showRemember = Boolean(c.showRemember ?? false);
-  const rememberLabel = String(c.rememberLabel ?? "记住我");
+  const rememberLabel = String(c.rememberLabel ?? i18n.t("codegen:auth.s_15"));
   const rememberFontSize = Number(c.rememberFontSize ?? 13);
   const rememberColor = String(c.rememberColor ?? "#666666");
   const rememberAccentColor = String(c.rememberAccentColor ?? "#1976d2");
 
   // ─── 忘记密码 ───
   const showForgot = Boolean(c.showForgot ?? false);
-  const forgotText = String(c.forgotText ?? "忘记密码？");
+  const forgotText = String(c.forgotText ?? i18n.t("codegen:auth.s_16"));
   const forgotUrl = String(c.forgotUrl ?? "");
   const forgotLinkColor = String(c.forgotLinkColor ?? "#1976d2");
   const forgotFontSize = Number(c.forgotFontSize ?? 13);
@@ -177,8 +178,8 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ═══ v5 多租户 ═══
   const showTenantField = Boolean(c.showTenantField ?? false);
-  const tenantLabel = String(c.tenantLabel ?? "租户ID");
-  const tenantPlaceholder = String(c.tenantPlaceholder ?? "请输入租户ID");
+  const tenantLabel = String(c.tenantLabel ?? i18n.t("codegen:auth.s_17"));
+  const tenantPlaceholder = String(c.tenantPlaceholder ?? i18n.t("codegen:auth.s_18"));
   const tenantRequired = Boolean(c.tenantRequired ?? false);
   const tenantHeaderName = String(c.tenantHeaderName ?? "tenant-id");
   const tenantDefaultValue = String(c.tenantDefaultValue ?? "");
@@ -194,8 +195,8 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   // ═══ v5 验证码 ═══
   const showCaptcha = Boolean(c.showCaptcha ?? false);
   const captchaType = String(c.captchaType ?? "image");
-  const captchaLabel = String(c.captchaLabel ?? "图形验证码");
-  const captchaPlaceholder = String(c.captchaPlaceholder ?? "请输入验证码");
+  const captchaLabel = String(c.captchaLabel ?? i18n.t("codegen:auth.s_19"));
+  const captchaPlaceholder = String(c.captchaPlaceholder ?? i18n.t("codegen:auth.s_20"));
   // 端点解析优先引用「接口定义」（captchaDataSourceId），手填 captchaEndpoint 回退——与其他端点同一引用体系
   const captchaEndpoint = resolveEndpointRef(
     { dataSourceId: typeof c.captchaDataSourceId === "string" ? c.captchaDataSourceId : "", path: String(c.captchaEndpoint ?? "") },
@@ -212,12 +213,12 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ═══ v5 短信登录 ═══
   const loginType = String(c.loginType ?? "password");
-  const smsLabel = String(c.smsLabel ?? "手机号");
-  const smsPlaceholder = String(c.smsPlaceholder ?? "请输入手机号");
-  const smsCodeLabel = String(c.smsCodeLabel ?? "验证码");
-  const smsCodePlaceholder = String(c.smsCodePlaceholder ?? "请输入验证码");
+  const smsLabel = String(c.smsLabel ?? i18n.t("codegen:auth.s_21"));
+  const smsPlaceholder = String(c.smsPlaceholder ?? i18n.t("codegen:auth.s_22"));
+  const smsCodeLabel = String(c.smsCodeLabel ?? i18n.t("codegen:auth.s_23"));
+  const smsCodePlaceholder = String(c.smsCodePlaceholder ?? i18n.t("codegen:auth.s_24"));
   const smsCodeLength = Number(c.smsCodeLength ?? 6);
-  const smsButtonText = String(c.smsButtonText ?? "获取验证码");
+  const smsButtonText = String(c.smsButtonText ?? i18n.t("codegen:auth.s_25"));
   // 端点解析优先引用「接口定义」（smsDataSourceId），手填 smsEndpoint 回退——与其他端点同一引用体系
   const smsEndpoint = resolveEndpointRef(
     { dataSourceId: typeof c.smsDataSourceId === "string" ? c.smsDataSourceId : "", path: String(c.smsEndpoint ?? "") },
@@ -246,7 +247,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ═══ v5 社交登录 ═══
   const showSocialLogin = Boolean(c.showSocialLogin ?? false);
-  const socialLoginTitle = String(c.socialLoginTitle ?? "其他登录方式");
+  const socialLoginTitle = String(c.socialLoginTitle ?? i18n.t("codegen:auth.s_26"));
   const socialLoginTitleColor = String(c.socialLoginTitleColor ?? "#999999");
   const socialLoginTitleFontSize = Number(c.socialLoginTitleFontSize ?? 12);
   const socialLoginGap = Number(c.socialLoginGap ?? 12);
@@ -331,8 +332,8 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
   // ─── v5 Tab 切换（loginType=both 时显示） ───
   if (loginType === "both") {
     html += `<div id="login-tabs-${cid}" style="display:flex;gap:4px;border-bottom:1px solid ${usernameBorderColor};flex-shrink:0">`;
-    html += `<div id="login-tab-pwd-${cid}" data-tab="password" style="padding:6px 16px;font-size:${usernameFontSize}px;font-weight:600;color:${usernameFocusColor};border-bottom:2px solid ${usernameFocusColor};margin-bottom:-1px;cursor:pointer">账号密码</div>`;
-    html += `<div id="login-tab-sms-${cid}" data-tab="sms" style="padding:6px 16px;font-size:${usernameFontSize}px;font-weight:400;color:${usernameLabelColor};border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer">手机验证码</div>`;
+    html += `<div id="login-tab-pwd-${cid}" data-tab="password" style="padding:6px 16px;font-size:${usernameFontSize}px;font-weight:600;color:${usernameFocusColor};border-bottom:2px solid ${usernameFocusColor};margin-bottom:-1px;cursor:pointer">${i18n.t("codegen:auth.tabPassword")}</div>`;
+    html += `<div id="login-tab-sms-${cid}" data-tab="sms" style="padding:6px 16px;font-size:${usernameFontSize}px;font-weight:400;color:${usernameLabelColor};border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer">${i18n.t("codegen:auth.tabSms")}</div>`;
     html += `</div>`;
   }
 
@@ -348,7 +349,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
     for (const param of authParams) {
       const pType = param.isSecret ? "password" : "text";
       const pLabel = escapeHTML(param.label) + (param.required ? " *" : "");
-      const pPlaceholder = escapeHTML(param.description || `请输入${param.label}`);
+      const pPlaceholder = escapeHTML(param.description || i18n.t("codegen:auth.enterParam", { p0: param.label }));
       const pStyle = inputStyle({ bgColor: usernameBgColor, textColor: usernameTextColor, borderColor: usernameBorderColor, radius: usernameBorderRadius, height: usernameHeight, fontSize: usernameFontSize });
       const pFocus = focusHandler(usernameBorderColor, usernameFocusColor);
       html += `<label for="login-dyn-${param.id}-${cid}" style="${labelStyle(usernameLabelColor, usernameFontSize)}">${pLabel}</label>`;
@@ -395,13 +396,13 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
       html += `<label for="login-captcha-${cid}" style="${labelStyle(tenantLabelColor, captchaFontSize)}">${escapeHTML(captchaLabel)}</label>`;
       html += `<input type="text" id="login-captcha-${cid}" placeholder="${escapeHTML(captchaPlaceholder)}" style="${inputStyle({ bgColor: captchaBgColor, textColor: captchaTextColor, borderColor: captchaBorderColor, radius: captchaBorderRadius, height: captchaHeight, fontSize: captchaFontSize })}" />`;
       html += `</div>`;
-      html += `<img id="login-captcha-img-${cid}" src="" alt="${escapeHTML(captchaLabel)}" style="width:${captchaWidth}px;height:${captchaHeight}px;flex-shrink:0;border:1px solid ${captchaBorderColor};border-radius:${captchaBorderRadius}px;cursor:pointer;background:${captchaRefreshColor}22" title="点击刷新验证码" />`;
+      html += `<img id="login-captcha-img-${cid}" src="" alt="${escapeHTML(captchaLabel)}" style="width:${captchaWidth}px;height:${captchaHeight}px;flex-shrink:0;border:1px solid ${captchaBorderColor};border-radius:${captchaBorderRadius}px;cursor:pointer;background:${captchaRefreshColor}22" title="${i18n.t("codegen:auth.refreshCaptcha")}" />`;
       html += `</div>`;
     }
 
     // ─── v5 验证码（滑块/点选） ───
     if (showCaptcha && captchaType !== "image") {
-      html += `<div id="login-captcha-${captchaType}-${cid}" style="height:${captchaHeight}px;background:#f0f0f0;border:1px dashed ${captchaBorderColor};border-radius:${captchaBorderRadius}px;display:flex;align-items:center;justify-content:center;color:#999;font-size:${captchaFontSize}px;flex-shrink:0">${captchaType === "slider" ? "滑块验证码" : "点选验证码"}</div>`;
+      html += `<div id="login-captcha-${captchaType}-${cid}" style="height:${captchaHeight}px;background:#f0f0f0;border:1px dashed ${captchaBorderColor};border-radius:${captchaBorderRadius}px;display:flex;align-items:center;justify-content:center;color:#999;font-size:${captchaFontSize}px;flex-shrink:0">${captchaType === "slider" ? i18n.t("codegen:auth.sliderCaptcha") : i18n.t("codegen:auth.clickCaptcha")}</div>`;
     }
 
     // ─── 记住我 + 忘记密码 ───
@@ -458,7 +459,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 登录按钮 ───
   const btnWidth = buttonFullWidth ? "100%" : "auto";
-  html += `<button id="login-btn-${cid}"${staticSite ? " disabled title=\"此组件需要后端 API，当前站点为静态站\"" : ""} style="width:${btnWidth};height:${buttonHeight}px;border:none;border-radius:${buttonBorderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${buttonFontSize}px;font-weight:600;cursor:${staticSite ? "not-allowed" : "pointer"};text-transform:none;flex-shrink:0;transition:background 0.2s;${staticSite ? "opacity:0.6;" : ""}" onmouseover="this.style.background='${buttonHoverColor}'" onmouseout="this.style.background='${buttonBgColor}'">`;
+  html += `<button id="login-btn-${cid}"${staticSite ? ` disabled title="${i18n.t("codegen:auth.staticApiTitle")}"` : ""} style="width:${btnWidth};height:${buttonHeight}px;border:none;border-radius:${buttonBorderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${buttonFontSize}px;font-weight:600;cursor:${staticSite ? "not-allowed" : "pointer"};text-transform:none;flex-shrink:0;transition:background 0.2s;${staticSite ? "opacity:0.6;" : ""}" onmouseover="this.style.background='${buttonHoverColor}'" onmouseout="this.style.background='${buttonBgColor}'">`;
   html += `<span id="login-btn-text-${cid}">${escapeHTML(buttonText)}</span>`;
   html += `<span id="login-btn-spinner-${cid}" style="display:none">...</span>`;
   html += `</button>`;
@@ -492,7 +493,7 @@ export const loginFormCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // ─── 静态站说明条（渲染在按钮之后、社交登录区之前） ───
   if (staticSite) {
-    html += `<div style="color:${errorTextColor};background:${errorBgColor};border-radius:${errorBorderRadius}px;padding:8px 12px;font-size:${Math.max(usernameFontSize - 1, 11)}px;text-align:center">此组件需要后端 API，当前站点为静态站，登录功能已停用</div>`;
+    html += `<div style="color:${errorTextColor};background:${errorBgColor};border-radius:${errorBorderRadius}px;padding:8px 12px;font-size:${Math.max(usernameFontSize - 1, 11)}px;text-align:center">${i18n.t("codegen:auth.staticLoginDisabled")}</div>`;
   }
 
   html += `</div>`;

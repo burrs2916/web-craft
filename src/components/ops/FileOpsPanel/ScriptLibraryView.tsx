@@ -275,7 +275,7 @@ export function ScriptLibraryView({
                               }}
                               title={s.name}
                             >
-                              {s.name.replace(/^(PostgreSQL|Redis|certbot)\s*/, '')}
+                              {s.name.replace(/^(certbot)\s*/, '')}
                             </Typography>
                             {s.dangerLevel !== 'safe' && (
                               <Box

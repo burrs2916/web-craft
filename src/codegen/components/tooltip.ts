@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -14,7 +15,7 @@ import { readAuthEnabled } from "../../editor/data/authMode";
 export const tooltipCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
 
-  const text = String(c.text ?? "提示文字");
+  const text = String(c.text ?? i18n.t("codegen:cg.s_67"));
   const placement = String(c.placement ?? "top");
   const trigger = String(c.trigger ?? "hover");
   const triggerStyle = String(c.triggerStyle ?? "icon-text");
@@ -27,7 +28,7 @@ export const tooltipCodegen: ComponentCodegenFn = (component, ctx) => {
   const padding = Number(c.padding ?? 6);
   const borderRadius = Number(c.borderRadius ?? 4);
   const maxWidth = Number(c.maxWidth ?? 200);
-  const triggerText = String(c.triggerText ?? "悬停查看");
+  const triggerText = String(c.triggerText ?? i18n.t("codegen:cg.s_68"));
   const triggerColor = String(c.triggerColor ?? "rgba(255,255,255,0.7)");
   const iconColor = String(c.iconColor ?? "") || triggerColor;
   const triggerUnderline = c.triggerUnderline !== false;

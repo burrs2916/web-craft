@@ -132,7 +132,7 @@ fn safe_readonly_commands() -> &'static [&'static str] {
         "lsb_release", "cat /etc/os-release", "cat /etc/issue",
         // 版本检查
         "nginx -v", "nginx -t", "psql --version",
-        "redis-cli --version", "php -v", "python3 --version", "node -v",
+        "php -v", "python3 --version", "node -v",
         "git --version", "git status", "git log", "git diff",
         // 其他
         "echo", "grep", "awk", "sed -n", "sort", "uniq", "cut", "tr",

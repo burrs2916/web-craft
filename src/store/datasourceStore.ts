@@ -24,7 +24,7 @@ import { adapterRegistry } from "../datasource/adapters/registry";
 import { dataSourceEventBus } from "../datasource/events";
 import type { AdapterFetchResult } from "../datasource/adapters/types";
 import { DataSourceScheduler } from "../datasource/scheduler";
-import { datasourceApi, databaseApi, mqttApi } from "../services/tauri";
+import { datasourceApi, mqttApi } from "../services/tauri";
 
 let scheduler: DataSourceScheduler | null = null;
 
@@ -429,25 +429,11 @@ export const useDataSourceStore = create<DataSourceState>()((set, get) => ({
     const ds = get().dataSources.find((s) => s.id === dsId);
     if (!ds || !ds.connection.database) return null;
 
-    try {
-      get()._updateConnectionStatus(dsId, { status: "connecting", testedAt: new Date().toISOString() });
-      const result = await databaseApi.testConnection(ds.connection.database, ds.connection.databaseTest?.query);
-      if (result.success) {
-        get()._updateConnectionStatus(dsId, { status: "connected", testedAt: new Date().toISOString() });
-        get()._handleFetchResult(dsId, {
-          raw: result.data ?? { success: true, message: result.message },
-          extracted: {},
-          timestamp: new Date().toISOString(),
-        });
-      } else {
-        get()._updateConnectionStatus(dsId, { status: "failed", message: result.message, testedAt: new Date().toISOString() });
-      }
-      return result;
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message: i18n.t("store:datasourceStore.message_8");
-      get()._updateConnectionStatus(dsId, { status: "error", message: errorMsg, testedAt: new Date().toISOString() });
-      return null;
-    }
+    // SQL 数据库查询通道（Rust db_test_connection/db_execute_query）已下线：
+    // 置为明确的失败状态，不再走必然报错的死调用。
+    const message = i18n.t("store:datasourceStore.sql_offline");
+    get()._updateConnectionStatus(dsId, { status: "failed", message, testedAt: new Date().toISOString() });
+    return { success: false, message };
   },
 
   updateDatabaseConfig: (dsId, updates) => {

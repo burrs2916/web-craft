@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
@@ -23,8 +24,8 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const staticSite = ctx.scene.apiConfig?.siteMode === "static";
   const apiUrl = String(c.apiUrl ?? "");
   const method = String(c.method ?? "POST");
-  const title = String(c.title ?? "注册");
-  const buttonText = String(c.buttonText ?? "注册");
+  const title = String(c.title ?? i18n.t("codegen:auth.s_31"));
+  const buttonText = String(c.buttonText ?? i18n.t("codegen:auth.s_32"));
   const bgColor = String(c.bgColor ?? "#ffffff");
   const textColor = String(c.textColor ?? "#333333");
   const borderColor = String(c.borderColor ?? "#e0e0e0");
@@ -39,7 +40,7 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const autoLoginAfterRegister = Boolean(c.autoLoginAfterRegister ?? false);
   const tokenKey = String(c.tokenKey ?? "auth_token");
   const tokenStorage = String(c.tokenStorage ?? "localStorage");
-  const successText = String(c.successText ?? "注册成功");
+  const successText = String(c.successText ?? i18n.t("codegen:auth.s_33"));
   const redirectUrl = String(c.redirectUrl ?? "/login");
   const redirectDelay = Number(c.redirectDelay ?? 1500);
 
@@ -47,7 +48,7 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
   const rawFields = Array.isArray(c.fields) ? c.fields as Array<Record<string, unknown>> : [];
   const fields = rawFields.map((f, i) => ({
     name: String(f?.name ?? `field_${i}`),
-    label: String(f?.label ?? f?.name ?? `字段${i + 1}`),
+    label: String(f?.label ?? f?.name ?? i18n.t("codegen:auth.fieldN", { p0: i + 1 })),
     type: (["text", "password", "email", "number"].includes(String(f?.type)) ? String(f?.type) : "text") as "text" | "password" | "email" | "number",
     required: Boolean(f?.required ?? false),
     placeholder: String(f?.placeholder ?? ""),
@@ -110,7 +111,7 @@ export const registerFormCodegen: ComponentCodegenFn = (component, ctx) => {
   // 按钮
   const btnId = `reg-btn-${cid}`;
   // 静态站：视觉保留（表单壳/说明条），注册按钮禁用，不注入提交脚本（注册必然写后端）
-  const btnDisabledAttr = staticSite ? ' disabled title="此组件需要后端 API，当前站点为静态站"' : "";
+  const btnDisabledAttr = staticSite ? ' disabled title="'+i18n.t("codegen:auth.staticTitle")+'"' : "";
   html += `<button id="${btnId}"${btnDisabledAttr} style="width:100%;padding:8px 0;border:none;border-radius:${borderRadius}px;background:${buttonBgColor};color:${buttonTextColor};font-size:${fontSize}px;cursor:pointer;transition:opacity 0.2s${staticSite ? ";opacity:0.5" : ""}">${escapeHTML(buttonText)}</button>`;
   if (staticSite) {
     html += `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:${borderRadius}px;padding:8px 12px;margin-top:8px;font-size:${fontSize - 1}px;text-align:center">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;

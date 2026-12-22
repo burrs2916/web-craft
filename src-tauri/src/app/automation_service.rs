@@ -29,7 +29,7 @@ use crate::app::sftp_service::SftpService;
 use crate::core::automation::{
     now_ms, parse_checkpoint, run_cancelled_status, run_failed_status, run_interrupted_status,
     run_run_status, run_success_status, step_reused_status, step_skipped_status, truncate_io,
-    write_checkpoint, AutomationTask, RetryConfig, RunCheckpoint, StepCondition, StepType, TaskRun,
+    write_checkpoint, AutomationTask, RunCheckpoint, StepCondition, StepType, TaskRun,
     TaskRunDailyStat, TaskRunStats, TaskRunStep, TaskStep,
 };
 use crate::core::error::{Error, Result};
@@ -139,16 +139,30 @@ impl AutomationService {
 
     /// 确保内置任务模板存在。首次启动时写入，后续按 id 检测，不存在则补。
     /// 内置任务默认禁用、无目标连接，用户编辑后选上连接即可使用。
+    /// 同时移除已从产品中退役的内置模板（builtin-task-* 前缀且不在当前清单，
+    /// 例如已下线的「每日 PostgreSQL 备份」），与 ops_service::ensure_builtins 口径一致。
     pub fn ensure_builtin_tasks(&self) -> Result<()> {
         let now = now_ms();
         let builtins = builtin::builtin_tasks(now);
-        for task in builtins {
+        let builtin_ids: std::collections::HashSet<&str> =
+            builtins.iter().map(|t| t.id.as_str()).collect();
+        for task in &builtins {
             match AutomationTaskRepo::get_by_id(&self.db, &task.id)? {
                 Some(_) => continue, // 已存在，不覆盖
                 None => {
-                    if let Err(e) = AutomationTaskRepo::insert(&self.db, &task) {
+                    if let Err(e) = AutomationTaskRepo::insert(&self.db, task) {
                         tracing::warn!("[automation] 内置任务 {} 写入失败: {}", task.id, e);
                     }
+                }
+            }
+        }
+        // 清理退役内置模板：仅限 builtin-task-* 前缀（用户自建任务不受影响）
+        for existing in AutomationTaskRepo::list(&self.db)? {
+            if existing.id.starts_with("builtin-task-") && !builtin_ids.contains(existing.id.as_str()) {
+                if let Err(e) = AutomationTaskRepo::delete(&self.db, &existing.id) {
+                    tracing::warn!("[automation] 退役内置任务 {} 清理失败: {}", existing.id, e);
+                } else {
+                    tracing::info!("[automation] 已移除退役内置任务 {}", existing.id);
                 }
             }
         }

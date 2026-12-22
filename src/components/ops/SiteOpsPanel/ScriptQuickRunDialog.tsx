@@ -30,6 +30,7 @@ export function ScriptQuickRunDialog({
   host,
   onClose,
   onRun,
+  initialValues,
 }: {
   open: boolean;
   script: OpsScript | null;
@@ -38,6 +39,8 @@ export function ScriptQuickRunDialog({
   host: string;
   onClose: () => void;
   onRun: (params: Record<string, string>) => void;
+  /** 外部预填参数（如数据库运维面板自动注入的 host/port），显式传入值优先于脚本缺省 */
+  initialValues?: Record<string, string>;
 }) {
   const { t } = useTranslation('ops');
   const theme = useTheme();
@@ -52,7 +55,7 @@ export function ScriptQuickRunDialog({
     if (script) {
       const init: Record<string, string> = {};
       for (const p of script.parameters) {
-        init[p.name] = p.defaultValue ?? p.options[0] ?? '';
+        init[p.name] = initialValues?.[p.name] ?? p.defaultValue ?? p.options[0] ?? '';
       }
       setValues(init);
       setConfirmed(script.dangerLevel === 'safe');

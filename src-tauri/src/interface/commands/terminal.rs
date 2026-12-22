@@ -293,6 +293,22 @@ pub fn append_terminal_log(level: String, phase: String, event: String, detail: 
     debug_log::term_frontend(&normalized, &phase, &event, &detail);
 }
 
+/// Enumerate locally installed shells for the settings-page picker.
+/// `default` is what an empty shell setting resolves to at spawn time.
+#[derive(serde::Serialize)]
+pub struct ShellListResult {
+    pub default: String,
+    pub shells: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn list_available_shells() -> ShellListResult {
+    ShellListResult {
+        default: crate::core::platform::default_shell(),
+        shells: crate::core::platform::list_available_shells(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     /// Guard against regressing a terminal command back to a *synchronous*

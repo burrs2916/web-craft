@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML, toJsString } from "../layout";
 import { renderMenuIcon } from "../iconPipeline";
@@ -27,7 +28,7 @@ export const backtopCodegen: ComponentCodegenFn = (component, ctx) => {
   const icon = String(c.icon ?? "");
   const iconSize = Number(c.iconSize ?? 24);
   const showText = c.showText === true;
-  const text = String(c.text ?? "顶部");
+  const text = String(c.text ?? i18n.t("codegen:cg.s_62"));
   const textSize = Number(c.textSize ?? 11);
   const bgColor = String(c.bgColor ?? "rgba(255,152,0,0.15)");
   const bgColorHover = String(c.bgColorHover ?? "rgba(255,152,0,0.25)");
@@ -162,7 +163,7 @@ btn.addEventListener("mouseleave",function(){
 })();</script>`;
 
   // 容器占满组件框并居中；按钮本体始终可见
-  const html = `<div data-backtop-uid="${safeUid}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;position:relative"><div data-bktop-btn role="button" aria-label="返回顶部" style="${btnStyle}">${inner}</div></div>${script}`;
+  const html = `<div data-backtop-uid="${safeUid}" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;position:relative"><div data-bktop-btn role="button" aria-label="${i18n.t("codegen:cg.backToTop")}" style="${btnStyle}">${inner}</div></div>${script}`;
 
   return html;
 };

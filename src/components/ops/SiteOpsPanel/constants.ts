@@ -15,7 +15,7 @@ import {
 } from '@phosphor-icons/react';
 import type { OpsDanger } from '../../../proto/ops';
 
-export const CATEGORY_KEYS = ['all', 'web', 'cert', 'system', 'db', 'backup', 'deploy'] as const;
+export const CATEGORY_KEYS = ['all', 'web', 'cert', 'system', 'backup', 'deploy'] as const;
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
 export const ICON_MAP: Record<string, ElementType> = {

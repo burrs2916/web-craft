@@ -1,13 +1,10 @@
-import i18n from "../../../core/i18n";
 import Box from "@mui/material/Box";
 import ReactEChartsCore from "echarts-for-react/lib/core";
-import { useRef, useEffect, useCallback, useState } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import { echarts, CHART_BOX_SX, calcFontScale } from "./echartsCore";
 import type { ComponentRendererProps } from "../../../types/editor";
 import type { LineChartConfig } from "./LineChartConfig";
 import { buildLineChartOption } from "./LineChartConfigBuilder";
-import { useDataSourceStore } from "../../../store/datasourceStore";
-import { databaseApi } from "../../../services/tauri";
 import { useChartData } from "./useChartData";
 import { resolveChartApiOverlay, ChartApiOverlay } from "./chartApiEmptyState";
 import { resolveLegacyPair } from "./chartLegacyPair";
@@ -189,63 +186,8 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
   const dataField = config.dataField as string | undefined;
   const windowSize = (config.windowSize as number) ?? 100;
 
-  // 数据库查询相关配置
-  const dataSourceId = config.dataSourceId as string | undefined;
-  const dbTable = config.dbTable as string | undefined;
-  const dbColumn = config.dbColumn as string | undefined;
-  const dbTimeColumn = config.dbTimeColumn as string | undefined;
-  const dbLimit = (config.dbLimit as number) ?? 100;
-
   // 流式模式：用 ref 维护滑动窗口 buffer
   const bufferRef = useRef<{ times: string[]; values: number[] }>({ times: [], values: [] });
-
-  // 数据库批量查询结果
-  const [dbQueryResult, setDbQueryResult] = useState<{ times: string[]; values: number[] } | null>(null);
-
-  // 获取数据源连接配置
-  const dataSources = useDataSourceStore((s) => s.dataSources);
-  const ds = dataSources.find((d) => d.id === dataSourceId);
-  const dbConfig = ds?.connection?.database;
-
-  // 批量拉取模式：自动执行 SQL 查询
-  useEffect(() => {
-    if (dataMode !== "batch" || !dbConfig || !dbTable || !dbColumn) {
-      setDbQueryResult(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    // 构建 SQL 查询
-    const timeCol = dbTimeColumn || dbColumn;
-    const sql = `SELECT \`${timeCol}\`, \`${dbColumn}\` FROM \`${dbTable}\` ORDER BY \`${timeCol}\` DESC LIMIT ${dbLimit}`;
-    console.log(i18n.t("editor:LineChartRenderer.s_1"), sql);
-
-    databaseApi.executeQuery(dbConfig, sql)
-      .then((result) => {
-        if (cancelled) return;
-        console.log(i18n.t("editor:LineChartRenderer.s_2"), result.success, 'rows:', result.rows?.length ?? 0);
-        if (!result.success || !result.rows || result.rows.length === 0) return;
-        // 反转（DESC → ASC，最旧在前）
-        const rows = [...result.rows].reverse();
-        const times = rows.map((row) => {
-          const v = row[timeCol];
-          return v !== null && v !== undefined ? String(v) : "";
-        });
-        const values = rows.map((row) => {
-          const v = row[dbColumn];
-          return typeof v === "number" ? v : parseFloat(String(v)) || 0;
-        });
-        console.log(i18n.t("editor:LineChartRenderer.s_3"), times.length, i18n.t("editor:LineChartRenderer.s_4"), { time: times[0], value: values[0] });
-        if (!cancelled) setDbQueryResult({ times, values });
-      })
-      .catch((err) => {
-        console.warn(i18n.t("editor:LineChartRenderer.s_5"), err);
-        if (!cancelled) setDbQueryResult(null);
-      });
-
-    return () => { cancelled = true; };
-  }, [dataMode, dbConfig?.dbType, dbConfig?.host, dbConfig?.port, dbConfig?.database, dbTable, dbColumn, dbTimeColumn, dbLimit]);
 
   // 转换配置
   const rawConfig = { ...config as Record<string, unknown> };
@@ -263,21 +205,8 @@ export function LineChartRenderer({ config, width, height }: ComponentRendererPr
     rawConfig.datasetSource = [];
   }
 
-  if (dataMode === "batch" && dbQueryResult) {
-    // ─── 批量拉取模式：使用数据库查询结果 ───
-    if (dbTimeColumn) {
-      // 时间轴模式：seriesData 用 [[time, value], ...] 格式，xAxis 不设 data
-      rawConfig.seriesData = [dbQueryResult.times.map((t, i) => [t, dbQueryResult.values[i]])];
-      rawConfig.xAxisType = "time";
-      rawConfig.xAxisData = undefined;
-    } else {
-      // 类目轴模式：seriesData 用 [value, ...]，xAxisData 用类目
-      rawConfig.seriesData = [dbQueryResult.values];
-      rawConfig.xAxisData = dbQueryResult.times;
-      rawConfig.xAxisType = "category";
-    }
-  } else if (dataMode === "batch" && liveData && dataField) {
-    // ─── 批量拉取模式（非数据库）：从 dataCache 取数组数据 ───
+  if (dataMode === "batch" && liveData && dataField) {
+    // ─── 批量拉取模式：从 dataCache 取数组数据（SQL 数据库查询通道已下线） ───
     const fieldValue = getNestedValue(liveData, dataField);
     if (Array.isArray(fieldValue)) {
       rawConfig.seriesData = [fieldValue as number[]];

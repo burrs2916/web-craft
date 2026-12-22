@@ -14,6 +14,9 @@ export interface AppSettings {
   restoreTabsOnStartup: boolean;
 
   appearance: AppearanceConfig;
+  /** 用户是否显式自定义过终端配色：true 后配色固定使用 appearance（不再跟随主题套）；
+   *  恢复默认设置后回 false，重新跟随主题。 */
+  appearanceCustomized: boolean;
   bellStyle: BellStyle;
   webglRenderer: boolean;
   scrollback: number;
@@ -62,13 +65,14 @@ export const LIGHT_APPEARANCE: AppearanceConfig = {
 
 export const DEFAULT_APPEARANCE = DARK_APPEARANCE;
 
-const DEFAULT_SETTINGS: AppSettings = {
+export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
   language: 'zh-CN',
   showStatusBar: true,
   confirmBeforeClose: true,
   restoreTabsOnStartup: true,
   appearance: DEFAULT_APPEARANCE,
+  appearanceCustomized: false,
   bellStyle: 'none',
   webglRenderer: true,
   scrollback: 10000,
@@ -99,6 +103,7 @@ function loadFromStorage(): AppSettings {
         ...parsed,
         shell: persistedShell,
         appearance: { ...DEFAULT_APPEARANCE, ...parsed.appearance },
+        appearanceCustomized: parsed.appearanceCustomized === true,
       };
     }
   } catch (err) { console.error('settingsStore: JSON parse failed', err); }
@@ -145,6 +150,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next = {
       ...get().settings,
       appearance: { ...get().settings.appearance, [key]: value },
+      // 用户一旦显式改颜色即视为自定义配色，此后固定不再跟随主题套
+      appearanceCustomized: true,
     };
     saveToStorage(next);
     set({ settings: next });

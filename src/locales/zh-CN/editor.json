@@ -12343,7 +12343,8 @@
     "s_7": "自动判定随内容更新；后端依赖组件只在动态站可用",
     "s_8": "静态站：后端依赖组件已禁用，发布时降级渲染",
     "s_9": "动态站：全部组件可用，装配后须配 baseUrl",
-    "s_10": "根地址/认证/超时在「我的网站 → 全局配置」维护"
+    "s_10": "根地址/认证/超时在「我的网站 → 全局配置」维护",
+    "s_11": "打开全局配置"
   },
   "ApiDefinitionSection": {
     "t_1": "接口 {{p0}}",
@@ -13380,7 +13381,9 @@
     "s_1": "图层",
     "s_2": "新建图层",
     "s_3": "新建分组",
-    "s_4": "暂无图层"
+    "s_4": "暂无图层",
+    "s_5": "移动到图层",
+    "s_6": "没有可移动的目标图层"
   },
   "blendModes": {
     "normal": "正常",
@@ -13558,7 +13561,7 @@
     "s_17": "事件绑定 id，event_update / event_unbind / event_definition_refs 用。",
     "s_18": "站点级事件定义 id（SceneDSL.eventDefinitions[].id）。event_bind 传它即为「先定义、再绑定」：绑定只需再给 sourceComponentId，触发/动作字段从定义继承（绑定显式给的字段优先）。定义属**当前网站**，不跨网站共享；经 event_definition_list 获取真实 id，不得编造。",
     "s_19": "站点级事件定义对象（event_definition_add / event_definition_update 用）。键：name（必填，展示名）/ description / triggerSource（interaction/data/threshold/timer/state）/ sourceEvent / targetComponentId / targetAction / params / actions[] / condition / throttle / debounce / dataTrigger / thresholdTrigger / timerTrigger。定义是网站级资产，可被同一网站的多个组件实例、多个视图通过 definitionId 复用。",
-    "s_20": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。",
+    "s_20": "图层 id。组件必须挂到存在的 layerId 上，component_add 传不存在的 layerId 会被明确拒绝。省略时落点=编辑器当前活动图层（回包 landedLayer 回报实际落层与是否默认层；落进默认图层且视图存在其他图层时会回 landed-in-default-layer 警告）。",
     "s_21": "父组件（component_add 用），传实例编号（纯数字）或完整 id 皆可，二者一一对应；null/省略表示挂到根。父组件必须是 nestable=true 的容器（card / container / grid / columns / tabs / form-container / auth-guard）—— 用 component_catalog 的 nestable 或 component_schema 的 nesting.canNestChildren 核对，否则回 parent-not-container 警告且发布产物不渲染子件；子件 transform 的 x/y 相对父组件内容盒左上角。component_update 明确拒收 parentId。",
     "s_22": "视图 id（如 'view_home'、反推导入的 'view_<slug>'）。用 view_list / scene_read 取真 id。",
     "s_23": "场景 id。用 scene_list / scene_read 取真 id。",
@@ -13577,7 +13580,7 @@
     "s_36": "场景分类 id。scene_create 用来把新场景挂到指定分类；null 或不传 = 无分类。",
     "s_37": "站点性质声明（scene_create 用）：static=纯静态站（数据内联，无需配置 baseUrl，事件中 callApi/数据触发不可用）；dynamic=动态站（依赖 API 取数，装配后必须 api_set 配置 baseUrl）；auto 或不传 = 按组件内容自动判定。",
     "s_38": "描述 / 备注文字。scene_create / scene_rename 用。",
-    "s_39": "子类别 / 细分类别：field_types 指字段类型分组，layer_add 指图层种类。",
+    "s_39": "子类别 / 细分类别：field_types 指字段类型分组；layer_add 取 layer（渲染层，组件挂这）或 group（分组，组织容器——组内经 parentId 继续建渲染层，组件不直接挂分组）。",
     "s_40": "返回详略档位（多态）。scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect 各自定义合法取值字符串；component_list 里 true=附带 config+binding+responsiveOverrides+computedTransform；'breakpoints'=额外展开多断点 override 摘要 + 顶层 breakpointContext + nextActionTip。缺省仅返回简短摘要（回包体积最小）。",
     "s_41": "搜索关键字（模糊匹配）。",
     "s_42": "破坏性或有冲突风险的写操作必须显式 true 才放行；不带或 false 会收到明确拒绝回包。",
@@ -14700,7 +14703,8 @@
     "label_1": "不绑定（使用本组件数据）",
     "s_2": "不绑定",
     "t_3": "引用的数据源已被删除，当前回退到本组件自带数据",
-    "t_4": "解除绑定"
+    "t_4": "解除绑定",
+    "manage": "管理数据源"
   },
   "toggleStyle": {
     "label_1": "常规",

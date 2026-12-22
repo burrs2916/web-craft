@@ -13,6 +13,7 @@
  */
 import { describe, test, expect, beforeAll, afterEach } from "vitest";
 import { initBuiltinCodegens, getCodegen } from "../components";
+import i18n from "../../core/i18n";
 import { createDefaultTransform } from "../../types/editor";
 import { registerTableComponents } from "../../editor/registerTableComponents";
 
@@ -171,6 +172,6 @@ describe("tree-table 内置搜索过滤（发布端行为，P1-4）", () => {
     boot(render(CFG));
     type("30");
     expect(rowLabels(), "非数据列字段不参与匹配").toEqual([]);
-    expect(emptyMsg(), "应显示无匹配提示").toBe("无匹配结果");
+    expect(emptyMsg(), "应显示无匹配提示").toBe(i18n.t("codegen:cg.noMatch"));
   });
 });

@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 
@@ -63,7 +64,7 @@ export const spaceCodegen: ComponentCodegenFn = (component) => {
   const radius = Number(c.radius ?? 0);
 
   const showPlaceholder = c.showPlaceholder === true;
-  const placeholderText = String(c.placeholderText ?? "间距");
+  const placeholderText = String(c.placeholderText ?? i18n.t("codegen:cg.s_58"));
   const placeholderColor = String(c.placeholderColor ?? "rgba(255,255,255,0.3)");
   const placeholderFontSize = Number(c.placeholderFontSize ?? 12);
   const placeholderBgColor = String(c.placeholderBgColor ?? "rgba(255,255,255,0.08)");

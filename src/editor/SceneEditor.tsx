@@ -541,6 +541,10 @@ export function SceneEditor() {
    * 纯新增：没有改动撤销/重做/保存/预览/发布任何既有链路。 */
   const [aiOpen, setAiOpen] = useState(false);
   const aiBriefSent = useRef(false);
+  // 刀 53 修正：AI 抽屉相对编辑器根节点定位（top 避开 36px 工具栏），
+  // 不再相对整个视口——否则会从视口顶部展开盖住右上角四个按钮。
+  // 用 state 保存 ref：首次挂载后触发一次重渲染，让 Drawer 拿到 container。
+  const [editorRootEl, setEditorRootEl] = useState<HTMLDivElement | null>(null);
 
   // 换场景 = 换落点：任务书要能重新投递一次，否则新场景点开只有空对话。
   useEffect(() => {
@@ -549,6 +553,11 @@ export function SceneEditor() {
 
   const handleAiBuild = useCallback(() => {
     if (!activeSceneId) return;
+    // 顶部 AI 按钮即开关：已打开时再点就收起抽屉（不再投递任务书）。
+    if (aiOpen) {
+      setAiOpen(false);
+      return;
+    }
     setAiOpen(true);
     if (aiBriefSent.current) return;
     aiBriefSent.current = true;
@@ -571,17 +580,19 @@ export function SceneEditor() {
         display: i18n.t("editor:sceneEditor.aiBuildDisplay", { name: activeScene?.name ?? activeSceneId, views: views.length }),
       },
     );
-  }, [activeScene, activeSceneId]);
+  }, [aiOpen, activeScene, activeSceneId]);
 
   return (
     <SceneEditorProvider>
     <Box
+      ref={setEditorRootEl}
       sx={{
         display: "flex",
         flexDirection: "column",
         height: "100%",
         minHeight: 0,
         overflow: "hidden",
+        position: "relative",
       }}
     >
       <Box
@@ -888,7 +899,20 @@ export function SceneEditor() {
         anchor="right"
         variant="persistent"
         open={aiOpen}
-        slotProps={{ paper: { sx: { width: 480, borderLeft: "1px solid", borderColor: "divider" } } }}
+        container={editorRootEl}
+        slotProps={{
+          paper: {
+            sx: {
+              // 相对编辑器根节点定位，从工具栏下方（36px）展开，不盖住右上角四个按钮。
+              position: "absolute",
+              top: 36,
+              height: "calc(100% - 36px)",
+              width: 480,
+              borderLeft: "1px solid",
+              borderColor: "divider",
+            },
+          },
+        }}
       >
         <Box sx={{ height: "100%", display: "flex", flexDirection: "column", minHeight: 0 }}>
           <Box
@@ -906,11 +930,6 @@ export function SceneEditor() {
             <Typography variant="caption" sx={{ flex: 1, color: "text.secondary" }}>
               {i18n.t("editor:sceneEditor.aiEditing")}
             </Typography>
-            <Tooltip title={i18n.t("editor:sceneEditor.collapseAiPanel")}>
-              <IconButton size="small" onClick={() => setAiOpen(false)}>
-                <ChevronRightIcon sx={{ fontSize: 15 }} />
-              </IconButton>
-            </Tooltip>
           </Box>
           <Box sx={{ flex: 1, minHeight: 0 }}>
             <AgentChat />

@@ -12343,7 +12343,8 @@
     "s_7": "Auto-determination updates with the content; backend-dependent components are only available on dynamic sites",
     "s_8": "Static site: backend-dependent components are disabled and downgraded at publish time",
     "s_9": "Dynamic site: all components available; baseUrl must be configured after assembly",
-    "s_10": "Base URL / authentication / timeout are maintained in \"My Websites → Global Configuration\""
+    "s_10": "Base URL / authentication / timeout are maintained in \"My Websites → Global Configuration\"",
+    "s_11": "Open Global Config"
   },
   "ApiDefinitionSection": {
     "t_1": "API {{p0}}",
@@ -13380,7 +13381,9 @@
     "s_1": "Layers",
     "s_2": "New Layer",
     "s_3": "New Group",
-    "s_4": "No layers"
+    "s_4": "No layers",
+    "s_5": "Move to Layer",
+    "s_6": "No target layer available"
   },
   "blendModes": {
     "normal": "Normal",
@@ -13558,7 +13561,7 @@
     "s_17": "The event binding id, used by event_update / event_unbind / event_definition_refs.",
     "s_18": "Site-level event definition id (SceneDSL.eventDefinitions[].id). Passing it to event_bind means \"define first, then bind\": the binding only needs to supply sourceComponentId, and trigger/action fields are inherited from the definition (explicitly given binding fields take priority). The definition belongs to **the current website** and is not shared across websites; obtain the real id via event_definition_list, do not fabricate it.",
     "s_19": "Site-level event definition object (for event_definition_add / event_definition_update). Keys: name (required, display name) / description / triggerSource (interaction/data/threshold/timer/state) / sourceEvent / targetComponentId / targetAction / params / actions[] / condition / throttle / debounce / dataTrigger / thresholdTrigger / timerTrigger. Definitions are site-level assets and can be reused by multiple component instances and multiple views of the same website via definitionId.",
-    "s_20": "The layer id. A component must be attached to an existing layerId; component_add with a non-existent layerId is explicitly rejected.",
+    "s_20": "The layer id. A component must be attached to an existing layerId; component_add with a non-existent layerId is explicitly rejected. When omitted, the landing target is the editor's current active layer (the response's landedLayer reports the actual landing layer and whether it is the default; a landed-in-default-layer warning is returned when the component lands in the default layer while the view has other layers).",
     "s_21": "Parent component (used by component_add); pass either the instance number (plain number) or the full id, they map one-to-one; null/omitted means attach to the root. The parent Component must be a nestable=true container (card / container / grid / columns / tabs / form-container / auth-guard) — verify with component_catalog's nestable or component_schema's nesting.canNestChildren, otherwise a parent-not-container warning is returned and the published output will not render child items; a child's transform x/y is relative to the top-left of the parent Component's content box. component_update explicitly rejects parentId.",
     "s_22": "View id (e.g. 'view_home', or 'view_<slug>' reverse-engineered from import). Use view_list / scene_read to get the real id.",
     "s_23": "The scene id. Use scene_list / scene_read to get the real id.",
@@ -13577,7 +13580,7 @@
     "s_36": "The scene category id. scene_create uses it to attach a new scene to the specified category; null or omitted = no category.",
     "s_37": "Site nature declaration (used by scene_create): static = purely static site (data is inlined, no baseUrl required, callApi/data triggers unavailable in events); dynamic = dynamic site (relies on APIs for data, must configure baseUrl via api_set after assembly); auto or omitted = determined automatically from component content.",
     "s_38": "Description / remark text. Used by scene_create / scene_rename.",
-    "s_39": "Subcategory / fine-grained category: field_types refers to field type groupings, layer_add refers to layer kinds.",
+    "s_39": "Subcategory / fine-grained category: field_types refers to field type groupings; layer_add takes layer (render layer, components attach here) or group (organizing container — create render layers inside via parentId; components never hang on groups directly).",
     "s_40": "Verbosity level (polymorphic). scene_read / scene_inspect / editor_introspect / parity_audit / reverse_inspect each define their own valid value strings; in component_list, true = include config+binding+responsiveOverrides+computedTransform; 'breakpoints' = additionally expand multi-breakpoint override summaries + top-level breakpointContext + nextActionTip. By default only a brief summary is returned (smallest response size).",
     "s_41": "Search keyword (fuzzy match).",
     "s_42": "Destructive or conflict-risking write operations must be explicitly set to true to be allowed; omitting it or setting false will receive a clear rejection response.",
@@ -14700,7 +14703,8 @@
     "label_1": "Not Bound (use this Component's data)",
     "s_2": "Not Bound",
     "t_3": "The referenced data source has been deleted; falling back to this Component's built-in data",
-    "t_4": "Unbind"
+    "t_4": "Unbind",
+    "manage": "Manage data sources"
   },
   "toggleStyle": {
     "label_1": "Regular",

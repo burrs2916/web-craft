@@ -9,7 +9,6 @@ export { iconsApi } from "./iconsApi";
 export { settingsApi } from "./settingsApi";
 export { dashboardApi } from "./dashboardApi";
 export { datasourceApi } from "./datasourceApi";
-export { databaseApi } from "./databaseApi";
 export { mqttApi } from "./mqttApi";
 export { metricApi } from "./metricApi";
 export { alertApi } from "./alertApi";

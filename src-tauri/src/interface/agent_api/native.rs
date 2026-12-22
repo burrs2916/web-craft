@@ -1198,6 +1198,11 @@ const API_KEYS: &[&str] = &[
     "loadingFeedback",
     "cacheTtl",
     "credentials",
+    // 全局配置扩展（2026-12-22）：静态凭证 / 多环境 / 重试 —— 与 executor.ts API_KEYS 同序同义
+    "auth",
+    "environments",
+    "activeEnvironmentId",
+    "retry",
 ];
 const SITE_MODES: &[&str] = &["static", "dynamic", "auto"];
 const CREDENTIAL_MODES: &[&str] = &["omit", "same-origin", "include"];
@@ -1288,6 +1293,57 @@ pub(crate) fn gate_api_value(input: &Value) -> (Value, Vec<Value>) {
                     dropped.push(json!({
                         "key": key,
                         "reason": format!("请求头的值必须是字符串（{}）", bad.join("/")),
+                    }));
+                    continue;
+                }
+            }
+            // —— 全局配置扩展（2026-12-22）：与 executor.ts gateApi 逐条同语义 ——
+            "auth" => {
+                let ok = value.as_object().map(|m| {
+                    let mode_ok = matches!(m.get("mode").and_then(|v| v.as_str()), Some("bearer") | Some("apiKey"));
+                    let token_ok = m.get("token").map(|v| v.is_string()).unwrap_or(false);
+                    let header_ok = m.get("headerName").map(|v| v.is_string()).unwrap_or(true);
+                    mode_ok && token_ok && header_ok
+                }).unwrap_or(false);
+                if !ok {
+                    dropped.push(json!({
+                        "key": key,
+                        "reason": "auth 必须是静态凭证对象：mode=bearer|apiKey 且 token 为字符串（headerName 可选、字符串）",
+                    }));
+                    continue;
+                }
+            }
+            "environments" => {
+                let ok = value.as_array().map(|arr| {
+                    arr.iter().all(|e| {
+                        e.as_object().map(|m| {
+                            m.get("id").and_then(|v| v.as_str()).is_some()
+                                && m.get("name").and_then(|v| v.as_str()).is_some()
+                                && m.get("baseUrl").and_then(|v| v.as_str()).is_some()
+                        }).unwrap_or(false)
+                    })
+                }).unwrap_or(false);
+                if !ok {
+                    dropped.push(json!({
+                        "key": key,
+                        "reason": "environments 必须是数组，每项含字符串 id/name/baseUrl",
+                    }));
+                    continue;
+                }
+            }
+            "activeEnvironmentId" if !value.is_string() => {
+                dropped.push(json!({ "key": key, "reason": "activeEnvironmentId 必须是字符串" }));
+                continue;
+            }
+            "retry" => {
+                let ok = value.as_object().map(|m| {
+                    let n_ok = |v: Option<&Value>| v.and_then(|x| x.as_f64()).map(|n| n.is_finite() && n >= 0.0).unwrap_or(false);
+                    n_ok(m.get("attempts")) && n_ok(m.get("backoffMs"))
+                }).unwrap_or(false);
+                if !ok {
+                    dropped.push(json!({
+                        "key": key,
+                        "reason": "retry 必须是对象：attempts/backoffMs 均为非负数",
                     }));
                     continue;
                 }

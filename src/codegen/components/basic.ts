@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { shapeSpec } from "../../editor/data/decorationShape";
@@ -289,9 +290,9 @@ export const metricCodegen: ComponentCodegenFn = (component, ctx) => {
       apiMapping: normalizeResponseMapping(eff.responseMapping),
       authEnabled,
       renderBody: `if (window["__wcMtr_${uid}"]) window["__wcMtr_${uid}"](data);`,
-      onFetchStart: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("加载中…");`,
-      onFetchFail: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("请求失败");`,
-      onFetchError: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("加载失败");`,
+      onFetchStart: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("${i18n.t("codegen:cg.loading")}");`,
+      onFetchFail: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("${i18n.t("codegen:cg.requestFailed")}");`,
+      onFetchError: `if (window["__wcMtrS_${uid}"]) window["__wcMtrS_${uid}"]("${i18n.t("codegen:cg.loadFailed")}");`,
     });
   }
 

@@ -9,7 +9,6 @@ import {
   ArrowClockwiseIcon,
   ShieldCheckIcon,
   ClockIcon,
-  DatabaseIcon,
   ArchiveIcon,
   PulseIcon,
   CheckSquareIcon,
@@ -34,7 +33,7 @@ export interface ScriptGroup {
   key: string;
   name: string;
   description: string;
-  icon: typeof DatabaseIcon;
+  icon: typeof GearIcon;
   category: string; // 所属主分类，用于分类过滤
   scriptIds: string[]; // 组内脚本ID（按显示顺序）
 }
@@ -61,7 +60,6 @@ export const SCRIPT_CATEGORIES = [
   { key: 'web', label: i18n.t("components:shared.label_11") },
   { key: 'cert', label: i18n.t("components:shared.label_12") },
   { key: 'system', label: i18n.t("components:shared.label_13") },
-  { key: 'db', label: i18n.t("components:shared.label_14") },
   { key: 'backup', label: i18n.t("components:shared.label_15") },
   { key: 'deploy', label: i18n.t("components:shared.label_16") },
 ];
@@ -90,34 +88,6 @@ export const SCRIPT_GROUPS: ScriptGroup[] = [
     scriptIds: [
       'ops-cert-renew',
       'ops-cert-expiry',
-    ],
-  },
-  {
-    key: 'postgresql',
-    name: 'PostgreSQL',
-    description: i18n.t("components:shared.description_21"),
-    icon: DatabaseIcon,
-    category: 'db',
-    scriptIds: [
-      'ops-db-pg-status',
-      'ops-db-pg-backup',
-      'ops-db-pg-restore',
-      'ops-db-pg-slow',
-      'ops-db-pg-vacuum',
-    ],
-  },
-  {
-    key: 'redis',
-    name: 'Redis',
-    description: i18n.t("components:shared.description_22"),
-    icon: HardDrivesIcon,
-    category: 'db',
-    scriptIds: [
-      'ops-redis-status',
-      'ops-redis-memory',
-      'ops-redis-slowlog',
-      'ops-redis-restart',
-      'ops-redis-flushdb',
     ],
   },
   {
@@ -176,7 +146,6 @@ export const SCRIPT_ICON_MAP: Record<string, typeof FileTextIcon> = {
   'shield-check': ShieldCheckIcon,
   clock: ClockIcon,
   'hard-drive': HardDrivesIcon,
-  database: DatabaseIcon,
   archive: ArchiveIcon,
   pulse: PulseIcon,
   'file-text': FileTextIcon,

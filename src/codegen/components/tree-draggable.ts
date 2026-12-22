@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML } from "../layout";
 import { dataLoaderScript } from "../dataLoader";
@@ -454,7 +455,7 @@ ${lazyRuntime}${iconEnabled ? treeIconJs(uid, s.nodeIconSize, treeCustomIconMap(
             savePending[i].cancelled = true; dropped++;
           }
           TREE = item.snapTREE; EXPAND = item.snapEXPAND; paint();
-          showToast("拖拽保存失败，已撤销" + (dropped > 0 ? "本次及后续 " + dropped + " 步未保存的更改" : "") + "（" + (e && e.message ? e.message : "网络错误") + "）");
+          showToast("${i18n.t("codegen:cg.dragSaveFail")}" + (dropped > 0 ? "${i18n.t("codegen:cg.unsavedChangesPrefix")}" + dropped + "${i18n.t("codegen:cg.unsavedChangesSuffix")}" : "") + "（" + (e && e.message ? e.message : "${i18n.t("codegen:cg.networkError")}") + "）");
           if (window.__WC_TREE_ON_SAVE_FAIL) { try { window.__WC_TREE_ON_SAVE_FAIL(e); } catch(_){} }
         });
     }).then(finishSave, finishSave);

@@ -1,3 +1,4 @@
+import i18n from "../../core/i18n";
 import type { ComponentCodegenFn } from "../types";
 import { escapeHTML, escapeStyleAttr } from "../layout";
 import { resolveCardLink } from "./cardLinkCodegen";
@@ -17,7 +18,7 @@ import { resolveCardLink } from "./cardLinkCodegen";
  */
 export const textCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
-  const content = String(c.content ?? "文本内容");
+  const content = String(c.content ?? i18n.t("codegen:cg.s_61"));
   const escapedContent = escapeHTML(content);
   // 多色片段：可选，缺键/空数组时逐字走老路径（历史产物零漂移）。
   // 与编辑态 TextRenderer 同口径：每段独立 inline-block pill，有值时覆盖 content，

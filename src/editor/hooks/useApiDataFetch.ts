@@ -24,7 +24,8 @@ import { useEditorStore } from "../../store/editorStore";
 import { resolveEffectiveDataConfig, type EffectiveSourceShape } from "../../shared/resolveDataConfig";
 import { applyResponseMapping, normalizeResponseMapping, getPathValue } from "../../shared/responseMapping";
 import { appendPagingQuery } from "../data/paginationLink";
-import type { SceneApiConfig } from "../../types/scene";
+import type { SceneApiConfig, SceneStaticAuth } from "../../types/scene";
+import { resolveActiveBaseUrl } from "../../types/scene";
 
 /* ──────────────────────────────────────────────
  * 类型定义
@@ -175,6 +176,29 @@ function useGlobalApiConfig(): SceneApiConfig {
 }
 
 /* ──────────────────────────────────────────────
+ * 全局静态凭证注入（Bearer / API Key）—— 编辑画布与 probeApiData 共用
+ *
+ * 铺底语义：静态凭证先写入 headers，登录会话头（websiteAuthStore.buildAuthHeaders）
+ * 随后可覆盖同名 header——登录流优先，静态凭证兜底无登录流的站点。
+ * 与发布端 apiClient getToken() 的 __WC_STATIC_AUTH 兜底语义一致。
+ * ────────────────────────────────────────────── */
+export function injectStaticAuthHeaders(headers: Record<string, string>, auth?: SceneStaticAuth): void {
+  if (!auth?.token) return;
+  if (auth.mode === "apiKey") {
+    headers[auth.headerName || "X-API-Key"] = auth.token;
+  } else {
+    headers["Authorization"] = `Bearer ${auth.token}`;
+  }
+}
+
+/* ──────────────────────────────────────────────
+ * 重试判定：网络异常 / 超时 / 5xx / 429 可重试；4xx 客户端错误不重试（重试也治不好）
+ * ────────────────────────────────────────────── */
+function isRetryableFailure(status?: number): boolean {
+  return status === undefined || status >= 500 || status === 429;
+}
+
+/* ──────────────────────────────────────────────
  * 主 Hook
  * ────────────────────────────────────────────── */
 export function useApiDataFetch<T = unknown>(
@@ -223,6 +247,12 @@ export function useApiDataFetch<T = unknown>(
   // ── 用于取消过期请求和清理定时器 ──
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // 代际令牌（2026-12-22 复盘修复）：每次 doFetch 自增。重试循环引入 attempt 级
+  // controller 后，旧实现有两个洞：① attempt controller 覆写 abortRef，被新请求
+  // 抢跑后旧循环的下一次 attempt 又把 abortRef 抢回自己名下；② 落态前不核对代际
+  // —— 旧请求以"未被抢跑"的姿态把脏数据写回 state，覆盖新请求的新数据。
+  // 现在：attempt controller 只服务本代超时；backoff 恢复后与所有落态前都核对代际。
+  const genRef = useRef(0);
 
   // ── 静态模式：直接返回 staticData ──
   useEffect(() => {
@@ -243,17 +273,19 @@ export function useApiDataFetch<T = unknown>(
       return;
     }
 
-    // 取消上一个请求
+    // 取消上一个请求的 in-flight attempt（其 catch 因代际不符静默退出）
     if (abortRef.current) {
       abortRef.current.abort();
+      abortRef.current = null;
     }
-    const controller = new AbortController();
-    abortRef.current = controller;
+    const gen = ++genRef.current;
 
     // 读取全局配置（已通过 useGlobalApiConfig() reactive 获取）
     // 构建 URL（与发布端 __wc_buildUrl 同规则：完整 URL 直连 / 相对路径拼 baseUrl / 空则回退 baseUrl）
     // 服务端分页时追加 page/pageSize（与发布端 wcAppendPagingQuery 同源）
-    const finalUrl = appendPagingQuery(buildApiUrl(apiUrl, apiPath, globalConfig.baseUrl), page, pageSize, { page: pageParam, size: pageSizeParam });
+    // baseUrl 取激活环境优先（多环境切换/发布锁定同一 resolveActiveBaseUrl 口径）
+    const effectiveBaseUrl = resolveActiveBaseUrl(globalConfig);
+    const finalUrl = appendPagingQuery(buildApiUrl(apiUrl, apiPath, effectiveBaseUrl), page, pageSize, { page: pageParam, size: pageSizeParam });
     if (!finalUrl) {
       // 地址是从面板刚清掉的：必须复位 loading，否则表格会一直停在「加载中…」
       setError(i18n.t("editor:useApiDataFetch.s_2"));
@@ -276,8 +308,9 @@ export function useApiDataFetch<T = unknown>(
       Object.assign(headers, extraHeaders);
     }
 
-    // 注入认证 header
+    // 注入认证 header：全局静态凭证先铺底，登录会话头可覆盖
     if (useAuth) {
+      injectStaticAuthHeaders(headers, globalConfig.auth);
       try {
         const authHeaders = buildAuthHeaders(extraHeaders);
         Object.assign(headers, authHeaders);
@@ -286,11 +319,10 @@ export function useApiDataFetch<T = unknown>(
       }
     }
 
-    // 构建 fetch 选项
+    // 构建 fetch 选项（signal 由循环内 attempt controller 提供——每次尝试独立超时）
     const fetchOptions: RequestInit = {
       method: apiMethod,
       headers,
-      signal: controller.signal,
     };
 
     // POST 请求体
@@ -302,8 +334,11 @@ export function useApiDataFetch<T = unknown>(
     // ── 响应缓存（与发布端 __wc_http 同语义）：GET + TTL > 0 时 TTL 内直接复用 ──
     const cacheTtl = globalConfig.cacheTtl ?? 0;
     const bodyKey = apiMethod === "POST" ? JSON.stringify(safeParseJSON(apiBody, apiBody)) : "";
+    // 静态凭证 token 进缓存键：同会话内换 token（全局配置窗口保存）后，TTL 内不许再命中旧凭证拉来的响应。
+    // （登录会话 token 变更走 isAuthenticated 翻转 → force refetch 绕缓存，无需进键）
+    const authKey = useAuth ? `|${globalConfig.auth?.token ?? ""}` : "";
     const cacheable = apiMethod === "GET" && cacheTtl > 0 && !opts?.force;
-    const cacheKey = `${apiMethod} ${finalUrl} auth=${useAuth} body=${bodyKey}`;
+    const cacheKey = `${apiMethod} ${finalUrl} auth=${useAuth}${authKey} body=${bodyKey}`;
     if (cacheable) {
       const hit = responseCache.get(cacheKey);
       if (hit && Date.now() - hit.t < cacheTtl * 1000) {
@@ -315,43 +350,61 @@ export function useApiDataFetch<T = unknown>(
       }
     }
 
-    // 超时控制
+    // 超时控制 + 失败重试：每次尝试独立超时；网络异常/超时/5xx/429 按全局 retry 配置重试
     const timeout = globalConfig.timeout;
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const retryCfg = globalConfig.retry;
+    const totalAttempts = 1 + Math.max(0, Math.min(3, retryCfg?.attempts ?? 0));
+    const backoffMs = Math.max(100, retryCfg?.backoffMs ?? 1000);
 
-    try {
-      setLoading(true);
-      setError(null);
+    setLoading(true);
+    setError(null);
 
-      const res = await fetch(finalUrl, fetchOptions);
+    for (let attempt = 0; attempt < totalAttempts; attempt++) {
+        if (attempt > 0) {
+          await new Promise((r) => setTimeout(r, backoffMs));
+          // backoff 期间被新请求抢跑 → 本代作废，静默退出（不再起 attempt、不再覆写 abortRef）
+          if (genRef.current !== gen) return;
+        }
+        const controller = new AbortController();
+        abortRef.current = controller;
+        const timeoutId = setTimeout(() => controller.abort(), timeout);
+        try {
+          const res = await fetch(finalUrl, { ...fetchOptions, signal: controller.signal });
+          // 响应到达时本代已被抢跑 → 静默退出（禁止脏数据覆盖新请求的结果）
+          if (genRef.current !== gen) return;
 
-      if (!res.ok) {
-        setError(`HTTP ${res.status}: ${res.statusText}`);
-        setLoading(false);
-        return;
+          if (!res.ok) {
+            // 5xx/429 可重试；4xx 客户端错误立即报错
+            if (isRetryableFailure(res.status) && attempt < totalAttempts - 1) continue;
+            setError(`HTTP ${res.status}: ${res.statusText}`);
+            setLoading(false);
+            return;
+          }
+
+          const json = await res.json();
+          if (genRef.current !== gen) return;
+          // 命中缓存的请求回写原始响应（dataPath/映射在缓存外应用，映射改动即时生效）
+          if (cacheable) {
+            responseCache.set(cacheKey, { t: Date.now(), data: json });
+          }
+          const extracted = apiDataPath ? getNestedValue(json, apiDataPath) : json;
+          // 全局数据源的字段映射：apiDataPath 提取后做别名追加（无映射恒等，零漂移）
+          setData(applyResponseMapping(extracted, normalizeResponseMapping(effective.responseMapping)) as T);
+          setLoading(false);
+          return;
+        } catch (err) {
+          // 被新请求抢跑 → 无论 AbortError 还是网络错误都静默（本代已无落态资格）；
+          // 其余 abort（典型是**本请求超时**）可重试或落地错误并复位 loading ——
+          // 旧实现一律 `return`，超时后 loading 永久 true，表格就永远停在「加载中…」。
+          if (genRef.current !== gen) return;
+          if (attempt < totalAttempts - 1) continue;
+          setError(isAbortError(err) ? i18n.t(`editor:useApiDataFetch.t_3`, { p0: timeout }) : err instanceof Error ? err.message : String(err));
+          setLoading(false);
+          return;
+        } finally {
+          clearTimeout(timeoutId);
+        }
       }
-
-      const json = await res.json();
-      // 命中缓存的请求回写原始响应（dataPath/映射在缓存外应用，映射改动即时生效）
-      if (cacheable) {
-        responseCache.set(cacheKey, { t: Date.now(), data: json });
-      }
-      const extracted = apiDataPath ? getNestedValue(json, apiDataPath) : json;
-      // 全局数据源的字段映射：apiDataPath 提取后做别名追加（无映射恒等，零漂移）
-      setData(applyResponseMapping(extracted, normalizeResponseMapping(effective.responseMapping)) as T);
-      setLoading(false);
-    } catch (err) {
-      // 只有「被更新的同组件请求抢跑（abortRef 已指向新 controller）」才静默；
-      // 其余 abort（典型是**本请求超时**）必须落地错误并复位 loading ——
-      // 旧实现一律 `return`，超时后 loading 永久 true，表格就永远停在「加载中…」。
-      if (err instanceof DOMException && err.name === "AbortError" && abortRef.current !== controller) {
-        return;
-      }
-      setError(isAbortError(err) ? i18n.t(`editor:useApiDataFetch.t_3`, { p0: timeout }) : err instanceof Error ? err.message : String(err));
-      setLoading(false);
-    } finally {
-      clearTimeout(timeoutId);
-    }
   }, [
     apiUrl, apiPath, apiMethod, apiBody, apiHeaders, apiDataPath,
     authEnabled, buildAuthHeaders, globalConfig, isStaticBlocked,
@@ -447,7 +500,7 @@ export async function probeApiData(
     authEnabled = null,
   } = effective;
 
-  const finalUrl = buildApiUrl(apiUrl, apiPath, ctx.globalConfig.baseUrl);
+  const finalUrl = buildApiUrl(apiUrl, apiPath, resolveActiveBaseUrl(ctx.globalConfig));
   if (!finalUrl) {
     return { data: null, error: i18n.t("editor:useApiDataFetch.error_4") };
   }
@@ -466,6 +519,8 @@ export async function probeApiData(
     Object.assign(headers, extraHeaders);
   }
   if (useAuth) {
+    // 全局静态凭证先铺底，登录会话头可覆盖（与 doFetch 同口径）
+    injectStaticAuthHeaders(headers, ctx.globalConfig.auth);
     try {
       Object.assign(headers, ctx.buildAuthHeaders(extraHeaders));
     } catch (err) {

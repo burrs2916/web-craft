@@ -15,6 +15,13 @@ export interface LayerContextMenuState {
   y: number;
 }
 
+/** 组件行右键菜单：移动到图层（修存量错绑的唯一手动入口，此前只有 AI canvasops 能移） */
+export interface ComponentContextMenuState {
+  compId: string;
+  x: number;
+  y: number;
+}
+
 /**
  * 图层面板的状态与交互逻辑：选中/重命名、新建/复制/删除/移动、拖拽排序与编组、右键菜单。
  * 视图部分见 index.tsx、LayerInspector.tsx、LayerContextMenu.tsx。
@@ -54,6 +61,7 @@ export function useLayerPanelState() {
   const [dragOverLayerId, setDragOverLayerId] = useState<string | null>(null);
   const [dragOverPosition, setDragOverPosition] = useState<"top" | "bottom" | "middle" | null>(null);
   const [contextMenu, setContextMenu] = useState<LayerContextMenuState | null>(null);
+  const [componentMenu, setComponentMenu] = useState<ComponentContextMenuState | null>(null);
 
   const layerMap = new Map(layers.map((l) => [l.id, l]));
   const rootLayers = layers
@@ -109,6 +117,12 @@ export function useLayerPanelState() {
         : null;
     const layer = addLayer(undefined, targetParent);
     setSelectedLayerId(layer.id);
+    // 关键：新建图层立即成为当前落笔图层。此前只做了面板行选中
+    // （setSelectedLayerId 是面板本地态），store 的 activeLayerId 仍停在
+    // 原图层——用户看到"新图层已选中"就把组件画上去，结果组件全进了
+    // 原图层（addComponent 绑 activeLayerId），图层面板上组件与图层
+    // 分了家（新图层永远是空的，全部组件挂在旧图层下）。
+    useEditorStore.getState().setActiveLayer(layer.id);
   }, [addLayer, selectedLayerId, layerMap]);
 
   const handleAddGroup = useCallback(() => {
@@ -299,6 +313,27 @@ export function useLayerPanelState() {
     setContextMenu(null);
   }, []);
 
+  const handleComponentContextMenu = useCallback(
+    (e: ReactMouseEvent, compId: string) => {
+      e.preventDefault();
+      e.stopPropagation();
+      selectComponent(compId);
+      setComponentMenu({ compId, x: e.clientX, y: e.clientY });
+    },
+    [selectComponent]
+  );
+
+  const handleComponentMenuClose = useCallback(() => {
+    setComponentMenu(null);
+  }, []);
+
+  const moveComponentToLayer = useCallback((layerId: string) => {
+    const compId = componentMenu?.compId;
+    if (!compId || !layerId) return;
+    useEditorStore.getState().moveComponentToLayer(compId, layerId);
+    setComponentMenu(null);
+  }, [componentMenu]);
+
   return {
     // store data
     layers,
@@ -329,6 +364,7 @@ export function useLayerPanelState() {
     dragOverLayerId,
     dragOverPosition,
     contextMenu,
+    componentMenu,
     // handlers
     handleLayerClick,
     handleLayerDoubleClick,
@@ -346,5 +382,8 @@ export function useLayerPanelState() {
     handleDragEnd,
     handleContextMenu,
     handleContextClose,
+    handleComponentContextMenu,
+    handleComponentMenuClose,
+    moveComponentToLayer,
   };
 }

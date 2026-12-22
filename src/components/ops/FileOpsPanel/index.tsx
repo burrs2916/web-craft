@@ -343,13 +343,10 @@ export default function FileOpsPanel({
       const name = p.name.toLowerCase();
       if (name.endsWith('_host') || name === 'host') init[p.name] = '127.0.0.1';
       else if (name.endsWith('_port') || name === 'port') {
-        if (s.id.includes('pg') || s.id.includes('postgresql')) init[p.name] = '5432';
-        else if (s.id.includes('redis')) init[p.name] = '6379';
-        else init[p.name] = '';
+        init[p.name] = '';
       }
       else if (name.endsWith('_user') || name === 'user' || name === 'username') {
-        if (s.id.includes('pg') || s.id.includes('postgresql')) init[p.name] = 'postgres';
-        else init[p.name] = '';
+        init[p.name] = '';
       }
       else if (name === 'db_name' || name === 'database') {
         if (siteDomain) init[p.name] = siteDomain.replace(/\./g, '_');

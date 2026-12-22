@@ -342,6 +342,14 @@ export interface OpsCtx {
   removeLayer(id: string): boolean;
   /** 把组件挪到另一个渲染层。false = 组件不存在 */
   moveComponentToLayer(componentId: string, layerId: string): boolean;
+  /**
+   * 把图层设为编辑器活动图层（activeLayerId）。不进撤销栈 —— 与图层面板点击新建/选中同形。
+   * 背景（2026-12-22「分家」事故）：新建层不激活 + component_add 缺省落 activeLayerId
+   * ⇒ 组件全沉进旧层（往往是默认图层），画布上"组件与图层分了家"。
+   * 建层即激活让 layer_add → component_add（不带 layerId）两步流天然落对层。
+   * 可选：老 fake ctx 未实现时执行器跳过激活，不假装成功。
+   */
+  setActiveLayer?(layerId: string): void;
 
   // —— 第五十五轮 · 刀 64：批量几何的撤销边界 ——
   /**
@@ -1103,7 +1111,10 @@ export function gateTheme(input: unknown, current: Record<string, unknown> | nul
  */
 const PATH_REJECTED = i18n.t("canvasops:executor.s_34");
 
-const API_KEYS = ["baseUrl", "authEnabled", "defaultHeaders", "timeout", "siteMode", "loadingFeedback", "cacheTtl", "credentials"] as const;
+// 键表与 SceneApiConfig 字段一一对齐（vocabParity.test.ts 锁死）：auth/environments/
+// activeEnvironmentId/retry 是 2026-12-22 全局配置扩展（静态凭证/多环境/重试）新增的四个键 ——
+// 词表缺了它们，api_set 会把 AI 写入的这几段配置静默丢进 droppedKeys，配置窗口明明支持、API 却写不进。
+const API_KEYS = ["baseUrl", "authEnabled", "defaultHeaders", "timeout", "siteMode", "loadingFeedback", "cacheTtl", "credentials", "auth", "environments", "activeEnvironmentId", "retry"] as const;
 const SITE_MODES = ["static", "dynamic", "auto"] as const;
 const CREDENTIAL_MODES = ["omit", "same-origin", "include"] as const;
 
@@ -1150,6 +1161,39 @@ export function gateApi(input: unknown): {
     if (key === "defaultHeaders") {
       const bad = Object.entries((value ?? {}) as Record<string, unknown>).filter(([, v]) => typeof v !== "string");
       if (bad.length > 0) { droppedKeys.push({ key, reason: i18n.t(`canvasops:executor.t_38`, { p0: bad.map(([k]) => k).join("/") }) }); continue; }
+    }
+    // —— 全局配置扩展（2026-12-22）：静态凭证 / 多环境 / 重试 —— 与 Rust 侧 gateApi 逐条同语义
+    if (key === "auth") {
+      const v = (value ?? null) as Record<string, unknown> | null;
+      const modeOk = !!v && typeof v === "object" && (v.mode === "bearer" || v.mode === "apiKey");
+      const tokenOk = !!v && typeof v.token === "string";
+      const headerOk = !v || v.headerName === undefined || typeof v.headerName === "string";
+      if (!modeOk || !tokenOk || !headerOk) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_auth_必须是静态凭证对象_mode_bearer_apiKey_且_token_为字符串") }); continue; }
+      accepted[key] = value;
+      continue;
+    }
+    if (key === "environments") {
+      const arr = Array.isArray(value) ? value : null;
+      const ok = !!arr && arr.every((e) => {
+        const o = (e ?? null) as Record<string, unknown> | null;
+        return !!o && typeof o === "object" && typeof o.id === "string" && typeof o.name === "string" && typeof o.baseUrl === "string";
+      });
+      if (!ok) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_environments_必须是数组_每项含字符串_id_name_baseUrl") }); continue; }
+      accepted[key] = value;
+      continue;
+    }
+    if (key === "activeEnvironmentId") {
+      if (typeof value !== "string") { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_activeEnvironmentId_必须是字符串") }); continue; }
+      accepted[key] = value;
+      continue;
+    }
+    if (key === "retry") {
+      const v = (value ?? null) as Record<string, unknown> | null;
+      const attempts = v && typeof v === "object" ? finite(v.attempts) : null;
+      const backoffMs = v && typeof v === "object" ? finite(v.backoffMs) : null;
+      if (!v || typeof v !== "object" || attempts === null || attempts < 0 || backoffMs === null || backoffMs < 0) { droppedKeys.push({ key, reason: i18n.t("canvasops:executor.reason_retry_必须是对象_attempts_backoffMs_均为非负数") }); continue; }
+      accepted[key] = value;
+      continue;
     }
     accepted[key] = value;
   }
@@ -3767,11 +3811,30 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           warnings.push({ code: "partial-apply", detail: i18n.t(`canvasops:executor.t_197`, { p0: droppedKeys.length }) });
         }
         const after = ctx.getComponent(created.id) ?? created;
+        // 落点诚实性（2026-12-22「分家」事故）：不带 layerId 的落点 = 编辑器活动图层，
+        // 外部 Agent 看不见它，会误以为组件落进了自己刚建的层。把实际落层写进回包；
+        // 未显式指定 layerId/parentId 却落进默认图层、而视图里还有别的渲染层 ——
+        // 这正是"组件与图层分家"的形态，显式警告并给出修正路径。
+        const allLayers = ctx.layers();
+        const landed = allLayers.find((l) => l.id === after.layerId);
+        const landedLayer = landed
+          ? { id: landed.id, name: landed.name, isDefault: landed.isDefault === true }
+          : null;
+        if (
+          !layerId && !parentId && landed?.isDefault &&
+          allLayers.some((l) => l.type === "layer" && !l.isDefault)
+        ) {
+          warnings.push({
+            code: "landed-in-default-layer",
+            detail: i18n.t("canvasops:executor.warning_landed_in_default_layer", { p0: landed.name }),
+          });
+        }
         return wrap({
           ok: true,
           data: {
             writtenViewId: activeViewIdOf(ctx),
             component: brief(after, true),
+            landedLayer,
             droppedKeys,
             ...(cGate.unvalidatedKeys.length > 0 ? { unvalidatedKeys: cGate.unvalidatedKeys } : {}),
             warnings,
@@ -5386,6 +5449,14 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
         }
         const created = ctx.addLayer(kind, name || null, parentId);
         if (!created) return wrap(fail("WC_CANVAS_LAYER_ADD_FAILED", i18n.t("canvasops:executor.s_465")));
+        // 分家防线（2026-12-22）：建**渲染层**即激活 —— 与图层面板 handleAddLayer 同口径。
+        // 不激活的话，随后不带 layerId 的 component_add 落点=旧活动层（往往是默认图层），
+        // 画布上组件与新层"分家"。激活只改 activeLayerId、不进撤销栈；
+        // 分组（type=group）不激活也不该激活 —— 分组只是组织容器，组件不直接挂分组
+        // （store addComponent 对 group 活动层有回落逻辑，但回落是隐式改派，不如不激活+引导显式）。
+        // 老 fake ctx 未实现时跳过（替身没实现就不假装激活了）。
+        const activated = kind === "layer" && typeof ctx.setActiveLayer === "function";
+        if (activated && ctx.setActiveLayer) ctx.setActiveLayer(created.id);
         const warnings: OpsWarning[] = [];
         let writes = 1;
         // 建层即带 color / 落位 order：用已有 ctx 原语二次落笔（承载层零改动）。
@@ -5408,14 +5479,20 @@ export function executeCanvasOps(req: CanvasOpsRequest, ctx: OpsCtx): CanvasOpsR
           warnings.push({ code: "multi-write", detail: i18n.t(`canvasops:executor.t_469`, { p0: writes }) });
         }
         const afterAdd = ctx.layers().find((l) => l.id === created.id) ?? created;
+        // 分组与渲染层的 howToUse 分叉：分组是组织容器，"往这层放组件"对它是误导——
+        // 必须引导继续建渲染层（组内 layer parentId），组件挂渲染层。
+        const howToUse = kind === "group"
+          ? i18n.t("canvasops:executor.howto_layer_add_group", { p0: created.id, p1: created.name })
+          : (addOrder !== undefined
+            ? i18n.t(`canvasops:executor.t_470`, { p0: addOrder, p1: created.id })
+            : i18n.t(`canvasops:executor.t_471`, { p0: created.id })) +
+            (activated ? i18n.t("canvasops:executor.howto_layer_add_activated") : "");
         return wrap({
           ok: true,
           data: {
             layer: layerBrief(afterAdd, 0),
             warnings,
-            howToUse: addOrder !== undefined
-              ? i18n.t(`canvasops:executor.t_470`, { p0: addOrder, p1: created.id })
-              : i18n.t(`canvasops:executor.t_471`, { p0: created.id }),
+            howToUse,
           },
         });
       }

@@ -1,6 +1,6 @@
 # 组件接口与外部操控说明书
 
-> spec 版本 **1.1.0** · 生成时间 2026-12-07T08:29:48.199Z · 契约指纹 **fnv1a-6eeda81e** · 生成器 src/editor/apiSpec.ts
+> spec 版本 **1.1.0** · 生成时间 2026-12-22T08:45:20.224Z · 契约指纹 **fnv1a-3a407075** · 生成器 src/editor/apiSpec.ts
 
 > `contractDigest` 对契约语义内容（动作表 / 组件 schema / 字段类型 / 数据模型 / 断点）取稳定哈希，**不含生成时间**；Rust 编译期把同一值嵌进二进制，`contract_sync` 回包会带出来。外部 Agent 以此判断本地目录契约是否对应当前运行的编辑器。
 
@@ -224,7 +224,7 @@
 | `component_list` | 组件查询 | frontend | read | — | — | 列出组件（type / id / name / layerId / transform 摘要）。detail=true 附带 config、binding、responsiveOverrides 与当前断点 computedTransform；detail='breakpoints' 额外展开多断点 override 摘要与断点上下文。可选 viewId 指定目标视图（缺省为当前活动视图），回包 listedViewId / listedViewActive 回显实际所列视图。写动作始终作用于当前活动视图，不支持跨视图写入。 |
 | `component_get` | 组件查询 | frontend | read | — | — | 读取某个组件的完整实例（config + transform + style + 绑定）。 |
 | `layer_tree` | 视图结构 | frontend | read | — | — | 读取图层树（含分组、可见/锁定/不透明度/背景），外部智能体据此理解画布层次。 |
-| `component_add` | 组件写 | frontend | write | — | — | 在画布上新增一个组件（按类型取 defaultConfig 初始化）。坐标为画布**绝对定位**（transform.x/y）；layerId 缺省归入默认图层，传入不存在的图层 id 会被拒收，不会静默改派；挂载至容器经 parentId（子件坐标换算为相对父件）。认证组件组（ccat_auth）整组声明了 backendRequirement，在 siteMode=static 站拒收（错误码 WC_SITE_MODE_COMPONENT_BLOCKED）：改判 dynamic（api_set 配 baseUrl）或换纯前端组件。form-container 不受限（收集/校验/GET 跳转纯前端），仅静态站的写提交在产物端降级为告警 |
+| `component_add` | 组件写 | frontend | write | — | — | 在画布上新增一个组件（按类型取 defaultConfig 初始化）。坐标为画布**绝对定位**（transform.x/y）；layerId 缺省落点=编辑器当前活动图层（回包 landedLayer 如实回报实际落层与是否默认层；未显式传 layerId/parentId 却落进默认图层且视图里还有其他图层时回 landed-in-default-layer 警告），传入不存在的图层 id 会被拒收，不会静默改派；建层后放组件推荐显式传 layerId（layer_add 建层即激活，不带 layerId 也会落进新层）；挂载至容器经 parentId（子件坐标换算为相对父件）。认证组件组（ccat_auth）整组声明了 backendRequirement，在 siteMode=static 站拒收（错误码 WC_SITE_MODE_COMPONENT_BLOCKED）：改判 dynamic（api_set 配 baseUrl）或换纯前端组件。form-container 不受限（收集/校验/GET 跳转纯前端），仅静态站的写提交在产物端降级为告警 |
 | `component_update` | 组件写 | frontend | write | — | — | 修改组件：config（经键闸门过滤）、transform（含 scale）、responsiveOverrides（断点 transform 覆盖，tablet/mobile）、breakpoint（本次 transform 写入的基准断点 desktop\|tablet\|mobile；省略 = 跟随编辑器当前断点，与 responsiveOverrides 不能同时给）、name、visible、locked 等。组件自身或任一祖先（所属图层 / 父组件）被锁定即拒绝写。parentId 本动作不受理：传入会被记名拒绝，不会静默忽略；父子关系变更经 component_reparent {id, parentId}（自动坐标换算），图层归属调整经 component_move_to_layer。 |
 | `component_remove` | 组件写 | frontend | write | — | ⚠️ 快照 + `confirm:true` + 审计 | 删除一个组件；锁定组件拒绝删除。 |
 | `canvas_get` | 画布/主题 | frontend | read | — | — | 布局前第一动作。读取画布完整契约：当前 canvasConfig + 全部字段语义 + canvas_set 的 JSON Schema + 四类背景设置配方 + 编辑区/预览/发布的宽高口径与已知冲突。 |
@@ -258,7 +258,7 @@
 | `scene_open` | 场景 | orchestrated | write | — | — | 打开一个场景到编辑器。 |
 | `asset_import` | 资源 | orchestrated | write | — | — | 把素材导入站点媒体库（图片/媒体等）。两种来源至少提供一种：paths = 本机绝对路径数组（≤50，来自目标项目目录的真实文件，不得虚构）；urls = 远程素材地址数组（http/https，公网地址，内网/环回/云元数据地址会被安全拦截）。siteId = 目标站点（缺省取当前场景的 metadata.boundSiteId，未绑定站点时报 WC_CANVAS_NO_SITE）。导入后返回 assetId + storage_path，应将组件的图片字段指向 storage_path。（注：kind / source 是旧契约中从未实现的键，当前动作不受理。） |
 | `action_invoke` | 运行期 | orchestrated | write | ✅ | — | 运行期直调组件动作（如 show/hide/play），由事件引擎按事件触发同一条动作链执行；不进入批处理，不产生场景写入副作用。 |
-| `layer_add` | 图层写 | frontend | write | — | — | 新增一个图层或分组。图层只管理组件的层级（z 序）/可见/锁定/分组，**不决定组件坐标**——坐标为画布绝对定位，坐标修改经 component_update.transform。按区块建层（导航层/内容层/页脚层），不应逐组件建层 |
+| `layer_add` | 图层写 | frontend | write | — | — | 新增一个图层或分组。图层只管理组件的层级（z 序）/可见/锁定/分组，**不决定组件坐标**——坐标为画布绝对定位，坐标修改经 component_update.transform。按区块建层（导航层/内容层/页脚层），不应逐组件建层。新建层会自动设为编辑器活动图层（与图层面板"新建即激活"同口径）：随后不带 layerId 的 component_add 也会落进这层，不会沉到默认图层 |
 | `layer_update` | 图层写 | frontend | write | — | — | 修改图层属性（名称/可见/锁定/不透明度/颜色/背景）。作用于**当前视图**的图层；这些属性影响其下所有组件的呈现，不改组件的 config 与坐标 |
 | `layer_move` | 图层写 | frontend | write | — | — | 调整图层顺序（order）。 |
 | `layer_remove` | 图层写 | frontend | write | ✅ | ⚠️ 快照 + `confirm:true` + 审计 | 删除图层（连带删除其下组件，破坏性动作，禁止批处理）。 |

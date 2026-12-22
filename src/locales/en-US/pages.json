@@ -2,7 +2,6 @@
   "WebsitesPage": {
     "t_1": "If not cleared, the Site will remain in Managed mode and continue using the original project root as the output directory: subsequent publishing will manage/clean its contents according to the manifest.\n              Only choose this if you are sure you want to hand full management of this directory over.",
     "t_2": "This is not a physical deletion: the source files in the bound directory and the published artifacts remain on disk. To get them back later,\n            re-import via \"New Website → Bind This Directory\".",
-    "t_3": "AI Editing",
     "t_4": "Global Configuration",
     "t_5": "My Websites",
     "t_6": "Centrally manage website creation, editing, publishing, and deployment — every website has its own project directory and publishing pipeline.",
@@ -216,27 +215,6 @@
     "step3Read": "3. Read ",
     "step3After": " to learn about the canvas_ops actions; the external AI then reads the reference project itself and builds the site into the website editor."
   },
-  "AiEditorPage": {
-    "s_1": "Untitled",
-    "s_2": "Untitled Page",
-    "s_3": "Untitled Page",
-    "msg_4": "Scene Updated",
-    "msg_5": "Failed to Parse Scene Update",
-    "t_6": "AI Edit: {{p0}}",
-    "msg_7": "Saved Successfully",
-    "msg_8": "Save Failed",
-    "t_9": "Bound Site",
-    "s_10": "No Site Bound",
-    "s_11": "Save Scene",
-    "s_12": "Refresh Preview",
-    "s_13": "Describe the changes you want and the AI will adjust the scene automatically…",
-    "s_14": "AI is analyzing the scene structure…",
-    "s_15": "AI Editing Assistant",
-    "s_16": "Describe the changes you want…",
-    "t_17": "AI Editor — {{p0}}",
-    "t_18": "Save",
-    "t_19": "No AI Agent configured yet. Please create an Agent in AI Settings first."
-  },
   "SiteContentDialog": {
     "s_1": "Bound to the Selected Website",
     "t_2": "Failed to bind scene: {{p0}}",
@@ -388,5 +366,16 @@
   "useCopilotContext": {
     "s_1": "The terminal session does not exist. Please reopen it from the Ops Center.",
     "s_2": "The SSH session has been disconnected. Please reopen it from the Ops Center to establish a new connection."
+  },
+  "GlobalConfigWindowPage": {
+    "t_1": "Global Config",
+    "s_2": "Untitled Site",
+    "s_3": "Save",
+    "s_4": "Saved",
+    "s_5": "Save Failed",
+    "s_6": "Unsaved changes",
+    "s_8": "Failed to load scene",
+    "s_9": "Scene not found or deleted",
+    "s_10": "Switched site: unsaved changes to the previous one were discarded (save before switching to keep them)"
   }
 }

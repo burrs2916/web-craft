@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML, toJsString } from "../../layout";
 import { STATIC_SITE_AUTH_DEGRADE_TEXT } from "../../../editor/data/backendRequirement";
@@ -24,7 +25,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
   // ─── 站点性质闸门（siteMode=static）：认证组件整组停用，与 login-form/guard 同口径 ───
   const staticSite = ctx.scene.apiConfig?.siteMode === "static";
-  const text = String(c.text ?? "使用第三方登录");
+  const text = String(c.text ?? i18n.t("codegen:auth.s_29"));
   const authUrl = String(c.authUrl ?? "");
   const clientId = String(c.clientId ?? "");
   const clientSecret = String(c.clientSecret ?? "");
@@ -82,7 +83,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
 
   // 静态站：按钮禁用 + 说明条，不产出 OAuth 脚本（授权码流程依赖后端端点）
   if (staticSite) {
-    return `<button id="${btnId}" disabled title="此组件需要后端 API，当前站点为静态站" style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>` +
+    return `<button id="${btnId}" disabled title="${i18n.t("codegen:auth.staticApiTitle")}" style="${btnStyle.join("; ")}">${escapeHTML(text)}</button>` +
       `<div style="color:#f44336;background:rgba(244,67,54,0.08);border-radius:4px;padding:8px 12px;font-size:${Math.max(fontSize - 3, 10)}px;text-align:center;margin-top:4px">${STATIC_SITE_AUTH_DEGRADE_TEXT}</div>`;
   }
 
@@ -253,7 +254,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     if (isLoading) {
       btn.disabled = true;
       btn.style.opacity = "0.6";
-      btn.textContent = "加载中...";
+      btn.textContent = "${i18n.t("codegen:auth.loading")}";
     } else {
       btn.disabled = false;
       btn.style.opacity = "";
@@ -281,7 +282,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     try {
       // OAuth Provider 返回了错误
       if (errorParam) {
-        throw new Error("OAuth Provider 错误: " + errorParam);
+        throw new Error("${i18n.t("codegen:auth.oauthProviderError")}: " + errorParam);
       }
 
       // P0-3: 校验 state 防 CSRF
@@ -293,14 +294,14 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
         return;
       }
       if (savedState !== state) {
-        throw new Error("State 校验失败，可能存在 CSRF 攻击");
+        throw new Error("${i18n.t("codegen:auth.stateCsrfError")}");
       }
       // 清除已使用的 state
       try { sessionStorage.removeItem("__webcraft_oauth_state"); } catch(e) {}
 
       // P0-1: 用 code 换 token
       if (!tokenEndpoint) {
-        throw new Error("未配置 Token 端点，无法完成授权码交换");
+        throw new Error("${i18n.t("codegen:auth.tokenEndpointMissing")}");
       }
 
       var tokenBody = {
@@ -313,7 +314,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
       if (usePKCE) {
         var verifier = "";
         try { verifier = sessionStorage.getItem("__webcraft_pkce_verifier") || ""; } catch(e) {}
-        if (!verifier) throw new Error("PKCE verifier 丢失，无法完成 token 交换");
+        if (!verifier) throw new Error("${i18n.t("codegen:auth.pkceVerifierMissing")}");
         tokenBody.code_verifier = verifier;
         try { sessionStorage.removeItem("__webcraft_pkce_verifier"); } catch(e) {}
       } else if (clientSecret) {
@@ -330,7 +331,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
       }).then(function(tokenRes) {
         if (!tokenRes.ok) {
           return tokenRes.text().then(function(errText) {
-            throw new Error("Token 端点返回 " + tokenRes.status + ": " + errText);
+            throw new Error("${i18n.t("codegen:auth.tokenEndpointReturned")} " + tokenRes.status + ": " + errText);
           });
         }
         return tokenRes.json();
@@ -341,7 +342,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
         var expiresAt = tokenInfo.expiresAt;
 
         if (!accessToken) {
-          throw new Error("Token 端点未返回 access_token");
+          throw new Error("${i18n.t("codegen:auth.noAccessToken")}");
         }
 
         // P0-1: 获取用户信息（如果配置了 userInfoEndpoint）
@@ -413,7 +414,7 @@ export const oauthButtonCodegen: ComponentCodegenFn = (component, ctx) => {
     btn.addEventListener("click", function() {
       hideError();
       if (!authUrl || !clientId) {
-        showError("请配置授权 URL 和 Client ID");
+        showError(i18n.t("codegen:auth.s_30"));
         return;
       }
 

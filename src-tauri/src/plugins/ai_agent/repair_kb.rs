@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 pub struct RepairExperience {
     /// 经验 ID
     pub id: String,
-    /// 服务名称（如 "Nginx", "PostgreSQL", "Redis"）
+    /// 服务名称（如 "Nginx", "Certbot"）
     pub service: String,
     /// 问题类型（如 "install_failed", "service_not_starting", "config_error", "port_conflict"）
     pub problem_type: String,

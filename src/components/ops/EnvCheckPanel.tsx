@@ -9,8 +9,6 @@ import {
   ArrowClockwise,
   Monitor,
   Globe,
-  Database,
-  Gauge,
   Network,
   ShieldCheck,
   House,
@@ -36,8 +34,6 @@ const STATUS_ICONS: Record<EnvCheckStatus, typeof CheckCircle> = {
 const GROUP_ICONS: Record<string, typeof Monitor> = {
   system: Monitor,
   web: Globe,
-  database: Database,
-  cache: Gauge,
   ports: Network,
   ssl: ShieldCheck,
   site: House,
@@ -46,8 +42,6 @@ const GROUP_ICONS: Record<string, typeof Monitor> = {
 const GROUP_COLORS: Record<string, { bg: string; fg: string }> = {
   system:   { bg: '#E3F2FD', fg: '#1565C0' },
   web:      { bg: '#E8F5E9', fg: '#2E7D32' },
-  database: { bg: '#FFF3E0', fg: '#E65100' },
-  cache:    { bg: '#F3E5F5', fg: '#7B1FA2' },
   ports:    { bg: '#E0F7FA', fg: '#00838F' },
   ssl:      { bg: '#E8EAF6', fg: '#3949AB' },
   site:     { bg: '#FCE4EC', fg: '#C2185B' },

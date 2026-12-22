@@ -4,77 +4,7 @@ use super::*;
 
 pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
     vec![
-        // 1. 每日 PostgreSQL 备份
-        AutomationTask {
-            id: "builtin-task-pg-backup".into(),
-            name: "每日 PostgreSQL 备份".into(),
-            description: "每天凌晨自动备份 PostgreSQL 数据库到备份目录，保留最近 7 天。".into(),
-            connection_ids: vec![],
-            steps: vec![
-                TaskStep {
-                    id: "step-1".into(),
-                    name: "创建备份目录".into(),
-                    step_type: StepType::RemoteExec,
-                    condition: None,
-                    continue_on_fail: false,
-                    retry: Some(RetryConfig { max_attempts: 2, backoff_secs: 5 }),
-                    timeout_secs: Some(30),
-                    command: Some("mkdir -p /opt/webcraft/backup/postgres".into()),
-                    local_path: None,
-                    remote_path: None,
-                    direction: None,
-                    seconds: None,
-                    expect_stdout: None,
-                    expect_stderr: None,
-                    expect_exit_code: Some(0),
-                    site_id: None,
-                    http_url: None,
-                    http_method: None,
-                    http_body: None,
-                    http_headers: None,
-                    expect_status_code: None,
-                    ..Default::default()
-                },
-                TaskStep {
-                    id: "step-2".into(),
-                    name: "执行数据库备份".into(),
-                    step_type: StepType::RemoteExec,
-                    condition: None,
-                    continue_on_fail: false,
-                    retry: Some(RetryConfig { max_attempts: 2, backoff_secs: 10 }),
-                    timeout_secs: Some(600),
-                    command: Some("su - postgres -c \"pg_dump -U postgres -F c -f /opt/webcraft/backup/postgres/backup_$(date +%Y%m%d_%H%M%S).dump postgres\" && find /opt/webcraft/backup/postgres -name 'backup_*.dump' -mtime +7 -delete".into()),
-                    local_path: None,
-                    remote_path: None,
-                    direction: None,
-                    seconds: None,
-                    expect_stdout: None,
-                    expect_stderr: None,
-                    expect_exit_code: Some(0),
-                    site_id: None,
-                    http_url: None,
-                    http_method: None,
-                    http_body: None,
-                    http_headers: None,
-                    expect_status_code: None,
-                    ..Default::default()
-                },
-            ],
-            retry: None,
-            notify: true,
-            run_on_startup: false,
-            enabled: false,
-            last_run_at: None,
-            created_at: now,
-            updated_at: now,
-            schedule_kind: "daily".into(),
-            schedule_interval_secs: 0,
-            schedule_at_minute: 180, // 凌晨 3:00
-            reverse_job_id: String::new(),
-            next_run_at: None,
-            last_run_status: None,
-        },
-        // 2. 服务器资源巡检
+        // 1. 服务器资源巡检
         AutomationTask {
             id: "builtin-task-server-check".into(),
             name: "服务器资源巡检".into(),
@@ -168,7 +98,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 3. Nginx 平滑重启
+        // 2. Nginx 平滑重启
         AutomationTask {
             id: "builtin-task-nginx-reload".into(),
             name: "Nginx 平滑重启".into(),
@@ -238,7 +168,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 4. 网站健康检查
+        // 3. 网站健康检查
         AutomationTask {
             id: "builtin-task-site-health".into(),
             name: "网站健康检查".into(),
@@ -332,7 +262,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 5. 日志清理
+        // 4. 日志清理
         AutomationTask {
             id: "builtin-task-log-cleanup".into(),
             name: "日志清理".into(),
@@ -402,7 +332,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 6. 部署前环境检查
+        // 5. 部署前环境检查
         AutomationTask {
             id: "builtin-task-pre-deploy-check".into(),
             name: "部署前环境检查".into(),
@@ -496,7 +426,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 7. 反推作业一条龙推进（M10-3b，诉求 4 的产品面）
+        // 6. 反推作业一条龙推进（M10-3b，诉求 4 的产品面）
         //    两个 agent_task 串成"推进到待落库 → 复审低置信块"的一条龙；
         //    用户在任务编辑器里：① 选 AI 助手 ② 用下拉绑定反推作业（reverse_job_id）。
         //    绑定后每次 run 由 runner 机制性注入 LEDGER 对账前言与 ledger.* 变量
@@ -544,7 +474,7 @@ pub(super) fn builtin_tasks(now: i64) -> Vec<AutomationTask> {
             next_run_at: None,
             last_run_status: None,
         },
-        // 8. 反推站点回归守护（M12，诉求 4 在"落库之后"的延续）
+        // 7. 反推站点回归守护（M12，诉求 4 在"落库之后"的延续）
         //    上一个任务 = 反推落库（基线作业）；下一个任务 = 定期回答"源站变了没有"。
         //    两步：①按基线 source.json 的同一来源做带日期的回归采集（不重采基线、不造 URL）
         //    ②regression_check 与基线做确定性 IR diff，按 severity 给处置建议。

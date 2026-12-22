@@ -1,3 +1,4 @@
+import i18n from "../../../core/i18n";
 import type { ComponentCodegenFn } from "../../types";
 import { escapeHTML } from "../../layout";
 import { generateChildHTML } from "../../engine";
@@ -20,8 +21,8 @@ import { generateChildHTML } from "../../engine";
  */
 export const authGuardCodegen: ComponentCodegenFn = (component, ctx) => {
   const c = component.config;
-  const fallbackText = String(c.fallbackText ?? "请先登录后查看内容");
-  const fallbackButtonText = String(c.fallbackButtonText ?? "去登录");
+  const fallbackText = String(c.fallbackText ?? i18n.t("codegen:auth.s_5"));
+  const fallbackButtonText = String(c.fallbackButtonText ?? i18n.t("codegen:auth.s_6"));
   const loginRedirectUrl = String(c.loginRedirectUrl ?? "/login");
   // Editor renderer uses the same "explicit false only" rule; missing/null follow default.
   const showLoginButton = c.showLoginButton !== false;

@@ -157,7 +157,8 @@
     "message_8": "Unknown error",
     "message_9": "Unknown error",
     "s_10": "[DataSource] Unregistered adapter type:",
-    "message_11": "Unknown error"
+    "message_11": "Unknown error",
+    "sql_offline": "SQL database datasource channel is offline; use API or MQTT data sources instead"
   },
   "store": {
     "operation_1": "Operation Logs",
