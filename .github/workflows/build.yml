@@ -215,7 +215,8 @@ jobs:
           prerelease: false
           args: --target ${{ matrix.target }}
 
-      # ---- Locate the main binary (Tauri v2 renames it to productName) ----
+      # ---- Locate & normalize the main binary ----
+      # ⚠️ Tauri v2 不会把二进制改名成 productName，真实产物是 Cargo bin 名（web-craft.exe）。
       # ⚠️ Windows 下 tauri-action 把 target 放在仓库根（无 src-tauri 前缀），实测日志为准。
       - name: Resolve main exe path
         if: runner.os == 'Windows'
@@ -251,9 +252,16 @@ jobs:
       - name: Build MSIX package
         continue-on-error: true
         if: runner.os == 'Windows'
-        # 锁 0.2.0：0.3.0（2026-12-15 发布）把主可执行文件找成了不存在的 deploy_cli.exe，
-        # MSIX 静默失败（continue-on-error 掩盖）；0.2.0 是稳定了三个月的版本。
-        # ⚠️ 不要改回 @latest —— 第三方工具未锁版本 = 上游一发布 CI 就随机变红。
+        # 根因（不是工具版本）：tauri-windows-bundle 解析主 exe 的优先级为
+        #   bundle.config.json:executableName → tauri.conf.json:mainBinaryName
+        #   → Cargo.toml 第一个 [[bin]]（本项目是 deploy_cli，故一直找 deploy_cli.exe）。
+        # 两处显式修正：
+        #   1) bundle.config.json 写死 executableName=WebCraft.exe（Resolve 步骤已归一化）；
+        #   2) 工具默认在 src-tauri/target 找 exe，但 tauri-action 产物在仓库根 target，
+        #      用 CARGO_TARGET_DIR 指过去，否则目录也不对。
+        # 版本仍锁 0.2.0 防止上游发版导致 CI 随机变红；不要改回 @latest。
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
         run: npx @choochmeque/tauri-windows-bundle@0.2.0 build --runner pnpm 2>&1
 
       - name: List MSIX output
