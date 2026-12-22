@@ -12,6 +12,11 @@ on:
 env:
   CARGO_TERM_COLOR: always
   PNPM_VERSION: '10'
+  # tsc 在仓库体量下贴着 Node 默认 2GB 堆上限，runner 内存波动会偶发 OOM。
+  # 必须放 workflow 顶层：build matrix 的 tauri-action 会跑 beforeBuildCommand
+  # `pnpm build`（tsc && vite build），只给独立 typecheck job 加是覆盖不到的
+  # （2026-12-22 macOS arm64 实测 OOM）。4GB 是上限而非预分配，对 pnpm/vite 无害。
+  NODE_OPTIONS: --max-old-space-size=4096
 
 jobs:
   # ============================================================
@@ -37,10 +42,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run tsc type-check
-        # 仓库体量增长后 tsc 贴着 Node 默认 2GB 堆上限，runner 内存波动会偶发 OOM
-        # （2026-12-22 CI 实测：同代码先过后来 OOM）。显式放宽到 4GB，ubuntu runner 7GB 富余。
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm exec tsc
 
   # ============================================================
