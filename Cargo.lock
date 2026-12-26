@@ -7690,7 +7690,7 @@ dependencies = [
 
 [[package]]
 name = "web-craft"
-version = "0.6.2"
+version = "1.0.0"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",

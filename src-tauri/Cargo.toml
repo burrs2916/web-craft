@@ -1,6 +1,6 @@
 [package]
 name = "web-craft"
-version = "0.6.2"
+version = "1.0.0"
 description = "WebCraft - Personal Website CMS"
 authors = ["WebCraft Team"]
 edition = "2021"
