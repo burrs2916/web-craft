@@ -14,6 +14,7 @@
  * 底层反推管线、Agent API、跨窗执行端应答器全部保留，与本窗口的 UI 剥离开。
  */
 import i18n from "../../core/i18n";
+import { useFeatureGate, LockedScreen, LicensePending } from "../../features/licensing";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -58,6 +59,7 @@ interface StudioContext {
 const str = (v: string | null): string | undefined => (v && v.trim() ? v.trim() : undefined);
 
 export function ReverseStudioPage() {
+  const featureGate = useFeatureGate('agent_api');
   const [searchParams] = useSearchParams();
   // 恢复优先级：本次 URL query > 该站点上次记忆 > 最后一次记忆。
   const [ctx, setCtx] = useState<StudioContext>(() => {
@@ -179,6 +181,14 @@ export function ReverseStudioPage() {
       setProbing(false);
     }
   }, []);
+
+  // 授权状态未确认 → "确认中"；确认已过期 → 锁定页。
+  if (featureGate.access === "unknown") {
+    return <LicensePending />;
+  }
+  if (featureGate.access === "denied") {
+    return <LockedScreen feature="agent_api" />;
+  }
 
   const contractDir = outputDir.trim() ? `${outputDir.trim().replace(/\/+$/, "")}/agent-api` : "";
 

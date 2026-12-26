@@ -22,6 +22,7 @@ import {
 } from '../../../core/services/cms.service';
 import { opsRunScript } from '../../../core/services/ops.service';
 import { openSftpWindow } from '../../../core/services/window.service';
+import { requireProFeature } from '../../../features/licensing';
 import type { SshConnectionInfo } from '../../../proto';
 import type { EnvCheckResult } from '../../../proto/env-check';
 import type { ServiceAction } from './ActionConfirmDialog';
@@ -621,6 +622,7 @@ export function useDeployPanel({ connectionId, connections = [], onGoToEnvCheck,
   // 打开站点绑定服务器的 SFTP 文件管理窗口
   const handleOpenSftp = useCallback(
     async (site: Site | null) => {
+      if (!requireProFeature('sftp')) return;
       const target = site ?? siteMap[deploySiteId];
       if (!target?.connection_id) return;
       const conn = connections.find((c) => c.id === target.connection_id);

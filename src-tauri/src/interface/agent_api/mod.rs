@@ -43,6 +43,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
+use crate::app::licensing::LicensingService;
 use crate::infra::storage::database::Database;
 
 // 共享内核住在 crate::canvas_ops，不挂在 ai_agent 插件下：
@@ -609,6 +610,7 @@ async fn bind_and_serve(
     port: u16,
     auth: AuthConfig,
     extra_hosts: Vec<String>,
+    licensing: Arc<LicensingService>,
 ) -> std::io::Result<()> {
     // 先绑定再构造 state：Host / Origin 校验要用**实际**监听端口
     // （端口被占用时会 +1…+10 递增；用配置端口校验会将合法请求全部误判）。
@@ -652,17 +654,27 @@ async fn bind_and_serve(
     let router = Router::new()
         .route(
             "/canvas-ops",
-            post(canvas_ops_handler).route_layer(axum::middleware::from_fn_with_state(
-                state.policy.clone(),
-                guard::source_guard_middleware,
-            )),
+            post(canvas_ops_handler)
+                .route_layer(axum::middleware::from_fn_with_state(
+                    licensing.clone(),
+                    guard::pro_guard_middleware,
+                ))
+                .route_layer(axum::middleware::from_fn_with_state(
+                    state.policy.clone(),
+                    guard::source_guard_middleware,
+                )),
         )
         .route(
             "/mcp",
-            post(mcp_handler).route_layer(axum::middleware::from_fn_with_state(
-                state.policy.clone(),
-                guard::source_guard_middleware,
-            )),
+            post(mcp_handler)
+                .route_layer(axum::middleware::from_fn_with_state(
+                    licensing.clone(),
+                    guard::pro_guard_middleware,
+                ))
+                .route_layer(axum::middleware::from_fn_with_state(
+                    state.policy.clone(),
+                    guard::source_guard_middleware,
+                )),
         )
         .route("/health", get(health_handler))
         .route("/openapi.json", get(openapi_handler))
@@ -687,9 +699,10 @@ pub fn start_agent_api(
     port: u16,
     auth: AuthConfig,
     extra_hosts: Vec<String>,
+    licensing: Arc<LicensingService>,
 ) -> tauri::async_runtime::JoinHandle<()> {
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = bind_and_serve(app, pending, port, auth, extra_hosts).await {
+        if let Err(e) = bind_and_serve(app, pending, port, auth, extra_hosts, licensing).await {
             tracing::warn!("[agent_api] 启动失败（不影响主程序）：{e}");
         }
     })

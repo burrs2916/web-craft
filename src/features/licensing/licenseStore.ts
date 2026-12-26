@@ -6,17 +6,41 @@ import { localizeBackendError } from '../../core/backendError';
 /// All Pro features gated by the license system. Keep in sync with
 /// `ProFeature` in `proto/licensing.ts`.
 ///
-/// 商业模式：试用期 14 天内全部开放，试用结束后需 $9.99 一次性买断解锁。
+/// Business model: all features are unlocked during the 14-day trial and locked
+/// afterwards unless the user purchases the one-time Pro license.
 export const PRO_FEATURES: ProFeature[] = [
-  'sftp',
   'ai_copilot',
+  'sftp',
+  'agent_api',
 ];
 
-/// Human-readable labels for each Pro feature, used in the upgrade dialog.
+/// i18n keys under `license.features` in common.json, resolved via `t()`.
 export const PRO_FEATURE_LABELS: Record<ProFeature, string> = {
-  sftp: 'SFTP file transfer',
-  ai_copilot: 'AI Copilot & Agent chat',
+  ai_copilot: 'license.features.ai_copilot',
+  sftp: 'license.features.sftp',
+  agent_api: 'license.features.agent_api',
 };
+
+/// i18n keys for the per-feature description shown on the locked screen.
+///
+/// **用静态表而不是模板串**（`license.features.${feature}Description`）：
+/// 动态拼出来的 key 无法被 i18n 工具静态发现，改词表时会被漏掉，
+/// 最后变成界面上一串原始 key。
+export const PRO_FEATURE_DESCRIPTION_KEYS: Record<ProFeature, string> = {
+  ai_copilot: 'license.features.ai_copilotDescription',
+  sftp: 'license.features.sftpDescription',
+  agent_api: 'license.features.agent_apiDescription',
+};
+
+/// 授权判定结果。
+///
+/// **为什么不是布尔**：`false` 有两种完全不同的含义——"确认已过期，必须付费"
+/// 和"还不知道"。把两者混为一谈会造成两类严重事故：
+/// - 试用用户启动瞬间（授权状态还没从后端拉回来）被弹「升级到 Pro」付费窗；
+/// - 同理被渲染成「试用已结束」的锁定页。
+/// 二者都必须**不放行**（fail-closed），但**表达**必须区分：前者弹付费 CTA，
+/// 后者只显示"正在确认授权状态"并自动恢复。
+export type ProAccess = 'granted' | 'denied' | 'unknown';
 
 interface LicenseState {
   status: LicenseStatus | null;
@@ -36,18 +60,16 @@ interface LicenseState {
   clearError: () => void;
   /// Convenience selector: is the user allowed to use a Pro feature?
   canUse: (feature: ProFeature) => boolean;
+  /// Three-state authorization verdict. `unknown` means the license has not
+  /// been confirmed yet (first load, or the backend query failed) — it must
+  /// never be treated as "expired".
+  access: (feature: ProFeature) => ProAccess;
 }
 
 /// Module-level in-flight marker for refresh(). 防止快速切换窗口时
 /// 多个并发 refresh 请求产生竞态（后到的旧响应覆盖新响应）。
 /// 放在模块作用域而非 store state，避免触发不必要的重渲染。
 let refreshInFlight: Promise<void> | null = null;
-
-/// 记录是否已经至少尝试过一次加载 status。
-/// canUse 在 status === null 时乐观放行以避免启动闪烁，
-/// 但若后端持续故障，我们需要在尝试加载后回退到保守拒绝，
-/// 防止 Pro 功能永久免费开放。
-let refreshAttempted = false;
 
 /// purchase 进行中标记。防止 Store 弹窗关闭后窗口聚焦触发 refresh，
 /// 用旧状态覆盖刚写入的 Pro 状态。
@@ -78,9 +100,6 @@ export const useLicenseStore = create<LicenseState>((set, get) => ({
         const message = err instanceof Error ? err.message : localizeBackendError(err);
         console.warn('[license] refresh failed:', message);
         set({ loading: false });
-      } finally {
-        // 标记已尝试加载，后续 canUse 不再乐观放行。
-        refreshAttempted = true;
       }
     };
     refreshInFlight = run().finally(() => {
@@ -132,26 +151,25 @@ export const useLicenseStore = create<LicenseState>((set, get) => ({
     set({ error: null });
   },
 
-  canUse: (feature: ProFeature) => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  access: (feature: ProFeature) => {
+    // 当前所有 Pro 功能共享同一档位（试用期内全开，到期后需一次性买断），
+    // 因此这里不按 feature 分流；保留参数是为了将来按功能细分时无需改签名。
     void feature;
     const status = get().status;
-    // 启动初期 status 还在加载（异步从后端拉取）。这段时间内（通常 < 200ms）
-    // 我们 **乐观放行** —— 否则刚启动应用的 trial / pro 用户会看到 LockedScreen
-    // 闪烁一下再变正常，体验非常糟糕。
-    // 真正的拦截发生在 status 加载完成后，由 React 自动重渲染收紧权限。
     if (!status) {
-      // 若已经尝试过加载但仍无 status（后端持续故障），回退到保守拒绝，
-      // 防止 Pro 功能永久免费开放。首次加载期间（refreshAttempted=false）仍乐观放行。
-      return !refreshAttempted;
+      // 授权状态还没确认（首启拉取中，或后端查询失败）。
+      // 生产环境一律 fail-closed：不放行，但**不**当成已过期——
+      // 由调用方按 'unknown' 展示"正在确认授权状态"。
+      // 开发环境后端可能根本不存在（纯前端调试），保持乐观放行。
+      return import.meta.env.DEV ? 'granted' : 'unknown';
     }
-    // Pro users can use everything.
-    if (status.isPro) return true;
-    // During the trial, all Pro features are unlocked.
-    if (status.isTrial) return true;
-    // Free / expired users: nothing is unlocked.
-    // Note: feature-specific limits (e.g. 3 SSH connections) are enforced
-    // at the call site, not here.
-    return false;
+    // Pro 用户 / 试用期用户：全部开放。
+    if (status.isPro || status.isTrial) return 'granted';
+    // 确认已过期且未购买：拒绝。
+    return 'denied';
+  },
+
+  canUse: (feature: ProFeature) => {
+    return get().access(feature) === 'granted';
   },
 }));

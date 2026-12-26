@@ -13,6 +13,7 @@ import FullscreenRoundedIcon from "@mui/icons-material/FullscreenRounded";
 import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import PsychologyRoundedIcon from "@mui/icons-material/PsychologyRounded";
 import { openReverseStudioWindow } from "../../core/services/window.service";
+import { requireProFeature } from "../../features/licensing";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 import CircleIcon from "@mui/icons-material/Circle";
@@ -181,7 +182,7 @@ export default function AppNavbar(props: AppNavbarProps) {
         <Box sx={{ display: { xs: "none", md: "flex" }, gap: 1 }}>
           {/* 目录绑定独立入口：无参打开自动恢复上次登记的参考项目 / 输出目录。 */}
           <Tooltip title={i18n.t("components:AppNavbar.s_12")}>
-            <IconButton color="inherit" onClick={() => { void openReverseStudioWindow(); }}>
+            <IconButton color="inherit" onClick={() => { if (requireProFeature('agent_api')) void openReverseStudioWindow(); }}>
               <PsychologyRoundedIcon />
             </IconButton>
           </Tooltip>

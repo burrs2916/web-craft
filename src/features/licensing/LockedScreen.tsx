@@ -3,8 +3,9 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import { LockIcon, SparkleIcon } from '@phosphor-icons/react';
+import { useTranslation } from 'react-i18next';
 import type { ProFeature } from '../../proto/licensing';
-import { PRO_FEATURE_LABELS } from './licenseStore';
+import { PRO_FEATURE_LABELS, PRO_FEATURE_DESCRIPTION_KEYS, useLicenseStore } from './licenseStore';
 import { useUpgradeDialogStore } from './upgradeDialogStore';
 
 interface LockedScreenProps {
@@ -13,19 +14,17 @@ interface LockedScreenProps {
   message?: string;
 }
 
-/// 针对每个 Pro 功能的具体说明文案
-const FEATURE_DESCRIPTIONS: Record<ProFeature, string> = {
-  ai_copilot:
-    'Multi-agent AI conversations with streaming tool calls. Bring your own model API key.',
-  sftp:
-    'Encrypted SFTP file transfer reusing your active SSH session. Upload and download files to any server without extra tooling.',
-};
-
 /// Full-page placeholder shown when a Pro feature is locked. Renders a
-/// lock icon, the feature name, and an "Upgrade to Pro" button that opens
+/// lock icon, the localized feature name, and an upgrade button that opens
 /// the upgrade dialog.
+///
+/// **必须只用于"确认已过期"**。授权状态尚未确认（unknown）时要用
+/// `LicensePending`，否则试用用户会看到假的"试用已结束"页面。
 export function LockedScreen({ feature, message }: LockedScreenProps) {
+  const { t } = useTranslation();
   const openDialog = useUpgradeDialogStore((s) => s.openDialog);
+  const refresh = useLicenseStore((s) => s.refresh);
+  const loading = useLicenseStore((s) => s.loading);
 
   return (
     <Box
@@ -54,10 +53,10 @@ export function LockedScreen({ feature, message }: LockedScreenProps) {
           <LockIcon size={28} weight="duotone" color="#60A5FA" />
         </Box>
         <Typography variant="h6" sx={{ fontWeight: 700 }}>
-          {PRO_FEATURE_LABELS[feature]}
+          {t(PRO_FEATURE_LABELS[feature])}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {message ?? FEATURE_DESCRIPTIONS[feature]}
+          {message ?? t(PRO_FEATURE_DESCRIPTION_KEYS[feature])}
         </Typography>
         <Button
           variant="contained"
@@ -74,7 +73,19 @@ export function LockedScreen({ feature, message }: LockedScreenProps) {
             },
           }}
         >
-          Upgrade to Pro
+          {t('license.upgrade.ctaLocked', { defaultValue: 'Upgrade to Pro' })}
+        </Button>
+        {/* 重新检测：状态可能因为 Store 同步竞态或刚完成的购买而已经改变，
+            给用户一条自救路径，不必去切窗口触发隐式刷新。 */}
+        <Button
+          variant="text"
+          size="small"
+          disabled={loading}
+          onClick={() => {
+            void refresh();
+          }}
+        >
+          {t('license.locked.recheck', { defaultValue: 'Re-check license status' })}
         </Button>
       </Stack>
     </Box>

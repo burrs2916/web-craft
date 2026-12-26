@@ -6,7 +6,7 @@ import { listen } from '@tauri-apps/api/event';
 import { useTheme } from '@mui/material/styles';
 import { useAgentStore } from '../../features/agent/store/agentStore';
 import { ChatMessagesArea, ChatInputArea, type FileAttachment } from '../../components/chat/ChatComponents';
-import { useFeatureGate, LockedScreen } from '../../features/licensing';
+import { useFeatureGate, LockedScreen, LicensePending } from '../../features/licensing';
 import { getTerminalCopilotAgentId, setTerminalCopilotAgentId } from './types';
 import { ConversationSidebar } from './ConversationSidebar';
 import { OllamaStatusAlerts } from './OllamaStatusAlerts';
@@ -246,8 +246,11 @@ export function AiCopilotPage() {
     return <NoAgentBoundView t={t} missing={boundAgentMissing} />;
   }
 
-  // 未付费用户显示锁定页
-  if (!featureGate.canUse) {
+  // 三态判定：授权状态未确认 → "确认中"；确认已过期 → 锁定页。
+  if (featureGate.access === 'unknown') {
+    return <LicensePending />;
+  }
+  if (featureGate.access === 'denied') {
     return <LockedScreen feature="ai_copilot" />;
   }
 

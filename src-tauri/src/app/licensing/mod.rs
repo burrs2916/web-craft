@@ -11,6 +11,7 @@
 //! in development and on macOS/Linux.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
@@ -25,8 +26,52 @@ pub mod windows_store;
 #[cfg(target_os = "windows")]
 pub const TRIAL_DAYS: i64 = 14;
 
-/// Product ID for the lifetime Pro add-on registered in Partner Center.
-pub const PRO_LIFETIME_PRODUCT_ID: &str = "9NZ4NSFLW6RW";
+/// Product ID of the WebCraft Pro lifetime add-on (Durable) registered in
+/// Partner Center. Created under the same publisher as the app itself
+/// (BURRS / CN=6BF20FE5-8F53-448E-9DD3-67F8E30B4B9E); the ID is fixed once
+/// the add-on is created, so keep it in sync with Partner Center.
+pub const PRO_LIFETIME_PRODUCT_ID: &str = "webcraft-pro-lifetime";
+
+/// Store 返回的 add-on entitlement 列表中，是否包含指定的 Pro 加载项。
+///
+/// **精确匹配，绝不用"任意 active add-on 即 Pro"的宽松判定**：
+/// 那种写法在"只卖一个 add-on"时看不出问题，一旦上架第二个加载项（例如
+/// 订阅版、或未来的增值包），购买 A 的用户会被判定成拥有 Pro —— 付费墙
+/// 就从内部漏了。这里宁可"认不出"（走下面的宽松回退并打警告），也不能
+/// "认错人"。
+///
+/// Windows Store 的 `AddOnLicenses` 的 key 形态在不同产品上可能是
+/// InAppOfferToken / SkuStoreId / ProductId，因此精确匹配失败时还有一层
+/// 受限的宽松回退（见 `ambiguous_entitlement_grants_pro`）。
+pub fn entitlement_grants_pro(product_ids: &[String], target_id: &str) -> bool {
+    product_ids.iter().any(|id| id == target_id)
+}
+
+/// 精确匹配失败时的宽松回退。
+///
+/// 只有在**用户总共只拥有这一个 add-on** 时才放宽（此时它只可能是 Pro）。
+/// 一旦用户拥有 2 个以上 add-on（例如以后上架了订阅版），无法区分时一律
+/// 拒绝 —— 宁可让用户手动点一次"恢复购买"，也不能把买 A 的人解锁成 Pro。
+pub fn ambiguous_entitlement_grants_pro(
+    observed_ids: &[String],
+    target_id: &str,
+    total_addon_count: usize,
+) -> bool {
+    if observed_ids.is_empty() {
+        return false;
+    }
+    if total_addon_count == 1 {
+        // 只有一个 add-on 且无法精确识别 → 它只可能是 Pro。
+        return true;
+    }
+    tracing::warn!(
+        "[licensing] Store returned {} add-on entitlements but none matched {}; \
+        refusing to grant Pro because the user may own a different add-on",
+        total_addon_count,
+        target_id
+    );
+    false
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +127,16 @@ pub struct LicenseStatus {
 pub struct LicensingService {
     state: Arc<RwLock<LicenseState>>,
     state_path: PathBuf,
+    /// 无锁快照：`true` 表示当前可使用 Pro 功能（已购买 或 试用期内）。
+    ///
+    /// **为什么不用读锁直接算**：`is_premium_access()` 是同步函数，被 Agent API
+    /// 的 axum 中间件在任意工作线程调用。原先用 `try_read()` 拿状态，一旦有
+    /// 写者在途（购买后写盘、启动时 Store 同步、试用延长），tokio 的 RwLock
+    /// 会让 `try_read` **直接失败**，于是已付费用户会被误判成无权限并收到
+    /// 402 Payment Required —— 这是"钱都付了却报未授权"的致命体验事故。
+    /// 用原子快照后，读路径永不失败、永不阻塞，代价只是一次状态写入时的
+    /// 单次原子更新。
+    premium: AtomicBool,
 }
 
 impl LicensingService {
@@ -123,9 +178,21 @@ impl LicensingService {
         }
 
         LicensingService {
+            premium: AtomicBool::new(Self::is_premium_status(&Self::compute_status(&state))),
             state: Arc::new(RwLock::new(state)),
             state_path,
         }
+    }
+
+    /// 是否为"可用 Pro"的档位：已购买，或仍在试用期内。
+    fn is_premium_status(status: &LicenseStatus) -> bool {
+        status.is_pro || status.is_trial
+    }
+
+    /// 刷新无锁快照。必须在任何改变授权状态之后调用。
+    fn publish_premium(&self, status: &LicenseStatus) {
+        self.premium
+            .store(Self::is_premium_status(status), Ordering::Relaxed);
     }
 
     /// 启动后异步与 Microsoft Store 同步 entitlement 状态：
@@ -190,6 +257,7 @@ impl LicensingService {
                 let new_status = Self::compute_status(&new_state);
                 *state = new_state;
                 drop(state);
+                self.publish_premium(&new_status);
                 tracing::info!(
                     "[licensing] store sync: Pro auto-unlocked from Store entitlement"
                 );
@@ -247,6 +315,26 @@ impl LicensingService {
     pub async fn status(&self) -> LicenseStatus {
         let state = self.state.read().await.clone();
         Self::compute_status(&state)
+    }
+
+    /// Synchronous premium check for startup and non-async HTTP guards.
+    /// Mirrors the frontend `canUse`: Pro or an active trial unlocks Pro
+    /// features, and expired free users are rejected.
+    ///
+    /// **两级设计**：
+    /// 1. 优先用读锁实时计算 —— 试用期到期会立刻生效（不依赖任何刷新动作）。
+    /// 2. 读锁不可用（写者在途：购买写盘 / Store 同步 / 延长试用）时回退到
+    ///    原子快照，而不是回退成 `false`。
+    ///
+    /// 早先的实现是"读锁失败 ⇒ 无权限"，于是写锁在途的那一瞬间，已付费
+    /// 用户会被 Agent API 误拒（402 Payment Required）——"钱都付了却报未授权"。
+    /// 快照由 `publish_premium` 在每次状态变更后刷新，回退窗口内它代表的是
+    /// 刚刚写入的状态，语义上是最接近真相的答案。
+    pub fn is_premium_access(&self) -> bool {
+        match self.state.try_read() {
+            Ok(state) => Self::is_premium_status(&Self::compute_status(&state)),
+            Err(_) => self.premium.load(Ordering::Relaxed),
+        }
     }
 
     fn compute_status(state: &LicenseState) -> LicenseStatus {
@@ -395,6 +483,7 @@ impl LicensingService {
         let status = Self::compute_status(&new_state);
         *state = new_state;
         drop(state);
+        self.publish_premium(&status);
 
         tracing::info!("[licensing] Pro unlocked");
         Ok(status)
@@ -417,6 +506,7 @@ impl LicensingService {
         let status = Self::compute_status(&new_state);
         *state = new_state;
         drop(state);
+        self.publish_premium(&status);
 
         tracing::info!("[licensing] license state reset");
         Ok(status)
@@ -447,8 +537,156 @@ impl LicensingService {
         let status = Self::compute_status(&new_state);
         *state = new_state;
         drop(state);
+        self.publish_premium(&status);
 
         tracing::info!("[licensing] trial extended by {} days", days);
         Ok(status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 独立临时目录，避免测试之间共享 license.json。
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "webcraft-licensing-{}-{}",
+            tag,
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("create temp dir");
+        dir
+    }
+
+    fn write_state(dir: &PathBuf, state: &LicenseState) {
+        std::fs::write(
+            dir.join("license.json"),
+            serde_json::to_string_pretty(state).expect("serialize state"),
+        )
+        .expect("write license state");
+    }
+
+    /// 档位 → 是否可用 Pro 的纯函数判定。
+    #[test]
+    fn premium_status_classifies_tiers() {
+        let base = LicenseStatus {
+            tier: "free".to_string(),
+            is_pro: false,
+            is_trial: false,
+            is_expired: false,
+            trial_days_remaining: 0,
+            trial_started_at: None,
+            trial_expires_at: None,
+            pro_unlocked_at: None,
+            reason: String::new(),
+        };
+
+        let mut pro = base.clone();
+        pro.is_pro = true;
+        assert!(LicensingService::is_premium_status(&pro));
+
+        let mut trial = base.clone();
+        trial.is_trial = true;
+        assert!(LicensingService::is_premium_status(&trial));
+
+        assert!(!LicensingService::is_premium_status(&base));
+
+        let mut expired = base.clone();
+        expired.is_expired = true;
+        assert!(!LicensingService::is_premium_status(&expired));
+    }
+
+    /// 全新安装必须拿到试用权限（否则用户装完即被当过期用户挡在门外）。
+    #[test]
+    fn fresh_install_has_premium_access() {
+        let dir = temp_dir("fresh");
+        let service = LicensingService::new(dir.clone());
+        assert!(
+            service.is_premium_access(),
+            "fresh install must keep trial/pro access"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 试用期已过期且未购买 → 无 Pro 权限（Windows 商业模型的底线）。
+    ///
+    /// 非 Windows 平台当前策略是"恒 Pro"（未上付费渠道），因此那里断言相反。
+    #[test]
+    fn expired_trial_loses_premium_access() {
+        let dir = temp_dir("expired");
+        let state = LicenseState {
+            trial_started_at: Some(
+                // TRIAL_DAYS 只在 Windows 编译，这里用等价的字面量 14，
+                // 保证非 Windows 平台也能编译本测试。
+                (Utc::now() - chrono::Duration::days(14 + 30)).to_rfc3339(),
+            ),
+            ..LicenseState::default()
+        };
+        write_state(&dir, &state);
+
+        let service = LicensingService::new(dir.clone());
+
+        #[cfg(target_os = "windows")]
+        assert!(
+            !service.is_premium_access(),
+            "expired trial must not grant premium access"
+        );
+        #[cfg(not(target_os = "windows"))]
+        assert!(
+            service.is_premium_access(),
+            "non-Windows platforms are free Pro by policy"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Store entitlement 精确匹配：命中目标商品才算 Pro。
+    #[test]
+    fn entitlement_exact_match_only() {
+        let target = "PRO123";
+        assert!(entitlement_grants_pro(&[target.to_string()], target));
+        assert!(!entitlement_grants_pro(&["OTHER".to_string()], target));
+        assert!(!entitlement_grants_pro(&[], target));
+    }
+
+    /// 无法精确识别时，只有一个 add-on 才放宽。
+    ///
+    /// 这是防"买了别的 add-on 也解锁 Pro"的关键：一旦上架第二个加载项，
+    /// 认不出就必须拒绝，而不是一律放行。
+    #[test]
+    fn ambiguous_entitlement_only_relaxes_for_single_addon() {
+        let target = "PRO123";
+        let observed = vec!["sku-store-id-xyz".to_string()];
+        // 只有一个 add-on → 放宽（兼容 Store key 形态不一的现实）。
+        assert!(ambiguous_entitlement_grants_pro(&observed, target, 1));
+        // 两个及以上 add-on → 拒绝（无法区分是哪个）。
+        assert!(!ambiguous_entitlement_grants_pro(&observed, target, 2));
+        // 一个都没有 → 拒绝。
+        assert!(!ambiguous_entitlement_grants_pro(&[], target, 0));
+    }
+
+    /// 已购买 → 无论试用起点多早都保持 Pro。
+    #[test]
+    fn purchased_license_keeps_premium_access() {
+        let dir = temp_dir("purchased");
+        let state = LicenseState {
+            trial_started_at: Some(
+                // TRIAL_DAYS 只在 Windows 编译，这里用等价的字面量 14，
+                // 保证非 Windows 平台也能编译本测试。
+                (Utc::now() - chrono::Duration::days(14 + 30)).to_rfc3339(),
+            ),
+            pro_unlocked_at: Some(Utc::now().to_rfc3339()),
+            ..LicenseState::default()
+        };
+        write_state(&dir, &state);
+
+        let service = LicensingService::new(dir.clone());
+        assert!(
+            service.is_premium_access(),
+            "purchased license must keep premium access"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

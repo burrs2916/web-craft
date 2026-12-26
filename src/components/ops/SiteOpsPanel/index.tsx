@@ -29,6 +29,7 @@ import type { EnvCheckResult } from '../../../proto/env-check';
 import { spawnTerminal } from '../../../core/services/terminal.service';
 import { ensureOpsAssistantAgent, ensureEnvFixAgent, appendEnvOpsLog } from '../../../core/services/agent.service';
 import { openAiCopilotWindow } from '../../../core/services/window.service';
+import { requireProFeature } from '../../../features/licensing';
 import { listen } from '@tauri-apps/api/event';
 import { ScriptEditorDialog } from '../ScriptEditorDialog';
 import { TaskListPanel } from '../../automation/TaskListPanel';
@@ -117,6 +118,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
   // 打开 AI 运维助手：建 SSH 终端会话 → 播种运维助手 Agent → 打开独立 AI 窗口。
   const handleOpenAiAssistant = useCallback(async () => {
     if (!sshInfo || aiAssistantLoading) return;
+    if (!requireProFeature('ai_copilot')) return;
     const runId = `ops-assistant-${Date.now()}`;
     void appendEnvOpsLog('INFO', runId, 'ops_assistant', 'start',
       `host=${sshInfo.host} user=${sshInfo.username}`);
@@ -149,6 +151,7 @@ export function SiteOpsPanel({ connectionId, connections, siteName, domain, site
   // 打开 AI 环境修复助手：建 SSH 终端会话 → 播种修复 Agent → 打开独立 AI 窗口（带检测报告）。
   const handleAiEnvFix = useCallback(async () => {
     if (!sshInfo || !envResult) return;
+    if (!requireProFeature('ai_copilot')) return;
     const runId = `env-fix-${Date.now()}`;
     void appendEnvOpsLog('INFO', runId, 'env_fix', 'start',
       `host=${sshInfo.host} user=${sshInfo.username} score=${envResult.summary.score} failed=${envResult.summary.failed} warning=${envResult.summary.warning}`);

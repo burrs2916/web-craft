@@ -50,7 +50,11 @@ export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
-  const canUseFn = useLicenseStore((s) => s.canUse);
+  const accessFn = useLicenseStore((s) => s.access);
+  // 必须订阅 status 对象本身：access 是纯函数引用，选它不会在授权状态变化时
+  // 触发重渲染，会让 Pro 锁标停留在旧状态（P1-3 同款陷阱）。
+  const licenseStatus = useLicenseStore((s) => s.status);
+  void licenseStatus;
   const openUpgrade = useUpgradeDialogStore((s) => s.openDialog);
   const connectionCount = useConnectionCountStore((s) => s.count);
 
@@ -92,14 +96,17 @@ export function Sidebar() {
       <List sx={{ px: 0.5 }}>
         {menuConfig.map((item) => {
           const isActive = location.pathname === item.path;
-          const isLocked = item.proFeature ? !canUseFn(item.proFeature) : false;
+          // 三态：只有「确认已过期」才锁；「尚未确认」不锁（点进去显示确认中），
+          // 否则试用用户会在状态到达前就被拦在门外并看到付费弹窗。
+          const access = item.proFeature ? accessFn(item.proFeature) : 'granted';
+          const isLocked = access === 'denied';
           return (
             <ListItemButton
               key={item.path}
               selected={isActive}
               onClick={() => {
                 if (isLocked && item.proFeature) {
-                  openUpgrade(item.proFeature);
+                  openUpgrade(item.proFeature, 'denied');
                   return;
                 }
                 navigate(item.path);

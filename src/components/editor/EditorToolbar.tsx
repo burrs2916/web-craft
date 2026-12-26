@@ -36,10 +36,20 @@ interface EditorToolbarProps {
 
 export function EditorToolbar({ editor, onAiAction, aiOptimizing, aiMode }: EditorToolbarProps) {
   const { t } = useTranslation('cms');
+  // 授权相关文案在 defaultNS（common）里，而本组件用的是 'cms' 命名空间，
+  // 不另取一个 t 就会退化成 defaultValue 英文，破坏双语一致性。
+  const { t: tCommon } = useTranslation();
   const theme = useTheme();
   const isDark = theme.palette.mode === 'dark';
-  // Pro 功能授权：未付费时按钮置灰
-  const canUseAiOptimize = useLicenseStore((s) => s.canUse('ai_copilot'));
+  // Pro 功能授权：未付费时按钮置灰。
+  // 三态：granted → 可用；denied → 置灰并提示升级；unknown → 同样置灰
+  // （fail-closed，不放行），但提示语是"确认中"而不是"升级解锁"，
+  // 免得试用用户在状态到达前被误导去付费。
+  const aiAccess = useLicenseStore((s) => s.access('ai_copilot'));
+  const canUseAiOptimize = aiAccess === 'granted';
+  const aiLockedHint = aiAccess === 'unknown'
+    ? tCommon('license.upgrade.statusUnknown', { defaultValue: 'Checking your license status…' })
+    : tCommon('license.upgrade.lockedHint', { defaultValue: 'Pro · Upgrade to unlock' });
   const [aiMenuAnchor, setAiMenuAnchor] = useState<null | HTMLElement>(null);
 
   if (!editor) return null;
@@ -164,7 +174,7 @@ export function EditorToolbar({ editor, onAiAction, aiOptimizing, aiMode }: Edit
       {onAiAction && (
         <>
           <Divider orientation="vertical" flexItem sx={{ mx: 0.25, borderColor: isDark ? 'rgba(48,54,61,0.6)' : 'rgba(0,0,0,0.08)' }} />
-          <Tooltip title={canUseAiOptimize ? t('editor.ai_optimize') : 'Pro · Upgrade to unlock'} arrow>
+          <Tooltip title={canUseAiOptimize ? t('editor.ai_optimize') : aiLockedHint} arrow>
             <span>
               <IconButton
                 size="small"

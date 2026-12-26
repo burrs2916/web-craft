@@ -19,6 +19,31 @@ const DEFAULT_AGENT_STEP_TIMEOUT: u64 = 1800;
 const DEFAULT_BUILD_TIMEOUT: u64 = 600;
 
 impl AutomationService {
+    /// 当前是否具备 Pro 权限（已购买，或仍在试用期内）。
+    ///
+    /// **取不到 licensing service 时按"无权限"处理**（fail-closed）：
+    /// 门禁失效的方向必须是"不放行"，不能是"默默放行"。
+    fn premium_access(&self) -> bool {
+        self.app
+            .try_state::<Arc<crate::app::licensing::LicensingService>>()
+            .map(|s| s.inner().is_premium_access())
+            .unwrap_or(false)
+    }
+
+    /// 构造一个"该步骤需要 Pro"的失败结果。
+    fn pro_required_outcome(feature_cn: &str) -> AttemptOutcome {
+        AttemptOutcome {
+            ok: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: format!(
+                "{}是 WebCraft Pro 功能，试用已结束。请在应用内升级 Pro 后重试。",
+                feature_cn
+            ),
+            assertion_passed: None,
+        }
+    }
+
     /// Kick off an async run. Returns immediately with the `run_id`.
     /// `trigger_type` 记录触发来源（manual / schedule / startup），落库供运维追溯。
     pub fn run_task(&self, task_id: &str, trigger_type: &str) -> Result<String> {
@@ -685,6 +710,13 @@ impl AutomationService {
                 finish_with_assertions(outcome, step, &command)
             }
             StepType::SftpTransfer => {
+                // Pro 门禁：SFTP 文件传输是 Pro 功能。自动化任务本身免费，
+                // 但不能靠它绕过 SFTP 的付费门禁——否则试用到期的用户能用
+                // 定时任务白嫖文件上传/下载。判定放在**执行时**（而不是
+                // 配置时），这样试用期内建的任务到期后同样会被拦下。
+                if !self.premium_access() {
+                    return Self::pro_required_outcome("SFTP 文件传输");
+                }
                 let local = step.local_path.clone().unwrap_or_default();
                 let remote = step.remote_path.clone().unwrap_or_default();
                 if local.is_empty() || remote.is_empty() {
@@ -753,6 +785,11 @@ impl AutomationService {
                 }
             }
             StepType::AgentTask => {
+                // Pro 门禁：AI 助手（Agent）执行是 Pro 功能。无人值守任务链
+                // 不能成为绕过 AI 付费门禁的后门。
+                if !self.premium_access() {
+                    return Self::pro_required_outcome("AI 助手执行");
+                }
                 // AI 助手步骤（账本第二十轮）：直接 await 与聊天窗口同一执行内核
                 // run_agent_direct。指令 = command 字段（已 {{var}} 渲染），最终回复进
                 // stdout 供下游抽产物；每次执行落一条审计会话，聊天历史可回看全过程。

@@ -69,6 +69,7 @@ import { EditWebsiteInfoDialog } from '../components/EditWebsiteInfoDialog';
 import { FloatingLabelField } from '../components/FloatingLabelField';
 
 import { openGlobalConfigWindow, openReverseStudioWindow, openSiteOpsWindow } from '../core/services/window.service';
+import { requireProFeature } from '../features/licensing';
 import { listen } from '@tauri-apps/api/event';
 import { recallSiteContext } from '../reverse/studio/studioPrefs';
 import { open as openDirectoryDialog } from '@tauri-apps/plugin-dialog';
@@ -167,6 +168,17 @@ export function WebsitesPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // 深链：/?newsite=1 直接打开「新建网站」对话框（截图 harness / 外部链接用）。
+  // 只读 URL 参数，不改任何业务逻辑。
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('newsite') === '1') setCreateOpen(true);
+    } catch {
+      /* URL 不可解析时忽略 */
+    }
+  }, []);
 
   // 全局配置独立窗口保存后广播（webcraft:api-config-updated，与 Agent api_set 同通道）：
   // 热刷新场景列表，卡片上的按钮状态/配置即时反映
@@ -435,6 +447,7 @@ export function WebsitesPage() {
   // 场景常常没有 boundSiteId（只设了 localWorkDir），旧实现只认站点目录会让
   // 输出目录恒为空，工作台只能靠记忆兜底 —— 这里改回以场景真源为准。
   const openStudioForScene = (sceneId: string) => {
+    if (!requireProFeature('agent_api')) return;
     const scene = scenes.find((x) => x.id === sceneId);
     const siteId = typeof scene?.metadata?.boundSiteId === "string" ? (scene.metadata.boundSiteId as string) : "";
     const site = sites.find((x) => x.id === siteId);

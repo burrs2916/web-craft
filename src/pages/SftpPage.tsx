@@ -7,7 +7,7 @@ import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import { SftpManager } from '../features/sftp/SftpManager';
 import type { SshConnectionInfo } from '../proto/connection';
-import { useFeatureGate, LockedScreen } from '../features/licensing';
+import { useFeatureGate, LockedScreen, LicensePending } from '../features/licensing';
 import { localizeBackendError } from '../core/backendError';
 import { takeCredentialsOnce } from '../core/services/window.service';
 
@@ -27,7 +27,7 @@ export function SftpPage() {
   const authMethod = searchParams.get('authMethod') || 'none';
   const keyPath = searchParams.get('privateKeyPath') || '';
 
-  const { canUse } = useFeatureGate('sftp');
+  const { access } = useFeatureGate('sftp');
 
   const [ssh, setSsh] = useState<SshConnectionInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,7 +59,11 @@ export function SftpPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  if (!canUse) {
+  // 授权状态未确认 → "确认中"；确认已过期 → 锁定页。
+  if (access === 'unknown') {
+    return <LicensePending />;
+  }
+  if (access === 'denied') {
     return <LockedScreen feature="sftp" />;
   }
 

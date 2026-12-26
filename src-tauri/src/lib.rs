@@ -820,7 +820,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             automation_service.start_scheduler();
             app_handle.manage(automation_service);
-            app_handle.manage(licensing_service);
+            app_handle.manage(licensing_service.clone());
             let _ = write_debug_log_all(&debug_paths, "[setup] all services registered with app_handle");
 
             // 本地智能体端点（HTTP + MCP）：外部 AI（Custom GPT / Claude Desktop / Cursor）经此
@@ -846,6 +846,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
                     port,
                     auth,
                     extra_hosts,
+                    licensing_service.clone(),
                 );
             }
 

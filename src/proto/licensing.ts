@@ -13,12 +13,14 @@ export interface LicenseStatus {
   reason: string;
 }
 
-/// Pro feature identifiers used by FeatureGate. Keep these in sync with the
-/// `PRO_FEATURES` list in `licenseStore.ts`.
+/// Pro feature identifiers used by FeatureGate. Keep these in sync with
+/// `PRO_FEATURES` / `PRO_FEATURE_LABELS` in `licenseStore.ts`.
 ///
-/// 商业模式：
-/// - 终端、SSH（无数量限制）属于免费基础功能
-/// - 以下为 Pro 高级功能，试用期内全部开放，试用结束后需付费解锁
+/// Business model:
+/// - Site editing, publishing, terminal SSH and connection management are free.
+/// - The features below are Pro: unlocked during the 14-day trial, and locked
+///   after the trial ends unless the user purchases the one-time Pro license.
 export type ProFeature =
-  | 'sftp'                // SFTP 文件传输
-  | 'ai_copilot';         // AI Copilot 终端助手 / Agent 对话
+  | 'ai_copilot'   // AI Copilot / Agent chat + editor AI optimization
+  | 'sftp'         // SFTP file transfer over an active SSH session
+  | 'agent_api';   // External Agent workspace binding + local HTTP/MCP endpoint

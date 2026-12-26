@@ -57,3 +57,10 @@ start.sh
 
 # Dumate session/inbox scratch (runtime error dumps must never be committed)
 .dumate/
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# WorkBuddy local session artifacts
+*.miora

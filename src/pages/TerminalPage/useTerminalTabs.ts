@@ -8,8 +8,7 @@ import { localizeBackendError } from '../../core/backendError';
 import { useSettingsStore } from '../../engine';
 import { useNotify } from '../../core/notification';
 import { useTranslation } from 'react-i18next';
-import { useLicenseStore } from '../../features/licensing/licenseStore';
-import { useUpgradeDialogStore } from '../../features/licensing/upgradeDialogStore';
+import { requireProFeature } from '../../features/licensing/upgradeDialogStore';
 import { openSftpWindow } from '../../core/services/window.service';
 import type { TerminalEmulatorHandle, ConnectionPickerResult } from '../../features/terminal';
 import { initialConn, reduceConn, type ConnEvent } from '../../features/terminal/connectionStatus';
@@ -363,15 +362,13 @@ export function useTerminalTabs() {
     [shell, estimateTerminalSize],
   );
 
-  const canUseFeature = useLicenseStore((s) => s.canUse);
-  const openUpgrade = useUpgradeDialogStore((s) => s.openDialog);
-
   const handleOpenSftp = useCallback(() => {
     const activeTab = tabsRef.current.find((t) => t.isActive);
     if (!activeTab?.ssh) return;
 
-    if (!canUseFeature('sftp')) {
-      openUpgrade('sftp');
+    // Pro 门禁统一走 `requireProFeature`：授权未确认时提示"确认中"，
+    // 确认已过期才弹付费升级窗。
+    if (!requireProFeature('sftp')) {
       return;
     }
 
@@ -397,7 +394,7 @@ export function useTerminalTabs() {
       console.error(e);
       notify(localizeBackendError(e));
     });
-  }, [canUseFeature, openUpgrade, notify]);
+  }, [notify]);
 
   const handleTitleChange = useCallback((sessionId: string, title: string) => {
     setTabs((prev) =>

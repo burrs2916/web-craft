@@ -12,8 +12,7 @@ import { sftpUpload, sftpList } from '../../core/services/sftp.service';
 import { openAiCopilotWindow } from '../../core/services/window.service';
 import { localizeBackendError } from '../../core/backendError';
 import { useNotify } from '../../core/notification';
-import { useLicenseStore } from '../../features/licensing/licenseStore';
-import { useUpgradeDialogStore } from '../../features/licensing/upgradeDialogStore';
+import { requireProFeature } from '../../features/licensing/upgradeDialogStore';
 import { basename, newTransferId } from '../../features/sftp/utils';
 import { uniqueRemoteName } from '../../features/sftp/useSftpBrowser/helpers';
 import type { SshConnectionInfo } from '../../proto/connection';
@@ -48,19 +47,16 @@ export function useTerminalActions({
   const { t } = useTranslation('terminal');
   const [, setFindQuery] = useState('');
 
-  const canUseFeature = useLicenseStore((s) => s.canUse);
-  const openUpgrade = useUpgradeDialogStore((s) => s.openDialog);
-
-  // Pro 功能授权检查：未付费时弹出升级对话框
+  // Pro 功能授权检查：未付费时弹出升级对话框。
+  // 复用全局 `requireProFeature`，与其它入口保持同一套三态语义
+  // （授权未确认时只提示"确认中"，不弹付费 CTA）。
   const guardProFeature = useCallback(
     (feature: ProFeature, action: () => void) => {
-      if (canUseFeature(feature)) {
+      if (requireProFeature(feature)) {
         action();
-      } else {
-        openUpgrade(feature);
       }
     },
-    [canUseFeature, openUpgrade],
+    [],
   );
 
   const handleClearBuffer = useCallback(() => {

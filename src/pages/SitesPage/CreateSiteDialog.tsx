@@ -32,6 +32,7 @@ import EnvCheckPanel from '../../components/ops/EnvCheckPanel';
 import type { EnvCheckResult } from '../../proto/env-check';
 import type { Site, ConnectionConfig } from '../../proto';
 import { openSiteOpsWindow, openAiCopilotWindow } from '../../core/services/window.service';
+import { requireProFeature } from '../../features/licensing';
 import { ServerInfoCard } from './ServerInfoCard';
 import { QuickConnDialog } from './QuickConnDialog';
 
@@ -420,6 +421,7 @@ export function CreateSiteDialog({
               deployPath={remotePath || undefined}
               onDeploy={() => void openSiteOpsWindow({ siteId: createdSite.id, siteName: createdSite.name, connectionId, tab: 'deploy' })}
               onAiFix={() => {
+                if (!requireProFeature('ai_copilot')) return;
                 let h = ''; let u = '';
                 try {
                   const s = JSON.parse((connections.find((c) => c.id === connectionId)?.config_json) || '{}');

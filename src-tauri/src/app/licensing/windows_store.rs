@@ -14,7 +14,7 @@
 //! 1. 应用必须以 MSIX 包形式从 Microsoft Store 安装运行；侧载或开发模式
 //!    会得到 `ERROR_NO_PACKAGE_IDENTITY (0x80073D54)`。
 //! 2. AppxManifest 必须声明 `internetClient` capability。
-//! 3. 加载项必须先在 Partner Center 提交并通过认证（即 9NZ4NSFLW6RW）。
+//! 3. 加载项必须先在 Partner Center 提交并通过认证（webcraft-pro-lifetime）。
 //!
 //! ## UI 线程（为什么需要专用线程）
 //! `StoreContext::GetDefault()` 返回的 `IStoreContext` 在 WinRT 里是
@@ -46,7 +46,6 @@
 //! - 之前尝试过 0.62，会与依赖图里 tauri 引入的 0.61 形成 trait 冲突
 //!   （`HSTRING: RuntimeType` not satisfied），最终切回 0.61 解决。
 
-use std::collections::HashSet;
 use std::sync::{mpsc, OnceLock};
 use std::thread;
 use std::time::Duration;
@@ -63,7 +62,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows_collections::IIterable;
 
-use super::PRO_LIFETIME_PRODUCT_ID;
+use super::{
+    ambiguous_entitlement_grants_pro, entitlement_grants_pro, PRO_LIFETIME_PRODUCT_ID,
+};
 
 /// IAP 操作错误，前端会以字符串形式收到。
 #[derive(Debug)]
@@ -469,6 +470,19 @@ pub async fn request_purchase_pro_lifetime(
     .map_err(|e| StoreIapError::Api(format!("blocking task panicked: {}", e)))?
 }
 
+/// 用户当前拥有的 add-on license 集合（用于 Restore Purchase / 启动同步）。
+///
+/// `keys` 是 entitlement key（正常情况下就是 add-on 的 product id），
+/// `other_ids` 是同一个 license 的其它视图（InAppOfferToken / SkuStoreId），
+/// `total_count` 是 active add-on 的总数——它决定"认不出精确 id"时能不能
+/// 走宽松回退。
+#[derive(Debug, Default, Clone)]
+pub struct OwnedAddons {
+    pub keys: Vec<String>,
+    pub other_ids: Vec<String>,
+    pub total_count: usize,
+}
+
 /// 查询用户当前拥有的 add-on entitlements（用于 Restore Purchase / 启动同步）。
 ///
 /// 通过 `StoreContext::GetAppLicenseAsync` 获取应用的 License，
@@ -477,12 +491,13 @@ pub async fn request_purchase_pro_lifetime(
 /// **重要**：Windows Store API 要求在 UI 线程上调用。
 pub async fn get_user_owned_addons(
     app: &AppHandle,
-) -> Result<HashSet<String>, StoreIapError> {
+) -> Result<OwnedAddons, StoreIapError> {
     let app_clone = app.clone();
     tokio::task::spawn_blocking(move || {
-        // Entitlement 查询是纯网络调用，不弹窗；60s 超时足够，超时则视为
-        // 网络异常 fallback（不影响用户本地已有的 Pro 状态）。
-        run_on_ui_thread(&app_clone, Some(Duration::from_secs(60)), |hwnd| -> Result<HashSet<String>, StoreIapError> {
+        // Entitlement 查询是纯网络调用，不弹窗。15s 超时足够：Store license
+        // 服务在正常网络下是秒级响应；再长只会让启动期的同步任务挂住，
+        // 超时后按"网络异常"fallback（保留用户本地已有的 Pro 状态）。
+        run_on_ui_thread(&app_clone, Some(Duration::from_secs(15)), |hwnd| -> Result<OwnedAddons, StoreIapError> {
             tracing::info!("[licensing] entitlement: StoreContext::GetDefault start");
             let ctx = windows::Services::Store::StoreContext::GetDefault()
                 .map_err(classify_error)?;
@@ -492,7 +507,12 @@ pub async fn get_user_owned_addons(
             let app_license_op = ctx.GetAppLicenseAsync().map_err(classify_error)?;
             let app_license = app_license_op.get().map_err(classify_error)?;
 
-            let mut owned = HashSet::new();
+            // entitlement key 与其它标识分开收集：
+            // key 才是用来和产品 ID 精确比对的字段；token / sku 只是同一个
+            // license 的其它视图，混进来会让精确匹配几乎不可能命中。
+            let mut keys: Vec<String> = Vec::new();
+            let mut other_ids: Vec<String> = Vec::new();
+            let mut total_count: usize = 0;
             let addon_licenses = app_license.AddOnLicenses().map_err(classify_error)?;
             let iter = addon_licenses.First().map_err(classify_error)?;
             loop {
@@ -503,25 +523,30 @@ pub async fn get_user_owned_addons(
                 let key = kvp.Key().map_err(classify_error)?.to_string();
                 let license = kvp.Value().map_err(classify_error)?;
                 if license.IsActive().map_err(classify_error)? {
+                    total_count += 1;
                     if !key.is_empty() {
-                        owned.insert(key);
+                        keys.push(key);
                     }
                     if let Ok(token) = license.InAppOfferToken() {
                         let token_str = token.to_string();
                         if !token_str.is_empty() {
-                            owned.insert(token_str);
+                            other_ids.push(token_str);
                         }
                     }
                     if let Ok(sku) = license.SkuStoreId() {
                         let sku_str = sku.to_string();
                         if !sku_str.is_empty() {
-                            owned.insert(sku_str);
+                            other_ids.push(sku_str);
                         }
                     }
                 }
                 iter.MoveNext().map_err(classify_error)?;
             }
-            Ok(owned)
+            Ok(OwnedAddons {
+                keys,
+                other_ids,
+                total_count,
+            })
         })
     })
     .await
@@ -532,7 +557,7 @@ pub async fn get_user_owned_addons(
 /// 返回 `true` 表示 Store 确认已购买；`false` 表示未购买；
 /// `Err` 表示无法获取（侧载、网络异常等）—— 此时调用方应保留本地缓存状态。
 ///
-/// 实现策略：由于本应用目前只销售单一 Pro 加载项 (9NZ4NSFLW6RW)，
+/// 实现策略：由于本应用目前只销售单一 Pro 加载项 (webcraft-pro-lifetime)，
 /// 任何 `IsActive=true` 的 add-on entitlement 都视为有效 Pro。
 /// 这避免了 Store API 返回的 key 可能是 SkuStoreId / InAppOfferToken 等
 /// 多种格式时的精确字符串匹配难题。如果将来引入第二个加载项，需要改为
@@ -541,20 +566,32 @@ pub async fn verify_pro_entitlement(
     app: &AppHandle,
 ) -> Result<bool, StoreIapError> {
     let owned = get_user_owned_addons(app).await?;
-    if owned.is_empty() {
+    if owned.total_count == 0 {
         return Ok(false);
     }
-    // 精确匹配优先（防御未来扩展）；找不到时退回到"任意 active addon"判定。
-    if owned.contains(PRO_LIFETIME_PRODUCT_ID) {
+    // 1) 精确匹配：entitlement key 就是我们要的 product id。
+    if entitlement_grants_pro(&owned.keys, PRO_LIFETIME_PRODUCT_ID) {
+        return Ok(true);
+    }
+    // 2) 认不出精确形态时的受限回退：只有当用户总共只拥有这一个 add-on
+    //    时才放宽（此时它只可能是 Pro）。若将来上架第二个加载项，用户同时
+    //    拥有多个 add-on，认不出就一律拒绝 —— 绝不能"买了 A 解锁 B"。
+    let mut observed = owned.keys.clone();
+    observed.extend(owned.other_ids.iter().cloned());
+    if ambiguous_entitlement_grants_pro(&observed, PRO_LIFETIME_PRODUCT_ID, owned.total_count) {
+        tracing::info!(
+            "[licensing] add-on entitlement could not be matched exactly, but the \
+            user owns exactly one add-on; treating it as Pro. observed ids: {:?}",
+            observed
+        );
         return Ok(true);
     }
     tracing::info!(
-        "[licensing] active add-on entitlement found but its key did not match \
-        PRO_LIFETIME_PRODUCT_ID; treating user as Pro because we currently sell \
-        only one add-on. owned keys: {:?}",
-        owned
+        "[licensing] no Pro entitlement matched (total add-ons: {}, observed ids: {:?})",
+        owned.total_count,
+        observed
     );
-    Ok(true)
+    Ok(false)
 }
 
 /// 把 StoreContext 关联到主窗口。

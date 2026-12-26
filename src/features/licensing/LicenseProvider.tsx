@@ -21,6 +21,9 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   const refreshRef = useRef(useLicenseStore.getState().refresh);
   refreshRef.current = useLicenseStore.getState().refresh;
 
+  // 订阅 status：用于判断是否需要轮询。
+  const status = useLicenseStore((s) => s.status);
+
   useEffect(() => {
     // 1) Initial fetch on mount.
     refreshRef.current().catch(() => {
@@ -87,6 +90,26 @@ export function LicenseProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LicenseContextValue>(() => ({
     refresh: () => refreshRef.current(),
   }), []);
+
+  // 轻量轮询：只在"状态尚未确认"或"已确认过期"时开启。
+  //
+  // 这两种情况下授权状态**还可能变**：
+  // - unknown：首启竞态，或后端查询失败；
+  // - expired：Store 同步刚完成 / 用户刚在商店买完 / 促销延长试用。
+  //
+  // 已授权（Pro / 试用期内）时状态不会再变，不需要轮询，也就不打扰用户。
+  // 30 秒间隔：check_pro_status 只是读本地 license.json + 一次时间比较，
+  // 开销可忽略；频率太高反而显得反常。
+  const needsPolling = status === null || status.isExpired;
+  useEffect(() => {
+    if (!needsPolling) return;
+    const timer = setInterval(() => {
+      refreshRef.current().catch(() => {
+        /* swallowed: store already recorded the error */
+      });
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [needsPolling]);
 
   return <LicenseContext.Provider value={value}>{children}</LicenseContext.Provider>;
 }

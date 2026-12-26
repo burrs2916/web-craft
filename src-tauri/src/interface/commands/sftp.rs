@@ -1,6 +1,7 @@
 use crate::app::sftp_service::{
     DirListing, ProgressCtx, RemoteItem, SftpListResult, SftpService, TransferProgress,
 };
+use crate::app::licensing::LicensingService;
 use crate::core::types::SshConnectionInfo;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
@@ -40,12 +41,31 @@ macro_rules! spawn_blocking_flatten {
     };
 }
 
+/// SFTP 是 Pro 功能，后端命令也要守门。
+///
+/// 前端门禁只是 UI 层的礼貌，**后端才是付费墙的权威**：自动化任务、未来
+/// 新增的入口、甚至被注入的脚本都能绕过前端。这里在每个会读写远端文件的
+/// 命令入口统一拦一次。
+///
+/// 取消传输（`sftp_cancel`）与断开连接（`sftp_disconnect`）**不拦**——
+/// 它们是清理动作，试用到期后用户仍需要能中止正在跑的传输、关掉窗口。
+fn require_sftp_pro(licensing: &LicensingService) -> Result<(), String> {
+    if licensing.is_premium_access() {
+        return Ok(());
+    }
+    Err(
+        "SFTP 文件传输是 WebCraft Pro 功能，试用已结束。请在应用内升级 Pro。".to_string(),
+    )
+}
+
 #[tauri::command]
 pub async fn sftp_list(
     ssh: SshConnectionInfo,
     path: String,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<SftpListResult, String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.list_dir(&ssh, &path))
 }
@@ -57,8 +77,10 @@ pub async fn sftp_list(
 pub async fn sftp_list_many(
     ssh: SshConnectionInfo,
     paths: Vec<String>,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<Vec<DirListing>, String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.list_dirs(&ssh, &paths))
 }
@@ -74,8 +96,10 @@ pub async fn sftp_upload(
     transfer_id: Option<String>,
     remote_names: Option<Vec<String>>,
     resume: Option<bool>,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let ctx = progress_ctx(&app, transfer_id);
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.upload(
@@ -96,8 +120,10 @@ pub async fn sftp_download(
     local_dir: String,
     transfer_id: Option<String>,
     resume: Option<bool>,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let ctx = progress_ctx(&app, transfer_id);
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.download(
@@ -113,8 +139,10 @@ pub async fn sftp_download(
 pub async fn sftp_remove(
     ssh: SshConnectionInfo,
     items: Vec<RemoteItem>,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.remove(&ssh, &items))
 }
@@ -124,8 +152,10 @@ pub async fn sftp_rename(
     ssh: SshConnectionInfo,
     from: String,
     to: String,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.rename(&ssh, &from, &to))
 }
@@ -134,8 +164,10 @@ pub async fn sftp_rename(
 pub async fn sftp_mkdir(
     ssh: SshConnectionInfo,
     remote_path: String,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.mkdir(&ssh, &remote_path))
 }
@@ -145,8 +177,10 @@ pub async fn sftp_mkdir(
 pub async fn sftp_create_file(
     ssh: SshConnectionInfo,
     remote_path: String,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.create_file(&ssh, &remote_path))
 }
@@ -158,8 +192,10 @@ pub async fn sftp_chmod(
     ssh: SshConnectionInfo,
     paths: Vec<String>,
     mode: String,
+    licensing: State<'_, Arc<LicensingService>>,
     service: State<'_, Arc<SftpService>>,
 ) -> Result<(), String> {
+    require_sftp_pro(licensing.inner())?;
     let svc = service.inner().clone();
     spawn_blocking_flatten!(svc.chmod(&ssh, &paths, &mode))
 }

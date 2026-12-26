@@ -37,6 +37,8 @@ use axum::{
 };
 use serde_json::json;
 
+use crate::app::licensing::LicensingService;
+
 /// 恒定时间字节比较。
 ///
 /// **不提前返回**：迭代次数只取决于 `max(len)`，与「前 i 个字节是否相同」无关；
@@ -391,6 +393,41 @@ pub async fn source_guard_middleware(
     next.run(req).await
 }
 
+/// Pro 门禁的拒绝响应体。给第三方 AI 客户端一个明确原因，
+/// 而不是让它对着静默失败猜谜。
+pub const PRO_REQUIRED_MESSAGE: &str =
+    "WebCraft Pro required: the free trial has ended. Upgrade in the app to unlock the Agent API.";
+
+/// Pro 门禁判定。`premium` 为真则放行（返回 `None`），否则返回 402 响应。
+///
+/// 抽成纯函数的原因：中间件本身要构造 `Next`，在测试里很难造；
+/// 而 402 这条分支是**付费墙的最后一道防线**，必须有测试覆盖。
+/// 把判定参数化后，任何平台都能测到（Windows 的"试用到期"语义由
+/// `LicensingService` 的单测负责）。
+pub fn pro_gate_response(premium: bool) -> Option<Response<Body>> {
+    if premium {
+        return None;
+    }
+    let mut r = Response::new(Body::from(PRO_REQUIRED_MESSAGE));
+    *r.status_mut() = StatusCode::PAYMENT_REQUIRED;
+    Some(r)
+}
+
+/// Reject Pro write endpoints once the trial has expired without a Pro license.
+/// Returns 402 with an actionable upgrade message so third-party AI clients get
+/// a clear reason instead of a silent failure. Uses a synchronous, fail-closed
+/// license check so it works inside the axum middleware chain.
+pub async fn pro_guard_middleware(
+    State(licensing): State<Arc<LicensingService>>,
+    req: Request,
+    next: Next,
+) -> Response<Body> {
+    if let Some(resp) = pro_gate_response(licensing.is_premium_access()) {
+        return resp;
+    }
+    next.run(req).await
+}
+
 /// 401 响应（沿用旧口径：带 `WWW-Authenticate: Bearer`）。
 pub fn unauthorized_response() -> Response<Body> {
     let mut r = Response::new(Body::from("unauthorized"));
@@ -423,6 +460,26 @@ mod tests {
             port: 18755,
             extra_hosts: Vec::new(),
         }
+    }
+
+    // ── Pro 门禁（付费墙最后一道防线）────────────────────────────────────
+    #[test]
+    fn pro_gate_passes_premium_users() {
+        assert!(pro_gate_response(true).is_none());
+    }
+
+    #[tokio::test]
+    async fn pro_gate_blocks_expired_users_with_402() {
+        let resp = pro_gate_response(false).expect("expired user must be blocked");
+        assert_eq!(resp.status(), StatusCode::PAYMENT_REQUIRED);
+        let body = resp.into_body();
+        // 响应体要给第三方 AI 客户端一个明确原因，而不是静默失败。
+        assert_eq!(
+            axum::body::to_bytes(body, usize::MAX)
+                .await
+                .expect("read body"),
+            PRO_REQUIRED_MESSAGE.as_bytes()
+        );
     }
 
     // ── ct_eq ────────────────────────────────────────────────────────────

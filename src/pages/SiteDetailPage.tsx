@@ -37,6 +37,7 @@ import { listConnections } from '../core/services/connection.service';
 import { spawnTerminal } from '../core/services/terminal.service';
 import { ensureServerEnvSetupAgent } from '../core/services/agent.service';
 import { openAiCopilotWindow, openSftpWindow } from '../core/services/window.service';
+import { requireProFeature } from '../features/licensing';
 import { useConnectIntent } from '../features/terminal/connectIntent';
 import { DeployDialog } from '../features/cms/DeployDialog';
 import { previewStart, previewStop } from '../core/services/cms.service';
@@ -168,6 +169,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
 
   const openServerFiles = useCallback(() => {
     if (!sshInfo) return;
+    if (!requireProFeature('sftp')) return;
     void openSftpWindow(
       {
         host: sshInfo.host,
@@ -187,6 +189,7 @@ export function SiteDetailPage(props?: SiteDetailPageProps) {
   const [envBusy, setEnvBusy] = useState(false);
   const prepareServerEnv = useCallback(async () => {
     if (!sshInfo || !site || envBusy) return;
+    if (!requireProFeature('ai_copilot')) return;
     setEnvBusy(true);
     setError(null);
     try {
