@@ -3,7 +3,8 @@
     "name": "WebCraft",
     "version": "0.6.2",
     "lang_en": "EN",
-    "lang_zh": "Chinese"
+    "lang_zh": "Chinese",
+    "help": "User Manual"
   },
   "menu": {
     "navigation": "Navigation",
@@ -200,6 +201,14 @@
     "no_custom": "No custom icons"
   },
   "license": {
+    "features": {
+      "ai_copilot": "AI Copilot & Agent chat",
+      "ai_copilotDescription": "Multi-agent AI conversations with streaming tool calls, bring-your-own model API key, and AI writing assistance in the editor.",
+      "sftp": "SFTP file transfer",
+      "sftpDescription": "Encrypted SFTP file transfer reusing your active SSH session. Upload and download files to any server without extra tooling.",
+      "agent_api": "External Agent workspace & local control API",
+      "agent_apiDescription": "Bind a reference project and working directory, then expose canvas, layers, components and events over a local HTTP/MCP endpoint so third-party AI tools can automate site design precisely."
+    },
     "header": {
       "trialDaysLeft": "Trial · {{count}}d",
       "upgrade": "Upgrade"
@@ -221,7 +230,19 @@
       "buyOnStore": "Buy on Microsoft Store · $9.99",
       "restore": "Restore previous purchase",
       "viewOnStore": "View on Microsoft Store",
-      "disclaimer": "Lifetime license is tied to your Microsoft account. Reinstalling on the same account restores Pro automatically."
+      "disclaimer": "Lifetime license is tied to your Microsoft account. Reinstalling on the same account restores Pro automatically.",
+      "ctaLocked": "Upgrade to Pro",
+      "lockedHint": "Pro · Upgrade to unlock",
+      "statusUnknown": "Checking your license status…",
+      "statusUnknownHint": "We couldn't read your license status yet. This usually resolves in a moment — you can also re-check manually.",
+      "retry": "Re-check"
+    },
+    "pending": {
+      "title": "Checking your license status…",
+      "hint": "This usually takes a moment. No action is needed."
+    },
+    "locked": {
+      "recheck": "Re-check license status"
     }
   },
   "resourceCenter": {

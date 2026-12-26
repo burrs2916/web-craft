@@ -6,7 +6,8 @@
     "service.s_6": "Website Preview",
     "service.title_7": "Reference Projects & Working Directory",
     "service.t_8": "Global Config — {{p0}}",
-    "service.s_9": "Global Config"
+    "service.s_9": "Global Config",
+    "service.help_title": "User Manual"
   },
   "bootstrapDiagnostics": {
     "t_1": "{{p0}} (benign: resize notification loop, no functional impact)"

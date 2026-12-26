@@ -6,7 +6,8 @@
     "service.s_6": "网站预览",
     "service.title_7": "参考项目与工作目录",
     "service.t_8": "全局配置 — {{p0}}",
-    "service.s_9": "全局配置"
+    "service.s_9": "全局配置",
+    "service.help_title": "使用手册"
   },
   "bootstrapDiagnostics": {
     "t_1": "{{p0}}（benign：resize 通知循环，无功能影响）"

@@ -3,7 +3,8 @@
     "name": "WebCraft",
     "version": "0.6.2",
     "lang_en": "EN",
-    "lang_zh": "中文"
+    "lang_zh": "中文",
+    "help": "使用手册"
   },
   "menu": {
     "navigation": "导航",
@@ -200,6 +201,14 @@
     "no_custom": "暂无自定义图标"
   },
   "license": {
+    "features": {
+      "ai_copilot": "AI Copilot 与 Agent 对话",
+      "ai_copilotDescription": "多 Agent AI 对话与流式工具调用，支持自带模型 API Key，并在编辑器中提供 AI 文案优化。",
+      "sftp": "SFTP 文件传输",
+      "sftpDescription": "复用当前 SSH 会话的加密文件传输，无需额外工具即可上传和下载服务器文件。",
+      "agent_api": "外部 Agent 接入与本地操控接口",
+      "agent_apiDescription": "绑定参考项目与工作目录，通过本地 HTTP/MCP 把画布、图层、组件与事件能力开放给第三方 AI 工具，实现精准自动化建站。"
+    },
     "header": {
       "trialDaysLeft": "试用 · {{count}} 天",
       "upgrade": "升级"
@@ -221,7 +230,19 @@
       "buyOnStore": "在 Microsoft Store 购买 · $9.99",
       "restore": "恢复之前的购买",
       "viewOnStore": "在 Microsoft Store 查看",
-      "disclaimer": "终身许可证与您的 Microsoft 账户绑定。在同一账户上重新安装将自动恢复 Pro。"
+      "disclaimer": "终身许可证与您的 Microsoft 账户绑定。在同一账户上重新安装将自动恢复 Pro。",
+      "ctaLocked": "升级到 Pro",
+      "lockedHint": "Pro · 升级解锁",
+      "statusUnknown": "正在确认授权状态…",
+      "statusUnknownHint": "暂时无法读取你的授权状态，通常几秒内即可完成。你也可以手动重新检测。",
+      "retry": "重新检测"
+    },
+    "pending": {
+      "title": "正在确认授权状态…",
+      "hint": "通常只需片刻，无需任何操作。"
+    },
+    "locked": {
+      "recheck": "重新检测授权状态"
     }
   },
   "resourceCenter": {

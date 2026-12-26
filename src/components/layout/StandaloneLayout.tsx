@@ -11,6 +11,7 @@ const SftpPage = lazy(() => import('../../pages/SftpPage').then((m) => ({ defaul
 const SiteOpsWindowPage = lazy(() => import('../../pages/SiteOpsWindowPage').then((m) => ({ default: m.SiteOpsWindowPage })));
 const ReverseStudioPage = lazy(() => import('../../pages/ReverseStudioPage').then((m) => ({ default: m.ReverseStudioPage })));
 const GlobalConfigWindowPage = lazy(() => import('../../pages/GlobalConfigWindowPage').then((m) => ({ default: m.GlobalConfigWindowPage })));
+const HelpWindowPage = lazy(() => import('../../pages/HelpWindowPage').then((m) => ({ default: m.HelpWindowPage })));
 const NotFoundPage = lazy(() => import('../../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function PageLoading() {
@@ -30,6 +31,7 @@ export function StandaloneLayout() {
         <Route path="/site-ops" element={<SiteOpsWindowPage />} />
         <Route path="/reverse-studio" element={<ReverseStudioPage />} />
         <Route path="/global-config" element={<GlobalConfigWindowPage />} />
+        <Route path="/help" element={<HelpWindowPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       {/* 刀 59(体验)：独立窗口同款顶部模型横幅；此壳无 /settings 路由，行动入口留在主窗口 */}

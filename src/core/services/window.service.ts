@@ -577,3 +577,46 @@ class URLSearchParamsShim {
     return this.parts.join('&');
   }
 }
+
+/**
+ * 打开「使用手册」独立窗口（Tauri v2 WebviewWindow）。
+ *
+ * 与 site-ops / global-config / reverse-studio 同族：手册页只加载自己的模块，
+ * 不带主窗口的编辑器与终端等大件。全局只开一个（label 固定），
+ * 重复点击 = 聚焦已有窗口。
+ */
+export async function openHelpWindow(): Promise<WebviewWindow | null> {
+  const key = 'wc-help';
+
+  const existing = await reuseOrRecreate(key);
+  if (existing) return existing;
+
+  const webview = new WebviewWindow(key, {
+    url: '/#/help',
+    title: i18n.t('core:window.service.help_title'),
+    width: 1080,
+    height: 860,
+    minWidth: 760,
+    minHeight: 560,
+    center: true,
+    resizable: true,
+    decorations: true,
+    focus: true,
+    // ⚠️ 同 openSiteOpsWindow：Tauri v2 dragDropEnabled 默认 true 会杀掉窗口内一切
+    // HTML5 拖拽交互（手册里的步骤图不做拖拽，但保持全栈一致）。
+    dragDropEnabled: false,
+  });
+
+  openWindows.set(key, webview);
+
+  webview.once('tauri://destroyed', () => {
+    openWindows.delete(key);
+  });
+
+  webview.once('tauri://error', (e) => {
+    console.error('[window] failed to create help window:', e);
+    openWindows.delete(key);
+  });
+
+  return webview;
+}

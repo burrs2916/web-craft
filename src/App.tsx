@@ -32,7 +32,7 @@ function RootRouter() {
   // WebviewWindow urls (e.g. "/#/category-notes") are loaded as pathname "/<any>" with hash "#/category-notes"
   // So we need to inspect both pathname AND hash to determine if we are in a standalone window.
   const checkPath = (location.hash.replace(/^#/, '') || location.pathname);
-  const isStandalone = checkPath.startsWith('/ai-copilot') || checkPath.startsWith('/sftp') || checkPath.startsWith('/site-ops') || checkPath.startsWith('/reverse-studio') || checkPath.startsWith('/global-config');
+  const isStandalone = checkPath.startsWith('/ai-copilot') || checkPath.startsWith('/sftp') || checkPath.startsWith('/site-ops') || checkPath.startsWith('/reverse-studio') || checkPath.startsWith('/global-config') || checkPath.startsWith('/help');
 
   return (
     <Suspense fallback={<RootLoading />}>

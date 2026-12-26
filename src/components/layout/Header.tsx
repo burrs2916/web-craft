@@ -4,11 +4,12 @@ import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
-import { SparkleIcon, CrownIcon } from '@phosphor-icons/react';
+import { SparkleIcon, CrownIcon, BookOpenTextIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@mui/material/styles';
 import { useSettingsStore } from '../../engine';
 import { useLicenseStore, useUpgradeDialogStore } from '../../features/licensing';
+import { openHelpWindow } from '../../core/services/window.service';
 import { brand } from '../../theme/brand';
 import logo from '../../assets/logo.svg?url';
 
@@ -119,6 +120,24 @@ export function Header() {
           </Typography>
         </Box>
         {renderLicenseChip()}
+        <Button
+          color="inherit"
+          size="small"
+          onClick={() => void openHelpWindow()}
+          startIcon={<BookOpenTextIcon size={15} weight="fill" />}
+          sx={{
+            minWidth: 0,
+            fontSize: 12,
+            fontWeight: 600,
+            border: isDark
+              ? '1px solid rgba(255,255,255,0.15)'
+              : '1px solid rgba(0,0,0,0.15)',
+            borderRadius: 2,
+            px: 1.5,
+          }}
+        >
+          {t('app.help', { defaultValue: '使用手册' })}
+        </Button>
         <Button
           color="inherit"
           size="small"
