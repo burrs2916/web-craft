@@ -12,6 +12,8 @@ on:
 env:
   CARGO_TERM_COLOR: always
   PNPM_VERSION: '10'
+  # 消除 GitHub Actions 的 Node.js 20 deprecated 警告（所有 JS action 强制走 Node 24）
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # tsc 在仓库体量下贴着 Node 默认 2GB 堆上限，runner 内存波动会偶发 OOM。
   # 必须放 workflow 顶层：build matrix 的 tauri-action 会跑 beforeBuildCommand
   # `pnpm build`（tsc && vite build），只给独立 typecheck job 加是覆盖不到的
@@ -29,13 +31,13 @@ jobs:
     name: Version Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # tag 事件下需要拿到 tag 才能校验「tag == package.json 的 version」
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '20'
 
@@ -49,15 +51,15 @@ jobs:
     name: TypeScript Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '20'
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
         with:
           version: ${{ env.PNPM_VERSION }}
 
@@ -74,7 +76,7 @@ jobs:
     name: Cargo Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -96,7 +98,7 @@ jobs:
             pkg-config
 
       - name: Cache Cargo registry
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -142,16 +144,16 @@ jobs:
 
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # ---- Node.js + pnpm ----
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '20'
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v5
         with:
           version: ${{ env.PNPM_VERSION }}
 
@@ -166,7 +168,7 @@ jobs:
 
       - name: Cache Cargo registry (macOS / Linux)
         if: runner.os != 'Windows'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry
@@ -178,7 +180,7 @@ jobs:
 
       - name: Cache Cargo registry (Windows)
         if: runner.os == 'Windows'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             C:\Users\runneradmin\.cargo\registry
@@ -343,7 +345,7 @@ jobs:
       #  匹配项，某一路径无匹配不报错，故双 glob 安全。
       - name: Upload artifacts (macOS)
         if: matrix.artifact_name == 'macos-arm64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.artifact_name }}
           path: |
@@ -353,7 +355,7 @@ jobs:
 
       - name: Upload artifacts (Windows)
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.artifact_name }}
           path: |
@@ -412,21 +414,21 @@ jobs:
 
       - name: Upload standalone EXE (Windows)
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-standalone-exe
           path: target/x86_64-pc-windows-msvc/release/WebCraft.exe
 
       - name: Upload portable ZIP (Windows)
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-portable
           path: target/windows-portable.zip
 
       - name: Upload MSIX artifact
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: windows-msix
           path: |
@@ -436,7 +438,7 @@ jobs:
 
       - name: Upload artifacts (Linux)
         if: matrix.artifact_name == 'linux-x64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.artifact_name }}
           path: |
