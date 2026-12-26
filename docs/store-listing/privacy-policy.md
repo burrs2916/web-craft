@@ -37,7 +37,7 @@ The following is stored **locally only**, in the application's own data folder o
 
 | What | Where | Notes |
 |---|---|---|
-| Projects, views, components, canvas state | Local SQLite database (`%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\BURRS.AI-WebCraft\`) | Your website designs |
+| Projects, views, components, canvas state | Local SQLite database (`%LOCALAPPDATA%\Packages\BURRS.AI-WebCraft_hmy5qjbzt03ba\LocalCache\Local\BURRS.AI-WebCraft\`) | Your website designs |
 | AI provider / endpoint / model configuration | Same local database | Includes the API keys you enter. **Stored in plain text** — see §3.1 |
 | AI conversation history and tool-call logs | Same local database | |
 | Terminal and SFTP connection profiles (host, port, user, password) | Same local database | Credentials are stored locally. Use strong, per-site credentials |
@@ -90,7 +90,7 @@ The app can connect to third-party services **only at your direction** (your AI 
 Because we collect no personal data, there is generally nothing for us to export or delete on request. To erase everything the app has stored, close the app and delete its data folder:
 
 ```
-%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\BURRS.AI-WebCraft\
+%LOCALAPPDATA%\Packages\BURRS.AI-WebCraft_hmy5qjbzt03ba\LocalCache\Local\BURRS.AI-WebCraft\
 ```
 
 If you have an account with a third-party AI provider or SFTP host, delete that data with that provider directly — we do not hold copies.
@@ -137,7 +137,7 @@ AI-WebCraft **不含遥测、不含分析 SDK、不含广告 SDK，也没有自�
 
 | 内容 | 位置 | 说明 |
 |---|---|---|
-| 项目、视图、组件、画布状态 | 本地 SQLite 数据库（`%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\BURRS.AI-WebCraft\`） | 你的网站设计稿 |
+| 项目、视图、组件、画布状态 | 本地 SQLite 数据库（`%LOCALAPPDATA%\Packages\BURRS.AI-WebCraft_hmy5qjbzt03ba\LocalCache\Local\BURRS.AI-WebCraft\`） | 你的网站设计稿 |
 | AI 服务商 / 端点 / 模型配置 | 同一本地数据库 | 含你填写的 API Key，**明文存储**（见 3.1 节） |
 | AI 对话记录与工具调用日志 | 同一本地数据库 | |
 | 终端与 SFTP 连接配置（主机、端口、账号、密码） | 同一本地数据库 | 凭据存于本地，请使用强口令并按站点隔离 |
@@ -190,7 +190,7 @@ AI-WebCraft 是面向一般开发者的通用工具，不针对 13 周岁以下�
 由于我们不收集个人数据，通常不存在需要我们导出或删除的信息。如需清除应用存储的全部内容，请关闭应用并删除其数据目录：
 
 ```
-%LOCALAPPDATA%\Packages\<PackageFamilyName>\LocalCache\Local\BURRS.AI-WebCraft\
+%LOCALAPPDATA%\Packages\BURRS.AI-WebCraft_hmy5qjbzt03ba\LocalCache\Local\BURRS.AI-WebCraft\
 ```
 
 若你在第三方 AI 服务商或 SFTP 主机处有数据，请直接向该服务商删除——我们不持有副本。

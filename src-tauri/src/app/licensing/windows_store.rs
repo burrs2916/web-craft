@@ -5,16 +5,20 @@
 //!
 //! ## 关键 API
 //! - `StoreContext::GetDefault` —— 获取当前用户/应用上下文。
-//! - `StoreContext::GetStoreProductsAsync(kinds, ids)` —— 拉取指定产品
+//! - `StoreContext::GetStoreProductsAsync(kinds, storeIds)` —— 拉取指定产品
 //!   元数据；只有拿到 `StoreProduct` 才能弹出购买窗口。
+//!   ⚠️ 参数与返回字典的 key 都是 **Store ID**（如 9NVLVR9R74XC），不是
+//!   Partner Center 表单里的 Product ID（AI-WebCraft-Pro）。
 //! - `StoreProduct::RequestPurchaseAsync` —— 触发 Store 购买弹窗。
 //! - `StoreContext::GetAppLicenseAsync` —— 查询 add-on entitlement。
+//!   `AddOnLicenses` 的 key 同样是 add-on SKU 的 **Store ID**。
 //!
 //! ## 必须条件
 //! 1. 应用必须以 MSIX 包形式从 Microsoft Store 安装运行；侧载或开发模式
 //!    会得到 `ERROR_NO_PACKAGE_IDENTITY (0x80073D54)`。
 //! 2. AppxManifest 必须声明 `internetClient` capability。
-//! 3. 加载项必须先在 Partner Center 提交并通过认证（webcraft-pro-lifetime）。
+//! 3. 加载项必须先在 Partner Center 提交并通过认证（Product ID:
+//!    AI-WebCraft-Pro / Store ID: 9NVLVR9R74XC）。
 //!
 //! ## UI 线程（为什么需要专用线程）
 //! `StoreContext::GetDefault()` 返回的 `IStoreContext` 在 WinRT 里是
@@ -64,6 +68,7 @@ use windows_collections::IIterable;
 
 use super::{
     ambiguous_entitlement_grants_pro, entitlement_grants_pro, PRO_LIFETIME_PRODUCT_ID,
+    PRO_LIFETIME_STORE_ID,
 };
 
 /// IAP 操作错误，前端会以字符串形式收到。
@@ -423,8 +428,12 @@ pub async fn request_purchase_pro_lifetime(
             associate_with_window(&ctx, hwnd)?;
 
             // 1. 拉取 Pro 加载项的 Store 元数据。
+            // ⚠️ GetStoreProductsAsync 的 storeIds 与 Products().Lookup 的 key
+            // 都是微软生成的 **Store ID**（9NVLVR9R74XC），不是 Partner Center
+            // 表单里填的 Product ID（AI-WebCraft-Pro）。传后者会直接
+            // 返回 ProductNotFound，导致 Pro 永远无法购买。
             let kinds = hstring_iterable(&["Durable"]);
-            let ids = hstring_iterable(&[PRO_LIFETIME_PRODUCT_ID]);
+            let ids = hstring_iterable(&[PRO_LIFETIME_STORE_ID]);
             let query_op = ctx
                 .GetStoreProductsAsync(&kinds, &ids)
                 .map_err(classify_error)?;
@@ -432,7 +441,7 @@ pub async fn request_purchase_pro_lifetime(
 
             let products = query_result.Products().map_err(classify_error)?;
             let product = products
-                .Lookup(&HSTRING::from(PRO_LIFETIME_PRODUCT_ID))
+                .Lookup(&HSTRING::from(PRO_LIFETIME_STORE_ID))
                 .map_err(|_| StoreIapError::ProductNotFound)?;
 
             // 2. 触发购买弹窗，阻塞等待用户操作。
@@ -472,7 +481,8 @@ pub async fn request_purchase_pro_lifetime(
 
 /// 用户当前拥有的 add-on license 集合（用于 Restore Purchase / 启动同步）。
 ///
-/// `keys` 是 entitlement key（正常情况下就是 add-on 的 product id），
+/// `keys` 是 entitlement key —— 按官方 API 文档是 add-on SKU 的 **Store ID**
+///（如 9NVLVR9R74XC），但部分场景下也可能是 Product ID，故两者都做精确比对；
 /// `other_ids` 是同一个 license 的其它视图（InAppOfferToken / SkuStoreId），
 /// `total_count` 是 active add-on 的总数——它决定"认不出精确 id"时能不能
 /// 走宽松回退。
@@ -486,7 +496,7 @@ pub struct OwnedAddons {
 /// 查询用户当前拥有的 add-on entitlements（用于 Restore Purchase / 启动同步）。
 ///
 /// 通过 `StoreContext::GetAppLicenseAsync` 获取应用的 License，
-/// 然后遍历 `AddOnLicenses`，收集所有 `IsActive=true` 的产品 ID。
+/// 然后遍历 `AddOnLicenses`，收集所有 `IsActive=true` 的 add-on 标识。
 ///
 /// **重要**：Windows Store API 要求在 UI 线程上调用。
 pub async fn get_user_owned_addons(
@@ -557,11 +567,12 @@ pub async fn get_user_owned_addons(
 /// 返回 `true` 表示 Store 确认已购买；`false` 表示未购买；
 /// `Err` 表示无法获取（侧载、网络异常等）—— 此时调用方应保留本地缓存状态。
 ///
-/// 实现策略：由于本应用目前只销售单一 Pro 加载项 (webcraft-pro-lifetime)，
+/// 实现策略：由于本应用目前只销售单一 Pro 加载项
+/// (Product ID: AI-WebCraft-Pro / Store ID: 9NVLVR9R74XC)，
 /// 任何 `IsActive=true` 的 add-on entitlement 都视为有效 Pro。
-/// 这避免了 Store API 返回的 key 可能是 SkuStoreId / InAppOfferToken 等
-/// 多种格式时的精确字符串匹配难题。如果将来引入第二个加载项，需要改为
-/// 精确比较 product.StoreId。
+/// 这避免了 Store API 返回的 key 可能是 SKU Store ID / InAppOfferToken 等
+/// 多种格式时的精确字符串匹配难题。如果将来引入第二个加载项，需要改用
+/// Store ID 精确匹配。
 pub async fn verify_pro_entitlement(
     app: &AppHandle,
 ) -> Result<bool, StoreIapError> {
@@ -569,8 +580,11 @@ pub async fn verify_pro_entitlement(
     if owned.total_count == 0 {
         return Ok(false);
     }
-    // 1) 精确匹配：entitlement key 就是我们要的 product id。
-    if entitlement_grants_pro(&owned.keys, PRO_LIFETIME_PRODUCT_ID) {
+    // 1) 精确匹配：AddOnLicenses 的 key 按文档是 SKU Store ID，
+    //    但兼容可能出现的 Product ID / InAppOfferToken 形态。
+    if entitlement_grants_pro(&owned.keys, PRO_LIFETIME_STORE_ID)
+        || entitlement_grants_pro(&owned.keys, PRO_LIFETIME_PRODUCT_ID)
+    {
         return Ok(true);
     }
     // 2) 认不出精确形态时的受限回退：只有当用户总共只拥有这一个 add-on
@@ -578,7 +592,11 @@ pub async fn verify_pro_entitlement(
     //    拥有多个 add-on，认不出就一律拒绝 —— 绝不能"买了 A 解锁 B"。
     let mut observed = owned.keys.clone();
     observed.extend(owned.other_ids.iter().cloned());
-    if ambiguous_entitlement_grants_pro(&observed, PRO_LIFETIME_PRODUCT_ID, owned.total_count) {
+    if ambiguous_entitlement_grants_pro(
+        &observed,
+        PRO_LIFETIME_STORE_ID,
+        owned.total_count,
+    ) {
         tracing::info!(
             "[licensing] add-on entitlement could not be matched exactly, but the \
             user owns exactly one add-on; treating it as Pro. observed ids: {:?}",
