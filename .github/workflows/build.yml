@@ -275,12 +275,21 @@ jobs:
 
       # ---- Upload build artifacts ----
       # macOS: DMG only — uploading raw .app via Actions zip corrupts Framework symlinks
+      # ⚠️ 路径必须同时覆盖「仓库根 target/」与「src-tauri/target/」两种落点。
+      # tauri-action 在 CI 里把产物放在**仓库根** target/（Windows 步骤早已按此写对并
+      # 成功上传），但 tauri CLI 默认又指向 src-tauri/target/。只写死一种会漏产物
+      # （2026-12-26 实测：只写 src-tauri/target/ 时 macOS dmg 与 Linux deb/AppImage
+      #  全部 0 产物，run 仍显示 Success）。upload-artifact 对多行 path 会合并所有
+      #  匹配项，某一路径无匹配不报错，故双 glob 安全。
       - name: Upload artifacts (macOS)
         if: matrix.artifact_name == 'macos-arm64'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          path: |
+            target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          if-no-files-found: error
 
       - name: Upload artifacts (Windows)
         if: runner.os == 'Windows'
@@ -290,6 +299,9 @@ jobs:
           path: |
             target/${{ matrix.target }}/release/bundle/msi/*.msi
             target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+          if-no-files-found: error
 
       # Portable unsigned build for local testing (no installer / no code signing).
       # Frontend is embedded in the exe; WebView2 Runtime must already be installed on the machine.
@@ -368,5 +380,8 @@ jobs:
         with:
           name: ${{ matrix.artifact_name }}
           path: |
+            target/${{ matrix.target }}/release/bundle/deb/*.deb
+            target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
             src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
