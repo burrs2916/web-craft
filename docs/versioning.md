@@ -132,7 +132,7 @@ Store 要求每次提交版本更高。若同一语义版本需要多次提交�
 1.0.1.0   下一次语义版本
 ```
 
-实现：MSIX 打包时由 CI 注入 `Identity/Version`，Build 段取「本次运行的 CI run number」，天然单调递增且无需人工维护。
+实现：MSIX 打包时由 CI 把 `Major.Minor.0.0` 写入 `bundle.config.json` 的 `version`，覆盖 `Identity/Version`。**首次发布成功前 Build 段恒为 0（`1.0.0.0`）**，不随 CI run number 递增；发布成功后若同一语义版本需要重传修好的包，再手动把 Build 段改为 1、2...（对应 `1.0.0.1`、`1.0.0.2`），确保每次提交版本高于已提交版本。
 
 ---
 

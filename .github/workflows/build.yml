@@ -275,25 +275,13 @@ jobs:
         if: runner.os == 'Windows'
         run: cargo install msixbundle-cli 2>&1 || echo "msixbundle-cli install skipped, will be auto-installed by tauri-windows-bundle"
 
-      # ---- Inject monotonically increasing MSIX build number ----
-      # Microsoft Store 要求每次提交的包版本高于此前已提交的版本。
-      # 语义版本三段只能表达「逻辑版本」；同一版本重传修好的包时需要更高的
-      # Identity Version —— MSIX 是四段 Major.Minor.Build.Revision，Build 段承担
-      # 这个「重传计数」。Revision 段恒为 0：该段保留给 Store 使用，构建时必须填 0。
-      #
-      # 实现：bundle.config.json 的 version 字段**优先级高于** tauri.conf.json
-      #（工具内是 `{version: <tauri.conf 版本>, ...bundleConfig}` 的展开顺序，
-      #  后者覆盖前者），且 build 流程只读不写该文件（writeBundleConfig 仅在
-      #  init/extension 命令里调用），所以在此改它即可，无需动 tauri.conf.json。
-      # Build 段取 CI run number —— 单调递增且无需人工维护。
+      # ---- Inject fixed first-release MSIX version ----
+      # 首次发布前 Build 段恒为 0（1.0.0.0），不随 CI run number 递增，
+      # 避免还没上架就把版本号推到 1.0.32.0 / 1.0.33.0。
+      # 正式发布成功后若同一语义版本需要重传修好的包，再手动把 Build 段改成 1、2...
       - name: Inject MSIX build number
         if: runner.os == 'Windows'
         shell: pwsh
-        env:
-          # 用 env 传递而非在 PowerShell 字符串里内联 ${{ }}：
-          # 内联会让 Actions 引擎在运行前做文本替换，虽然可行，但与 PowerShell 的
-          # ${} 语法混用时不易读、也不好排查。
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           $pkg = Get-Content "package.json" -Raw | ConvertFrom-Json
           $semver = $pkg.version
@@ -302,7 +290,7 @@ jobs:
             exit 1
           }
           $parts = $semver.Split('.')
-          $msixVersion = "$($parts[0]).$($parts[1]).$($env:RUN_NUMBER).0"
+          $msixVersion = "$($parts[0]).$($parts[1]).0.0"
           Write-Host "MSIX Identity Version = $msixVersion"
 
           $cfgPath = "src-tauri/gen/windows/bundle.config.json"
