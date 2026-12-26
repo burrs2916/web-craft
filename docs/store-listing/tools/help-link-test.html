@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+  手册「目录 ⇄ 正文」双向联动回归自测页。
+
+  用法（需要 dev server 已在运行，且应用支持 ?mock=1 预览模式）：
+    # 本项目 dev server 默认监听 IPv6 1521 端口，URL 必须写成 [::1]（用 127.0.0.1 会连不上）
+    # 方式 A：瞬时滚动（走应用 behavior:'auto' 分支）
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
+      --user-data-dir=/tmp/wc-link-profile \
+      --force-prefers-reduced-motion --virtual-time-budget=20000 \
+      --dump-dom "http://[::1]:1521/docs/store-listing/tools/help-link-test.html"
+    # 方式 B：走同一条 smooth 代码路径但退化为瞬时
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
+      --user-data-dir=/tmp/wc-link-profile2 \
+      --disable-smooth-scrolling --virtual-time-budget=20000 \
+      --dump-dom "http://[::1]:1521/docs/store-listing/tools/help-link-test.html"
+
+  结果读 <pre id="result"> 的 JSON。两条路径结果应完全一致（仅 reducedMotion 标志不同）。
+  注意 1：不要去掉 --no-sandbox，否则 Chrome 会因 "sandbox initialization failed" 崩溃、无输出。
+  注意 2：不要用 --virtual-time-budget 之外的等待策略配合平滑滚动；虚拟时间下平滑滚动动画
+  不推进（scrollTop 恒 0），会误判为功能失效。
+-->
+<html>
+  <head><meta charset="utf-8" /><title>help-link-test</title></head>
+  <body>
+    <pre id="result">PENDING</pre>
+    <script>
+      // 自测页：同源 iframe 载入 /?mock=1#/help，验证「目录 ⇄ 正文」双向联动。
+      // 用 --force-prefers-reduced-motion 启动 Chrome 时应用走瞬时滚动，结果可确定性判定。
+      (async () => {
+        const out = document.getElementById('result');
+        const log = (o) => { out.textContent = JSON.stringify(o, null, 1); };
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        try {
+          const f = document.createElement('iframe');
+          f.style.cssText = 'width:1200px;height:900px;border:0';
+          f.src = '/?mock=1#/help';
+          document.body.appendChild(f);
+          await new Promise((r) => { f.onload = r; });
+          await sleep(5000);
+
+          const doc = f.contentDocument;
+          const win = f.contentWindow;
+          const navItems = Array.from(doc.querySelectorAll('[role="button"]')).filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 100 && r.width < 260 && r.height < 60;
+          });
+          const scroller = Array.from(doc.querySelectorAll('*')).find((el) => {
+            const st = win.getComputedStyle(el);
+            return st.overflowY === 'auto' && el.scrollHeight > el.clientHeight + 40 && el.clientHeight > 300;
+          });
+          const res = { navCount: navItems.length, hasScroller: !!scroller };
+          if (!navItems.length || !scroller) { log({ error: 'structure not found', ...res }); return; }
+
+          res.reducedMotion = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          res.scrollHeight = scroller.scrollHeight;
+          res.clientHeight = scroller.clientHeight;
+          const offsetOf = (id) => {
+            const el = doc.getElementById('help-section-' + id);
+            return el ? Math.round(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top) : null;
+          };
+
+          // ① 点目录第 5 项 → 正文应滚到 s5
+          res.scrollTopBefore = scroller.scrollTop;
+          navItems[4].click();
+          await sleep(900);
+          res.scrollTopAfterClick5 = scroller.scrollTop;
+          res.sec5OffsetFromTop = offsetOf('s5');
+          res.activeAfterClick5 = navItems.findIndex((el) => el.getAttribute('aria-current') === 'true');
+
+          // ② 点目录第 2 项 → 正文应滚到 s2
+          navItems[1].click();
+          await sleep(900);
+          res.scrollTopAfterClick2 = scroller.scrollTop;
+          res.sec2OffsetFromTop = offsetOf('s2');
+          res.activeAfterClick2 = navItems.findIndex((el) => el.getAttribute('aria-current') === 'true');
+
+          // ③ 点最后一项 → 正文应滚到 s8
+          navItems[7].click();
+          await sleep(900);
+          res.scrollTopAfterClick8 = scroller.scrollTop;
+          res.sec8OffsetFromTop = offsetOf('s8');
+          res.activeAfterClick8 = navItems.findIndex((el) => el.getAttribute('aria-current') === 'true');
+
+          // ④ 反向：手动滚到底 → 目录高亮应跟到最后一节
+          scroller.scrollTop = scroller.scrollHeight;
+          scroller.dispatchEvent(new win.Event('scroll', { bubbles: true }));
+          await sleep(700);
+          res.activeAfterScrollEnd = navItems.findIndex((el) => el.getAttribute('aria-current') === 'true');
+
+          // ⑤ 反向：滚到中部 → 高亮应是中间那一节
+          scroller.scrollTop = Math.round(scroller.scrollHeight * 0.5);
+          scroller.dispatchEvent(new win.Event('scroll', { bubbles: true }));
+          await sleep(700);
+          res.activeAfterScrollMid = navItems.findIndex((el) => el.getAttribute('aria-current') === 'true');
+          res.midSectionOffset = offsetOf('s5');
+
+          log(res);
+        } catch (e) {
+          log({ error: String(e && e.stack ? e.stack : e) });
+        }
+      })();
+    </script>
+  </body>
+</html>
